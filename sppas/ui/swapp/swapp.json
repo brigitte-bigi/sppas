@@ -2,7 +2,7 @@
   "WhakerPy": {
     "blacklist": [
     ],
-    "signed_url": {
+    "signedurl": {
       "secret": "azertyiopmlkkhjjshfrhetMVuRfxW3R2ZJIa6GMYMmyPV0HJg2I4i",
       "ttl": 1800,
       "protect": [
@@ -35,12 +35,16 @@
           "suffix": ""
         }
       ],
-      "query_keys": {
+      "querykeys": {
         "ts": "ts",
         "sig": "sig"
       }
     },
     "pagespath": "html",
+    "staticspath": [
+      "statics",
+      "whakerexa/wexa_statics"
+    ],
     "pages": {
     }
   }

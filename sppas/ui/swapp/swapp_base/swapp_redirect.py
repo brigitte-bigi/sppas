@@ -100,6 +100,9 @@ class swappRedirectResponse(BaseResponseRecipe):
         """Override. Create the fixed content: the language, the title and what leads on."""
         self._htree.add_html_attribute("lang", get_language().split('_')[0])
         self._htree.head.meta({"charset": "utf-8"})
+        # A robot neither keeps this page nor follows its link: each secret
+        # name it would reach is drawn for it, and kept by the server.
+        self._htree.head.meta({"name": "robots", "content": "noindex, nofollow"})
         self._htree.head.append_child(HTMLNode(self._htree.head.identifier, "title", "title",
                                                value=html.escape(self.__app_name)))
         self._htree.body_script.set_value(FOLLOW_SCRIPT)

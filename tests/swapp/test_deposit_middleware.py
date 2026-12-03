@@ -56,7 +56,7 @@ from sppas.ui.swapp.swapp_core.swapp_deposit_middleware import swappDepositMiddl
 SIGNED_URL = {"secret": "a secret for the tests only",
               "ttl": 1800,
               "protect": [{"prefix": "/deposit/", "suffix": ""}],
-              "query_keys": {"ts": "ts", "sig": "sig"}}
+              "querykeys": {"ts": "ts", "sig": "sig"}}
 
 # ---------------------------------------------------------------------------
 
@@ -73,7 +73,7 @@ class TestDepositMiddleware(unittest.TestCase):
         self.space.start()
         _json = os.path.join(self.folder.name, "swapp.json")
         with open(_json, "w") as fd:
-            json.dump({"WhakerPy": {"blacklist": [], "signed_url": SIGNED_URL,
+            json.dump({"WhakerPy": {"blacklist": [], "signedurl": SIGNED_URL,
                                     "pagespath": "html", "pages": {}}}, fd)
         self.passed = list()
         self.middleware = swappDepositMiddleware(self.application, _json)
@@ -83,7 +83,7 @@ class TestDepositMiddleware(unittest.TestCase):
         place.put(name, "a-phon.TextGrid", b"produced")
         self.address = place.address_of(name, "a-phon.TextGrid")
         self.signer = SignedURL()
-        self.signer.configure({"signed_url": SIGNED_URL})
+        self.signer.configure({"signedurl": SIGNED_URL})
 
     def tearDown(self):
         self.space.stop()

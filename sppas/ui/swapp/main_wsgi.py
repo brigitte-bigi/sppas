@@ -270,8 +270,10 @@ try:
 
     # The files an app produced are served before anything else, at the
     # addresses of the deposit, once what signs them is verified.
+    # The files are looked for in the folder of this service: the policy of
+    # WhakerPy serves no file out of it, nor out of its "staticspath".
     application = swappDepositMiddleware(SPPASErrorMiddleware(WSGIApplication(
-        default_path="",
+        default_path=HERE,
         default_filename="dashboard.html",
         web_page_maker=SPPASWebData,
         default_web_json=JSON

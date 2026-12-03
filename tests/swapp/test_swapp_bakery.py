@@ -79,6 +79,8 @@ class TestSecretPage(unittest.TestCase):
             # The page follows its link, whose address WhakerPy signs: no meta element leads elsewhere.
             self.assertIn("location.replace(link.href)", page)
             self.assertNotIn("http-equiv", page)
+            # A robot neither keeps the page nor follows its link.
+            self.assertIn('<meta name="robots" content="noindex, nofollow"', page)
             self.assertTrue(data.is_page(secret.group(1)))
             self.assertIsInstance(data.bake_response(secret.group(1)), swappConvertResponseRecipe)
 

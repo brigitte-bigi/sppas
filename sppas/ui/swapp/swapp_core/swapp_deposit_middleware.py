@@ -70,7 +70,7 @@ class swappDepositMiddleware:
         """
         self.__application = application
         self.__signed_url = SignedURL()
-        self.__signed_cfg = self.__signed_url.configure({"signed_url": WebSiteData(json_filename).signed_url})
+        self.__signed_cfg = self.__signed_url.configure({"signedurl": WebSiteData(json_filename).signed_url})
 
     # -----------------------------------------------------------------------
 
