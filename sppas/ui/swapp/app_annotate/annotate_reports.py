@@ -40,7 +40,6 @@
 
 from __future__ import annotations
 import os
-import codecs
 
 from sppas.core.config import sg
 from sppas.core.config import paths
@@ -129,7 +128,7 @@ class swappModelReports:
         if (name in swappModelReports.__reports_in(folder)) is False:
             raise ValueError("{:s} is not a report of {:s}.".format(name, folder))
 
-        with codecs.open(os.path.join(folder, name), "r", sg.__encoding__) as fp:
+        with open(os.path.join(folder, name), "r", encoding=sg.__encoding__, newline="") as fp:
             _content = fp.read()
 
         _lines = list()

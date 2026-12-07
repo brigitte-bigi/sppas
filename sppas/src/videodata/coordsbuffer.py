@@ -41,7 +41,6 @@
 
 import os
 import shutil
-import codecs
 import mimetypes
 import logging
 
@@ -267,7 +266,7 @@ class sppasCoordsVideoReader(object):
 
     def __load_from_csv(self, input_file, separator):
         prev = -1
-        with codecs.open(input_file, "r") as csv:
+        with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:
@@ -530,7 +529,7 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
             else:
                 mode = "a+"
 
-        with codecs.open(out_csv_name, mode, encoding="utf-8") as fd:
+        with open(out_csv_name, mode, encoding="utf-8", newline="") as fd:
             for i in range(video_buffer.__len__()):
                 self.write_coords(fd, video_buffer, buffer_nb, i)
 

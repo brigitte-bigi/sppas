@@ -38,7 +38,6 @@
 
 """
 
-import codecs
 import os
 import audioopy
 
@@ -206,7 +205,7 @@ class sppasDiagnosis:
 
         # test encoding
         try:
-            f = codecs.open(filename, "r", sg.__encoding__)
+            f = open(filename, "r", encoding=sg.__encoding__, newline="")
             f.close()
         except UnicodeDecodeError:
             message = info(1004, "annotations") + \

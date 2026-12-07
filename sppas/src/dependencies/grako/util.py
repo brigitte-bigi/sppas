@@ -178,7 +178,7 @@ def notnone(value, default=None):
 
 
 def timestamp():
-    return '.'.join('%2.2d' % t for t in datetime.datetime.utcnow().utctimetuple()[:-2])
+    return '.'.join('%2.2d' % t for t in datetime.datetime.now(tz=datetime.timezone.utc).utctimetuple()[:-2])
 
 
 def asjson(obj):

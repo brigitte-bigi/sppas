@@ -149,7 +149,7 @@ class sppasBaseSubtitles(sppasBaseIO):
         :return: (str) Formatted time in "%H:%M:%S,%f" format.
 
         """
-        dt = datetime.datetime.utcfromtimestamp(second_count)
+        dt = datetime.datetime.fromtimestamp(second_count, tz=datetime.timezone.utc)
         return dt.strftime('%H:%M:%S,%f')[:-3]
 
     # -----------------------------------------------------------------------
@@ -279,7 +279,7 @@ class sppasSubRip(sppasBaseSubtitles):
         :param filename: (str)
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fp:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
             fp.close()
 
@@ -359,7 +359,7 @@ class sppasSubRip(sppasBaseSubtitles):
         if len(self) != 1:
             raise AioMultiTiersError("SubRip")
 
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             if self.is_empty() is False:
                 number = 1
@@ -448,7 +448,7 @@ class sppasWebVTT(sppasBaseSubtitles):
         if len(self) != 1:
             raise AioMultiTiersError("WebVTT")
 
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             if self.is_empty() is False:
                 # Header
@@ -519,7 +519,7 @@ class sppasSubViewer(sppasBaseSubtitles):
         :param filename: (str)
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fp:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
             fp.close()
 
@@ -617,7 +617,7 @@ class sppasSubViewer(sppasBaseSubtitles):
         if len(self) != 1:
             raise AioMultiTiersError("SubViewer")
 
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             fp.write(self._serialize_header())
             if self.is_empty() is False:
@@ -780,7 +780,7 @@ class sppasLRC(sppasBaseSubtitles):
         :param filename: (str)
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fp:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
 
         if len(lines) > 0 and b(lines[0]).startswith(codecs.BOM_UTF8):
@@ -974,7 +974,7 @@ class sppasLRC(sppasBaseSubtitles):
         to write a line-only, non-enhanced LRC file.
 
         """
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
             self._write_header(fp)
 
             for line_ann in transcription_tier:

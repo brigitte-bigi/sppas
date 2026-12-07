@@ -28,7 +28,6 @@
 
 import sys
 import os
-import codecs
 from argparse import ArgumentParser
 from collections import OrderedDict
 
@@ -114,7 +113,7 @@ if not args.quiet:
     print("Loading...")
 
 mappings = OrderedDict()
-with codecs.open(args.m, "r", sg.__encoding__) as fp:
+with open(args.m, "r", encoding=sg.__encoding__, newline="") as fp:
     first_line = fp.readline()
     tier_names = first_line.split(";")
     tier_names.pop(0)

@@ -41,7 +41,6 @@
 
 import os
 import wx
-import codecs
 import datetime
 import audioopy.aio
 from audioopy.ipus.channelsilences import ChannelSilences
@@ -316,7 +315,7 @@ class ChannelInfosPanel(sppasPanel):
 
         content = self._infos_content()
         try:
-            with codecs.open(pathname, "w", sg.__encoding__) as fp:
+            with open(pathname, "w", encoding=sg.__encoding__, newline="") as fp:
                 fp.write(content)
         except Exception as e:
             message = ACT_EXPORT_ERROR.format(name=pathname, err=str(e))

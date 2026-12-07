@@ -55,7 +55,6 @@ opportunity to store metadata.
 
 """
 import logging
-import codecs
 import os.path
 
 from sppas.core.config import sg
@@ -427,7 +426,7 @@ class sppasCTM(sppasBaseSclite):
         :param filename: (str)
 
         """
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             # write an header with the metadata
             fp.write(sppasBaseSclite.serialize_header(filename, self))
@@ -757,7 +756,7 @@ class sppasSTM(sppasBaseSclite):
         :param filename: (str)
 
         """
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             # write an header with the metadata
             fp.write(sppasBaseSclite.serialize_header(filename, self))

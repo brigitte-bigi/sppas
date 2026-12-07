@@ -45,7 +45,6 @@ See: http://www.audacityteam.org/
 
 """
 
-import codecs
 import xml.etree.cElementTree as ET
 
 from .basetrsio import sppasBaseIO
@@ -76,7 +75,7 @@ class sppasAudacity(sppasBaseIO):
 
         """
         try:
-            with codecs.open(filename, 'r', "UTF-8") as fp:
+            with open(filename, 'r', encoding="UTF-8", newline="") as fp:
                 fp.readline()
                 doctype_line = fp.readline().strip()
                 fp.close()

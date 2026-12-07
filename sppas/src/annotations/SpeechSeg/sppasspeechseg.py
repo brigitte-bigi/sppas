@@ -50,7 +50,6 @@ Perform full speech segmentation process:
 
 import os
 import shutil
-import codecs
 import json
 from audioopy import AudioFrames
 import audioopy.aio
@@ -435,7 +434,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
             self.__seg_output.trs_to_data_norm(trs)
             if output_file is not None:
                 # Write the resulting dictionary into a JSON file
-                with codecs.open(output_file, 'w', "UTF-8") as f:
+                with open(output_file, 'w', encoding="UTF-8", newline="") as f:
                     json.dump(self.__seg_output.data, f, indent=4, separators=(',', ': '))
                 return [output_file]
             else:

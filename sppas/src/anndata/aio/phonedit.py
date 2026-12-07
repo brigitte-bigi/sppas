@@ -48,7 +48,6 @@ http://www.lpl-aix.fr/~lpldev/phonedit/
 
 """
 
-import codecs
 try:  # python 3
     from configparser import ConfigParser as SafeConfigParser
 except ImportError:  # python 2
@@ -126,7 +125,7 @@ class sppasBasePhonedit(sppasBaseIO):
 
         # Open the file
         try:
-            with codecs.open(filename, "r", encoding="ISO-8859-1") as f:
+            with open(filename, "r", encoding="ISO-8859-1", newline="") as f:
                 try:  # python 3
                     parser.read_file(f)
                 except:  # python 2
@@ -366,7 +365,7 @@ class sppasMRK(sppasBasePhonedit):
         # transcription has some, they are written into a tier of the file
         unsupported = self.create_unsupported_tier()
 
-        with codecs.open(filename, mode="w", encoding="ISO-8859-1") as fp:
+        with open(filename, mode="w", encoding="ISO-8859-1", newline="") as fp:
 
             for index_tier, tier in enumerate(self):
 

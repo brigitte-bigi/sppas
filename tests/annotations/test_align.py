@@ -42,7 +42,6 @@
 import unittest
 import os
 import shutil
-import codecs
 
 from sppas.core.config import sg
 from sppas.core.config import paths
@@ -423,7 +422,7 @@ class TestTracksWriter(unittest.TestCase):
         TracksWriter._write_tokens(ann, TEMP, 1)
         fn = os.path.join(TEMP, "track_000001.tok")
         self.assertTrue(os.path.exists(fn))
-        with codecs.open(fn, "r", sg.__encoding__) as fp:
+        with open(fn, "r", encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(lines))
@@ -437,7 +436,7 @@ class TestTracksWriter(unittest.TestCase):
         TracksWriter._write_tokens(ann, TEMP, 2)
         fn = os.path.join(TEMP, "track_000002.tok")
         self.assertTrue(os.path.exists(fn))
-        with codecs.open(fn, "r", sg.__encoding__) as fp:
+        with open(fn, "r", encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(lines))
@@ -454,7 +453,7 @@ class TestTracksWriter(unittest.TestCase):
         TracksWriter._write_phonemes(ann, TEMP, 1)
         fn = os.path.join(TEMP, "track_000001.phn")
         self.assertTrue(os.path.exists(fn))
-        with codecs.open(fn, "r", sg.__encoding__) as fp:
+        with open(fn, "r", encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(lines))
@@ -468,7 +467,7 @@ class TestTracksWriter(unittest.TestCase):
         TracksWriter._write_phonemes(ann, TEMP, 2)
         fn = os.path.join(TEMP, "track_000002.phn")
         self.assertTrue(os.path.exists(fn))
-        with codecs.open(fn, "r", sg.__encoding__) as fp:
+        with open(fn, "r", encoding=sg.__encoding__, newline="") as fp:
             lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(lines))
@@ -519,7 +518,7 @@ class TestTracksWriter(unittest.TestCase):
         self.assertEqual(4, len(created_files))
         lines = list()
         for fn in created_files:
-            with codecs.open(os.path.join(dir_tracks, fn), "r", sg.__encoding__) as fp:
+            with open(os.path.join(dir_tracks, fn), "r", encoding=sg.__encoding__, newline="") as fp:
                 new_lines = fp.readlines()
                 fp.close()
             self.assertEqual(1, len(new_lines))
@@ -535,7 +534,7 @@ class TestTracksWriter(unittest.TestCase):
         self.assertEqual(4, len(created_files))
         lines = list()
         for fn in created_files:
-            with codecs.open(os.path.join(dir_tracks, fn), "r", sg.__encoding__) as fp:
+            with open(os.path.join(dir_tracks, fn), "r", encoding=sg.__encoding__, newline="") as fp:
                 new_lines = fp.readlines()
                 fp.close()
             self.assertEqual(1, len(new_lines))
@@ -642,11 +641,11 @@ class TestTracksReaderWriter(unittest.TestCase):
 
         # None of the aligners supports the score of a tag, so the tracks
         # are expected to be written without any of them.
-        with codecs.open(os.path.join(TEMP, "track_000001.phn"), "r", sg.__encoding__) as fp:
+        with open(os.path.join(TEMP, "track_000001.phn"), "r", encoding=sg.__encoding__, newline="") as fp:
             phonemes = fp.read()
         self.assertEqual("D-@|D-i: f-l-aI-t", phonemes)
 
-        with codecs.open(os.path.join(TEMP, "track_000001.tok"), "r", sg.__encoding__) as fp:
+        with open(os.path.join(TEMP, "track_000001.tok"), "r", encoding=sg.__encoding__, newline="") as fp:
             tokens = fp.read()
         self.assertEqual("{the|a} flight", tokens)
 
@@ -672,8 +671,8 @@ class TestTracksReaderWriter(unittest.TestCase):
         self.assertEqual(22, len(created_files))   # 21 tracks + List
 
         # Tokenization of the 1st IPU
-        with codecs.open(os.path.join(temp, "track_000002.tok"),
-                         "r", sg.__encoding__) as fp:
+        with open(os.path.join(temp, "track_000002.tok"),
+                  "r", encoding=sg.__encoding__, newline="") as fp:
             new_lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(new_lines))
@@ -682,8 +681,8 @@ class TestTracksReaderWriter(unittest.TestCase):
                          new_lines[0])
 
         # Phonetization of the 1st IPU
-        with codecs.open(os.path.join(temp, "track_000002.phn"),
-                         "r", sg.__encoding__) as fp:
+        with open(os.path.join(temp, "track_000002.phn"),
+                  "r", encoding=sg.__encoding__, newline="") as fp:
             new_lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(new_lines))
@@ -724,8 +723,8 @@ class TestTracksReaderWriter(unittest.TestCase):
         self.assertEqual(22, len(created_files))  # 21 tracks + List
 
         # Tokenization of the 1st IPU
-        with codecs.open(os.path.join(temp, "track_000002.tok"),
-                         "r", sg.__encoding__) as fp:
+        with open(os.path.join(temp, "track_000002.tok"),
+                  "r", encoding=sg.__encoding__, newline="") as fp:
             new_lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(new_lines))
@@ -734,8 +733,8 @@ class TestTracksReaderWriter(unittest.TestCase):
                          new_lines[0])
 
         # Phonetization of the 1st IPU
-        with codecs.open(os.path.join(temp, "track_000002.phn"),
-                         "r", sg.__encoding__) as fp:
+        with open(os.path.join(temp, "track_000002.phn"),
+                  "r", encoding=sg.__encoding__, newline="") as fp:
             new_lines = fp.readlines()
             fp.close()
         self.assertEqual(1, len(new_lines))

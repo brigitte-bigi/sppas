@@ -545,7 +545,7 @@ class sppasXRA(sppasBaseIO):
 
         # Add content if any
         content_root = media_root.find('Content')
-        if content_root:
+        if content_root is not None:
             media.set_content(content_root.text)
 
         # Link to tiers

@@ -40,7 +40,6 @@
 """
 
 import os
-import codecs
 import pickle
 import logging
 
@@ -163,7 +162,7 @@ class sppasDumpFile(object):
         dump_filename = self.get_dump_filename()
 
         try:
-            with codecs.open(dump_filename, 'rb') as f:
+            with open(dump_filename, 'rb') as f:
                 data = pickle.load(f)
         except Exception as e:
             logging.info('Save a dumped data failed: {:s}'.format(str(e)))
@@ -184,7 +183,7 @@ class sppasDumpFile(object):
         dump_filename = self.get_dump_filename()
 
         try:
-            with codecs.open(dump_filename, 'wb') as f:
+            with open(dump_filename, 'wb') as f:
                 pickle.dump(data, f, pickle.HIGHEST_PROTOCOL)
         except Exception as e:
             logging.info('Save a dumped data failed: {:s}'.format(str(e)))

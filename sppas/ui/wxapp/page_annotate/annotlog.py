@@ -40,7 +40,6 @@
 """
 
 import wx
-import codecs
 
 from sppas.core.config import sg
 from sppas.src.annotations import sppasAnnotationsManager
@@ -210,7 +209,7 @@ class sppasLogAnnotatePanel(sppasScrolledPanel):
         logcontent = self._txtctrl.GetValue()
         oldi = len(self._txtctrl.GetValue())
         try:
-            with codecs.open(self.__report, 'r', sg.__encoding__) as fp:
+            with open(self.__report, 'r', encoding=sg.__encoding__, newline="") as fp:
                 logcontent += fp.read()
         except Exception as e:
             logcontent += "The report is not available...\n" \

@@ -45,8 +45,6 @@ https://www.ldc.upenn.edu/language-resources/tools/xtrans
 
 """
 
-import codecs
-
 from sppas.core.config import sg
 
 from ..anndataexc import AioLineFormatError
@@ -95,7 +93,7 @@ class sppasTDF(sppasBaseText):
         """
         # Open and load the content.
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 lines = fp.readlines()
                 fp.close()
         except IOError:

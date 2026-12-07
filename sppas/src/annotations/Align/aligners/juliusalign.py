@@ -64,7 +64,6 @@ project (1997-2000), Continuous Speech Recognition Consortium, Japan (CSRC)
 """
 
 import os
-import codecs
 from subprocess import Popen, PIPE, STDOUT
 import logging
 
@@ -208,8 +207,8 @@ class JuliusAligner(BaseAligner):
         token_idx = 0
         nb_tokens = len(tokenslist)-1
 
-        with codecs.open(grammar_name, 'w', sg.__encoding__) as fdfa,\
-                codecs.open(dict_name, 'w', sg.__encoding__) as fdict:
+        with open(grammar_name, 'w', encoding=sg.__encoding__, newline="") as fdfa,\
+                open(dict_name, 'w', encoding=sg.__encoding__, newline="") as fdict:
 
             for token, pron in zip(tokenslist, phoneslist):
 
@@ -398,7 +397,7 @@ class JuliusAligner(BaseAligner):
                            "{:s}.\nSPPAS calls Julius alignment system for a 2nd time." \
                            "\n".format(",".join(added))
                 self.run_julius(input_wav, basename, output_align)
-                with codecs.open(output_align, 'r', sg.__encoding__) as f:
+                with open(output_align, 'r', encoding=sg.__encoding__, newline="") as f:
                     lines = f.readlines()
                     f.close()
 

@@ -39,7 +39,6 @@
 
 """
 
-import codecs
 import re
 import logging
 
@@ -331,12 +330,12 @@ class sppasTextGrid(sppasBasePraat):
         """
         detected = False
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 detected = sppasTextGrid._detect(fp)
                 fp.close()
         except UnicodeError:
             try:
-                with codecs.open(filename, 'r', 'UTF-16') as fp:
+                with open(filename, 'r', encoding='UTF-16', newline="") as fp:
                     detected = sppasTextGrid._detect(fp)
                     fp.close()
             except UnicodeError:
@@ -570,7 +569,7 @@ class sppasTextGrid(sppasBasePraat):
         for tier in self:
             self.get_hierarchy().remove_tier(tier)
 
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             # Write the header
             fp.write(sppasTextGrid._serialize_textgrid_header(
@@ -804,7 +803,7 @@ class sppasBaseNumericalTier(sppasBasePraat):
         min_time_point = tier.get_first_point()
         max_time_point = tier.get_last_point()
 
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             # Write the header
             fp.write(sppasBasePraat._serialize_header(
@@ -843,7 +842,7 @@ class sppasPitchTier(sppasBaseNumericalTier):
 
         """
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 file_type = sppasBasePraat._parse_string(fp.readline())
                 object_class = sppasBasePraat._parse_string(fp.readline())
                 fp.close()
@@ -959,7 +958,7 @@ class sppasIntensityTier(sppasPitchTier):
 
         """
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 file_type = sppasBasePraat._parse_string(fp.readline())
                 object_class = sppasBasePraat._parse_string(fp.readline())
                 fp.close()

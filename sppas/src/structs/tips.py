@@ -37,7 +37,6 @@
 """
 
 import os.path
-import codecs
 import random
 import logging
 
@@ -93,7 +92,7 @@ class sppasTips(object):
             filename = os.path.join(paths.etc, "tips.txt")
 
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as f:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as f:
                 for line in f.readlines():
                     self.add_message(line)
         except Exception as e:
@@ -113,7 +112,7 @@ class sppasTips(object):
         if filename is None:
             filename = os.path.join(paths.etc, "tips.txt")
 
-        with codecs.open(filename, 'w', sg.__encoding__) as f:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="") as f:
             for message in self._tips:
                 f.write("{:s}\n".format(b(message)))
 

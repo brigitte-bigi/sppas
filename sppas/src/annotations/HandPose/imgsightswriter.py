@@ -41,7 +41,6 @@
 
 import mimetypes
 import os
-import codecs
 import cv2
 import numpy
 
@@ -97,7 +96,7 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
         if os.path.exists(out_csv_name) is True:
             mode = "a+"
 
-        with codecs.open(out_csv_name, mode, encoding="utf-8") as f:
+        with open(out_csv_name, mode, encoding="utf-8", newline="") as f:
             for i, c1 in enumerate(coords):
                 if isinstance(c1, (list, tuple)) is False:
                     f.write("{:d}{:s}{:d}{:s}".format(i + 1, self._csv_separator, i + 1, self._csv_separator))

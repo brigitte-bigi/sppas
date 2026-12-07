@@ -55,7 +55,7 @@ class swappDepositMiddleware:
     It wraps the WSGI application of a server of swapp: a request for an
     address of the deposit is answered here, before the application, and
     every other request is the application's. What signs the address is
-    verified as WhakerPy verifies it for a page, with "signed_url" of the
+    verified as WhakerPy verifies it for a page, with "signedurl" of the
     JSON of the server: an address whose signature is missing, wrong or out
     of date is answered as one which names no file -- nothing at all.
 

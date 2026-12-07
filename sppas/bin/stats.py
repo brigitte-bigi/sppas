@@ -44,7 +44,6 @@ import logging
 import sys
 import os.path
 from argparse import ArgumentParser
-import codecs
 import pickle
 import time
 
@@ -322,7 +321,7 @@ if __name__ == "__main__":
 
     if args.o:
         file_output = args.o
-        with codecs.open(file_output, 'w', sg.__encoding__) as fp:
+        with open(file_output, 'w', encoding=sg.__encoding__, newline="") as fp:
             for row in row_data:
                 fp.write(','.join(row))
                 fp.write('\n')

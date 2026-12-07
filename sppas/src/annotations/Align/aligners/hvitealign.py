@@ -40,7 +40,6 @@ http://htk.eng.cam.ac.uk/links/asr_tool.shtml
 
 """
 import os
-import codecs
 from subprocess import Popen, PIPE, STDOUT
 
 from sppas.core.config import sg
@@ -90,7 +89,7 @@ class HviteAligner(BaseAligner):
         """
         dictpron = sppasDictPron()
 
-        with codecs.open(grammar_name, 'w', sg.__encoding__) as flab:
+        with open(grammar_name, 'w', encoding=sg.__encoding__, newline="") as flab:
 
             for token, pron in zip(self._tokens.split(), self._phones.split()):
 
@@ -213,7 +212,7 @@ class HviteAligner(BaseAligner):
         message = self.run_hvite(input_wav, output_align)
 
         if os.path.isfile(output_align):
-            with codecs.open(output_align, 'r', sg.__encoding__) as f:
+            with open(output_align, 'r', encoding=sg.__encoding__, newline="") as f:
                 lines = f.readlines()
                 f.close()
 

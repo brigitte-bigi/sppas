@@ -40,7 +40,6 @@
 """
 
 import logging
-import codecs
 import os
 
 from sppas.core.coreutils import sppasError
@@ -118,7 +117,7 @@ class sppasImageSightsReader:
 
         """
         # open and read the csv file
-        with codecs.open(input_file, "r") as csv:
+        with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         # Browse the (expected only one) line(s) to get sights.

@@ -39,7 +39,6 @@
 
 """
 
-import codecs
 import os
 
 from sppas.src.anndata import sppasXRA
@@ -87,7 +86,7 @@ class sppasKidsVideoReader(object):
     # -----------------------------------------------------------------------
 
     def __load_from_csv(self, input_file, separator):
-        with codecs.open(input_file, "r") as csv:
+        with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:

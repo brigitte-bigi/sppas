@@ -39,7 +39,6 @@
 """
 
 import os
-import codecs
 import logging
 
 from sppas.core.config import sg
@@ -366,7 +365,7 @@ class palign(BaseAlignersReader):
         :param outputfilename: (str) Output file name (a Julius-like output).
 
         """
-        with codecs.open(outputfilename, 'w', sg.__encoding__) as fp:
+        with open(outputfilename, 'w', encoding=sg.__encoding__, newline="") as fp:
 
             fp.write("----------------------- System Information begin "
                      "---------------------\n")

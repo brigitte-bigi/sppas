@@ -40,7 +40,6 @@
 """
 
 from random import randint
-import codecs
 import mimetypes
 import os
 
@@ -260,7 +259,7 @@ class sppasCoordsReader(object):
     # -----------------------------------------------------------------------
 
     def __load_from_csv(self, input_file, separator):
-        with codecs.open(input_file, "r") as csv:
+        with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:
@@ -453,7 +452,7 @@ class sppasCoordsImageWriter(object):
         if os.path.exists(out_csv_name) is True:
             mode = "a+"
 
-        with codecs.open(out_csv_name, mode, encoding="utf-8") as f:
+        with open(out_csv_name, mode, encoding="utf-8", newline="") as f:
             for i, c1 in enumerate(coords):
 
                 if isinstance(c1, (list, tuple)) is False:

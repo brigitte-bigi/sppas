@@ -40,7 +40,6 @@
 """
 
 import os
-import codecs
 import logging
 
 from sppas.core.coreutils import sppasTypeError
@@ -98,7 +97,7 @@ class sppasSightsVideoReader(object):
     # -----------------------------------------------------------------------
 
     def __load_from_csv(self, input_file, separator):
-        with codecs.open(input_file, "r") as csv:
+        with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:

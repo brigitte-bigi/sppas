@@ -38,7 +38,6 @@
 
 """
 
-import codecs
 import logging
 
 from sppas.core.config import sg
@@ -145,7 +144,7 @@ class sppasUnigram(object):
         :param filename: (str) Name of the unigram ASCII file to read
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fd:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
             lines = fd.readlines()
 
         for line in lines:
@@ -172,7 +171,7 @@ class sppasUnigram(object):
 
         """
         try:
-            with codecs.open(filename, 'w', encoding=sg.__encoding__) as output:
+            with open(filename, 'w', encoding=sg.__encoding__, newline="") as output:
 
                 for entry, value in sorted(self.__entries.items(),
                                            key=lambda x: x[0]):

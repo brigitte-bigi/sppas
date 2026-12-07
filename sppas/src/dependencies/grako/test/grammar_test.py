@@ -673,8 +673,7 @@ class GrammarTests(unittest.TestCase):
         self.assertEqual(['a', 'b', 'c'], ast)
 
         code = codegen(m)
-        import codecs
-        with codecs.open("tc36unicharstest.py", "w", "utf-8") as f:
+        with open("tc36unicharstest.py", "w", encoding="utf-8", newline="") as f:
             f.write(code)
         import tc36unicharstest
         tc36unicharstest

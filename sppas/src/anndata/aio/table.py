@@ -53,7 +53,6 @@ ONLY writers for ARFF, XRFF and TRA are implemented.
 """
 
 import logging
-import codecs
 import re
 from datetime import datetime
 
@@ -864,7 +863,7 @@ class sppasTRA(sppasTable):
 
         # OK, we are ready to write
         anchor = self._get_anchor_tier()
-        with codecs.open(filename, 'w', enc) as fp:
+        with open(filename, 'w', encoding=enc, newline="") as fp:
             for point, class_str in self._fix_instance_steps():
                 # First: write the reference point
                 fp.write("{:.3f},".format(point.get_midpoint()))
@@ -920,7 +919,7 @@ class sppasARFF(sppasTable):
     @staticmethod
     def detect(filename):
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 for i in range(200):
                     line = fp.readline()
                     if "@relation" in line.lower():
@@ -970,7 +969,7 @@ class sppasARFF(sppasTable):
         self.validate()
 
         # OK, we are ready to write
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             # OK, we are ready to write
             fp.write(sppasARFF._serialize_header())
@@ -1147,7 +1146,7 @@ class sppasXRFF(sppasTable):
     @staticmethod
     def detect(filename):
         try:
-            with codecs.open(filename, 'r', 'utf-8') as fp:
+            with open(filename, 'r', encoding='utf-8', newline="") as fp:
                 for i in range(200):
                     line = fp.readline()
                     if "<dataset " in line.lower():
@@ -1194,7 +1193,7 @@ class sppasXRFF(sppasTable):
         self.validate()
 
         # OK, we are ready to write
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             fp.write('<?xml version="1.0" encoding="utf-8"?>\n')
             fp.write("\n")

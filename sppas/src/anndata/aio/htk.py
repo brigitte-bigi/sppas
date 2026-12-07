@@ -46,8 +46,6 @@ Department (CUED) in 1989 by Steve Young.
 
 """
 
-import codecs
-
 from sppas.core.config import sg
 
 from ..anndataexc import AioMultiTiersError
@@ -200,7 +198,7 @@ class sppasLab(sppasBaseHTK):
 
         """
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 line = fp.readline()
                 fp.close()
         except IOError:
@@ -290,7 +288,7 @@ class sppasLab(sppasBaseHTK):
         if len(self) != 1:
             raise AioMultiTiersError("HTK Label")
 
-        with codecs.open(filename, 'w', sg.__encoding__) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="") as fp:
 
             if self.is_empty() is False:
                 for ann in self[0]:

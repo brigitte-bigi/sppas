@@ -39,8 +39,6 @@
 
 """
 
-import codecs
-
 from sppas.core.config import sg
 from sppas.core.config import symbols
 from sppas.core.coreutils import sppasUnicode
@@ -81,7 +79,7 @@ def load(filename, file_encoding=sg.__encoding__):
 
     """
     try:
-        with codecs.open(filename, 'r', file_encoding) as fp:
+        with open(filename, 'r', encoding=file_encoding, newline="") as fp:
             lines = fp.readlines()
             fp.close()
     except IOError:

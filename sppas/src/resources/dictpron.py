@@ -39,7 +39,6 @@
 """
 
 import os
-import codecs
 import logging
 import xml.etree.cElementTree as ET
 
@@ -284,7 +283,7 @@ class sppasDictPron:
 
         """
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fd:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
                 self._filename = filename
                 first_line = fd.readline()
                 fd.close()
@@ -307,7 +306,7 @@ class sppasDictPron:
 
         """
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fd:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
                 lines = fd.readlines()
                 fd.close()
         except Exception:
@@ -356,7 +355,7 @@ class sppasDictPron:
 
         """
         try:
-            with codecs.open(filename, 'w', encoding=sg.__encoding__) as output:
+            with open(filename, 'w', encoding=sg.__encoding__, newline="") as output:
 
                 for entry, value in sorted(self._dict.items(),
                                            key=lambda x: x[0]):
@@ -446,7 +445,7 @@ class sppasDictPron:
                                          "dict",
                                          "sampa-ipa.txt")
 
-        with codecs.open(ipa_sampa_mapfile, "r", 'utf-8') as f:
+        with open(ipa_sampa_mapfile, "r", encoding='utf-8', newline="") as f:
             for line in f.readlines():
                 tab_line = line.split()
                 if len(tab_line) > 1:

@@ -39,8 +39,6 @@
 
 """
 
-import codecs
-
 from sppas.core.config import sg
 
 from .dictrepl import sppasDictRepl
@@ -76,7 +74,7 @@ class sppasWordStrain(sppasDictRepl):
         if filename is None:
             return
 
-        with codecs.open(filename, 'r', sg.__encoding__) as fd:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
             try:
                 line = fd.readline()
             except UnicodeDecodeError:
@@ -97,7 +95,7 @@ class sppasWordStrain(sppasDictRepl):
         :param filename: (str) Replacement dictionary file name
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fd:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
             try:
                 lines = fd.readlines()
             except UnicodeDecodeError:

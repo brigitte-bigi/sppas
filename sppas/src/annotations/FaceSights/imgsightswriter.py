@@ -41,7 +41,6 @@
 
 import mimetypes
 import os
-import codecs
 import logging
 import cv2
 import numpy
@@ -76,7 +75,7 @@ class sppasImageFaceSightsReader(object):
 
         """
         self.sights = list()
-        with codecs.open(csv_file, "r") as csv:
+        with open(csv_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:

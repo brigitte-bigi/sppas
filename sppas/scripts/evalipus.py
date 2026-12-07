@@ -131,7 +131,6 @@
 """
 
 import sys
-import codecs
 import os
 import logging
 from argparse import ArgumentParser
@@ -719,7 +718,7 @@ if __name__ == "__main__":
     # Print in a file
     # ---------------
 
-    with codecs.open(os.path.join(out_name)+"-summary.txt", "w", 'utf8') as fp:
+    with open(os.path.join(out_name)+"-summary.txt", "w", encoding='utf8', newline="") as fp:
         fp.write('---------------------------------------------------\n')
         fp.write('SPPAS version {:s}\n'.format(sg.__version__))
         fp.write('---------------------------------------------------\n')

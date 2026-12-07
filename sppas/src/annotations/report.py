@@ -38,7 +38,6 @@
 
 """
 
-import codecs
 import logging
 
 from sppas.core.config import sg
@@ -86,7 +85,7 @@ class sppasAnnReport(object):
         if self.logfp is not None:
             self.close()
 
-        self.logfp = codecs.open(filename, 'w', sg.__encoding__)
+        self.logfp = open(filename, 'w', encoding=sg.__encoding__, newline="")
 
     # -----------------------------------------------------------------------
 
@@ -99,7 +98,7 @@ class sppasAnnReport(object):
         if self.logfp is not None:
             self.close()
 
-        self.logfp = codecs.open(filename, 'a+', sg.__encoding__)
+        self.logfp = open(filename, 'a+', encoding=sg.__encoding__, newline="")
 
     # -----------------------------------------------------------------------
 

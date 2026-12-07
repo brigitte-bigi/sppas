@@ -39,7 +39,6 @@
 
 """
 
-import codecs
 import wx
 import os
 import wx.lib.newevent
@@ -308,7 +307,7 @@ class sppasTextEditPanel(sppasPanel):
             return False
 
         try:
-            with codecs.open(self._filename, 'w', sg.__encoding__) as fp:
+            with open(self._filename, 'w', encoding=sg.__encoding__, newline="") as fp:
                 fp.write(self._textedit.GetValue())
         except Exception as e:
             wx.LogError("File {:s} not saved: {}".format(self._filename, e))
@@ -353,7 +352,7 @@ class sppasTextEditPanel(sppasPanel):
         txtview.SetModified(False)
 
         try:
-            with codecs.open(self._filename, 'r', sg.__encoding__) as fp:
+            with open(self._filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 full_content = fp.readlines()
                 # wx.LogMessage("Text loaded: {:d} lines.".format(len(full_content)))
                 content = "".join(full_content)

@@ -4,7 +4,6 @@ Parse and translate an EBNF grammar into a Python parser for
 the described language.
 """
 from __future__ import absolute_import, division, print_function, unicode_literals
-import codecs
 import argparse
 import os
 import pickle
@@ -135,7 +134,8 @@ def main(codegen=pythoncg, outer_version=''):
     if outfile and os.path.isfile(outfile):
         os.unlink(outfile)
 
-    grammar = codecs.open(filename, 'r', encoding='utf-8').read()
+    with open(filename, 'r', encoding='utf-8', newline="") as f:
+        grammar = f.read()
 
     if outfile:
         dirname = os.path.dirname(outfile)
@@ -159,7 +159,7 @@ def main(codegen=pythoncg, outer_version=''):
             from grako import diagrams
             diagrams.draw(outfile, model)
         elif outfile:
-            with codecs.open(outfile, 'w', encoding='utf-8') as f:
+            with open(outfile, 'w', encoding='utf-8', newline="") as f:
                 f.write(result)
         else:
             print(result)

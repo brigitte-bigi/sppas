@@ -39,7 +39,6 @@
 """
 
 import os
-import codecs
 
 from sppas.core.config import sg
 from sppas.core.coreutils import info
@@ -223,7 +222,7 @@ class TrackSegmenter(object):
         """Return the first line of a file as a unicode formatted string."""
         line = ""
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 sp = sppasUnicode(fp.readline())
                 line = sp.to_strip()
                 fp.close()

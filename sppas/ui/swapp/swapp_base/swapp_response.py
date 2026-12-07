@@ -84,10 +84,16 @@ class swappBaseResponse(BaseResponseRecipe):
     def __init__(self,
                  name: str | None = None,
                  tree: HTMLNode | None = None,
-                 title: str = "SPPAS"):
+                 title: str = "SPPAS",
+                 **kwargs):
         """Create a HTTPD Response instance with a default response.
 
         :param name: (str) Filename of the body main content.
+        :param tree: (HTMLNode | None) HTML tree of the body main content.
+        :param title: (str) Title of the HTML page to be displayed.
+
+        Optional arguments are the ones of BaseResponseRecipe of WhakerPy:
+            - description: (str) The description of the page (160 characters max)
 
         """
         self._name = name
@@ -100,7 +106,7 @@ class swappBaseResponse(BaseResponseRecipe):
         self.__process_name = ""
 
         # Inheritance with a given dynamic HTMLTree.
-        super(swappBaseResponse, self).__init__(name=name, tree=tree, title=title)
+        super(swappBaseResponse, self).__init__(name=name, tree=tree, title=title, **kwargs)
 
     # ---------------------------------------------------------------------------
     # PUBLIC STATIC METHODS

@@ -38,7 +38,6 @@
 
 """
 
-import codecs
 import logging
 
 from sppas.core.config import sg
@@ -177,7 +176,7 @@ class sppasVocabulary(object):
 
         """
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fd:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
                 self.__filename = filename
 
                 for nbl, line in enumerate(fd, 1):
@@ -204,7 +203,7 @@ class sppasVocabulary(object):
         """
         try:
 
-            with codecs.open(filename, 'w', sg.__encoding__) as fd:
+            with open(filename, 'w', encoding=sg.__encoding__, newline="") as fd:
                 for word in sorted(self.__entries.keys()):
                     fd.write("{:s}\n".format(word))
 

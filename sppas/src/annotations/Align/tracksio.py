@@ -39,7 +39,6 @@
 """
 
 import os
-import codecs
 import logging
 import traceback
 import audioopy.audioutils as audioutils
@@ -757,7 +756,7 @@ class TracksWriter:
         """
         phonemes = TracksWriter.serialize_labels_for_aligner(annotation.get_labels())
         fnp = TrackNamesGenerator.phones_filename(dir_align, number)
-        with codecs.open(fnp, "w", sg.__encoding__) as fp:
+        with open(fnp, "w", encoding=sg.__encoding__, newline="") as fp:
             fp.write(phonemes)
 
     # ------------------------------------------------------------------------
@@ -773,7 +772,7 @@ class TracksWriter:
         """
         tokens = TracksWriter.serialize_labels_for_aligner(annotation.get_labels())
         fnt = TrackNamesGenerator.tokens_filename(dir_align, number)
-        with codecs.open(fnt, "w", sg.__encoding__) as fp:
+        with open(fnt, "w", encoding=sg.__encoding__, newline="") as fp:
             fp.write(tokens)
 
 # ---------------------------------------------------------------------------

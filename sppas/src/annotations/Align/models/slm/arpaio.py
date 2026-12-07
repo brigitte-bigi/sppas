@@ -38,8 +38,6 @@
 
 """
 
-import codecs
-
 from sppas.core.config import sg
 
 from ..modelsexc import ModelsDataTypeError
@@ -85,7 +83,7 @@ class sppasArpaIO(object):
 
         """
         # we expect small models, so we can read the whole file in one!
-        with codecs.open(filename, 'r', sg.__encoding__) as f:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as f:
             lines = f.readlines()
 
         self.__slm = list()
@@ -153,7 +151,7 @@ class sppasArpaIO(object):
 
         """
         if self.__slm is not None:
-            with codecs.open(filename, 'w', sg.__encoding__) as f:
+            with open(filename, 'w', encoding=sg.__encoding__, newline="") as f:
                 f.write(self._serialize_slm())
 
     # -----------------------------------------------------------------------

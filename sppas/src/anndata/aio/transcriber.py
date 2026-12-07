@@ -47,7 +47,6 @@ recordings.
 http://trans.sourceforge.net
 
 """
-import codecs
 import xml.etree.cElementTree as ET
 
 from .basetrsio import sppasBaseIO
@@ -114,7 +113,7 @@ class sppasTRS(sppasBaseIO):
 
         """
         try:
-            with codecs.open(filename, 'r', "ISO-8859-1") as it:
+            with open(filename, 'r', encoding="ISO-8859-1", newline="") as it:
                 it.next()
                 doctype_line = it.next().strip()
                 it.close()

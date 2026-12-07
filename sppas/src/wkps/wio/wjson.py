@@ -42,7 +42,6 @@
 import os
 import json
 import logging
-import codecs
 from collections import OrderedDict
 
 from sppas.core.config import sg
@@ -107,7 +106,7 @@ class sppasWJSON(sppasBaseWkpIO):
         """
         if os.path.exists(filename) is False:
             raise FileOSError(filename)
-        with codecs.open(filename, 'r', "UTF-8") as f:
+        with open(filename, 'r', encoding="UTF-8", newline="") as f:
             d = json.load(f)
             self._parse(d, os.path.dirname(os.path.abspath(filename)))
 
@@ -121,7 +120,7 @@ class sppasWJSON(sppasBaseWkpIO):
         """
         serialized_dict = self._serialize(
             os.path.dirname(os.path.abspath(filename)))
-        with codecs.open(filename, 'w', "UTF-8") as f:
+        with open(filename, 'w', encoding="UTF-8", newline="") as f:
             json.dump(serialized_dict, f, indent=4, separators=(',', ': '))
 
     # -----------------------------------------------------------------------

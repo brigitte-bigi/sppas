@@ -34,7 +34,6 @@
     ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
-import codecs
 from sppas.core.config import sg
 
 # ---------------------------------------------------------------------------
@@ -69,7 +68,7 @@ class sppasTiedList(object):
         :param filename: (str)
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fd:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
             for nbl, line in enumerate(fd, 1):
                 line = line.strip()
                 try:
@@ -93,7 +92,7 @@ class sppasTiedList(object):
         :param filename: Name of the file of the tiedlist
 
         """
-        with codecs.open(filename, 'w', sg.__encoding__) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="") as fp:
 
             for triphone in self.observed:
                 fp.write(triphone + "\n")

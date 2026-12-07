@@ -45,7 +45,6 @@
 
 import sys
 import os
-import codecs
 import os.path
 from argparse import ArgumentParser
 import subprocess
@@ -186,7 +185,7 @@ def exec_Rscript(filenamed, filenames, filenamee, rscriptname, pdffilename, vect
         level += '"' + p + '"' + ','
     level = level[:-1]
 
-    with codecs.open(rscriptname, "w", "utf8") as fp:
+    with open(rscriptname, "w", encoding="utf8", newline="") as fp:
         fp.write("#!/usr/bin/env Rscript \n")
         fp.write("# Title: Boxplot for phoneme alignments evaluation \n")
         fp.write("\n")
@@ -275,9 +274,9 @@ def boxplot(deltaposB, deltaposE, deltaposD, extras, out_name, vector, name):
     filenames = out_name + "-delta-position-start-" + name + ".csv"
     filenamee = out_name + "-delta-position-end-" + name + ".csv"
 
-    fpb = codecs.open(filenames, "w", 'utf8')
-    fpe = codecs.open(filenamee, "w", 'utf8')
-    fpd = codecs.open(filenamed, "w", 'utf8')
+    fpb = open(filenames, "w", encoding='utf8', newline="")
+    fpe = open(filenamee, "w", encoding='utf8', newline="")
+    fpd = open(filenamed, "w", encoding='utf8', newline="")
     fpb.write("PhoneS,DeltaS\n")
     fpe.write("PhoneE,DeltaE\n")
     fpd.write("PhoneD,DeltaD\n")
@@ -533,10 +532,10 @@ for f in files:
 # ----------------------------------------------------------------------------
 # Save delta values into output files
 
-fpb = codecs.open(os.path.join(out_name)+"-delta-position-start.txt", "w", 'utf8')
-fpe = codecs.open(os.path.join(out_name)+"-delta-position-end.txt", "w", 'utf8')
-fpm = codecs.open(os.path.join(out_name)+"-delta-position-middle.txt", "w", 'utf8')
-fpd = codecs.open(os.path.join(out_name)+"-delta-duration.txt",  "w", 'utf8')
+fpb = open(os.path.join(out_name)+"-delta-position-start.txt", "w", encoding='utf8', newline="")
+fpe = open(os.path.join(out_name)+"-delta-position-end.txt", "w", encoding='utf8', newline="")
+fpm = open(os.path.join(out_name)+"-delta-position-middle.txt", "w", encoding='utf8', newline="")
+fpd = open(os.path.join(out_name)+"-delta-duration.txt",  "w", encoding='utf8', newline="")
 
 fpb.write("Phone Delta Filename\n")
 fpe.write("Phone Delta Filename\n")

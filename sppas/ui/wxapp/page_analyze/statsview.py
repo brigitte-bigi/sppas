@@ -41,7 +41,6 @@
 
 import os
 import wx
-import codecs
 
 from sppas.core.config import paths
 from sppas.src.anndata import sppasTrsRW
@@ -85,7 +84,7 @@ def writecsv(filename, rows, separator="\t", encoding="utf-8-sig"):
     :param encoding: (str):
 
     """
-    with codecs.open(filename, "w+", encoding) as f:
+    with open(filename, "w+", encoding=encoding, newline="") as f:
         for row in rows:
             tmp = []
             for s in row:

@@ -46,7 +46,6 @@ import subprocess
 import shutil
 import copy
 import collections
-import codecs
 
 from audioopy.aio import open as audio_open
 from audioopy import AudioPCM
@@ -928,14 +927,14 @@ class sppasTrainingCorpus(object):
         lab_filename = os.path.join(self.datatrainer.get_storetrs(), outfile+".lab")
 
         try:
-            with codecs.open(lab_filename, "r", sg.__encoding__) as fp:
+            with open(lab_filename, "r", encoding=sg.__encoding__, newline="") as fp:
                 lab = "".join(fp.readlines()).strip()
             if len(lab) == 0:
                 return False
         except:
             return False
 
-        with codecs.open(filename, "a+", sg.__encoding__) as fp:
+        with open(filename, "a+", encoding=sg.__encoding__, newline="") as fp:
             fp.write('"*/%s/%s.lab"\n' % (os.path.basename(self.datatrainer.get_storetrs()),
                                           os.path.basename(outfile)))
             fp.write('%s\n' % lab)

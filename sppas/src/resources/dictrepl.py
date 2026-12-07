@@ -38,7 +38,6 @@
 
 """
 
-import codecs
 import logging
 
 from sppas.core.config import sg
@@ -299,7 +298,7 @@ class sppasDictRepl(object):
         :param filename: (str) Replacement dictionary file name
 
         """
-        with codecs.open(filename, 'r', sg.__encoding__) as fd:
+        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
             try:
                 lines = fd.readlines()
             except UnicodeDecodeError:
@@ -331,7 +330,7 @@ class sppasDictRepl(object):
 
         """
         try:
-            with codecs.open(filename, 'w', encoding=sg.__encoding__) as output:
+            with open(filename, 'w', encoding=sg.__encoding__, newline="") as output:
 
                 for entry, value in sorted(self._dict.items(),
                                            key=lambda x: x[0]):

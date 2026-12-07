@@ -39,7 +39,6 @@
 
 """
 
-import codecs
 import logging
 import os
 import datetime
@@ -386,7 +385,7 @@ class sppasRawText(sppasBaseText):
         """Detect if file is text."""
         # Open and load the content.
         try:
-            with codecs.open(filename, 'r', sg.__encoding__) as fp:
+            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
                 fp.readline()
                 fp.close()
         except IOError:
@@ -551,7 +550,7 @@ class sppasRawText(sppasBaseText):
         if len(self._tiers) > 1:
             raise AioMultiTiersError(self.__class__.__name__)
 
-        with codecs.open(filename, 'w', sg.__encoding__, buffering=8096) as fp:
+        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
             # no tier in the file.
             if self.is_empty() is True:
@@ -653,7 +652,7 @@ class sppasCSV(sppasBaseText):
         lines = list()
 
         # Read file and print its rows.
-        with codecs.open(filename, mode='r', encoding=enc) as fp:
+        with open(filename, mode='r', encoding=enc, newline="") as fp:
             # Get dialect from Sniffer.
             dialect = csv.Sniffer().sniff(fp.read(1024))
             # Seek to beginning.
@@ -743,7 +742,7 @@ class sppasCSV(sppasBaseText):
         # transcription has some, they are written into a tier of the file
         unsupported = self.create_unsupported_tier()
 
-        with codecs.open(filename, 'w', enc, buffering=8096) as fp:
+        with open(filename, 'w', encoding=enc, newline="", buffering=8096) as fp:
             csvwriter = csv.writer(fp, delimiter=',', quotechar='"', quoting=csv.QUOTE_NONNUMERIC)
             for tier in self._tiers:
                 name = tier.get_name()

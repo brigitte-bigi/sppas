@@ -42,7 +42,6 @@
 import unittest
 import os.path
 import shutil
-import codecs
 
 from sppas.src.anndata.aio.subtitle import sppasBaseSubtitles
 from sppas.src.anndata.aio.subtitle import sppasSubRip
@@ -231,7 +230,7 @@ class TestSubRip(unittest.TestCase):
         output = os.path.join(TEMP, "sample.srt")
         txt.write(output)
 
-        with codecs.open(output, "r", "utf-8") as fp:
+        with open(output, "r", encoding="utf-8", newline="") as fp:
             content = fp.read()
 
         self.assertTrue("1\n00:00:01,000 --> 00:00:03,500\nLorem ipsum\n" in content)
@@ -263,7 +262,7 @@ class TestWebVTT(unittest.TestCase):
         output = os.path.join(TEMP, "sample.vtt")
         txt.write(output)
 
-        with codecs.open(output, "r", "utf-8") as fp:
+        with open(output, "r", encoding="utf-8", newline="") as fp:
             content = fp.read()
 
         self.assertTrue(content.startswith("WEBVTT\n\n"))
@@ -326,7 +325,7 @@ class TestSubViewer(unittest.TestCase):
         output = os.path.join(TEMP, "sample.sub")
         txt.write(output)
 
-        with codecs.open(output, "r", "utf-8") as fp:
+        with open(output, "r", encoding="utf-8", newline="") as fp:
             content = fp.read()
 
         self.assertTrue("00:00:01.000,00:00:03.500\nLorem ipsum\n" in content)
@@ -383,7 +382,7 @@ class TestLRC(unittest.TestCase):
         output = os.path.join(TEMP, "sample.lrc")
         txt.write(output)
 
-        with codecs.open(output, "r", "utf-8") as fp:
+        with open(output, "r", encoding="utf-8", newline="") as fp:
             content = fp.read()
 
         self.assertTrue("[ar:The Artist]" in content)
