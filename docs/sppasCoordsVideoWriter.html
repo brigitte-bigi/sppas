@@ -33,7 +33,7 @@
                 <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
             </nav>
         
-    <h1>sppas 5.1.2</h1>
+    <h1>sppas 5.2.0</h1>
         <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
     </header>
@@ -453,7 +453,7 @@ View Source
             <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'A file with name </span><span class="si">{:s}</span><span class="s1"> is already existing.</span><span class="se">\n</span><span class="s1">This file is moved into the Trash of SPPAS with name: </span><span class="si">{:s}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">out_csv_name</span><span class="p">,</span> <span class="n">trash_name</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">mode</span> <span class="o">=</span> <span class="s1">'a+'</span>
-    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">out_csv_name</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">out_csv_name</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">video_buffer</span><span class="o">.</span><span class="fm">__len__</span><span class="p">()):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">write_coords</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span> <span class="n">video_buffer</span><span class="p">,</span> <span class="n">buffer_nb</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
 </code></pre></div>

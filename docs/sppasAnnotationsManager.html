@@ -33,7 +33,7 @@
                 <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
             </nav>
         
-    <h1>sppas 5.1.2</h1>
+    <h1>sppas 5.2.0</h1>
         <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
     </header>
@@ -71,7 +71,18 @@
     <article class="docstring">
 <p><em>Create a new instance.</em></p>
 
-<p>Initialize a Thread.</p>
+<p>Initialize a Thread. When parameters are given, the thread executes
+the activated annotations: is_alive() is True until they have been
+executed. Otherwise, the thread has nothing to execute, and
+annotate() executes them in the thread of its caller.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>parameters</strong>: (sppasParam) The parameters of the annotations to execute in the thread</li>
+<li><strong>progress</strong>: (sppasBaseProgress) The progress the thread sets where it stands on</li>
+<li><strong>do_merge</strong>: (<em>bool</em>) if set to True, a merged file will be created</li>
+</ul>
 
     </article>
 
@@ -80,17 +91,25 @@
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">do_merge</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Create a new instance.</span>
 
-<span class="sd">    Initialize a Thread.</span>
+<span class="sd">    Initialize a Thread. When parameters are given, the thread executes</span>
+<span class="sd">    the activated annotations: is_alive() is True until they have been</span>
+<span class="sd">    executed. Otherwise, the thread has nothing to execute, and</span>
+<span class="sd">    annotate() executes them in the thread of its caller.</span>
+
+<span class="sd">    :param parameters: (sppasParam) The parameters of the annotations to execute in the thread</span>
+<span class="sd">    :param progress: (sppasBaseProgress) The progress the thread sets where it stands on</span>
+<span class="sd">    :param do_merge: (bool) if set to True, a merged file will be created</span>
 
 <span class="sd">    """</span>
     <span class="n">Thread</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span> <span class="o">=</span> <span class="n">parameters</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="o">=</span> <span class="n">progress</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_logfile</span> <span class="o">=</span> <span class="n">sppasAnnReport</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__do_merge</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__do_merge</span> <span class="o">=</span> <span class="n">do_merge</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__out_files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
 </code></pre></div>
 
@@ -100,6 +119,61 @@ View Source
 </section>
 <section>
 <h3 id="#public_fct_sppasAnnotationsManager">Public functions</h3>
+<h4>run</h4>
+
+    <article class="docstring">
+<p><em>Override. Execute the activated annotations, when parameters were given at creation.</em></p>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Override. Execute the activated annotations, when parameters were given at creation."""</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_out_files</h4>
+
+    <article class="docstring">
+<p><em>Return the names of the files the last execution wrote, the merged ones included.</em></p>
+
+<p>A file which stood already and was written again is one of them.</p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>str</em>) Empty before the first execution</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_out_files</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the names of the files the last execution wrote, the merged ones included.</span>
+
+<span class="sd">        A file which stood already and was written again is one of them.</span>
+
+<span class="sd">        :return: (list of str) Empty before the first execution</span>
+
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__out_files</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>set_do_merge</h4>
 
     <article class="docstring">
@@ -162,6 +236,7 @@ View Source
 <span class="sd">        """</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span> <span class="o">=</span> <span class="n">parameters</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span> <span class="o">=</span> <span class="n">progress</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__out_files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="n">report_file</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span><span class="o">.</span><span class="n">get_report_filename</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">report_file</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
@@ -377,6 +452,7 @@ View Source
         <span class="bp">self</span><span class="o">.</span><span class="n">_logfile</span><span class="o">.</span><span class="n">print_message</span><span class="p">(</span><span class="n">MSG_N_FILES</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">files_to_process</span><span class="p">)),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">out_files</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">batch_processing</span><span class="p">(</span><span class="n">files_to_process</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_progress</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span><span class="o">.</span><span class="n">add_to_workspace</span><span class="p">(</span><span class="n">out_files</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__out_files</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">out_files</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">out_files</span><span class="p">)</span>
 </code></pre></div>
 
@@ -443,6 +519,7 @@ View Source
                 <span class="n">parser</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">trs</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_logfile</span><span class="o">.</span><span class="n">print_message</span><span class="p">(</span><span class="n">out_file</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_parameters</span><span class="o">.</span><span class="n">add_to_workspace</span><span class="p">([</span><span class="n">out_file</span><span class="p">])</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__out_files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">out_file</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_logfile</span><span class="o">.</span><span class="n">print_message</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">status</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>

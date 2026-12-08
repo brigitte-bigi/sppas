@@ -33,7 +33,7 @@
                 <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
             </nav>
         
-    <h1>sppas 5.1.2</h1>
+    <h1>sppas 5.2.0</h1>
         <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
     </header>
@@ -84,7 +84,7 @@
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation_keys</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation_keys</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Create a new sppasParam instance with default values.</span>
 
 <span class="sd">    :param annotation_keys: (list) List of annotations to load. None=ALL.</span>
@@ -126,7 +126,7 @@ default sppas ui configuration file.</p>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_annotations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation_files</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_annotations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation_files</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Load the annotation configuration files.</span>
 
 <span class="sd">        Load from a list of given file names (without path) or from the</span>
@@ -154,6 +154,12 @@ View Source
 <p>Parse the file JSON config file and the ones of the spin-off to get the list
 of annotations and parse the corresponding "json" file.</p>
 
+<h5>Raises</h5>
+
+<ul>
+<li><em>IOError</em>: The file sppasui.json does not exist</li>
+</ul>
+
     </article>
 
 
@@ -161,11 +167,13 @@ of annotations and parse the corresponding "json" file.</p>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">parse_config_file</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">parse_config_file</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Parse all the sppasui.*.json files and load annotation configuration files.</span>
 
 <span class="sd">        Parse the file JSON config file and the ones of the spin-off to get the list</span>
 <span class="sd">        of annotations and parse the corresponding "json" file.</span>
+
+<span class="sd">        :raises: IOError: The file sppasui.json does not exist</span>
 
 <span class="sd">        """</span>
     <span class="n">_config</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">paths</span><span class="o">.</span><span class="n">etc</span><span class="p">,</span> <span class="s1">'sppasui.json'</span><span class="p">)</span>
@@ -193,7 +201,7 @@ View Source
 <h4>get_workspace</h4>
 
     <article class="docstring">
-<p><em>Return the workspace.</em></p>
+<p><em>Return the workspace (sppasWorkspace).</em></p>
 
     </article>
 
@@ -202,8 +210,8 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_workspace</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the workspace."""</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_workspace</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sppasWorkspace</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the workspace (sppasWorkspace)."""</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workspace</span>
 </code></pre></div>
 
@@ -212,11 +220,35 @@ View Source
 
 <h4>set_workspace</h4>
 
+    <article class="docstring">
+<p><em>Set the workspace holding the files to annotate.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>wkp</strong>: (sppasWorkspace) The workspace</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The given workspace is not a sppasWorkspace</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_workspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wkp</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_workspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wkp</span><span class="p">:</span> <span class="n">sppasWorkspace</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the workspace holding the files to annotate.</span>
+
+<span class="sd">        :param wkp: (sppasWorkspace) The workspace</span>
+<span class="sd">        :raises: sppasTypeError: The given workspace is not a sppasWorkspace</span>
+
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">wkp</span><span class="p">,</span> <span class="n">sppasWorkspace</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">sppasTypeError</span><span class="p">(</span><span class="s1">'sppasWorkspace'</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">wkp</span><span class="p">))</span>
     <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'New data to set in sppasParam. Id=</span><span class="si">{:s}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">wkp</span><span class="o">.</span><span class="n">id</span><span class="p">))</span>
@@ -246,7 +278,7 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add_to_workspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add_to_workspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">files</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Add a list of files or directories into the workspace.</span>
 
 <span class="sd">        The state of all the added files is set to CHECKED.</span>
@@ -281,7 +313,7 @@ View Source
 <h4>get_checked_roots</h4>
 
     <article class="docstring">
-<p><em>Return the list of entries to annotate.</em></p>
+<p><em>Return the list of entries to annotate (list of str).</em></p>
 
     </article>
 
@@ -290,8 +322,8 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_checked_roots</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the list of entries to annotate."""</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_checked_roots</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the list of entries to annotate (list of str)."""</span>
     <span class="n">roots</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workspace</span><span class="o">.</span><span class="n">get_fileroot_from_state</span><span class="p">(</span><span class="n">States</span><span class="p">()</span><span class="o">.</span><span class="n">CHECKED</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_workspace</span><span class="o">.</span><span class="n">get_fileroot_from_state</span><span class="p">(</span><span class="n">States</span><span class="p">()</span><span class="o">.</span><span class="n">AT_LEAST_ONE_CHECKED</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">roots</span><span class="p">]</span>
 </code></pre></div>
@@ -317,7 +349,7 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_report_filename</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_report_filename</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Fix the name of the file to save the report of the annotations.</span>
 
 <span class="sd">        :param filename: (str) Filename for the Procedure Outcome Report</span>
@@ -332,7 +364,7 @@ View Source
 <h4>get_report_filename</h4>
 
     <article class="docstring">
-<p><em>Return the name of the file for the Procedure Outcome Report.</em></p>
+<p><em>Return the name of the file for the Procedure Outcome Report, or None.</em></p>
 
     </article>
 
@@ -341,8 +373,8 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_report_filename</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the name of the file for the Procedure Outcome Report."""</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_report_filename</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the name of the file for the Procedure Outcome Report, or None."""</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_report</span>
 </code></pre></div>
 
@@ -351,11 +383,32 @@ View Source
 
 <h4>set_lang</h4>
 
+    <article class="docstring">
+<p><em>Set the language of the annotation of a step, or of every annotation.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>language</strong>: (<em>str</em>) The language</li>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index, None for every annotation</li>
+<li><strong>forced</strong>: (<em>bool</em>) Force the language to be assigned</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_lang</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">language</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">forced</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_lang</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">language</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">forced</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the language of the annotation of a step, or of every annotation.</span>
+
+<span class="sd">        :param language: (str) The language</span>
+<span class="sd">        :param step: (int) Annotation step index, None for every annotation</span>
+<span class="sd">        :param forced: (bool) Force the language to be assigned</span>
+
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">set_lang</span><span class="p">(</span><span class="n">language</span><span class="p">,</span> <span class="n">forced</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -368,11 +421,41 @@ View Source
 
 <h4>get_lang</h4>
 
+    <article class="docstring">
+<p><em>Return the language of the annotation of a step, or the first one set.</em></p>
+
+<p>Without a step, the language of the first annotation which has one,
+other than the undetermined one, is returned, or the undetermined one.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index, None for any annotation</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) The language, empty or None when the annotation has none</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_lang</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_lang</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the language of the annotation of a step, or the first one set.</span>
+
+<span class="sd">        Without a step, the language of the first annotation which has one,</span>
+<span class="sd">        other than the undetermined one, is returned, or the undetermined one.</span>
+
+<span class="sd">        :param step: (int) Annotation step index, None for any annotation</span>
+<span class="sd">        :return: (str) The language, empty or None when the annotation has none</span>
+
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">:</span>
             <span class="n">lang</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">get_lang</span><span class="p">()</span>
@@ -387,11 +470,35 @@ View Source
 
 <h4>get_langresource</h4>
 
+    <article class="docstring">
+<p><em>Return the language resources of the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_langresource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_langresource</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the language resources of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :return: (list)</span>
+
+<span class="sd">        """</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_langresource</span><span class="p">()</span>
 </code></pre></div>
 
@@ -400,11 +507,35 @@ View Source
 
 <h4>activate_annotation</h4>
 
+    <article class="docstring">
+<p><em>Activate the annotation of the given key, if it is valid.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>stepname</strong>: (<em>str</em>) Key of the annotation</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>int</em>) Index of its step, -1 if no annotation has that key</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">activate_annotation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stepname</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">activate_annotation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stepname</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Activate the annotation of the given key, if it is valid.</span>
+
+<span class="sd">        :param stepname: (str) Key of the annotation</span>
+<span class="sd">        :return: (int) Index of its step, -1 if no annotation has that key</span>
+
+<span class="sd">        """</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">get_key</span><span class="p">()</span> <span class="o">==</span> <span class="n">stepname</span><span class="p">:</span>
             <span class="n">a</span><span class="o">.</span><span class="n">set_activate</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
@@ -417,11 +548,37 @@ View Source
 
 <h4>activate_step</h4>
 
+    <article class="docstring">
+<p><em>Activate the annotation of a step, if it is valid.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">activate_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">activate_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Activate the annotation of a step, if it is valid.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">set_activate</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
@@ -431,11 +588,37 @@ View Source
 
 <h4>disable_step</h4>
 
+    <article class="docstring">
+<p><em>Disable the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">disable_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">disable_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Disable the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">set_activate</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
@@ -445,11 +628,44 @@ View Source
 
 <h4>get_step_status</h4>
 
+    <article class="docstring">
+<p><em>Return True if the annotation of a step is activated.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return True if the annotation of a step is activated.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (bool)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_activate</span><span class="p">()</span>
 </code></pre></div>
@@ -459,11 +675,44 @@ View Source
 
 <h4>get_step_name</h4>
 
+    <article class="docstring">
+<p><em>Return the name of the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the name of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (str)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span>
 </code></pre></div>
@@ -473,11 +722,44 @@ View Source
 
 <h4>get_step_types</h4>
 
+    <article class="docstring">
+<p><em>Return the types the annotation of a step supports.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>str</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_types</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_types</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the types the annotation of a step supports.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (list of str)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_types</span><span class="p">()</span>
 </code></pre></div>
@@ -487,13 +769,93 @@ View Source
 
 <h4>get_step_descr</h4>
 
+    <article class="docstring">
+<p><em>Return the description of the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_descr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_descr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the description of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (str)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_descr</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_required_annotations</h4>
+
+    <article class="docstring">
+<p><em>Return the keys of the annotations the annotation of a step requires.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>str</em>) Empty when it requires none</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_required_annotations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the keys of the annotations the annotation of a step requires.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (list of str) Empty when it requires none</span>
+
+<span class="sd">        """</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_required_annotations</span><span class="p">()</span>
 </code></pre></div>
 
     </details>
@@ -512,7 +874,15 @@ View Source
 
 <h5>Raises</h5>
 
-<p>KeyError</p>
+<ul>
+<li><em>KeyError</em>: No annotation has that key</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>int</em>)</li>
+</ul>
 
     </article>
 
@@ -521,11 +891,12 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_idx</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation_key</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_idx</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">annotation_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Get the annotation step index from an annotation key.</span>
 
 <span class="sd">        :param annotation_key: (str)</span>
-<span class="sd">        :raises: KeyError</span>
+<span class="sd">        :raises: KeyError: No annotation has that key</span>
+<span class="sd">        :return: (int)</span>
 
 <span class="sd">        """</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">):</span>
@@ -539,11 +910,44 @@ View Source
 
 <h4>get_step_key</h4>
 
+    <article class="docstring">
+<p><em>Return the key of the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the key of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (str)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_key</span><span class="p">()</span>
 </code></pre></div>
@@ -553,11 +957,18 @@ View Source
 
 <h4>get_step_numbers</h4>
 
+    <article class="docstring">
+<p><em>Return the number of annotations (int).</em></p>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_numbers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step_numbers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the number of annotations (int)."""</span>
     <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">)</span>
 </code></pre></div>
 
@@ -566,11 +977,18 @@ View Source
 
 <h4>get_steplist</h4>
 
+    <article class="docstring">
+<p><em>Return the names of the annotations, in their order (list of str).</em></p>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_steplist</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_steplist</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the names of the annotations, in their order (list of str)."""</span>
     <span class="n">steps</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">)):</span>
         <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">get_name</span><span class="p">())</span>
@@ -582,11 +1000,44 @@ View Source
 
 <h4>get_langlist</h4>
 
+    <article class="docstring">
+<p><em>Return the languages the annotation of a step has resources for.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>str</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_langlist</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_langlist</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the languages the annotation of a step has resources for.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (list of str)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_langlist</span><span class="p">()</span>
 </code></pre></div>
@@ -597,11 +1048,25 @@ View Source
 <h4>get_step</h4>
 
     <article class="docstring">
-<p><em>Return the 'sppasParam' instance of the annotation.</em></p>
+<p><em>Return the parameters of the annotation of a step.</em></p>
+
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>step</strong></li>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(annotationParam)</li>
 </ul>
 
     </article>
@@ -611,8 +1076,15 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the 'sppasParam' instance of the annotation."""</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">annotationParam</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the parameters of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (annotationParam)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span>
 </code></pre></div>
@@ -622,11 +1094,44 @@ View Source
 
 <h4>get_options</h4>
 
+    <article class="docstring">
+<p><em>Return the options of the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of sppasOption)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the options of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (list of sppasOption)</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">get_options</span><span class="p">()</span>
 </code></pre></div>
@@ -636,11 +1141,43 @@ View Source
 
 <h4>set_option_value</h4>
 
+    <article class="docstring">
+<p><em>Change the value of an option of the annotation of a step.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+<li><strong>key</strong>: (<em>str</em>) Identifier of the option</li>
+<li><strong>value</strong>: (any) New value of the option</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+<li><em>KeyError</em>: The annotation has no option of that key</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_option_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_option_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Change the value of an option of the annotation of a step.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :param key: (str) Identifier of the option</span>
+<span class="sd">        :param value: (any) New value of the option</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :raises: KeyError: The annotation has no option of that key</span>
+
+<span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="o">.</span><span class="n">set_option_value</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 </code></pre></div>
@@ -652,10 +1189,23 @@ View Source
 
     <article class="docstring">
 <p><em>Return the output extension defined for the given out_format.</em></p>
+
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>out_format</strong></li>
+<li><strong>out_format</strong>: (<em>str</em>) Either ANNOT, AUDIO, VIDEO or IMAGE</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>KeyError</em>: Unknown format</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) The extension, with its dot</li>
 </ul>
 
     </article>
@@ -665,8 +1215,14 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_output_extension</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">out_format</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the output extension defined for the given out_format."""</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_output_extension</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">out_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the output extension defined for the given out_format.</span>
+
+<span class="sd">        :param out_format: (str) Either ANNOT, AUDIO, VIDEO or IMAGE</span>
+<span class="sd">        :raises: KeyError: Unknown format</span>
+<span class="sd">        :return: (str) The extension, with its dot</span>
+
+<span class="sd">        """</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_out_extensions</span><span class="p">[</span><span class="n">out_format</span><span class="p">]</span>
 </code></pre></div>
 
@@ -685,15 +1241,17 @@ View Source
 <li><strong>output_format</strong>: (<em>str</em>) Either ANNOT, AUDIO, VIDEO OR IMAGE</li>
 </ul>
 
+<h5>Raises</h5>
+
+<ul>
+<li><em>ValueError</em>: The extension is not one of that format</li>
+</ul>
+
 <h5>Returns</h5>
 
 <ul>
 <li>(<em>str</em>) the assigned extension</li>
 </ul>
-
-<h5>Raises</h5>
-
-<p>ValueError</p>
 
     </article>
 
@@ -702,13 +1260,13 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_output_extension</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_ext</span><span class="p">,</span> <span class="n">output_format</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">set_output_extension</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_ext</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">output_format</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Fix the output extension of all the annotations of a given out_format.</span>
 
 <span class="sd">        :param output_ext: (str) File extension (with or without a dot)</span>
 <span class="sd">        :param output_format: (str) Either ANNOT, AUDIO, VIDEO OR IMAGE</span>
+<span class="sd">        :raises: ValueError: The extension is not one of that format</span>
 <span class="sd">        :return: (str) the assigned extension</span>
-<span class="sd">        :raise: ValueError</span>
 
 <span class="sd">        """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">output_ext</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'.'</span><span class="p">):</span>
@@ -736,6 +1294,19 @@ View Source
 <li><strong>step</strong>: (<em>int</em>) Annotation index</li>
 </ul>
 
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>str</em>)</li>
+</ul>
+
     </article>
 
 
@@ -743,10 +1314,13 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_ref_ids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_ref_ids</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a list of identifiers of the reference publications.</span>
 
 <span class="sd">        :param step: (int) Annotation index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (list of str)</span>
 
 <span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
@@ -768,6 +1342,19 @@ View Source
 <li><strong>ref_id</strong>: (<em>str</em>) Identifier of a reference</li>
 </ul>
 
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) Empty if the annotation has no reference of that identifier</li>
+</ul>
+
     </article>
 
 
@@ -775,11 +1362,14 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_ref_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">ref_id</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_ref_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">ref_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the URL of the reference publication.</span>
 
 <span class="sd">        :param step: (int) Annotation index</span>
 <span class="sd">        :param ref_id: (str) Identifier of a reference</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (str) Empty if the annotation has no reference of that identifier</span>
 
 <span class="sd">        """</span>
     <span class="n">step</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_step</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
@@ -803,6 +1393,13 @@ they're not under development anymore!</p>
 <li><strong>step</strong>: (<em>int</em>) Annotation index</li>
 </ul>
 
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
 <h5>Returns</h5>
 
 <ul>
@@ -816,13 +1413,15 @@ they're not under development anymore!</p>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_devel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_devel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a percentage of development.</span>
 
 <span class="sd">        It is supposed that the annotations which have references are done,</span>
 <span class="sd">        they're not under development anymore!</span>
 
 <span class="sd">        :param step: (int) Annotation index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
 <span class="sd">        :return: (int) 0=unknown. 1-99=in progress value. 100=done.</span>
 
 <span class="sd">        """</span>
@@ -839,11 +1438,20 @@ View Source
 <h4>__load</h4>
 
     <article class="docstring">
-<p><em>Load parameters of an annotation from its configuration file.</em></p>
+<p><em>Load the parameters of an annotation from its configuration file.</em></p>
+
+<p>An annotation which cannot be loaded is logged, and not appended.</p>
+
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>cfg_file</strong></li>
+<li><strong>cfg_file</strong>: (<em>str</em>) Name of the configuration file, with its path</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(annotationParam) None if the file could not be loaded</li>
 </ul>
 
     </article>
@@ -853,8 +1461,15 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cfg_file</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Load parameters of an annotation from its configuration file."""</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cfg_file</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">annotationParam</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load the parameters of an annotation from its configuration file.</span>
+
+<span class="sd">        An annotation which cannot be loaded is logged, and not appended.</span>
+
+<span class="sd">        :param cfg_file: (str) Name of the configuration file, with its path</span>
+<span class="sd">        :return: (annotationParam) None if the file could not be loaded</span>
+
+<span class="sd">        """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">a</span> <span class="o">=</span> <span class="n">annotationParam</span><span class="p">(</span><span class="n">cfg_file</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">annotations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
@@ -870,11 +1485,44 @@ View Source
 
 <h4>__check_step</h4>
 
+    <article class="docstring">
+<p><em>Return the given step as an index of the annotations.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>step</strong>: (<em>int</em>) Annotation step index</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The step is not an unsigned integer</li>
+<li><em>ValueError</em>: The step is not a number, or it is out of range</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>int</em>)</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__check_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__check_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">step</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the given step as an index of the annotations.</span>
+
+<span class="sd">        :param step: (int) Annotation step index</span>
+<span class="sd">        :raises: sppasTypeError: The step is not an unsigned integer</span>
+<span class="sd">        :raises: ValueError: The step is not a number, or it is out of range</span>
+<span class="sd">        :return: (int)</span>
+
+<span class="sd">        """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">step</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">step</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>

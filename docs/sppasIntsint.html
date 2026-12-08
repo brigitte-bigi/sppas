@@ -33,7 +33,7 @@
                 <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
             </nav>
         
-    <h1>sppas 5.1.2</h1>
+    <h1>sppas 5.2.0</h1>
         <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
     </header>
@@ -356,6 +356,43 @@ View Source
 
 <span class="sd">        """</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">sppasFiles</span><span class="o">.</span><span class="n">get_informat_extensions</span><span class="p">(</span><span class="s1">'ANNOT'</span><span class="p">)]</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_input_filetypes</h4>
+
+    <article class="docstring">
+<p><em>Types of file the annotation expects for its inputs, one list per input.</em></p>
+
+<p>The types are those of sppasFiles, and the inputs are in the order of
+get<em>input</em>extensions().</p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>list</em> of <em>str</em>)</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_input_filetypes</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Types of file the annotation expects for its inputs, one list per input.</span>
+
+<span class="sd">        The types are those of sppasFiles, and the inputs are in the order of</span>
+<span class="sd">        get_input_extensions().</span>
+
+<span class="sd">        :return: (list of list of str)</span>
+
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="p">[[</span><span class="s1">'ANNOT'</span><span class="p">]]</span>
 </code></pre></div>
 
     </details>
