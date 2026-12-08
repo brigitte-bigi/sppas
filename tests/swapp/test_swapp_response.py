@@ -2,7 +2,7 @@
 :filename: test_swapp_response.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: Test the optional arguments the base response of swapp gives to WhakerPy.
+:summary: Test the base response of swapp: its optional arguments and what it reads of a request.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -39,7 +39,9 @@
 
 """
 
+import io
 import unittest
+from http.client import parse_headers
 
 from sppas.ui.swapp.swapp_base.swapp_response import swappBaseResponse
 
@@ -76,6 +78,48 @@ class TestOptionalArguments(unittest.TestCase):
         self.assertIn("Page", page.split("<title>")[1].split("</title>")[0])
         page = swappDescribedResponse(name=None).bake({})
         self.assertIn("SPPAS", page.split("<title>")[1].split("</title>")[0])
+
+# ---------------------------------------------------------------------------
+
+
+class TestAsksForAPage(unittest.TestCase):
+    """A request asks for a page, unless it accepts JSON data."""
+
+    @staticmethod
+    def __local_headers(accept: str):
+        """Return the headers the local server gives, read the way http.server reads them."""
+        lines = "Accept: " + accept + "\r\n\r\n"
+        return parse_headers(io.BytesIO(lines.encode("utf-8")))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __wsgi_environ(accept: str) -> dict:
+        """Return the environ the wsgi service gives, "Accept" copied by WhakerPy."""
+        return {"PATH_INFO": "/dashboard.html", "HTTP_ACCEPT": accept, "Accept": accept}
+
+    # -----------------------------------------------------------------------
+
+    def test_local_server(self):
+        """The headers of the local server say if a page or data is asked for."""
+        headers = self.__local_headers("text/html,application/xhtml+xml")
+        self.assertTrue(swappBaseResponse.asks_for_a_page(headers))
+        headers = self.__local_headers("application/json")
+        self.assertFalse(swappBaseResponse.asks_for_a_page(headers))
+
+    def test_wsgi_service(self):
+        """The environ of the wsgi service says if a page or data is asked for."""
+        environ = self.__wsgi_environ("text/html,application/xhtml+xml")
+        self.assertTrue(swappBaseResponse.asks_for_a_page(environ))
+        environ = self.__wsgi_environ("application/json")
+        self.assertFalse(swappBaseResponse.asks_for_a_page(environ))
+
+    def test_nothing_accepted(self):
+        """A request which says nothing of what it accepts asks for a page."""
+        self.assertTrue(swappBaseResponse.asks_for_a_page(None))
+        self.assertTrue(swappBaseResponse.asks_for_a_page({"PATH_INFO": "/dashboard.html"}))
+        headers = parse_headers(io.BytesIO(b"\r\n"))
+        self.assertTrue(swappBaseResponse.asks_for_a_page(headers))
 
 
 if __name__ == "__main__":

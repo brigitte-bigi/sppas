@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import logging
 import os
+from http.client import HTTPMessage
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.httpd import BaseResponseRecipe
 
@@ -233,23 +234,29 @@ class swappBaseResponse(BaseResponseRecipe):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def asks_for_a_page(headers: dict | str | None) -> bool:
+    def asks_for_a_page(headers: dict | HTTPMessage | None) -> bool:
         """Return True if the request asks for a page, and not for data.
 
         The two servers do not announce the request the same way: the local
-        one gives the headers it received, the wsgi service gives the path
-        of the request. A path says nothing of what is accepted, and a page
-        is what a navigation asks for.
+        one gives the headers it received, an HTTPMessage, the wsgi service
+        gives its environ, in which WhakerPy copies "HTTP_ACCEPT" into
+        "Accept". A page is what a navigation asks for.
 
-        :param headers: (dict|str|None) The headers of the http request received
+        :param headers: (dict|HTTPMessage|None) The headers of the http request received
         :return: (bool) True when the answer is a page to be displayed
 
         """
-        if isinstance(headers, dict) is False:
+        if headers is None:
             return True
 
-        accepted = headers.get("Accept", "text/html")
-        return "application/json" not in accepted
+        accepted = headers.get("Accept")
+        if accepted is None:
+            return True
+
+        if "application/json" in accepted:
+            return False
+
+        return True
 
     # -----------------------------------------------------------------------
 
