@@ -41,6 +41,7 @@
 from __future__ import annotations
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
@@ -239,7 +240,7 @@ class swappConfigurationView(swappBaseView):
         # hides a control put inside a label, which is how it dresses one
         # as a button.
         ident = "configuration_interoperability"
-        _check = HTMLNode(_fieldset.identifier, ident, "input")
+        _check = EmptyNode(_fieldset.identifier, ident, "input")
         _check.set_attribute("id", ident)
         _check.set_attribute("type", "checkbox")
         _check.set_attribute("name", ident)
@@ -296,7 +297,7 @@ class swappConfigurationView(swappBaseView):
             _label.set_attribute("for", ident)
             _group.append_child(_label)
 
-            _radio = HTMLNode(_label.identifier, ident, "input")
+            _radio = EmptyNode(_label.identifier, ident, "input")
             _radio.set_attribute("id", ident)
             _radio.set_attribute("type", "radio")
             _radio.set_attribute("name", "configuration_log_level")

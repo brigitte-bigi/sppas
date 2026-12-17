@@ -43,6 +43,7 @@ import html
 
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import cfg
@@ -343,7 +344,7 @@ class swappTraceView(swappBaseView):
             _label.set_attribute("class", "menuitem")
             _label.set_attribute("for", "trace_view_" + value)
             _toggle.append_child(_label)
-            _radio = HTMLNode(_label.identifier, None, "input")
+            _radio = EmptyNode(_label.identifier, None, "input")
             _radio.set_attribute("type", "radio")
             _radio.set_attribute("name", "trace_panel_view")
             _radio.set_attribute("id", "trace_view_" + value)

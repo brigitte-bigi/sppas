@@ -43,6 +43,7 @@ import html
 
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
@@ -209,7 +210,7 @@ class swappFeedbackView(swappBaseView):
 
         for value, message in (("minimal", MSG_MINIMAL), ("full", MSG_FULL)):
             ident = "feedback_report_" + value
-            _radio = HTMLNode(_choice.identifier, ident, "input")
+            _radio = EmptyNode(_choice.identifier, ident, "input")
             _radio.set_attribute("id", ident)
             _radio.set_attribute("type", "radio")
             _radio.set_attribute("name", "feedback_report")

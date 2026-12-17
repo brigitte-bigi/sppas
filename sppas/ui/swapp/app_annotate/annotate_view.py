@@ -371,7 +371,7 @@ class swappAnnotateView(swappBaseView):
                 _label.set_attribute("class", "menuitem")
                 _label.set_attribute("for", "annotate_view_" + value)
                 _toggle.append_child(_label)
-                _radio = HTMLNode(_label.identifier, None, "input")
+                _radio = EmptyNode(_label.identifier, None, "input")
                 _radio.set_attribute("type", "radio")
                 _radio.set_attribute("name", "annotate_panel_view")
                 _radio.set_attribute("id", "annotate_view_" + value)

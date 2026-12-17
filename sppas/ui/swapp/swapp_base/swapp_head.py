@@ -42,6 +42,7 @@
 from __future__ import annotations
 
 from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLHeadNode
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
@@ -125,7 +126,7 @@ class swappHeadNode(HTMLHeadNode):
         # framework is loaded before the sheets of SPPAS, never after.
         self.link(rel="stylesheet", href=swapp_settings.wexa_statics + "css/dialog.css", link_type=CSS_MIME_TYPE)
 
-        print_css = HTMLNode(self.identifier, None, "link")
+        print_css = EmptyNode(self.identifier, None, "link")
         print_css.add_attribute("rel", "stylesheet")
         print_css.add_attribute("href", swapp_settings.wexa_statics + "css/print.css")
         print_css.add_attribute("type", CSS_MIME_TYPE)

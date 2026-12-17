@@ -44,6 +44,7 @@
 from __future__ import annotations
 import logging
 from whakerpy import HTMLNode
+from whakerpy import EmptyNode
 
 from sppas.src.structs import sppasOption
 from sppas.src.annotations import sppasParam
@@ -208,7 +209,7 @@ class swappAnnotParamDialog(HTMLNode):
 
         self.append_child(checkbox)
         self.append_child(checkbox_label)
-        self.append_child(HTMLNode(self.identifier, None, "br"))
+        self.append_child(EmptyNode(self.identifier, None, "br"))
 
     # -----------------------------------------------------------------------
 

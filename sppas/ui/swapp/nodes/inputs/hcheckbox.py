@@ -46,6 +46,7 @@ Requirements:
 
 from __future__ import annotations
 from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import EmptyNode
 
 # ---------------------------------------------------------------------------
 
@@ -100,7 +101,7 @@ class swappHTMLCheckboxNode(HTMLNode):
         #    f"if (event.key == 'Enter') {{event.target.checked = !event.target.checked; checkbox_switch(this, {uri});}};"
         # )
         # input_attributes["onchange"] = f"checkbox_switch(this, '{uri}');"
-        check_input = HTMLNode(self.identifier, check_input_id, "input", attributes=input_attributes)
+        check_input = EmptyNode(self.identifier, check_input_id, "input", attributes=input_attributes)
         self.append_child(check_input)
 
         # Create the text value of the label

@@ -41,6 +41,7 @@
 from __future__ import annotations
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import cfg
@@ -284,11 +285,16 @@ class swappBaseView:
         """Initialize and populate the main HTML sections.
 
         :param tree: (HTMLTree) An existing HTML tree to populate.
+        :param title: (str) The title of the page, in its header.
+        :param args: The other arguments, kept for the methods populating the page.
+        :param kwargs: The other keyword arguments, kept for the methods populating the page.
         :raises: TypeError: If *tree* is not an instance of :class:`HTMLTree`.
 
         The constructor immediately fills all default sections of the page by
         invoking the `populate_*()` methods. Child classes can override the
         protected `_populate_*()` methods to extend or modify their content.
+        The other arguments are kept before, in `_args` and `_kwargs`: these
+        methods can read them.
 
         """
         # The tree to populate
@@ -296,6 +302,11 @@ class swappBaseView:
             raise TypeError("swappBaseView expected a HTML tree instance. "
                             "Got {}".format(type(tree)))
         self._htree = tree
+
+        # Kept before the page is populated, for the methods populating it
+        self._args = args
+        self._kwargs = kwargs
+
         self._htree.add_html_attribute("lang", get_language().split('_')[0])
 
         # Populate, to fill the given tree with content
@@ -325,7 +336,7 @@ class swappBaseView:
         # href of: without it, a second link is created and themes accumulate.
         self._htree.head.link("stylesheet", swapp_settings.css + "main_swapp.css", link_type="text/css")
         self._htree.head.link("stylesheet", swapp_settings.css + "main_swapp_identity.css", link_type="text/css")
-        theme_css = HTMLNode(self._htree.head.identifier, None, "link")
+        theme_css = EmptyNode(self._htree.head.identifier, None, "link")
         theme_css.add_attribute("id", "wexa-theme")
         theme_css.add_attribute("rel", "stylesheet")
         theme_css.add_attribute("href", swapp_settings.css + "main_swapp_theme.css")
@@ -520,7 +531,7 @@ class swappBaseView:
 
         # Hidden checkbox required by MenuManager.initMobileToggle() to
         # track the mobile menu open/closed state.
-        mobile_checkbox = HTMLNode(parent.identifier, None, "input")
+        mobile_checkbox = EmptyNode(parent.identifier, None, "input")
         mobile_checkbox.add_attribute("type", "checkbox")
         mobile_checkbox.add_attribute("id", "mobile")
         mobile_checkbox.add_attribute("role", "button")

@@ -1,0 +1,166 @@
+# -*- coding: UTF-8 -*-
+"""
+:filename: tests.swapp.test_swapp_view.py
+:author: Brigitte Bigi
+:contact: contact@sppas.org
+:summary: Unittests of the base view of swapp.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
+          ##  ##         ##         #########        ##        analysis
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
+     ######   ##         ##         ##     ##   ######
+
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+    This banner notice must not be removed.
+
+    -------------------------------------------------------------------------
+
+"""
+
+import unittest
+from unittest import mock
+
+from whakerpy.htmlmaker import HTMLTree
+
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
+from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
+from sppas.ui.swapp.swapp_base.swapp_head import swappHeadNode
+from sppas.ui.swapp.pages.cite_view import swappCiteView
+from sppas.ui.swapp.nodes.inputs.hcheckbox import swappHTMLCheckboxNode
+from sppas.ui.swapp.panels.annot_param import swappAnnotParamDialog
+from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
+from sppas.ui.swapp.pages.configuration_maker import swappConfigurationResponseRecipe
+from sppas.ui.swapp.pages.feedback_maker import swappFeedbackResponseRecipe
+from sppas.ui.swapp.pages.trace_maker import swappTraceResponseRecipe
+
+# ---------------------------------------------------------------------------
+
+
+def create_tree():
+    """Return a tree whose head is the one swappBaseResponse.create() gives."""
+    tree = HTMLTree("test_view")
+    tree.head = swappHeadNode(tree.identifier, title="Title")
+    return tree
+
+# ---------------------------------------------------------------------------
+
+
+class swappReadingView(swappBaseView):
+    """A view which reads, while the page is populated, what its constructor received."""
+
+    def __init__(self, tree, title, *args, **kwargs):
+        self.read_in_head = None
+        self.read_in_nav = None
+        super(swappReadingView, self).__init__(tree, title, *args, **kwargs)
+
+    def _populate_head_css(self, *args, **kwargs):
+        self.read_in_head = self._kwargs.get("record")
+
+    def _populate_body_nav(self, *args, **kwargs):
+        self.read_in_nav = self._args
+
+# ---------------------------------------------------------------------------
+
+
+class TestBaseView(unittest.TestCase):
+
+    def test_what_is_received_is_kept(self):
+        view = swappBaseView(create_tree(), "Title", "first", record={"lang": "fr"})
+        self.assertEqual(view._args, ("first",))
+        self.assertEqual(view._kwargs, {"record": {"lang": "fr"}})
+
+    # -----------------------------------------------------------------------
+
+    def test_nothing_else_is_received(self):
+        view = swappBaseView(create_tree(), "Title")
+        self.assertEqual(view._args, tuple())
+        self.assertEqual(view._kwargs, dict())
+
+    # -----------------------------------------------------------------------
+
+    def test_what_is_received_is_read_while_populating(self):
+        record = {"lang": "fr"}
+        view = swappReadingView(create_tree(), "Title", "first", record=record)
+        self.assertIs(view.read_in_head, record)
+        self.assertEqual(view.read_in_nav, ("first",))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_link_has_no_closing_tag(self):
+        tree = create_tree()
+        swappBaseView(tree, "Title")
+        html = tree.serialize()
+        self.assertNotIn("</link>", html)
+        self.assertIn('href="' + swapp_settings.css + 'main_swapp_theme.css" type="text/css" />', html)
+        self.assertIn('href="' + swapp_settings.wexa_statics + 'css/print.css" type="text/css" media="print" />', html)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_mobile_checkbox_has_no_closing_tag(self):
+        # The checkbox is in the header of the views which append the
+        # responsive menu button, like the one of the page How to cite.
+        tree = create_tree()
+        swappCiteView(tree)
+        html = tree.serialize()
+        self.assertNotIn("</input>", html)
+        self.assertIn('<input type="checkbox" id="mobile" role="button" aria-label="Menu" '
+                      'aria-haspopup="true" aria-expanded="false" />', html)
+
+# ---------------------------------------------------------------------------
+
+
+class TestEmptyElements(unittest.TestCase):
+    """An input and a br have no closing tag."""
+
+    def test_the_inputs_of_the_served_pages(self):
+        # Each page is served on the machine of the person, where all its
+        # inputs are shown.
+        expected = ((swappAnnotateResponseRecipe, 'name="annotate_panel_view"'),
+                    (swappConfigurationResponseRecipe, 'name="configuration_log_level"'),
+                    (swappConfigurationResponseRecipe, 'type="checkbox"'),
+                    (swappFeedbackResponseRecipe, 'name="feedback_report"'),
+                    (swappTraceResponseRecipe, 'name="trace_panel_view"'))
+        for recipe_class, attribute in expected:
+            with self.subTest(page=recipe_class.__name__, attribute=attribute):
+                with mock.patch.object(swapp_settings, "served_locally", True):
+                    html = recipe_class().bake({})
+                self.assertIn(attribute, html)
+                self.assertNotIn("</input>", html)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_checkbox_node(self):
+        html = swappHTMLCheckboxNode("parent", "test", "text").serialize()
+        self.assertIn('<input id="test_input" type="checkbox" name="test_input" value="text"', html)
+        self.assertNotIn("</input>", html)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_break_of_the_options_dialog(self):
+        dialog = swappAnnotParamDialog("phonetize", "parent")
+        dialog.bake()
+        html = dialog.serialize()
+        self.assertIn("<br />", html)
+        self.assertNotIn("</br>", html)
