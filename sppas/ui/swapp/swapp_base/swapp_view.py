@@ -107,31 +107,43 @@ JS_BOOT_PAGE = (
 
     # The keys answer by clicking the button that already carries the action:
     # a page without its document has a button without href, and the key does
-    # nothing there either.
+    # nothing there either. A key is registered only when the page holds its
+    # button.
     "    window.keyboard = new wexa.KeyboardController();"
-    "    window.keyboard.register({keys: ['h', 'H', '?'], label: 'Help',"
-    "        action: () => document.getElementById('link-help_button').click()});"
-    "    window.keyboard.register({keys: ['j', 'J'], label: 'Journal',"
-    "        action: () => document.getElementById('link-trace_button').click()});"
+    "    if (document.getElementById('link-help_button') !== null) {"
+    "        window.keyboard.register({keys: ['h', 'H', '?'], label: 'Help',"
+    "            action: () => document.getElementById('link-help_button').click()});"
+    "    }"
+    "    if (document.getElementById('link-trace_button') !== null) {"
+    "        window.keyboard.register({keys: ['j', 'J'], label: 'Journal',"
+    "            action: () => document.getElementById('link-trace_button').click()});"
+    "    }"
     # Not 'd': the slides of Whakerexa answer it, and a page of SPPAS may hold
     # slides one day. 'q' as in quitting the page -- leaving SPPAS itself never
     # has a key, the browser owning ctrl+q.
-    "    window.keyboard.register({keys: ['q', 'Q'], label: 'Dashboard',"
-    "        action: () => document.getElementById('link-home_button').click()});"
+    "    if (document.getElementById('link-home_button') !== null) {"
+    "        window.keyboard.register({keys: ['q', 'Q'], label: 'Dashboard',"
+    "            action: () => document.getElementById('link-home_button').click()});"
+    "    }"
     # What changes the look of the page is written with punctuation.
-    "    window.keyboard.register({keys: ['+'], label: 'Contrast',"
-    "        action: () => document.getElementById('btn-contrast').click()});"
-    "    window.keyboard.register({keys: ['*'], label: 'Color',"
-    "        action: () => document.getElementById('btn-color').click()});"
-    "    window.keyboard.register({keys: ['>'], label: 'Theme',"
-    "        action: () => document.getElementById('btn-css-theme').click()});"
+    "    if (document.getElementById('btn-contrast') !== null) {"
+    "        window.keyboard.register({keys: ['+'], label: 'Contrast',"
+    "            action: () => document.getElementById('btn-contrast').click()});"
+    "    }"
+    "    if (document.getElementById('btn-color') !== null) {"
+    "        window.keyboard.register({keys: ['*'], label: 'Color',"
+    "            action: () => document.getElementById('btn-color').click()});"
+    "    }"
+    "    if (document.getElementById('btn-css-theme') !== null) {"
+    "        window.keyboard.register({keys: ['>'], label: 'Theme',"
+    "            action: () => document.getElementById('btn-css-theme').click()});"
+    "    }"
     # The Journal is the only page holding a button closing its own tab: the
-    # key is declared for every page, and answers where the button stands.
-    "    window.keyboard.register({keys: ['w', 'W'], label: 'Close',"
-    "        action: () => {"
-    "            const button = document.getElementById('close-tab_button');"
-    "            if (button !== null) { button.click(); }"
-    "        }});"
+    # key is registered there only.
+    "    if (document.getElementById('close-tab_button') !== null) {"
+    "        window.keyboard.register({keys: ['w', 'W'], label: 'Close',"
+    "            action: () => document.getElementById('close-tab_button').click()});"
+    "    }"
     "    window.keyboard.init();"
 
     # The help of an app and the way back from it are navigations, whatever

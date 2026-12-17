@@ -39,6 +39,7 @@
 
 """
 
+import re
 import unittest
 from unittest import mock
 
@@ -47,6 +48,7 @@ from whakerpy.htmlmaker import HTMLTree
 from sppas.core.config import get_language
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
+from sppas.ui.swapp.swapp_base.swapp_view import JS_BOOT_PAGE
 from sppas.ui.swapp.swapp_base.swapp_head import swappHeadNode
 from sppas.ui.swapp.pages.cite_view import swappCiteView
 from sppas.ui.swapp.nodes.inputs.hcheckbox import swappHTMLCheckboxNode
@@ -207,3 +209,31 @@ class TestEmptyElements(unittest.TestCase):
                 html = dialog.serialize()
                 self.assertIn(attribute, html)
                 self.assertNotIn("</input>", html)
+
+# ---------------------------------------------------------------------------
+
+
+class TestBootPage(unittest.TestCase):
+    """The script starting each page registers a key only when the page holds its button."""
+
+    def test_a_key_is_registered_only_with_its_button(self):
+        expected = {"Help": "link-help_button",
+                    "Journal": "link-trace_button",
+                    "Dashboard": "link-home_button",
+                    "Contrast": "btn-contrast",
+                    "Color": "btn-color",
+                    "Theme": "btn-css-theme",
+                    "Close": "close-tab_button"}
+        # The button the condition looks for, the label of the key, and the
+        # button its action clicks.
+        conditional = re.findall(
+            r"if \(document\.getElementById\('([^']+)'\) !== null\) \{\s*"
+            r"window\.keyboard\.register\(\{keys: \[[^\]]*\], label: '([^']+)',\s*"
+            r"action: \(\) => document\.getElementById\('([^']+)'\)",
+            JS_BOOT_PAGE)
+        self.assertEqual(len(conditional), JS_BOOT_PAGE.count("window.keyboard.register("))
+        registered = dict()
+        for condition, label, clicked in conditional:
+            self.assertEqual(condition, clicked)
+            registered[label] = condition
+        self.assertEqual(expected, registered)
