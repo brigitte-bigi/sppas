@@ -340,20 +340,11 @@ class swappBaseView:
         application-specific resources.
 
         """
-        # The favicon: the same for all the pages and apps, on purpose. The
-        # SPPAS tab of the browser keeps one constant identity.
-        self._htree.head.link(rel="logo icon", href=swapp_settings.icons + "sppas5.ico")
-
-        # CSS SWAPP links. The theme carries the id the ThemeManager swaps the
-        # href of: without it, a second link is created and themes accumulate.
+        # CSS SWAPP links
         self._htree.head.link("stylesheet", swapp_settings.css + "main_swapp.css", link_type="text/css")
-        self._htree.head.link("stylesheet", swapp_settings.css + "main_swapp_identity.css", link_type="text/css")
-        theme_css = EmptyNode(self._htree.head.identifier, None, "link")
-        theme_css.add_attribute("id", "wexa-theme")
-        theme_css.add_attribute("rel", "stylesheet")
-        theme_css.add_attribute("href", swapp_settings.css + "main_swapp_theme.css")
-        theme_css.add_attribute("type", "text/css")
-        self._htree.head.append_child(theme_css)
+        # What identifies SPPAS, after the CSS of swapp, which its font and
+        # its colors override.
+        self._populate_head_swapp_identity()
         # The help of an app is one of its views: its document is written
         # with the Book extra, and it may show a toggle group as its app does.
         self._htree.head.link("stylesheet", swapp_settings.wexa_statics + "css/extras/book.css", link_type="text/css")
@@ -363,10 +354,6 @@ class swappBaseView:
 
         # JS SWAPP module
         script = HTMLNode(self._htree.head.identifier, None, "script", value=JS_INIT)
-        self._htree.head.append_child(script)
-        script = HTMLNode(self._htree.head.identifier, None, "script")
-        script.add_attribute("src", swapp_settings.js + "sppas.js")
-        script.add_attribute("type", "module")
         self._htree.head.append_child(script)
 
         # What the page starts once the loader is done -- the same for all
@@ -769,8 +756,8 @@ class swappBaseView:
         """Create and append the button opening the Feedback page.
 
         The page opens in a new tab: the user sends a feedback without
-        leaving the current app. The loader registers it, through its
-        data-links attribute -- see swapp_head.py.
+        leaving the current app. The view appending it declares it to the
+        loader with add_links() of the head -- see swapp_head.py.
 
         :param parent: (HTMLNode) the parent HTML node to append the button in
         :return: (HTMLNode) the feedback link button node
@@ -865,6 +852,37 @@ class swappBaseView:
 
     # -----------------------------------------------------------------------
     # Protected
+    # -----------------------------------------------------------------------
+
+    def _populate_head_swapp_identity(self):
+        """Add to the head what identifies SPPAS.
+
+        The favicon, the font and the colors of SPPAS, its theme, and the
+        script loading the managers of its applications. Override in a view
+        whose page is the one of another application.
+
+        """
+        # The favicon: the same for all the pages and apps, on purpose. The
+        # SPPAS tab of the browser keeps one constant identity.
+        self._htree.head.link(rel="logo icon", href=swapp_settings.icons + "sppas5.ico")
+
+        # The theme carries the id the ThemeManager swaps the href of: without
+        # it, a second link is created and themes accumulate.
+        self._htree.head.link("stylesheet", swapp_settings.css + "main_swapp_identity.css", link_type="text/css")
+        theme_css = EmptyNode(self._htree.head.identifier, None, "link")
+        theme_css.add_attribute("id", "wexa-theme")
+        theme_css.add_attribute("rel", "stylesheet")
+        theme_css.add_attribute("href", swapp_settings.css + "main_swapp_theme.css")
+        theme_css.add_attribute("type", "text/css")
+        self._htree.head.append_child(theme_css)
+
+        # A module: it is executed once the document is parsed, after the
+        # scripts written in the head.
+        script = HTMLNode(self._htree.head.identifier, None, "script")
+        script.add_attribute("src", swapp_settings.js + "sppas.js")
+        script.add_attribute("type", "module")
+        self._htree.head.append_child(script)
+
     # -----------------------------------------------------------------------
 
     def _populate_head_css(self, *args, **kwargs):

@@ -87,6 +87,15 @@ class swappReadingView(swappBaseView):
 # ---------------------------------------------------------------------------
 
 
+class swappOtherIdentityView(swappBaseView):
+    """A view whose page is the one of another application."""
+
+    def _populate_head_swapp_identity(self):
+        self._htree.head.link(rel="logo icon", href="other.ico")
+
+# ---------------------------------------------------------------------------
+
+
 class swappRecordLanguageView(swappBaseView):
     """A view whose language is the one of the record its constructor received."""
 
@@ -237,3 +246,37 @@ class TestBootPage(unittest.TestCase):
             self.assertEqual(condition, clicked)
             registered[label] = condition
         self.assertEqual(expected, registered)
+
+
+# ---------------------------------------------------------------------------
+
+
+class TestHeadIdentity(unittest.TestCase):
+    """What identifies SPPAS in the head is replaced by a view which extends the base one."""
+
+    def test_the_identity_of_sppas(self):
+        tree = create_tree()
+        swappBaseView(tree, "Title")
+        head = tree.head.serialize()
+        self.assertIn(swapp_settings.icons + 'sppas5.ico"', head)
+        self.assertIn(swapp_settings.css + 'main_swapp_identity.css"', head)
+        self.assertIn('id="wexa-theme" rel="stylesheet" href="' + swapp_settings.css + 'main_swapp_theme.css"', head)
+        self.assertIn('src="' + swapp_settings.js + 'sppas.js" type="module"', head)
+        # The font and the colors of SPPAS override the CSS of swapp.
+        self.assertLess(head.index("main_swapp.css"), head.index("main_swapp_identity.css"))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_identity_of_another_application(self):
+        tree = create_tree()
+        swappOtherIdentityView(tree, "Title")
+        head = tree.head.serialize()
+        self.assertIn('other.ico"', head)
+        for name in ("sppas5.ico", "main_swapp_identity.css", "sppas.js"):
+            self.assertNotIn(name, head)
+        # The theme of SPPAS stays declared to the loader by the head node,
+        # and the link of the theme is not in the head.
+        self.assertNotIn('id="wexa-theme"', head)
+        # What the applications of swapp share is kept.
+        self.assertIn(swapp_settings.css + 'main_swapp.css"', head)
+        self.assertIn("window.bootPage", head)

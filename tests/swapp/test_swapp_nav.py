@@ -270,6 +270,41 @@ class TestLicenseOnline(unittest.TestCase):
             swappDashboardResponseRecipe().bake({"event_bake": "handle_licence_agreement"})
             self.assertIs(False, swapp_settings.license_agreement)
 
+# ---------------------------------------------------------------------------
+
+
+class TestLinks(unittest.TestCase):
+    """The loader is given the buttons with a data-href the page holds, and no other."""
+
+    def test_a_declared_link_is_a_button_of_the_page(self):
+        recipes = (swappDashboardResponseRecipe,
+                   swappAnnotateResponseRecipe,
+                   swappPluginsResponseRecipe,
+                   swappConvertResponseRecipe,
+                   swappSetupResponseRecipe,
+                   swappTestsResponseRecipe,
+                   swappTestSwappResponseRecipe,
+                   swappAboutResponseRecipe,
+                   swappCiteResponseRecipe,
+                   swappConfigurationResponseRecipe,
+                   swappFeedbackResponseRecipe,
+                   swappTraceResponseRecipe)
+        for recipe_class in recipes:
+            with self.subTest(page=recipe_class.__name__):
+                with mock.patch.object(swapp_settings, "served_locally", True):
+                    page = recipe_class().bake({})
+                declared = re.search(r'data-links="([^"]*)"', page).group(1)
+                for identifier in declared.split(","):
+                    self.assertIn('id="' + identifier + '"', page)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_link_of_the_setup(self):
+        with mock.patch.object(swapp_settings, "served_locally", True):
+            page = swappSetupResponseRecipe().bake({})
+        declared = re.search(r'data-links="([^"]*)"', page).group(1)
+        self.assertIn("link-sppas_button", declared.split(","))
+
 
 if __name__ == "__main__":
     unittest.main()

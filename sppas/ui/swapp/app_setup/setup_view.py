@@ -145,6 +145,7 @@ class swappSetupView(swappBaseView):
         _s = TagNode(self._htree.body_nav.identifier, None, "section")
         self._htree.body_nav.append_child(_s)
         self.append_sppas_link_button(_s)
+        self._htree.head.add_links("link-sppas_button")
 
     # -----------------------------------------------------------------------
 

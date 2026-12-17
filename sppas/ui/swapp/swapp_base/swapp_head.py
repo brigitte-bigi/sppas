@@ -143,10 +143,10 @@ class swappHeadNode(HTMLHeadNode):
         loader.add_attribute("data-base", "/" + swapp_settings.wexa_statics)
         # The buttons carrying a data-href: the loader hands them to
         # handleLinksWithParameters() once the framework is there. A page
-        # cannot do it itself any more -- its own script runs first.
-        loader.add_attribute(
-            "data-links",
-            "link-trace_button,link-sppas_button,link-feedback_button")
+        # cannot do it itself any more -- its own script runs first. The
+        # Journal is in the nav of every page; a view holding another one
+        # declares it with add_links().
+        loader.add_attribute("data-links", "link-trace_button")
         loader.add_attribute("data-icons", ICONS_SET)
         loader.add_attribute("data-icons-default", ICONS_SET_NAME)
         loader.add_attribute("data-icons-fallback", ICONS_SET_NAME)
