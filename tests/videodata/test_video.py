@@ -178,6 +178,29 @@ class TestVideoReader(unittest.TestCase):
             x += 1
         self.assertEqual(5, x)
 
+    # -----------------------------------------------------------------------
+
+    def test_read_gray(self):
+        # The first frame, as it is in the video
+        bv = sppasVideoReader()
+        bv.open(TestVideoReader.VIDEO)
+        frame = bv.read_frame(process_image=False)
+        bv.close()
+
+        # The same frame, with the gray option
+        bv = sppasVideoReader()
+        bv.open(TestVideoReader.VIDEO)
+        bv.set_gray(True)
+        gray = bv.read_frame()
+        bv.close()
+
+        # The three channels are the luminance of the frame
+        luminance = np.average(frame[:, :, 0:3], weights=[0.114, 0.587, 0.2989], axis=2).astype(np.uint8)
+        self.assertEqual(frame.shape, gray.shape)
+        self.assertTrue(np.array_equal(gray[:, :, 0], luminance))
+        self.assertTrue(np.array_equal(gray[:, :, 1], luminance))
+        self.assertTrue(np.array_equal(gray[:, :, 2], luminance))
+
 # ---------------------------------------------------------------------------
 
 

@@ -919,7 +919,7 @@ class sppasImageDCWindow(sppasDCWindow):
             width = img.shape[1]
             height = img.shape[0]
             self._image = wx.Image(width, height)
-            self._image.SetData(img.tostring())
+            self._image.SetData(img.tobytes())
             return True
         except Exception as e:
             logging.error("Invalid image array: {:s}".format(str(e)))

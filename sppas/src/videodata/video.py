@@ -464,12 +464,10 @@ class sppasVideoReader(object):
 
         # Option: Grayscale
         if self.__gray is True:
-            avg = 0
-            if c == 4:
-                avg = np.average(self, weights=[0.114, 0.587, 0.2989, 1], axis=2)
-            elif c == 3:
-                avg = np.average(self, weights=[0.114, 0.587, 0.2989], axis=2)
-            if avg > 0:
+            if c == 3 or c == 4:
+                # The weights are the ones of the luminance, in the BGR order
+                # of OpenCV. The alpha channel is not part of the gray value.
+                avg = np.average(image[:, :, 0:3], weights=[0.114, 0.587, 0.2989], axis=2)
                 image[:, :, 0] = avg
                 image[:, :, 1] = avg
                 image[:, :, 2] = avg
