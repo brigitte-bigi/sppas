@@ -198,8 +198,10 @@ class sppasSupportUpdate:
 
         Returns a dictionary with the following (key: value) pairs:
             - installed: installed version or None
-            - latest: latest version on PyPI or None
-            - update: True if a newer version is available
+            - latest: latest version on PyPI of the installed series or None
+            - update: True if a newer version of the installed series is available
+
+        The series is given by the major and the minor numbers of the version.
             - error: error message or empty string
 
         :return: (dict) Update information.
@@ -218,7 +220,7 @@ class sppasSupportUpdate:
         try:
             with urllib.request.urlopen(sppasSupportUpdate.PYPI_URL, timeout=5) as response:
                 data = json.load(response)
-            latest = data['info']['version']
+            releases = data['releases']
         except (URLError, OSError, ValueError, KeyError) as e:
             return {
                 'installed': installed,
@@ -230,9 +232,19 @@ class sppasSupportUpdate:
         def _vtuple(v):
             return tuple(int(x) for x in v.split('.') if x.isdigit())
         installed = version('sppas')
-        latest = data['info']['version']
 
-        update = _vtuple(latest) > _vtuple(installed)
+        # Only the releases of the installed series are candidates: each series
+        # requires its own versions of the optional dependencies.
+        series = _vtuple(installed)[:2]
+        latest = None
+        for release in releases:
+            if _vtuple(release)[:2] == series:
+                if latest is None or _vtuple(release) > _vtuple(latest):
+                    latest = release
+
+        update = False
+        if latest is not None:
+            update = _vtuple(latest) > _vtuple(installed)
         return {
             'installed': installed,
             'latest': latest,

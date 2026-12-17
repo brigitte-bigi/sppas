@@ -41,6 +41,7 @@
 
 import unittest
 
+from sppas.core.config.settings import sg
 from sppas.core.preinstall.features import Features
 
 # ---------------------------------------------------------------------------
@@ -152,6 +153,23 @@ class TestFeatures(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def __get_sppas_series_bound():
+        """Return the version constraint of the series of 'sppas'."""
+        release = sg.__release__.split(".")
+        major = release[0]
+        minor = release[1]
+        return ">=" + major + "." + minor + ",<" + major + "." + str(int(minor) + 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_pypi_sppas_series(self):
+        """The 'sppas' package is bounded to the series of its version."""
+        y = self.__features.pypi("sppas")
+        self.assertEqual(y, {'sppas': self.__get_sppas_series_bound()})
+
+    # -----------------------------------------------------------------------
+
     def test_cmd(self):
         # For WindowsInstaller
         """Return the command to execute for the feature."""
@@ -188,7 +206,7 @@ class TestFeatures(unittest.TestCase):
 
         self.assertEqual(y[0], "sppas")
         self.assertEqual(self.__features.packages(y[0]), {})
-        self.assertEqual(self.__features.pypi(y[0]), {'sppas': ''})
+        self.assertEqual(self.__features.pypi(y[0]), {'sppas': self.__get_sppas_series_bound()})
         self.assertEqual(self.__features.pypi_alt(y[0]), {})
         self.assertEqual(self.__features.cmd(y[0]), "")
 
