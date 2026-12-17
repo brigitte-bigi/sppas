@@ -58,10 +58,10 @@ from .swapps import WEB_PAGES
 class swappDispatcher:
     """Serve the response of any app or page of swapp.
 
-    The two registries of swapps.py are the only source of what swapp serves.
-    A requested page is asked to the apps first, in the order of the
-    WEB_APPLICATIONS registry, then to the single provider of the generic
-    pages. The dispatcher is shared by the local HTTPD server and by the WSGI
+    The apps and the pages the dispatcher is given are the only source of
+    what it serves: by default, the two registries of swapps.py. A requested
+    page is asked to the apps first, in the order they are given, then to the
+    single provider of the generic pages. The dispatcher is shared by the local HTTPD server and by the WSGI
     service, so that the very same response is served by both of them.
 
     """
@@ -69,16 +69,26 @@ class swappDispatcher:
     # Name of the application which is the entry point of swapp.
     DEFAULT_APP_NAME = "Dashboard"
 
-    def __init__(self, app_name: str = "Dashboard") -> None:
+    def __init__(self, app_name: str = "Dashboard", apps: list | None = None,
+                 pages: list | None = None) -> None:
         """Create a swappDispatcher instance.
 
-        :param app_name: (str) One of the WEB_APPLICATIONS app name
-        :raises: sppasKeyError: The given name is not a declared web application
+        :param app_name: (str) The name of one of the given apps
+        :param apps: (list|None) The swappWebApplicationInfo to serve, WEB_APPLICATIONS by default
+        :param pages: (list|None) The swappWebPageInfo to serve, WEB_PAGES by default
+        :raises: sppasKeyError: The given name is not the one of a given app
 
         """
+        if apps is None:
+            apps = WEB_APPLICATIONS
+        if pages is None:
+            pages = WEB_PAGES
+        self.__web_apps = apps
+        self.__web_pages = pages
+
         self.__app = None
         names = list()
-        for web_app in WEB_APPLICATIONS:
+        for web_app in self.__web_apps:
             names.append(web_app.name)
             if web_app.name == app_name:
                 self.__app = web_app
@@ -87,7 +97,7 @@ class swappDispatcher:
             raise sppasKeyError(names, app_name)
 
         # The single provider of the generic pages, asked after the apps.
-        self.__pages = swappPagesData(WEB_PAGES)
+        self.__pages = swappPagesData(self.__web_pages)
 
     # -----------------------------------------------------------------------
 
@@ -161,7 +171,7 @@ class swappDispatcher:
         if self.__app.name != swappDispatcher.DEFAULT_APP_NAME:
             return responses
 
-        for web_app in WEB_APPLICATIONS:
+        for web_app in self.__web_apps:
             if web_app.name == self.__app.name or web_app.show is False:
                 continue
             try:
@@ -193,7 +203,7 @@ class swappDispatcher:
         :return: (swappWebData|None) None if no app bakes this page name
 
         """
-        for web_app in WEB_APPLICATIONS:
+        for web_app in self.__web_apps:
             try:
                 bakery = web_app.bakery()
             except sppasEnableFeatureError as e:
@@ -227,7 +237,7 @@ class swappDispatcher:
         if bakery.get_default_page() != page_name:
             return False
 
-        for web_app in WEB_APPLICATIONS:
+        for web_app in self.__web_apps:
             if web_app.name == swappDispatcher.DEFAULT_APP_NAME:
                 return isinstance(bakery, web_app.bakery) is True
 
@@ -246,9 +256,9 @@ class swappDispatcher:
 
         """
         apps = list()
-        for web_app in WEB_APPLICATIONS:
+        for web_app in self.__web_apps:
             if web_app.name != swappDispatcher.DEFAULT_APP_NAME:
                 apps.append(web_app)
 
         response.add_apps(apps)
-        response.add_pages(WEB_PAGES)
+        response.add_pages(self.__web_pages)

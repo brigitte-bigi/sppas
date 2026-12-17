@@ -47,6 +47,14 @@ from sppas.ui.swapp.swapp_core.swapps import WEB_APPLICATIONS
 from sppas.ui.swapp.swapp_core.swapp_dispatcher import swappDispatcher
 from sppas.ui.swapp.app_test.app_test import swappTestsWebData
 from sppas.ui.swapp.app_test.tests_maker import swappTestsResponseRecipe
+from sppas.core.coreutils import sppasKeyError
+from sppas.ui.swapp.swapp_core.swapp_app_info import swappWebApplicationInfo
+from sppas.ui.swapp.swapp_core.swapp_page_info import swappWebPageInfo
+from sppas.ui.swapp.app_setup import swappSetupWebData
+from sppas.ui.swapp.app_dashboard import swappDashboardWebData
+from sppas.ui.swapp.pages import swappAboutResponseRecipe
+from sppas.ui.swapp.pages import swappFeedbackResponseRecipe
+from sppas.ui.swapp.pages import swappNotFoundResponseRecipe
 
 # ---------------------------------------------------------------------------
 
@@ -94,6 +102,46 @@ class TestPageOfTheMachine(unittest.TestCase):
             self.assertFalse(swappDispatcher().is_page("journal.html"))
         with mock.patch.object(swapp_settings, "served_locally", True):
             self.assertTrue(swappDispatcher().is_page("journal.html"))
+
+
+# ---------------------------------------------------------------------------
+
+
+class TestGivenAppsAndPages(unittest.TestCase):
+    """The dispatcher serves the apps and the pages it is given, those of SPPAS by default."""
+
+    def setUp(self):
+        self.apps = [swappWebApplicationInfo("Setup", swappSetupWebData, True)]
+        self.pages = [swappWebPageInfo(swappFeedbackResponseRecipe, True)]
+        self.setup_page = swappSetupWebData().get_default_page()
+        self.dashboard_page = swappDashboardWebData().get_default_page()
+
+    def test_the_apps_and_the_pages_of_sppas(self):
+        with mock.patch.object(swapp_settings, "served_locally", True):
+            dispatcher = swappDispatcher()
+            for page_name in (self.dashboard_page, self.setup_page,
+                              swappAboutResponseRecipe.page(), swappFeedbackResponseRecipe.page()):
+                self.assertTrue(dispatcher.is_page(page_name))
+
+    def test_the_given_apps_and_pages(self):
+        with mock.patch.object(swapp_settings, "served_locally", True):
+            dispatcher = swappDispatcher("Setup", self.apps, self.pages)
+            self.assertTrue(dispatcher.is_page(self.setup_page))
+            self.assertTrue(dispatcher.is_page(swappFeedbackResponseRecipe.page()))
+            self.assertIsInstance(dispatcher.bake_response(swappFeedbackResponseRecipe.page()),
+                                  swappFeedbackResponseRecipe)
+            # What is not given is not served.
+            self.assertFalse(dispatcher.is_page(self.dashboard_page))
+            self.assertFalse(dispatcher.is_page(swappAboutResponseRecipe.page()))
+            self.assertIsInstance(dispatcher.bake_response(swappAboutResponseRecipe.page()),
+                                  swappNotFoundResponseRecipe)
+            # The app swapp is entered by is not given: only the page of the
+            # served app is baked at start.
+            self.assertEqual([self.setup_page], list(dispatcher.create_pages().keys()))
+
+    def test_the_name_of_an_app_not_given(self):
+        with self.assertRaises(sppasKeyError):
+            swappDispatcher("Dashboard", self.apps, self.pages)
 
 
 if __name__ == "__main__":

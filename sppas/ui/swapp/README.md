@@ -189,12 +189,16 @@ from `swappWebData` (see `swapp_base/swapp_bakery.py`), which answers two
 questions: `is_page(page_name)` and `bake_response(page_name)`.
 
 All the `WebData` classes are registered in the `WEB_APPLICATIONS` list of
-`swapp_core/swapps.py`. When a page is requested, `main_app.py` iterates over this list
-and asks each entry `is_page()`; the first one that answers `True` bakes
-the response.
+`swapp_core/swapps.py`. When a page is requested, the dispatcher
+(`swapp_core/swapp_dispatcher.py`), which both servers share, iterates
+over this list and asks each entry `is_page()`; the first one that answers
+`True` bakes the response. The dispatcher serves the apps and the pages it
+is given: by default, `WEB_APPLICATIONS` and `WEB_PAGES`. An application
+which extends swapp gives it its own.
 
-**Important:** `WEB_APPLICATIONS` has a second role. The Dashboard model
-reads it to create the application cards displayed in the Dashboard. As a
+**Important:** `WEB_APPLICATIONS` has a second role. The dispatcher gives
+its apps, except the Dashboard, to the Dashboard, whose model creates the
+application cards it displays. As a
 consequence, an entry in `WEB_APPLICATIONS` is, by definition, an app: it
 is dispatched *and* it gets a card. An app in development is declared with
 `show` set to False: it gets no card, and it is not dispatched either,
