@@ -307,7 +307,7 @@ class swappBaseView:
         self._args = args
         self._kwargs = kwargs
 
-        self._htree.add_html_attribute("lang", get_language().split('_')[0])
+        self._htree.add_html_attribute("lang", self._language())
 
         # Populate, to fill the given tree with content
         self.populate_head()
@@ -402,6 +402,17 @@ class swappBaseView:
 
         """
         return ""
+
+    # -----------------------------------------------------------------------
+
+    def _language(self) -> str:
+        """Return the language the lang attribute of html is given.
+
+        The language of the configuration of SPPAS by default. Override in
+        a view whose page is in another language.
+
+        """
+        return get_language().split('_')[0]
 
     # -----------------------------------------------------------------------
 

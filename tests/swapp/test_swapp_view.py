@@ -44,6 +44,7 @@ from unittest import mock
 
 from whakerpy.htmlmaker import HTMLTree
 
+from sppas.core.config import get_language
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_base.swapp_head import swappHeadNode
@@ -84,6 +85,15 @@ class swappReadingView(swappBaseView):
 # ---------------------------------------------------------------------------
 
 
+class swappRecordLanguageView(swappBaseView):
+    """A view whose language is the one of the record its constructor received."""
+
+    def _language(self):
+        return self._kwargs["record"]["lang"]
+
+# ---------------------------------------------------------------------------
+
+
 class TestBaseView(unittest.TestCase):
 
     def test_what_is_received_is_kept(self):
@@ -105,6 +115,23 @@ class TestBaseView(unittest.TestCase):
         view = swappReadingView(create_tree(), "Title", "first", record=record)
         self.assertIs(view.read_in_head, record)
         self.assertEqual(view.read_in_nav, ("first",))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_language_of_the_configuration(self):
+        tree = create_tree()
+        view = swappBaseView(tree, "Title")
+        language = get_language().split('_')[0]
+        self.assertEqual(view._language(), language)
+        self.assertIn('<html lang="' + language + '">', tree.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_language_of_a_view(self):
+        tree = create_tree()
+        with mock.patch("sppas.ui.swapp.swapp_base.swapp_view.get_language", return_value="en_US"):
+            swappRecordLanguageView(tree, "Title", record={"lang": "fr"})
+        self.assertIn('<html lang="fr">', tree.serialize())
 
     # -----------------------------------------------------------------------
 
@@ -164,3 +191,19 @@ class TestEmptyElements(unittest.TestCase):
         html = dialog.serialize()
         self.assertIn("<br />", html)
         self.assertNotIn("</br>", html)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_inputs_of_the_options_dialog(self):
+        # Phonetize has options with a checkbox and options with a text,
+        # Search IPUs has options with a number.
+        expected = (("phonetize", 'type="checkbox"'),
+                    ("phonetize", 'type="text"'),
+                    ("searchipus", 'type="number"'))
+        for annotation, attribute in expected:
+            with self.subTest(annotation=annotation, attribute=attribute):
+                dialog = swappAnnotParamDialog(annotation, "parent")
+                dialog.bake()
+                html = dialog.serialize()
+                self.assertIn(attribute, html)
+                self.assertNotIn("</input>", html)

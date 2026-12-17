@@ -196,7 +196,7 @@ class swappAnnotParamDialog(HTMLNode):
     # -----------------------------------------------------------------------
 
     def __create_checkbox(self, option: sppasOption) -> None:
-        checkbox = HTMLNode(self.identifier, option.get_key(), "input", attributes={
+        checkbox = EmptyNode(self.identifier, option.get_key(), "input", attributes={
             'name': option.get_key(),
             'type': "checkbox"
         })
@@ -220,7 +220,7 @@ class swappAnnotParamDialog(HTMLNode):
             'for': option.get_key()
         })
 
-        number_input = HTMLNode(self.identifier, option.get_key(), "input", attributes={
+        number_input = EmptyNode(self.identifier, option.get_key(), "input", attributes={
             'name': option.get_key(),
             'type': "number",
             'value': str(option.get_value()),
@@ -240,7 +240,7 @@ class swappAnnotParamDialog(HTMLNode):
         text_label = HTMLNode(self.identifier, f"{option.get_key()}-label", "label", value=option.get_text(),
                               attributes={'for': option.get_key()})
 
-        text_input = HTMLNode(self.identifier, option.get_key(), "input",
+        text_input = EmptyNode(self.identifier, option.get_key(), "input",
                               attributes={'name': option.get_key(), 'type': "text", 'value': option.get_value()})
 
         self.append_child(text_label)
