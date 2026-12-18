@@ -238,6 +238,10 @@ class TestStats(unittest.TestCase):
         self.assertEqual(round(b, 4), 7.9910)
         self.assertEqual(round(m, 4), 1.3224)
 
+        b, m = tga_linear_regression(list())
+        self.assertEqual(b, 0.)
+        self.assertEqual(m, 0.)
+
         b, m = tansey_linear_regression(points)
         self.assertEqual(round(b, 4), 7.9910)
         self.assertEqual(round(m, 4), 1.3224)
@@ -245,3 +249,7 @@ class TestStats(unittest.TestCase):
         b, m = gradient_descent(points, b, m, learning_rate=0.0001, num_iterations=50000)
         self.assertEqual(round(b, 4), 7.9910)
         self.assertEqual(round(m, 4), 1.3224)
+
+        b, m = tansey_linear_regression(list())
+        self.assertEqual(b, 0.)
+        self.assertEqual(m, 0.)

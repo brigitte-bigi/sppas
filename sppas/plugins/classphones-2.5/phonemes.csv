@@ -120,9 +120,9 @@ EU;Vowel;close-mid;front;rounded;;;;oral;;
 |\;Consonant;;;;click;dental;voiceless;oral;;non-pulmonic
 |\|\;Consonant;;;;lateral click;alveolar;voiceless;oral;;non-pulmonic
 =\;Consonant;;;;click;palatal;voiceless;oral;;non-pulmonic
-OÂ :;Vowel;open-mid;back;rounded;;;;oral;;
+O:;Vowel;open-mid;back;rounded;;;;oral;;
 3:r;Vowel;?;?;?;;;;oral;;
-iÂ :;Vowel;close;front;unrounded;;;;oral;;
+i:;Vowel;close;front;unrounded;;;;oral;;
 OI;Vowel;?;?;?;;;;oral;;
 @U;Vowel;?;?;?;;;;oral;;
 eI;Vowel;close-mid;front;unrounded;approximant;alveolar;voiced;oral;lateral;pulmonic

@@ -168,8 +168,8 @@ if __name__ == "__main__":
             params = manager.get_plugin(plugin_id)
             print("    {:s}".format(params.get_name()))
             print("    {:s}".format(params.get_descr()))
-            if not args.p:
-                sys.exit(0)
+        if not args.p:
+            sys.exit(0)
 
     plugin_id = args.p
 

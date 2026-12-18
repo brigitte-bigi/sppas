@@ -3,9 +3,9 @@
 program:    audioseg
 author:     Brigitte Bigi
 contact:    contact@sppas.org
-date:       2023-05-30
-version:    3.2
-copyright:  Copyright (C) 2017-2023 Brigitte Bigi
+date:       2026-12-18
+version:    3.3
+copyright:  Copyright (C) 2017-2026 Brigitte Bigi
 license:    GNU Public License version 3 or any later version
 brief:      SPPAS plugin for AudioSegmenter.
 
@@ -16,6 +16,14 @@ SPPAS (xra, TextGrid, eaf, ...).
 New in version 3.x: a video can also be segmented. It must have the same name
 than the audio file except for the extension, and the video feature of SPPAS
 must be enabled.
+
+New in version 3.3: the plugin is executed with the Python of SPPAS, and
+SPPAS is found from the location of the plugin: the SPPAS environment
+variable is no longer used.
+The default pattern of the annotated file is "ipus". An output pattern
+can be given with option -P, quotes are replaced by '_' in the names of
+the tracks, and a track is skipped if seeking the video at its beginning
+fails.
 
 Be careful: when defining the optional pattern, it must *not* start by its
 '-' which will automatically be added by the plugin.

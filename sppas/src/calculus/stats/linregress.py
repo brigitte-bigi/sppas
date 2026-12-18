@@ -165,7 +165,7 @@ def tga_linear_regression(points):
 
     """
     if len(points) == 0:
-        return 0.
+        return 0., 0.
 
     # Fix means
     mean_x = fmean([x for x, y in points])
@@ -205,7 +205,7 @@ def tansey_linear_regression(points):
 
     """
     if len(points) == 0:
-        return 0.
+        return 0., 0.
 
     sum_x_sq = 0.
     sum_codeviates = 0.

@@ -369,6 +369,8 @@ class sppasPluginsManager(Thread):
                         command += " \'" + filename + "\' "
                     elif "file" in opt.get_type():
                         command += " \'" + value + "\' "
+                    elif opt.get_type() == "str":
+                        command += " \'" + value + "\' "
                     else:
                         command += " " + value
 

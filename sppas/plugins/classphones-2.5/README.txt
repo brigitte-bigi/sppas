@@ -3,9 +3,9 @@
 program:    classphones
 author:     Brigitte Bigi
 contact:    develop@sppas.org
-date:       2024-03-19
-version:    2.4
-copyright:  Copyright (C) 2017-2024 Brigitte Bigi
+date:       2026-12-18
+version:    2.5
+copyright:  Copyright (C) 2017-2026 Brigitte Bigi
 license:    GNU Public License version 3 or any later version
 brief:      SPPAS plugin to create tiers with the classification of phonemes.
 
@@ -31,6 +31,11 @@ with name "PhonAlign" based on the SPPAS-SAMPA phonemes encoding.
 This plugin is using a classification file (phonemes.csv) in order to convert
 the phonemes into each class, which is a column in the file.
 This file is available in the plugin directory and can be easily modified.
+
+New in version 2.5: the plugin was updated for SPPAS 5 and it is executed
+with the Python of SPPAS. SPPAS is found from the location of the plugin: the SPPAS environment
+variable is no longer used.
+The encoding of two phonemes of the classification file was fixed: O: and i:.
 
 ------------------------------------------------------------------------------
 

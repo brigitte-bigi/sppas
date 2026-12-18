@@ -3,7 +3,7 @@
   "name": "Classification of phonemes",
   "descr": "Create articulatory annotations from the time-aligned phonemes: place of articulation, manner of articulation, phonation, etc.",
   "icon": "articulation.png",
-  "version": "2.4",
+  "version": "2.5",
 
   "commands": {
     "windows": "$PY PLUGIN_PATH\\\\phonemesmapping.py -m PLUGIN_PATH\\\\phonemes.csv",

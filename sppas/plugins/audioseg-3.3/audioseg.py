@@ -35,9 +35,7 @@ from audioopy import AudioPCM
 import audioopy.aio
 
 PROGRAM = os.path.abspath(__file__)
-SPPAS = os.getenv('SPPAS')
-if SPPAS is None:
-    SPPAS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(PROGRAM))))
+SPPAS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(PROGRAM))))
 
 if os.path.exists(SPPAS) is False:
     print("ERROR: SPPAS directory not found.")

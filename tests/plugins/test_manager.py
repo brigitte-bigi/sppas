@@ -152,6 +152,21 @@ class TestPluginOnFile(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_a_string_value_is_given_as_it_is(self):
+        """A string value is given to the plugin as it is, even a character the shell would interpret."""
+        os.mkdir(os.path.join(self.folder, "repeat"))
+        config = {"id": "repeat", "name": "Repeat", "descr": "", "icon": "",
+                  "commands": {"windows": "$PY", "macos": "$PY", "linux": "$PY"},
+                  "options": [{"id": "input", "type": "file", "value": "input", "text": ""},
+                              {"id": "-s", "type": "string", "value": "*", "text": ""}]}
+        with open(os.path.join(self.folder, "repeat", "repeat.json"), "w", encoding="utf-8") as fp:
+            json.dump(config, fp)
+        self.manager.append("repeat")
+        script = write_script(self.folder, "repeats.py", "import sys\nsys.stderr.write(' '.join(sys.argv[1:]))\n")
+        self.assertEqual(("-s *", 0), self.manager.run_plugin_on_file("repeat", script))
+
+    # -----------------------------------------------------------------------
+
     def test_an_unknown_plugin(self):
         """No plugin has that identifier."""
         script = write_script(self.folder, "silent.py", "pass\n")
