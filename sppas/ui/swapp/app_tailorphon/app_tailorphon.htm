@@ -1,0 +1,1369 @@
+<!-- ====================== MODELING ============================== -->
+
+
+<section class="chapter">
+<h1>Modeling</h1>
+
+<!-- =============================================================== -->
+
+
+<!-- ====================== PROBLEM AND SCOPE ====================== -->
+
+
+<section class="ssection">
+<h2>Problem and scope</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.1 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Description</h3>
+
+		<p>
+			SPPAS phonetizes a text by looking up its tokens in a pronunciation dictionary, one per
+			language. The dictionary gives each token one or several pronunciations, its variants,
+			and the alignment then chooses, for each token, the variant which best matches the audio.
+			What the alignment can find is therefore bounded by what the dictionary holds: a
+			pronunciation the speaker produced and the dictionary does not list cannot be chosen,
+			and for a token the dictionary does not know, SPPAS produces a pronunciation, and
+			marks the token as unknown when it cannot.
+		</p>
+
+		<p>
+			The people who depend on this are phoneticians. They obtain their alignments in a few
+			clicks, then spend their time correcting them by hand, in Praat or elsewhere. Part of
+			what they correct comes from the dictionary: a missing token, a variant the speakers do
+			not produce, a variant they do produce that is not listed. Phoneticians know how
+			their speakers say the tokens, and they already write it down. The enriched orthographic
+			transcription lets them note, in the transcription itself, what the dictionary cannot
+			predict: a faked spelling beside the standard one, the letters of an elided sound, an
+			unusual liaison, a broken word. A pronunciation noted that way has to be noted again at
+			each occurrence, and the transcription convention recommends adding a frequent one to
+			the dictionary instead. What phoneticians do not see is the dictionary itself, a file
+			whose format is a technical matter. What they see are tokens and pronunciations.
+		</p>
+
+		<p>
+			This matters most for the languages SPPAS is mostly dedicated to: under-resourced
+			languages. Their dictionaries are small, often built by hand, and the data a statistical
+			tool would learn from does not exist. The knowledge which completes such a dictionary is
+			the phonetician's: which tokens are missing, how they are pronounced, and which
+			phonological processes produce the variants.
+		</p>
+
+		<p>
+			The application "Tailorphon" starts from this knowledge. It lets phoneticians tailor the
+			pronunciations of tokens: check those already listed, choose among suggested ones, and
+			write the rules which produce the variants. Tailorphon works on a single resource, the
+			pronunciation dictionary. It can also read the files of a corpus: it then shows which
+			tokens of the corpus have no pronunciation, which faked spellings of the
+			transcription occur often enough to be added to the dictionary as tokens, and which variants
+			the alignment actually chose.
+		</p>
+
+		<p>
+			Accessibility is a functional requirement, not an added quality. Tokens, pronunciations,
+			variants and phonemes are of no use if they cannot be perceived, and the tool is
+			designed accordingly.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.2 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Defining the needs</h3>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Problem statement and objectives</h4>
+
+			<p>
+				Tailoring a pronunciation dictionary raises a difficulty which is not linguistic.
+				Phoneticians know the tokens and how they are said, but the dictionary is a file
+				written for a program, and what it lacks shows up only later: as a token marked as unknown
+				in a report, or as phonemes the speaker did not produce, in an alignment. The knowledge
+				and the place where it is needed do not meet.
+			</p>
+
+			<p>
+				The central problem addressed by "Tailorphon" is thus:
+			</p>
+
+			<blockquote role="region" aria-label="Key Idea" class="info">
+				<p>how to let phoneticians make a pronunciation dictionary hold the pronunciations of
+				their language and of their speakers, from what they know, and from their corpus when
+				they have one, without requiring any knowledge of how a dictionary is written.</p>
+			</blockquote>
+
+			<p>
+				The languages concerned are mostly under-resourced: no data exists to estimate
+				anything, and every pronunciation a dictionary holds is one a person decided on.
+				Tailorphon therefore suggests, points out and counts; the decision always remains the
+				phonetician's.
+			</p>
+
+			<p>The objectives are:</p>
+			<ul>
+				<li>to show the dictionary as tokens and their pronunciations, never as a file;</li>
+				<li>to let phoneticians verify the pronunciations already listed, with the abnormal ones
+				pointed out to them;</li>
+				<li>to let them modify the dictionary: add, change or remove a pronunciation, choose
+				among pronunciations suggested for a token which has none, merge two dictionaries, keep
+				a selection of tokens, write the pronunciations in another phoneme encoding;</li>
+				<li>to let them describe the variation with phonological rules, and see the variants the
+				rules produce for a token;</li>
+				<li>to let them adapt the dictionary to a corpus, when they provide one;</li>
+				<li>to guarantee the accessibility of the interface and of the pronunciations it
+				shows.</li>
+			</ul>
+
+			<p>
+				"Tailorphon" aims to make the pronunciation dictionary the phonetician's own.
+			</p>
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Expressing the needs</h4>
+
+			<ul>
+				<li>The user can tailor the dictionary of an existing language.</li>
+				<li>The user can create a new dictionary:
+					<ul>
+						<li>empty;</li>
+						<li>empty, with the fillers;</li>
+						<li>from the dictionary of an existing language;</li>
+						<li>by merging two languages;</li>
+						<li>by merging several dictionaries;</li>
+						<li>by importing a dictionary in IPA;</li>
+						<li>from a phonetized corpus;</li>
+						<li>with the words of a lexicon, and their pronunciations in a dictionary;</li>
+						<li>with the tokens of a dictionary which have at least one pronunciation
+						meeting criteria, for example:
+							<ul>
+								<li>the pronunciation starts with a phoneme X, ends with a phoneme Y, or
+								both;</li>
+								<li>the pronunciation contains a phoneme X followed by a phoneme Y.</li>
+							</ul>
+						</li>
+					</ul>
+				</li>
+				<li>The user can modify the entries of a dictionary:
+					<ul>
+						<li>add a token, with one or several pronunciations;</li>
+						<li>remove a token;</li>
+						<li>remove the tokens which meet criteria;</li>
+						<li>add, change or remove a pronunciation of a token;</li>
+						<li>remove the pronunciations which meet criteria;</li>
+						<li>restore what they removed: a token, with its pronunciations.</li>
+					</ul>
+				</li>
+				<li>The user can convert a dictionary from <a
+				href="https://watch.psychol.ucl.ac.uk/home/sampa/x-sampa.htm"
+				class="external-link">X-SAMPA</a> to IPA.</li>
+				<li>The user can look up the pronunciations of a token.</li>
+				<li>The user can extract the tokens which have at least one pronunciation meeting
+				criteria, and export them to a dictionary.</li>
+				<li>The user can syllabify the dictionary.</li>
+				<li>The user can extract the tokens which have at least one pronunciation whose
+				syllables meet criteria.</li>
+				<li>The user can obtain the distribution of the n-grams of phonemes, and export it to
+				CSV.</li>
+				<li>The user can obtain the distribution of the n-grams of syllables, of syllable
+				classes or of syllable structures, and export it to CSV.</li>
+				<li>The user can find the homophones: the tokens which share a pronunciation.</li>
+				<li>The user can find the minimal pairs: the tokens whose pronunciations differ by a
+				single phoneme.</li>
+				<li>The user can find the pronunciations which are much shorter or much longer than
+				the spelling of their token.</li>
+				<li>The user can adjust the thresholds from which a pronunciation is much shorter or
+				much longer than the spelling of its token.</li>
+				<li>The user can find the tokens of the lexicon of the text normalization which have no
+				pronunciation in the dictionary.</li>
+				<li>The user can obtain suggested pronunciations for a token which has none.</li>
+				<li>The user can generate pronunciation variants with phonological rules.</li>
+				<li>The user can find the tokens of a corpus which the dictionary does not hold, with
+				their number of occurrences.</li>
+				<li>The user can add to the dictionary, as tokens, the faked spellings which occur
+				often in a corpus.</li>
+				<li>The user can find, for each token of a corpus, the variants the alignment chose,
+				and how many times.</li>
+				<li>The user can save the dictionary:
+					<ul>
+						<li>with or without the variant numbers;</li>
+						<li>with or without the brackets.</li>
+					</ul>
+				</li>
+				<li>The user can create the lexicon, the list of tokens of the text normalization,
+				from the dictionary.</li>
+			</ul>
+
+			<h5>Seeing tokens and pronunciations</h5>
+
+			<p>
+				Phoneticians opening a dictionary find tokens, each with all its variants, each
+				variant as a sequence of phonemes. A dictionary holds thousands of tokens: reaching the
+				one they have in mind must not require going through the others.
+			</p>
+
+			<h5>Verifying what is listed</h5>
+
+			<p>
+				A dictionary built by hand contains errors. Tailorphon points out the pronunciations
+				which look abnormal, and says why. Whether one is an error is the phonetician's
+				decision.
+			</p>
+
+			<h5>Modifying the pronunciations</h5>
+
+			<p>
+				Phoneticians add a token, and add, change or remove a variant. For a token which has no
+				pronunciation, Tailorphon suggests some: they keep those they choose, or write their
+				own. Two dictionaries can be merged into one, a selection of tokens can be kept, and
+				the pronunciations can be written in another phoneme encoding, from IPA to X-SAMPA.
+			</p>
+
+			<h5>Describing the variation with rules</h5>
+
+			<p>
+				Many variants do not belong to a token but to a phonological process: an elision, an
+				assimilation, a liaison. Writing each variant of each token by hand is time-consuming, and
+				inconsistent. Phoneticians write the process once, as a rule, and see the variants it
+				produces for a token.
+			</p>
+
+			<h5>Adapting the dictionary to a corpus</h5>
+
+			<p>
+				A corpus is never required. When phoneticians provide one, Tailorphon reads its
+				transcriptions and, when there are any, its alignments. It shows:
+			</p>
+			<ul>
+				<li>the tokens the dictionary does not hold, with their number of occurrences, so that
+				the most frequent ones are dealt with first;</li>
+				<li>the faked spellings of the enriched orthographic transcription which occur
+				often, so that they are added to the dictionary as tokens instead of being noted
+				again;</li>
+				<li>the variants the alignment chose for each token, and how many times, so that a
+				variant never chosen, or chosen everywhere, becomes visible.</li>
+			</ul>
+
+			<h5>Accessibility</h5>
+
+			<p>
+				A pronunciation is a sequence of phonemes written with symbols, and it must be
+				perceived as such, whatever means phoneticians use to read it. Contrast, legibility,
+				keyboard operation, and consistent terminology between the interface and the concepts
+				it manipulates are conditions for the tool to work at all. Changing a pronunciation
+				replaces nothing else on the page: the focus stays where the person put it.
+			</p>
+		</section>
+	</section>
+
+</section>
+
+
+<!-- ====================== CONCEPTUAL LEVEL ======================= -->
+
+<section class="ssection">
+<h2>Conceptual level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.3 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Requirements</h3>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Concepts manipulated by the application</h4>
+
+			<p>The data dictionary of this application.</p>
+
+			<h5>General concepts</h5>
+
+			<dl>
+			<dt>D1. Language</dt>
+			<dd>The name of a language, associated with a code which ties a dictionary to this
+			language. A user can create several dictionaries for one language, each with its own
+			code. The code of the reference dictionary of a language is its ISO 639-3 code.</dd>
+
+			<dt>D2. Phoneme</dt>
+			<dd>The smallest distinctive unit that can be isolated by segmenting the speech
+			chain.</dd>
+
+			<dt>D3. X-SAMPA</dt>
+			<dd>A representation of a phoneme with one or more characters, all of them printable
+			US-ASCII characters, as <a
+			href="https://watch.psychol.ucl.ac.uk/home/sampa/x-sampa.htm"
+			class="external-link">defined by John C. Wells</a>.</dd>
+
+			<dt>D4. IPA</dt>
+			<dd>International Phonetic Alphabet: a representation of a phoneme with characters and
+			symbols.</dd>
+
+			<dt>D5. Syllable</dt>
+			<dd>A group of phonemes, formed by the syllabification.</dd>
+
+			<dt>D6. Syllable class</dt>
+			<dd>The sequence of the classes of the phonemes of a syllable, for example
+			V-P-F-P.</dd>
+
+			<dt>D7. Syllable structure</dt>
+			<dd>The sequence of the V and C of the phonemes of a syllable, for example
+			V-C-C-C.</dd>
+
+			<dt>D8. Syllabification</dt>
+			<dd>The grouping of the phonemes of a pronunciation into syllables. Every language can
+			be syllabified; SPPAS syllabifies automatically only some of them.</dd>
+			</dl>
+
+			<h5>The dictionary</h5>
+
+			<dl>
+			<dt>D9. Token</dt>
+			<dd>A unit of a text: a word, a syllable, or any other unit. The text normalization
+			produces tokens, but a token does not necessarily come from it.</dd>
+
+			<dt>D10. Pronunciation</dt>
+			<dd>A sequence of phonemes. In a dictionary, a token has one or several.</dd>
+
+			<dt>D11. Variant</dt>
+			<dd>One of the pronunciations of a token which has several.</dd>
+
+			<dt>D12. Pronunciation dictionary</dt>
+			<dd>A set of entries: tokens, each with its pronunciations, and fillers, each with its
+			representation.</dd>
+
+			<dt>D13. Filler</dt>
+			<dd>An entry of a dictionary which is not a token: a laugh, a noise, a silence, a
+			dummy, etc. Its representation is not written in X-SAMPA. SPPAS gives the fillers,
+			with their representations.</dd>
+
+			<dt>D14. Lexicon</dt>
+			<dd>The list of the words which the text normalization uses.</dd>
+
+			<dt>D15. History</dt>
+			<dd>What the user removed: each token, with its pronunciations as they were before
+			the removal, kept so that the user can restore it. It is limited, to 500 tokens for
+			example, as the history of the commands of a shell.</dd>
+			</dl>
+
+			<h5>The corpus</h5>
+
+			<dl>
+			<dt>D16. Corpus</dt>
+			<dd>A set of annotated files.</dd>
+
+			<dt>D17. Enriched orthographic transcription</dt>
+			<dd>The orthographic transcription defined by the transcription convention of SPPAS.
+			It notes the elisions, the liaisons, the broken words and the faked spellings, among
+			other things.</dd>
+
+			<dt>D18. Text normalization</dt>
+			<dd>The conversion of a transcription into tokens.</dd>
+
+			<dt>D19. Standard token</dt>
+			<dd>In a pair [standard, faked], the token of the standard spelling.</dd>
+
+			<dt>D20. Faked token</dt>
+			<dd>In the same pair, the token of the faked spelling, which notes how the standard
+			token was pronounced.</dd>
+
+			<dt>D21. Phonetization</dt>
+			<dd>The pronunciation given to a token. It may come from a dictionary, have been
+			chosen by hand among the variants, or have been written by hand, in an editor for
+			example.</dd>
+
+			<dt>D22. Phonetized corpus</dt>
+			<dd>A corpus in which each token has its phonetization.</dd>
+
+			<dt>D23. Alignment</dt>
+			<dd>The time-alignment of the phonemes and of the tokens of a transcription with the
+			audio. For each token, it chooses the variant which best matches the audio.</dd>
+			</dl>
+
+			<h5>Consulting and verifying</h5>
+
+			<dl>
+			<dt>D24. Criterion</dt>
+			<dd>A condition on a token or on a pronunciation.</dd>
+
+			<dt>D25. N-gram</dt>
+			<dd>A sequence of n consecutive phonemes, syllables, syllable classes or syllable
+			structures.</dd>
+
+			<dt>D26. Distribution</dt>
+			<dd>The number of occurrences of each n-gram in the pronunciations of the
+			dictionary.</dd>
+
+			<dt>D27. Homophones</dt>
+			<dd>Tokens which share a pronunciation.</dd>
+
+			<dt>D28. Minimal pair</dt>
+			<dd>Two tokens such that at least one pronunciation of the first differs by a single
+			phoneme from a pronunciation of the second.</dd>
+
+			<dt>D29. Suspicious pronunciation</dt>
+			<dd>A pronunciation which has far fewer or far more phonemes than its token has
+			characters, according to thresholds which the user can adjust.</dd>
+
+			<dt>D30. Suggested pronunciation</dt>
+			<dd>A pronunciation suggested for a token which has none in the dictionary.</dd>
+
+			<dt>D31. Phonological rule</dt>
+			<dd>A rule which produces, from a pronunciation of a token, another pronunciation of
+			the same token.</dd>
+			</dl>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Organizing the needs</h4>
+
+			<h5>[100] Tailoring an existing dictionary</h5>
+			<ul class="req">
+			<li>[101] The user can tailor the dictionary of an existing language.</li>
+			</ul>
+
+			<h5>[200] Creating a dictionary</h5>
+			<ul class="req">
+			<li>[201] The user can create an empty dictionary.</li>
+			<li>[202] The user can create a dictionary holding only the fillers.</li>
+			<li>[203] The user can create a dictionary from the dictionary of an existing
+			language.</li>
+			<li>[204] The user can create a dictionary by merging two languages.</li>
+			<li>[205] The user can create a dictionary by merging several dictionaries.</li>
+			<li>[206] The user can create a dictionary by importing a dictionary in IPA.</li>
+			<li>[207] The user can create a dictionary from a phonetized corpus.</li>
+			<li>[208] The user can create a dictionary with the words of a lexicon, and their
+			pronunciations in a dictionary.</li>
+			<li>[209] The user can create a dictionary with the tokens of a dictionary which have
+			at least one pronunciation meeting criteria.</li>
+			</ul>
+
+			<h5>[300] Consulting the dictionary</h5>
+			<ul class="req">
+			<li>[301] The user can look up the pronunciations of a token.</li>
+			<li>[302] The user can extract the tokens which have at least one pronunciation
+			meeting criteria.</li>
+			<li>[303] The user can export the extracted tokens to a dictionary.</li>
+			<li>[304] The user can syllabify the dictionary.</li>
+			<li>[305] The user can extract the tokens which have at least one pronunciation whose
+			syllables meet criteria.</li>
+			<li>[306] The user can obtain the distribution of the n-grams of phonemes of the
+			dictionary.</li>
+			<li>[307] The user can obtain the distribution of the n-grams of syllables of the
+			dictionary.</li>
+			<li>[308] The user can obtain the distribution of the n-grams of syllable classes of
+			the dictionary.</li>
+			<li>[309] The user can obtain the distribution of the n-grams of syllable structures
+			of the dictionary.</li>
+			<li>[310] The user can export these distributions to CSV.</li>
+			<li>[311] The user can find the homophones: the tokens which share a
+			pronunciation.</li>
+			<li>[312] The user can find the minimal pairs: the tokens whose pronunciations differ
+			by a single phoneme.</li>
+			</ul>
+
+			<h5>[400] Modifying the tokens</h5>
+			<ul class="req">
+			<li>[401] The user can add a token, with one or several pronunciations.</li>
+			<li>[402] The user can remove a token.</li>
+			<li>[403] The user can remove the tokens which meet criteria.</li>
+			<li>[404] The user can add a pronunciation to a token.</li>
+			<li>[405] The user can change a pronunciation of a token.</li>
+			<li>[406] The user can remove a pronunciation of a token.</li>
+			<li>[407] The user can remove the pronunciations which meet criteria.</li>
+			<li>[408] The user can restore what they removed: a token, with its
+			pronunciations.</li>
+			</ul>
+
+			<h5>[500] Finding suspicious pronunciations and missing tokens</h5>
+			<ul class="req">
+			<li>[501] The user can find the pronunciations which have far fewer phonemes than
+			their token has characters.</li>
+			<li>[502] The user can find the pronunciations which have far more phonemes than
+			their token has characters.</li>
+			<li>[503] The user can find the tokens of the lexicon of the text normalization which
+			have no pronunciation in the dictionary.</li>
+			<li>[504] The user can adjust the thresholds from which a pronunciation has far fewer
+			or far more phonemes than its token has characters.</li>
+			</ul>
+
+			<h5>[600] Obtaining suggested pronunciations</h5>
+			<ul class="req">
+			<li>[601] The user can obtain suggested pronunciations for a token which has
+			none.</li>
+			<li>[602] The user can add the token to the dictionary, with the suggested
+			pronunciations they keep or with their own.</li>
+			</ul>
+
+			<h5>[700] Generating pronunciations with phonological rules</h5>
+			<ul class="req">
+			<li>[701] The user can write a phonological rule.</li>
+			<li>[702] The user can add to the tokens the pronunciations their rules
+			produce.</li>
+			</ul>
+
+			<h5>[800] Adapting the dictionary to a corpus</h5>
+			<ul class="req">
+			<li>[801] The user can find the tokens of a corpus which the dictionary does not
+			hold, with their number of occurrences.</li>
+			<li>[802] The user can find the faked spellings which occur often in a corpus, and
+			add them to the dictionary as tokens.</li>
+			<li>[803] The user can find, for each token of a corpus, the variants the alignment
+			chose, and how many times.</li>
+			</ul>
+
+			<h5>[900] Saving and exporting the dictionary</h5>
+			<ul class="req">
+			<li>[901] The user can save the dictionary.</li>
+			<li>[902] The user can save the dictionary with or without the variant numbers, and
+			with or without the brackets.</li>
+			<li>[903] The user can convert the dictionary from X-SAMPA to IPA.</li>
+			<li>[904] The user can create the lexicon of the text normalization from the
+			dictionary.</li>
+			</ul>
+
+		</section>
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.4 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Conceptual model</h3>
+
+		<p>
+		This section states who Tailorphon exchanges with, which data exist, what produces them,
+		and on which event each treatment runs.
+		</p>
+
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Conceptual model of communication</h4>
+
+			<p>
+				The conceptual model of communication states who communicates with whom. It relates
+				the actors outside Tailorphon, the functional domains inside it, and the flows of
+				information between them.
+			</p>
+
+			<h5>Actors</h5>
+
+			<ul>
+			<li><b>A1. The user</b> — a phonetician, who tailors a pronunciation dictionary.</li>
+			<li><b>A2. SPPAS</b> — it holds the reference dictionary of each language (D1) and the
+			lexicons of the text normalization (D14). It gives the fillers, with their
+			representations (D13). For the languages it can syllabify, it syllabifies the
+			pronunciations (D8). It produces pronunciations for a token which has none in the
+			dictionary (D30).</li>
+			</ul>
+
+			<h5>Functional domains</h5>
+
+			<ul>
+			<li><b>Tailoring</b> — [101].</li>
+			<li><b>Creation</b> — [201] to [209].</li>
+			<li><b>Consultation</b> — [301] to [312].</li>
+			<li><b>Modification</b> — [401] to [408].</li>
+			<li><b>Verification</b> — [501] to [504].</li>
+			<li><b>Suggestion</b> — [601], [602].</li>
+			<li><b>Phonological rules</b> — [701], [702].</li>
+			<li><b>Corpus</b> — [801] to [803].</li>
+			<li><b>Saving and export</b> — [901] to [904].</li>
+			</ul>
+
+			<h5>Flows</h5>
+
+			<p>From the actors to the domains:</p>
+			<ul>
+			<li><b>F1. A1 &rarr; Tailoring</b> — the language whose dictionary is tailored
+			[101].</li>
+			<li><b>F2. A1 &rarr; Creation</b> — what the dictionary is created from: a language
+			[203], two languages [204], several dictionaries [205], a dictionary in IPA [206], a
+			phonetized corpus [207], a lexicon and a dictionary [208], a dictionary and criteria
+			[209].</li>
+			<li><b>F3. A1 &rarr; Consultation</b> — a token [301]; criteria on the pronunciations
+			[302] or on their syllables [305]; the requests to export [303], [310], to syllabify
+			[304], for a distribution [306] to [309], for the homophones [311] and for the minimal
+			pairs [312].</li>
+			<li><b>F4. A1 &rarr; Modification</b> — a token, and its pronunciations [401], [402],
+			[404] to [406]; criteria [403], [407]; a token to restore [408].</li>
+			<li><b>F5. A1 &rarr; Verification</b> — the requests [501] to [503]; the thresholds
+			[504].</li>
+			<li><b>F6. A1 &rarr; Suggestion</b> — a token which has no pronunciation [601]; the
+			suggested pronunciations kept, or the user's own [602].</li>
+			<li><b>F7. A1 &rarr; Phonological rules</b> — a rule [701]; the request to add the
+			pronunciations the rules produce [702].</li>
+			<li><b>F8. A1 &rarr; Corpus</b> — a corpus [801] to [803]; the faked spellings to
+			add [802].</li>
+			<li><b>F9. A1 &rarr; Saving and export</b> — with or without the variant numbers and
+			the brackets [902]; the requests to convert [903] and to create the lexicon
+			[904].</li>
+			<li><b>F10. A2 &rarr; Tailoring, Creation</b> — the reference dictionary of a language
+			[101], [203], [204]; the fillers, with their representations [202].</li>
+			<li><b>F11. A2 &rarr; Verification</b> — the lexicon of the text normalization
+			[503].</li>
+			<li><b>F12. A2 &rarr; Consultation</b> — the syllables of the pronunciations, with
+			their classes and their structures [304], [308], [309].</li>
+			<li><b>F25. A2 &rarr; Suggestion, Corpus</b> — the pronunciations it produces for the
+			token [601], or for the faked spelling [802].</li>
+			</ul>
+
+			<p>Between the domains:</p>
+			<ul>
+			<li><b>F13. Tailoring, Creation &rarr; the other domains</b> — the dictionary, tailored
+			or created [100], [200].</li>
+			<li><b>F14. Modification, Suggestion, Phonological rules, Corpus &rarr; the other
+			domains</b> — the dictionary, as modified [400], [602], [702], [802].</li>
+			</ul>
+
+			<p>From the domains to the actors:</p>
+			<ul>
+			<li><b>F15. Consultation &rarr; A2</b> — the pronunciations to syllabify [304].</li>
+			<li><b>F16. Tailoring, Creation &rarr; A1</b> — the dictionary, as tokens and their
+			pronunciations [101], [201] to [209].</li>
+			<li><b>F17. Consultation &rarr; A1</b> — the pronunciations of the token [301]; the
+			extracted tokens [302], [305], and the dictionary they are exported to [303]; the
+			syllabified dictionary [304]; the distributions [306] to [309], and their CSV [310];
+			the homophones [311]; the minimal pairs [312].</li>
+			<li><b>F18. Modification &rarr; A1</b> — the dictionary, as modified [401] to
+			[408].</li>
+			<li><b>F19. Verification &rarr; A1</b> — the suspicious pronunciations [501], [502];
+			the words of the lexicon which have no pronunciation [503].</li>
+			<li><b>F20. Suggestion &rarr; A1</b> — the suggested pronunciations [601].</li>
+			<li><b>F21. Phonological rules &rarr; A1</b> — the pronunciations the rules produce
+			[702].</li>
+			<li><b>F22. Corpus &rarr; A1</b> — the tokens the dictionary does not hold, with their number
+			of occurrences [801]; the faked spellings which occur often, with their number of
+			occurrences, and the tokens added [802]; the variants the alignment chose,
+			and how many times [803].</li>
+			<li><b>F23. Saving and export &rarr; A1</b> — the dictionary saved [901], [902]; the
+			dictionary in IPA [903]; the lexicon [904].</li>
+			<li><b>F24. Suggestion, Corpus &rarr; A2</b> — the token which has no pronunciation
+			[601]; the faked spelling to add [802].</li>
+			</ul>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Conceptual model of data</h4>
+
+			<p>
+				Ten classes, nine relations between them, and one specialization.
+			</p>
+
+			<h5>The classes of entities</h5>
+
+			<table>
+			<thead>
+				<tr><th scope="col">Class</th><th scope="col">Properties</th><th scope="col">What it is</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>LANGUAGE</td><td># language, name</td><td>A language (D1)</td></tr>
+				<tr><td>DICTIONARY</td><td># code</td><td>A pronunciation dictionary (D12). Its code ties it to its language (D1)</td></tr>
+				<tr><td>ENTRY</td><td># dictionary, # spelling</td><td>An entry of a dictionary: a token or a filler (D12)</td></tr>
+				<tr><td>TOKEN</td><td># dictionary, # spelling</td><td>An entry which is a token (D9)</td></tr>
+				<tr><td>FILLER</td><td># dictionary, # spelling, representation</td><td>An entry which is a filler, with its representation (D13) [202]</td></tr>
+				<tr><td>PRONUNCIATION</td><td># pronunciation</td><td>A pronunciation of a token (D10)</td></tr>
+				<tr><td>PHONEME</td><td># phoneme, X-SAMPA, IPA</td><td>A phoneme (D2), with its representations in X-SAMPA (D3) and in IPA (D4) [206], [903]</td></tr>
+				<tr><td>PHONEME OF A PRONUNCIATION</td><td># pronunciation, # rank</td><td>A phoneme at its rank in the sequence of a pronunciation (D10)</td></tr>
+				<tr><td>SYLLABLE</td><td># pronunciation, # rank</td><td>A syllable of a pronunciation, at its rank (D5, D8) [304]</td></tr>
+				<tr><td>PHONOLOGICAL RULE</td><td># rule</td><td>A phonological rule (D31) [701]</td></tr>
+			</tbody>
+			</table>
+
+			<h5>The relations</h5>
+
+			<table>
+			<thead>
+				<tr><th scope="col">No.</th><th scope="col">Verb</th><th scope="col">Leg 1</th><th scope="col">Leg 2</th><th scope="col">Properties</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>R1</td><td>is written for</td><td>DICTIONARY (1,1)</td><td>LANGUAGE (1,n)</td><td></td></tr>
+				<tr><td>R2</td><td>is the reference dictionary of</td><td>DICTIONARY (0,1)</td><td>LANGUAGE (0,1)</td><td></td></tr>
+				<tr><td>R3</td><td>belongs to</td><td>ENTRY (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
+				<tr><td>R4</td><td>belongs to</td><td>PRONUNCIATION (1,1)</td><td>TOKEN (1,n)</td><td></td></tr>
+				<tr><td>R5</td><td>belongs to</td><td>PHONEME OF A PRONUNCIATION (1,1)</td><td>PRONUNCIATION (1,n)</td><td></td></tr>
+				<tr><td>R6</td><td>is</td><td>PHONEME OF A PRONUNCIATION (1,1)</td><td>PHONEME (0,n)</td><td></td></tr>
+				<tr><td>R7</td><td>belongs to</td><td>SYLLABLE (1,1)</td><td>PRONUNCIATION (0,n)</td><td></td></tr>
+				<tr><td>R8</td><td>is grouped into</td><td>PHONEME OF A PRONUNCIATION (0,1)</td><td>SYLLABLE (1,n)</td><td></td></tr>
+				<tr><td>R9</td><td>is written for</td><td>PHONOLOGICAL RULE (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
+			</tbody>
+			</table>
+
+			<p>
+				<b>R3, R4, R5 and R7 are aggregations.</b> An entry exists only inside its
+				dictionary, a pronunciation only inside its token, and a phoneme of a pronunciation
+				and a syllable only inside their pronunciation.
+			</p>
+
+			<p>
+				<b>ENTRY is specialized into TOKEN and FILLER</b> (D12, D13). An entry is a token or
+				a filler, never both, and nothing else: the specialization is a partition. A token
+				has pronunciations (R4); a filler has a representation, which SPPAS gives (F10).
+			</p>
+
+			<p>
+				<b>R4 reads (1,n) on the side of the token</b>: a token has at least one
+				pronunciation. A token which loses its last pronunciation leaves the dictionary.
+			</p>
+
+			<p>
+				<b>What the user removes goes into the history</b> (D15): the token, with its
+				pronunciations as they were before the removal, so that the user can restore it
+				[408].
+			</p>
+
+			<p>
+				<b>A dictionary is a set of entries</b> (D12): a spelling is in it only once, and
+				the dictionary and the spelling identify an entry. R3 reads (0,n) on the side of the
+				dictionary: a dictionary can be empty [201].
+			</p>
+
+			<p>
+				<b>A pronunciation is a sequence of phonemes</b> (D10), and the same phoneme can
+				occur in it several times: its rank identifies it in the pronunciation.
+			</p>
+
+			<p>
+				<b>R7 reads (0,n) on the side of the pronunciation</b>: a pronunciation has no
+				syllable until the dictionary is syllabified [304]. A syllable groups only phonemes
+				of its own pronunciation (D8).
+			</p>
+
+			<p>
+				<b>R9: a phonological rule is written for a dictionary</b>. The user gives the
+				rule, for the dictionary open in Tailorphon when they write it [701].
+			</p>
+
+			<h5>Computed, and never held</h5>
+
+			<ul>
+			<li>The variants (D11): the pronunciations of a token which has several.</li>
+			<li>The syllable classes and the syllable structures (D6, D7): A2 gives them with the
+			syllables (F12).</li>
+			<li>The distributions (D26) [306] to [309].</li>
+			<li>The homophones (D27) and the minimal pairs (D28) [311], [312].</li>
+			<li>The suspicious pronunciations (D29) [501], [502].</li>
+			<li>The suggested pronunciations (D30), until they are kept [601], [602].</li>
+			<li>The tokens which meet criteria [302], [305].</li>
+			<li>The words of the lexicon which have no pronunciation [503].</li>
+			<li>What [801] to [803] find in a corpus.</li>
+			</ul>
+
+			<h5>What is not modeled, and why</h5>
+
+			<ul>
+			<li>The corpus, and everything in it (D16 to D23): Tailorphon reads its files
+			(F8).</li>
+			<li>The lexicon (D14): A2 gives it [503], A1 gives one [208], or Tailorphon creates
+			it for A1 [904] (F2, F11, F23).</li>
+			<li>The criteria (D24): they come with a request (F3, F4).</li>
+			<li>The thresholds of a suspicious pronunciation (D29): they come with the request
+			[504] (F5).</li>
+			<li>What a dictionary was created from [203] to [209].</li>
+			<li>The variant numbers and the brackets [902]: they belong to the way the file is
+			written.</li>
+			</ul>
+
+			<blockquote role="region" aria-label="Open question" class="info">
+				<p><b>Open question — the phonological rule</b></p>
+				<p>What does a phonological rule hold? [701], [702], D31. Not decided yet.</p>
+			</blockquote>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Conceptual model of treatments</h4>
+
+			<p>
+				Thirty treatments. Each one says on which event it runs, what it does, and
+				under which condition each of its results is emitted.
+			</p>
+
+			<h5>The events</h5>
+
+			<table>
+			<thead>
+				<tr><th scope="col">No.</th><th scope="col">Event</th><th scope="col">Kind</th><th scope="col">Comes from</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>E1</td><td>The user asks to tailor the dictionary of a language</td><td>external</td><td>F1</td></tr>
+				<tr><td>E2</td><td>The user asks to create a dictionary</td><td>external</td><td>F2</td></tr>
+				<tr><td>E3</td><td>The user looks up a token</td><td>external</td><td>F3</td></tr>
+				<tr><td>E4</td><td>The user asks for the tokens which meet criteria</td><td>external</td><td>F3</td></tr>
+				<tr><td>E5</td><td>The user asks to export the extracted tokens</td><td>external</td><td>F3</td></tr>
+				<tr><td>E6</td><td>The user asks to syllabify the dictionary</td><td>external</td><td>F3</td></tr>
+				<tr><td>E7</td><td>The user asks for a distribution</td><td>external</td><td>F3</td></tr>
+				<tr><td>E8</td><td>The user asks to export a distribution</td><td>external</td><td>F3</td></tr>
+				<tr><td>E9</td><td>The user asks for the homophones</td><td>external</td><td>F3</td></tr>
+				<tr><td>E10</td><td>The user asks for the minimal pairs</td><td>external</td><td>F3</td></tr>
+				<tr><td>E11</td><td>The user adds a token</td><td>external</td><td>F4</td></tr>
+				<tr><td>E12</td><td>The user removes a token</td><td>external</td><td>F4</td></tr>
+				<tr><td>E13</td><td>The user removes the tokens which meet criteria</td><td>external</td><td>F4</td></tr>
+				<tr><td>E14</td><td>The user adds a pronunciation to a token</td><td>external</td><td>F4</td></tr>
+				<tr><td>E15</td><td>The user changes a pronunciation</td><td>external</td><td>F4</td></tr>
+				<tr><td>E16</td><td>The user removes a pronunciation</td><td>external</td><td>F4</td></tr>
+				<tr><td>E17</td><td>The user removes the pronunciations which meet criteria</td><td>external</td><td>F4</td></tr>
+				<tr><td>E18</td><td>The user restores what they removed</td><td>external</td><td>F4</td></tr>
+				<tr><td>E19</td><td>The user asks for the suspicious pronunciations</td><td>external</td><td>F5</td></tr>
+				<tr><td>E20</td><td>The user asks for the words of the lexicon which have no pronunciation</td><td>external</td><td>F5</td></tr>
+				<tr><td>E21</td><td>The user asks for suggested pronunciations</td><td>external</td><td>F6</td></tr>
+				<tr><td>E22</td><td>The user adds the token with the pronunciations kept, or with their own</td><td>external</td><td>F6</td></tr>
+				<tr><td>E23</td><td>The user writes a phonological rule</td><td>external</td><td>F7</td></tr>
+				<tr><td>E24</td><td>The user asks to add the pronunciations the rules produce</td><td>external</td><td>F7</td></tr>
+				<tr><td>E25</td><td>The user asks for the tokens of a corpus which the dictionary does not hold</td><td>external</td><td>F8</td></tr>
+				<tr><td>E26</td><td>The user asks to add the faked spellings which occur often</td><td>external</td><td>F8</td></tr>
+				<tr><td>E27</td><td>The user asks for the variants the alignment chose</td><td>external</td><td>F8</td></tr>
+				<tr><td>E28</td><td>The user saves the dictionary</td><td>external</td><td>F9</td></tr>
+				<tr><td>E29</td><td>The user asks to convert the dictionary to IPA</td><td>external</td><td>F9</td></tr>
+				<tr><td>E30</td><td>The user asks to create the lexicon</td><td>external</td><td>F9</td></tr>
+			</tbody>
+			</table>
+
+			<h5>T01 — Tailor the dictionary of a language</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E1.</li>
+			<li><strong>Purpose</strong>: tailor the dictionary of a language [101].</li>
+			<li><strong>Inputs</strong>: the language (F1); its reference dictionary (F10).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: the other treatments work on this dictionary
+			(F13).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the dictionary tailored is the reference dictionary of the language (R2,
+				F10).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F13, F16.</li>
+			</ul>
+
+			<h5>T02 — Create a dictionary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E2.</li>
+			<li><strong>Purpose</strong>: create a dictionary [201] to [209].</li>
+			<li><strong>Inputs</strong>: what the dictionary is created from (F2); the reference
+			dictionaries of the languages it names, or the fillers (F10).</li>
+			<li><strong>Outputs</strong>: DICTIONARY, TOKEN, FILLER, PRONUNCIATION, PHONEME OF A
+			PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: the other treatments work on this dictionary
+			(F13).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the dictionary is written for a language, with its own code (R1, D1);</li>
+				<li>[201]: no entry; [202]: only the fillers SPPAS gives, with their
+				representations (F10);</li>
+				<li>[203]: the entries of the reference dictionary of the language;</li>
+				<li>[204], [205]: the entries of the dictionaries merged; a spelling held by several
+				of them is one entry (D12);</li>
+				<li>[206]: each phoneme is written in X-SAMPA (PHONEME);</li>
+				<li>[207]: the tokens of the corpus, with their phonetization (D21, D22);</li>
+				<li>[208]: the words of the lexicon which the dictionary holds, with their
+				pronunciations; a word it does not hold has no pronunciation, and is not added
+				(R4);</li>
+				<li>[209]: the tokens of the dictionary which have at least one pronunciation meeting
+				the criteria.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: DICTIONARY and its entries, F13, F16.</li>
+			</ul>
+
+			<h5>T03 — Look up a token</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E3.</li>
+			<li><strong>Purpose</strong>: look up a token [301].</li>
+			<li><strong>Inputs</strong>: a token (F3).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F17 with its pronunciations, when the dictionary holds
+			it; F17 saying that it does not, otherwise.</li>
+			</ul>
+
+			<h5>T04 — Extract the tokens which meet criteria</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E4.</li>
+			<li><strong>Purpose</strong>: extract the tokens which meet criteria [302],
+			[305].</li>
+			<li><strong>Inputs</strong>: criteria on the pronunciations, or on their syllables
+			(F3).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: for criteria on syllables, the dictionary is
+			syllabified (T06).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>a token is extracted when at least one of its pronunciations, or of their
+				syllables, meets the criteria.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17, the extracted tokens.</li>
+			</ul>
+
+			<h5>T05 — Export the extracted tokens</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E5.</li>
+			<li><strong>Purpose</strong>: export the extracted tokens [303].</li>
+			<li><strong>Inputs</strong>: the tokens T04 extracted.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: T04 has run.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F17, a dictionary of these tokens.</li>
+			</ul>
+
+			<h5>T06 — Syllabify the dictionary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E6.</li>
+			<li><strong>Purpose</strong>: syllabify the dictionary [304].</li>
+			<li><strong>Inputs</strong>: the syllables of the pronunciations, with their classes and
+			their structures (F12).</li>
+			<li><strong>Outputs</strong>: SYLLABLE, R8.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>a syllable groups only phonemes of its own pronunciation (D8).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F15, the pronunciations; then SYLLABLE and F17, the
+			syllabified dictionary, when A2 syllabifies the language of the dictionary (D8); F17
+			with a refusal otherwise.</li>
+			</ul>
+
+			<h5>T07 — Compute a distribution</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E7.</li>
+			<li><strong>Purpose</strong>: compute a distribution [306] to [309].</li>
+			<li><strong>Inputs</strong>: n, and the unit: phonemes, syllables, syllable classes or
+			syllable structures (F3).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: for a unit other than the phoneme, the dictionary
+			is syllabified (T06).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the number of occurrences of each n-gram in the pronunciations of the
+				dictionary (D25, D26).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17, the distribution.</li>
+			</ul>
+
+			<h5>T08 — Export a distribution</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E8.</li>
+			<li><strong>Purpose</strong>: export a distribution [310].</li>
+			<li><strong>Inputs</strong>: the distribution T07 computed.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: T07 has run.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F17, the distribution in CSV.</li>
+			</ul>
+
+			<h5>T09 — Find the homophones</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E9.</li>
+			<li><strong>Purpose</strong>: find the homophones [311].</li>
+			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tokens which share a pronunciation (D27).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17.</li>
+			</ul>
+
+			<h5>T10 — Find the minimal pairs</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E10.</li>
+			<li><strong>Purpose</strong>: find the minimal pairs [312].</li>
+			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>D28.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17.</li>
+			</ul>
+
+			<h5>T11 — Add a token</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E11.</li>
+			<li><strong>Purpose</strong>: add a token [401].</li>
+			<li><strong>Inputs</strong>: a token, and one or several pronunciations (F4).</li>
+			<li><strong>Outputs</strong>: TOKEN, PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the entry is a token (TOKEN);</li>
+				<li>a pronunciation is a sequence of phonemes written in X-SAMPA (D3, D10).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: the entry, F14 and F18, when the dictionary does not
+			hold the spelling (D12); F18 with a refusal otherwise.</li>
+			</ul>
+
+			<h5>T12 — Remove a token</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E12.</li>
+			<li><strong>Purpose</strong>: remove a token [402].</li>
+			<li><strong>Inputs</strong>: a token (F4).</li>
+			<li><strong>Outputs</strong>: the TOKEN is removed, with its pronunciations (R3,
+			R4).</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the token, with its pronunciations, goes into the history (D15) [408].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F14, F18.</li>
+			</ul>
+
+			<h5>T13 — Remove the tokens which meet criteria</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E13.</li>
+			<li><strong>Purpose</strong>: remove the tokens which meet criteria [403].</li>
+			<li><strong>Inputs</strong>: criteria (F4).</li>
+			<li><strong>Outputs</strong>: each TOKEN removed, with its pronunciations.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>every token which meets the criteria is removed, with its pronunciations;</li>
+				<li>each token removed, with its pronunciations, goes into the history (D15)
+				[408].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F14, F18.</li>
+			</ul>
+
+			<h5>T14 — Add a pronunciation to a token</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E14.</li>
+			<li><strong>Purpose</strong>: add a pronunciation to a token [404].</li>
+			<li><strong>Inputs</strong>: a token, and a pronunciation (F4).</li>
+			<li><strong>Outputs</strong>: PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: the dictionary holds the token.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F14, F18.</li>
+			</ul>
+
+			<h5>T15 — Change a pronunciation</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E15.</li>
+			<li><strong>Purpose</strong>: change a pronunciation of a token [405].</li>
+			<li><strong>Inputs</strong>: a token, one of its pronunciations, and the new
+			pronunciation (F4).</li>
+			<li><strong>Outputs</strong>: PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F14, F18.</li>
+			</ul>
+
+			<h5>T16 — Remove a pronunciation</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E16.</li>
+			<li><strong>Purpose</strong>: remove a pronunciation of a token [406].</li>
+			<li><strong>Inputs</strong>: a token, and one of its pronunciations (F4).</li>
+			<li><strong>Outputs</strong>: the PRONUNCIATION is removed.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the token, with its pronunciations as they were before the removal, goes into
+				the history (D15) [408];</li>
+				<li>a token which loses its last pronunciation leaves the dictionary (R4).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F14, F18.</li>
+			</ul>
+
+			<h5>T17 — Remove the pronunciations which meet criteria</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E17.</li>
+			<li><strong>Purpose</strong>: remove the pronunciations which meet criteria
+			[407].</li>
+			<li><strong>Inputs</strong>: criteria (F4).</li>
+			<li><strong>Outputs</strong>: each PRONUNCIATION which meets the criteria is
+			removed.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>as in T16.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F14, F18.</li>
+			</ul>
+
+			<h5>T18 — Restore a token</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E18.</li>
+			<li><strong>Purpose</strong>: restore what the user removed: a token, with its
+			pronunciations [408].</li>
+			<li><strong>Inputs</strong>: the token to restore (F4).</li>
+			<li><strong>Outputs</strong>: TOKEN, PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: the history holds the token (D15).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the token comes back with its pronunciations as they were before the removal
+				(D15);</li>
+				<li>the dictionary holds its spelling only once (D12).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: the token, F14 and F18.</li>
+			</ul>
+
+			<h5>T19 — Find the suspicious pronunciations</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E19.</li>
+			<li><strong>Purpose</strong>: find the suspicious pronunciations [501], [502],
+			according to the thresholds the user adjusts [504].</li>
+			<li><strong>Inputs</strong>: the thresholds (F5).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>far fewer or far more phonemes than the spelling of the token has characters,
+				according to the thresholds (D29);</li>
+				<li>by default, fewer than 0.5 times as many phonemes as characters [501]; more than
+				1.4 times as many and, at a second level, more than 1.8 times as many [502].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F19.</li>
+			</ul>
+
+			<h5>T20 — Find the words of the lexicon which have no pronunciation</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E20.</li>
+			<li><strong>Purpose</strong>: find the words of the lexicon which have no
+			pronunciation [503].</li>
+			<li><strong>Inputs</strong>: the lexicon (F11).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>a word of the lexicon which is the spelling of no entry of the
+				dictionary.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F19.</li>
+			</ul>
+
+			<h5>T21 — Suggest pronunciations</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E21.</li>
+			<li><strong>Purpose</strong>: suggest pronunciations [601].</li>
+			<li><strong>Inputs</strong>: a token (F6); the pronunciations A2 produces for it
+			(F25).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: the dictionary does not hold the token (D30).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the suggested pronunciations are those A2 produces for the token (D30).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F24, the token; then F20, the suggested
+			pronunciations.</li>
+			</ul>
+
+			<h5>T22 — Add the token with the pronunciations kept</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E22.</li>
+			<li><strong>Purpose</strong>: add the token with the pronunciations kept [602].</li>
+			<li><strong>Inputs</strong>: the suggested pronunciations kept, or the user's own
+			(F6).</li>
+			<li><strong>Outputs</strong>: TOKEN, PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: T21 has run.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F14.</li>
+			</ul>
+
+			<h5>T23 — Write a phonological rule</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E23.</li>
+			<li><strong>Purpose</strong>: write a phonological rule [701].</li>
+			<li><strong>Inputs</strong>: a rule (F7).</li>
+			<li><strong>Outputs</strong>: PHONOLOGICAL RULE, R9.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the rule is written for the dictionary open in Tailorphon (R9).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: PHONOLOGICAL RULE.</li>
+			</ul>
+
+			<h5>T24 — Add the pronunciations the rules produce</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E24.</li>
+			<li><strong>Purpose</strong>: add the pronunciations the rules produce [702].</li>
+			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: at least one rule is written (T23).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>from a pronunciation of a token, a rule produces another pronunciation of the
+				same token (D31).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F14, F21.</li>
+			</ul>
+
+			<h5>T25 — Find the tokens of a corpus which the dictionary does not hold</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E25.</li>
+			<li><strong>Purpose</strong>: find the tokens of a corpus which the dictionary does
+			not hold [801].</li>
+			<li><strong>Inputs</strong>: a corpus (F8).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tokens of the corpus which are the spelling of no entry, with their number
+				of occurrences.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F22.</li>
+			</ul>
+
+			<h5>T26 — Add the faked spellings which occur often</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E26.</li>
+			<li><strong>Purpose</strong>: add to the dictionary, as tokens, the faked spellings
+			which occur often in a corpus [802].</li>
+			<li><strong>Inputs</strong>: a corpus, and the faked spellings the user chooses (F8);
+			the pronunciations A2 produces for them (F25).</li>
+			<li><strong>Outputs</strong>: TOKEN, PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>Tailorphon counts the occurrences of each faked spelling of the corpus (D20);
+				the user chooses those to add;</li>
+				<li>a faked spelling added becomes a token of the dictionary (TOKEN);</li>
+				<li>its pronunciation may come from its phonetization in the corpus, when the
+				corpus is phonetized (D21, D22), from its pronunciation in the dictionary, or from
+				the pronunciation A2 produces for it (F24, F25).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F22, the faked spellings with their number of
+			occurrences; then F14 and F22, the tokens added.</li>
+			</ul>
+
+			<h5>T27 — Find the variants the alignment chose</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E27.</li>
+			<li><strong>Purpose</strong>: find the variants the alignment chose [803].</li>
+			<li><strong>Inputs</strong>: a corpus, and its alignment (F8, D23).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>for each token, each variant chosen, and how many times.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F22.</li>
+			</ul>
+
+			<h5>T28 — Save the dictionary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E28.</li>
+			<li><strong>Purpose</strong>: save the dictionary [901], [902].</li>
+			<li><strong>Inputs</strong>: with or without the variant numbers and the brackets
+			(F9).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F23.</li>
+			</ul>
+
+			<h5>T29 — Convert the dictionary to IPA</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E29.</li>
+			<li><strong>Purpose</strong>: convert the dictionary to IPA [903].</li>
+			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>each phoneme is written with its IPA representation (PHONEME).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F23.</li>
+			</ul>
+
+			<h5>T30 — Create the lexicon</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E30.</li>
+			<li><strong>Purpose</strong>: create the lexicon [904].</li>
+			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the spellings of the tokens (TOKEN), not those of the fillers (D13, D14).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F23.</li>
+			</ul>
+
+		</section>
+	</section>
+
+</section>
+
+</section>
