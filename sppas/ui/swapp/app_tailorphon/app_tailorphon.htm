@@ -153,7 +153,9 @@
 								<li>the pronunciation starts with a phoneme X, ends with a phoneme Y, or
 								both;</li>
 								<li>the pronunciation contains a phoneme X followed by a phoneme Y;</li>
-								<li>the pronunciation matches a regular expression.</li>
+								<li>the pronunciation matches a regular expression;</li>
+								<li>a condition on the frequency of the pronunciation in the corpus the
+								user gave.</li>
 							</ul>
 						</li>
 					</ul>
@@ -202,6 +204,8 @@
 				often in a corpus.</li>
 				<li>The user can find, for each token of a corpus, the variants the alignment chose,
 				and how many times each was chosen.</li>
+				<li>When the user gives a corpus, to create a dictionary or to adapt it, the frequency
+				of each pronunciation of each token is known, and the criteria can use it.</li>
 				<li>The user can save the dictionary:
 					<ul>
 						<li>with or without the variant numbers;</li>
@@ -455,6 +459,10 @@
 			<dt>D33. Phonological rule</dt>
 			<dd>A rule that produces, from a pronunciation of a token, another pronunciation of the
 			same token.</dd>
+
+			<dt>D34. Pronunciation frequency</dt>
+			<dd>How often a token has a given pronunciation in the corpus the user gave (D21). It
+			is known once the user has given a corpus.</dd>
 			</dl>
 
 		</section>
@@ -560,6 +568,8 @@
 			them to the dictionary as tokens.</li>
 			<li>[803] The user can find, for each token of a corpus, the variants the alignment
 			chose, and how many times each was chosen.</li>
+			<li>[804] The user can use in the criteria the frequency of each pronunciation of a
+			token in the corpus they gave, to create a dictionary or to adapt it.</li>
 			</ul>
 
 			<h5>[900] Saving and exporting the dictionary</h5>
@@ -621,8 +631,10 @@
 			provides the fillers, with their representations (D13). For the languages it can
 			syllabify, it syllabifies the
 			pronunciations (D8). It produces pronunciations for a token that has none in the
-			dictionary (D32). Its provider of files receives the saved or downloaded dictionary;
-			online, it keeps the dictionary downloadable as long as the workspace exists.</li>
+			dictionary (D32). Its provider of files receives the saved or downloaded dictionary,
+			and the other files Tailorphon produces for the user: the exported tokens, the
+			distributions as CSV, the dictionary in IPA and the lexicon; online, it keeps them
+			downloadable as long as the workspace exists.</li>
 			</ul>
 
 			<h5>Functional domains</h5>
@@ -635,7 +647,7 @@
 			<li><b>Verification</b> — [501] to [504].</li>
 			<li><b>Suggestion</b> — [601], [602]; [1003].</li>
 			<li><b>Phonological rules</b> — [701], [702]; [1003].</li>
-			<li><b>Corpus</b> — [801] to [803]; [1003].</li>
+			<li><b>Corpus</b> — [801] to [804]; [1003].</li>
 			<li><b>Saving and exporting</b> — [901] to [905]; [1002], [1003].</li>
 			</ul>
 
@@ -651,18 +663,19 @@
 			phonetized corpus [207], a lexicon and a dictionary [208], a dictionary and criteria
 			[209].</li>
 			<li><b>F3. A1 &rarr; Consultation</b> — a token [301], [313], [314]; criteria on
-			the pronunciations [302] or on their syllables [305]; the requests to export [303],
+			the pronunciations [302], on their syllables [305] or on their frequency [804]; the
+			requests to export [303],
 			[310], to syllabify [304], and for a distribution [306] to [309], the homophones [311]
 			and the minimal pairs [312].</li>
 			<li><b>F4. A1 &rarr; Modification</b> — a token and its pronunciations [401], [402],
-			[404] to [406]; criteria [403], [407]; a token to restore [408].</li>
+			[404] to [406]; criteria [403], [407], [804]; a token to restore [408].</li>
 			<li><b>F5. A1 &rarr; Verification</b> — the requests [501] to [503]; the thresholds
 			[504].</li>
 			<li><b>F6. A1 &rarr; Suggestion</b> — a token that has no pronunciation [601]; the
 			suggested pronunciations the user keeps, or their own [602].</li>
 			<li><b>F7. A1 &rarr; Phonological rules</b> — a rule [701]; the request to add the
 			pronunciations produced by the rules [702].</li>
-			<li><b>F8. A1 &rarr; Corpus</b> — a corpus [801] to [803]; the faked spellings to
+			<li><b>F8. A1 &rarr; Corpus</b> — a corpus [801] to [804]; the faked spellings to
 			add [802].</li>
 			<li><b>F9. A1 &rarr; Saving and exporting</b> — with or without the variant numbers
 			and the brackets [902]; the requests to convert [903] and to create the lexicon
@@ -685,6 +698,8 @@
 			dictionary [100], [200].</li>
 			<li><b>F14. Modification, Suggestion, Phonological rules, Corpus &rarr; the other
 			domains</b> — the modified dictionary [400], [602], [702], [802].</li>
+			<li><b>F29. Creation, Corpus &rarr; the other domains</b> — the frequency of each
+			pronunciation of each token in the corpus the user gave [804].</li>
 			</ul>
 
 			<p>From the domains to the actors:</p>
@@ -719,8 +734,10 @@
 			the progress of the loading of a dictionary [1001]; the name of the file of the
 			displayed dictionary: online, its name only; locally, its path and its name [1002];
 			that what the user sees is not saved [1003].</li>
-			<li><b>F28. Saving and exporting &rarr; A2</b> — the saved or downloaded dictionary
-			[901], [902], [905].</li>
+			<li><b>F28. Consultation, Saving and exporting &rarr; A2</b> — the saved or downloaded
+			dictionary [901], [902], [905]; the dictionary the extracted tokens are exported to
+			[303]; the distributions as CSV [310]; the dictionary in IPA [903]; the lexicon
+			[904].</li>
 			</ul>
 
 		</section>
@@ -849,6 +866,7 @@
 			<li>Whether what the user sees is saved: it is not when it results from criteria, or
 			when the dictionary has changed since its file was read or saved [1003].</li>
 			<li>What [801] to [803] find in a corpus.</li>
+			<li>The frequency of each pronunciation in the corpus (D34) [804].</li>
 			</ul>
 
 			<h5>What is not modeled, and why</h5>
@@ -933,6 +951,12 @@
 				treatments that load, filter, change or save the dictionary emit it, with F27.
 			</p>
 
+			<p>
+				The frequency of the pronunciations (D34) [804] has no treatment of its own either:
+				it is known once the user has given a corpus, to create a dictionary (T02) or to
+				adapt it (T27 to T29), and these treatments emit it, with F29.
+			</p>
+
 			<h5>T01 — Tailor the dictionary of a language</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E1.</li>
@@ -960,10 +984,12 @@
 			<li><strong>Inputs</strong>: the language the dictionary is written for, and what the
 			dictionary is created from (F2); the languages, and the reference dictionaries of the
 			languages it names, or the fillers (F10); for [206], the phonemes, with their X-SAMPA
-			and IPA representations (F26).</li>
+			and IPA representations (F26); for a criterion on the frequency of a pronunciation,
+			that frequency (F29).</li>
 			<li><strong>Outputs</strong>: LANGUAGE, DICTIONARY, TOKEN, FILLER, PRONUNCIATION,
 			PHONEME OF A PRONUNCIATION.</li>
-			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Preconditions</strong>: for [209], a criterion on the frequency of a
+			pronunciation requires that the user has given a corpus (D34).</li>
 			<li><strong>Postconditions</strong>: the other treatments work on this dictionary
 			(F13).</li>
 			<li><strong>Rules</strong>:
@@ -987,7 +1013,7 @@
 			</li>
 			<li><strong>Emission</strong>: F27, the progress of the loading of what the
 			dictionary is created from [1001]; then LANGUAGE, when it is new; DICTIONARY and its
-			entries, F13, F16, and F27, that what the user sees is not saved [1003]; for [206], only when A2
+			entries, F13, F16, and F27, that what the user sees is not saved [1003]; for [207], F29, the frequency of the pronunciations [804]; for [206], only when A2
 			provides the phonemes (F26); otherwise, F16 with a refusal.</li>
 			</ul>
 
@@ -1008,12 +1034,13 @@
 			<ul class="mct">
 			<li><strong>Event</strong>: E4.</li>
 			<li><strong>Purpose</strong>: extract the tokens that meet criteria [302],
-			[305].</li>
-			<li><strong>Inputs</strong>: criteria on the pronunciations, or on their syllables
-			(F3).</li>
+			[305], [804].</li>
+			<li><strong>Inputs</strong>: criteria on the pronunciations, on their syllables or on
+			their frequency (F3); the frequency of the pronunciations (F29).</li>
 			<li><strong>Outputs</strong>: none.</li>
 			<li><strong>Preconditions</strong>: for criteria on syllables, the dictionary has been
-			syllabified (T06).</li>
+			syllabified (T06); for a criterion on the frequency of a pronunciation, the user has
+			given a corpus (D34).</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
@@ -1033,7 +1060,8 @@
 			<li><strong>Preconditions</strong>: T04 has run.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>: none.</li>
-			<li><strong>Emission</strong>: F17, a dictionary of these tokens.</li>
+			<li><strong>Emission</strong>: F17, a dictionary of these tokens; F28, this
+			dictionary.</li>
 			</ul>
 
 			<h5>T06 — Syllabify the dictionary</h5>
@@ -1083,7 +1111,7 @@
 			<li><strong>Preconditions</strong>: T07 has run.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>: none.</li>
-			<li><strong>Emission</strong>: F17, the distribution as CSV.</li>
+			<li><strong>Emission</strong>: F17, the distribution as CSV; F28, the CSV file.</li>
 			</ul>
 
 			<h5>T09 — Find the homophones</h5>
@@ -1195,12 +1223,14 @@
 			<h5>T15 — Remove the tokens that meet criteria</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E15.</li>
-			<li><strong>Purpose</strong>: remove the tokens that meet criteria [403].</li>
-			<li><strong>Inputs</strong>: criteria (F4).</li>
+			<li><strong>Purpose</strong>: remove the tokens that meet criteria [403], [804].</li>
+			<li><strong>Inputs</strong>: criteria (F4); the frequency of the pronunciations
+			(F29).</li>
 			<li><strong>Outputs</strong>: each removed TOKEN, with its pronunciations;
 			REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
 			R13).</li>
-			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Preconditions</strong>: for a criterion on the frequency of a
+			pronunciation, the user has given a corpus (D34).</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
@@ -1261,12 +1291,14 @@
 			<ul class="mct">
 			<li><strong>Event</strong>: E19.</li>
 			<li><strong>Purpose</strong>: remove the pronunciations that meet criteria
-			[407].</li>
-			<li><strong>Inputs</strong>: criteria (F4).</li>
+			[407], [804].</li>
+			<li><strong>Inputs</strong>: criteria (F4); the frequency of the pronunciations
+			(F29).</li>
 			<li><strong>Outputs</strong>: each PRONUNCIATION that meets the criteria is
 			removed; REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
 			R13).</li>
-			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Preconditions</strong>: for a criterion on the frequency of a
+			pronunciation, the user has given a corpus (D34).</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
@@ -1415,7 +1447,7 @@
 				number of occurrences.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F22.</li>
+			<li><strong>Emission</strong>: F22; F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
 			<h5>T28 — Add the faked spellings that occur often</h5>
@@ -1439,7 +1471,7 @@
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F22, the faked spellings with their number of
-			occurrences; then F14 and F22, the added tokens, and F27, that what the user sees is not saved [1003].</li>
+			occurrences; then F14 and F22, the added tokens, and F27, that what the user sees is not saved [1003]; F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
 			<h5>T29 — Find the variants the alignment chose</h5>
@@ -1455,7 +1487,7 @@
 				<li>for each token, each variant chosen, and how many times it was chosen.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F22.</li>
+			<li><strong>Emission</strong>: F22; F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
 			<h5>T30 — Save or download the dictionary</h5>
@@ -1489,7 +1521,7 @@
 				<li>each phoneme is written with its IPA representation (PHONEME).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F23, the dictionary in IPA, when A2 provides the
+			<li><strong>Emission</strong>: F23 and F28, the dictionary in IPA, when A2 provides the
 			phonemes (F26); otherwise, F23 with a refusal.</li>
 			</ul>
 
@@ -1506,11 +1538,571 @@
 				<li>the spellings of the tokens (TOKEN), not those of the fillers (D13, D14).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F23.</li>
+			<li><strong>Emission</strong>: F23; F28, the lexicon.</li>
 			</ul>
 
 		</section>
 	</section>
+
+</section>
+
+
+<!-- ====================== ORGANIZATIONAL LEVEL ================== -->
+
+<section class="ssection">
+<h2>Organizational level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.5 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Organizational model of data</h3>
+
+		<p>
+		Who is in charge of each class, when it is written, how it is reached, and where it is
+		held.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">In charge</th><th scope="col">When it is written</th><th scope="col">Access</th><th scope="col">Update</th><th scope="col">Where it is held</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>LANGUAGE</td><td>A2; the user, for a new language</td><td>never, for a language of A2; at the creation of a dictionary, for a new language</td><td>A2; a form, for a new language</td><td>read; written for a new language (T02)</td><td>A2, once its Setup app has been run; a new language, with its dictionary, in the folder of the session (RO1)</td></tr>
+			<tr><td>PHONEME</td><td>A2</td><td>never</td><td>A2</td><td>read (T02, T31)</td><td>A2, outside the sppas package: it may be missing (F26)</td></tr>
+			<tr><td>DICTIONARY, ENTRY, TOKEN, FILLER, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td>the user</td><td>when the dictionary is tailored or created, then at each change; its file, when it is saved or downloaded</td><td>a form</td><td>written, updated, deleted (T01, T02, T13 to T20, T24, T26, T28, T30)</td><td>the folder of the session (RO1); the reference dictionary of a language, in A2, where it is read and never written (RO3)</td></tr>
+			<tr><td>SYLLABLE</td><td>A2</td><td>when the dictionary is syllabified</td><td>internal</td><td>written (T06)</td><td>with its dictionary, in the folder of the session (RO1)</td></tr>
+			<tr><td>PHONOLOGICAL RULE</td><td>the user</td><td>when the user writes a rule</td><td>a form</td><td>written (T25)</td><td>the folder of the session (RO1)</td></tr>
+			<tr><td>REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>the system</td><td>when the user removes a token or a pronunciation</td><td>internal</td><td>written (T14, T15, T18, T19); read (T20)</td><td>the folder of the session (RO1), within the size of the history (D15)</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		The files the user gives — the dictionaries, the dictionary in IPA, the phonetized
+		corpus, the lexicon and the corpus (F2, F8) — are not classes: they reach Tailorphon
+		through the provision of files of A2, and they stand in the folder of the session too
+		(RO2).
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.6 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Organizational model of treatments</h3>
+
+		<p>
+		One procedure per treatment, numbered as it is, and each one is done on the server
+		(RO6). Locally and online, the procedures are the same and do the same thing, which is
+		why there is one table and not two (RO4).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">PF</th><th scope="col">What it does</th><th scope="col">Triggered by</th><th scope="col">In charge</th><th scope="col">Where</th><th scope="col">When</th><th scope="col">Nature</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1 (T01)</td><td>Tailors the dictionary of a language</td><td>E1</td><td>the user, among the languages of A2</td><td>the server, which reads the reference dictionary in A2</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF2 (T02)</td><td>Creates a dictionary</td><td>E2</td><td>the user</td><td>the server; A2, for the languages, the reference dictionaries, the fillers and the phonemes</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF3 (T03)</td><td>Looks up a token</td><td>E3</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF4 (T04)</td><td>Extracts the tokens that meet criteria</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF5 (T05)</td><td>Exports the extracted tokens</td><td>E5</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF6 (T06)</td><td>Syllabifies the dictionary</td><td>E6</td><td>the user</td><td>the server; A2 syllabifies</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF7 (T07)</td><td>Computes a distribution</td><td>E7</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF8 (T08)</td><td>Exports a distribution</td><td>E8</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF9 (T09)</td><td>Finds the homophones</td><td>E9</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF10 (T10)</td><td>Finds the minimal pairs</td><td>E10</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF11 (T11)</td><td>Finds the orthographic neighbors of a token</td><td>E11</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF12 (T12)</td><td>Finds the pronunciation neighbors of a token</td><td>E12</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF13 (T13)</td><td>Adds a token</td><td>E13</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF14 (T14)</td><td>Removes a token</td><td>E14</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF15 (T15)</td><td>Removes the tokens that meet criteria</td><td>E15</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF16 (T16)</td><td>Adds a pronunciation to a token</td><td>E16</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF17 (T17)</td><td>Changes a pronunciation</td><td>E17</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF18 (T18)</td><td>Removes a pronunciation</td><td>E18</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF19 (T19)</td><td>Removes the pronunciations that meet criteria</td><td>E19</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF20 (T20)</td><td>Restores a token</td><td>E20</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF21 (T21)</td><td>Finds the suspicious pronunciations</td><td>E21</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF22 (T22)</td><td>Finds the words of the lexicon that have no pronunciation</td><td>E22</td><td>the user</td><td>the server; A2 provides the lexicon</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF23 (T23)</td><td>Suggests pronunciations</td><td>E23</td><td>the user</td><td>the server; A2 produces them</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF24 (T24)</td><td>Adds the token with the pronunciations the user keeps</td><td>E24</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF25 (T25)</td><td>Writes a phonological rule</td><td>E25</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF26 (T26)</td><td>Adds the pronunciations produced by the rules</td><td>E26</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF27 (T27)</td><td>Finds the tokens of a corpus that are not in the dictionary</td><td>E27</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF28 (T28)</td><td>Adds the faked spellings that occur often</td><td>E28</td><td>the user</td><td>the server; A2 produces their pronunciations</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF29 (T29)</td><td>Finds the variants the alignment chose</td><td>E29</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF30 (T30)</td><td>Saves or downloads the dictionary</td><td>E30</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF31 (T31)</td><td>Converts the dictionary to IPA</td><td>E31</td><td>the user, then the provision of files of A2</td><td>the server, where A2 provides the phonemes; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF32 (T32)</td><td>Creates the lexicon</td><td>E32</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<b>PF1 and PF2 load a dictionary, and they are long processes.</b> While the dictionary
+		is loading, the page shows its progress, and nothing else of Tailorphon answers [1001].
+		RO5
+		</p>
+
+		<p>
+		<b>PF30 gives the dictionary back to the provision of files of A2.</b> Locally, the
+		dictionary is saved; online, the user downloads it, as long as the workspace exists
+		[905]. PF5, PF8, PF31 and PF32 give back what they produce in the same way. RO2
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.7 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the user acts on</h3>
+
+		<h4>Client-side triggers</h4>
+
+		<ul>
+		<li>Tailoring the dictionary of a language, creating a dictionary (PF1, PF2)</li>
+		<li>Looking up a token, extracting the tokens that meet criteria, exporting them (PF3,
+		PF4, PF5)</li>
+		<li>Syllabifying the dictionary, computing a distribution, exporting it (PF6, PF7,
+		PF8)</li>
+		<li>Finding the homophones, the minimal pairs, the orthographic neighbors and the
+		pronunciation neighbors of a token (PF9 to PF12)</li>
+		<li>Adding or removing a token, adding, changing or removing a pronunciation, removing
+		the tokens or the pronunciations that meet criteria, restoring a token (PF13 to
+		PF20)</li>
+		<li>Finding the suspicious pronunciations, and the words of the lexicon that have no
+		pronunciation (PF21, PF22)</li>
+		<li>Asking for suggested pronunciations, and adding the token with the ones the user
+		keeps (PF23, PF24)</li>
+		<li>Writing a phonological rule, and adding the pronunciations the rules produce (PF25,
+		PF26)</li>
+		<li>Finding, in a corpus, the tokens that are not in the dictionary, the faked spellings
+		that occur often, and the variants the alignment chose; adding the faked spellings
+		(PF27, PF28, PF29)</li>
+		<li>Saving or downloading the dictionary, converting it to IPA, creating the lexicon
+		(PF30, PF31, PF32)</li>
+		</ul>
+
+		<p>
+		Every procedure is triggered by a request of the user. Adding files is a service of
+		swapp: the service of the files builds the section where they are given, and names it.
+		Giving files is not a procedure of Tailorphon, but placing that section in its page is
+		the responsibility of Tailorphon (RO2).
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.8 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Rules of organization</h3>
+
+		<ul>
+		<li><b>RO1</b> — The dictionary being worked on, its history and its phonological rules
+		are written on the server, in a folder of the session, as the deposit holds a
+		place.</li>
+		<li><b>RO2</b> — The files the user gives reach Tailorphon through the provision of
+		files of A2, and stand in the folder of the session. The saved or downloaded dictionary,
+		and the other files Tailorphon produces for the user, are given back to the provision of
+		files; online, they stay downloadable as long as the workspace exists [905].</li>
+		<li><b>RO3</b> — The reference dictionary of a language is read in A2, and never written
+		there: what the user tailors is written in the folder of the session [101].</li>
+		<li><b>RO4</b> — Locally and online are one organization. What differs is where the
+		files the user gives come from, which the provision of files settles (RO2), the name of
+		the file shown [1002], and whether the dictionary is saved or downloaded [905].</li>
+		<li><b>RO5</b> — Loading a dictionary is a long process of swapp: while it goes, the
+		page shows its progress, and nothing else of Tailorphon answers [1001].</li>
+		<li><b>RO6</b> — Every rule is decided on the server. The page shows what the server
+		wrote, and computes nothing the model knows.</li>
+		</ul>
+
+	</section>
+
+
+</section>
+
+
+<!-- ====================== CONSTRAINTS ============================ -->
+
+<section class="ssection">
+<h2>Constraints</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.9 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the code holds to</h3>
+
+		<p>
+		Gathered from the requirements, from the rules of the treatments and from the rules of
+		organization, and written here once, so that each of them has one place and one only.
+		Nothing is added. A requirement without a number is named by its title in
+		« Expressing the needs », or in « Problem statement and objectives ».
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">No.</th><th scope="col">Constraint</th><th scope="col">Imposed by</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>C1</td><td>The dictionary is shown as tokens and their pronunciations, each pronunciation as a sequence of phonemes, and never as a file.</td><td>Problem statement and objectives, Seeing tokens and pronunciations</td></tr>
+			<tr><td>C2</td><td>Reaching a token does not require going through the others.</td><td>Seeing tokens and pronunciations, [301], T03</td></tr>
+			<tr><td>C3</td><td>Tailorphon suggests, points out and counts; the decision always remains the user's: whether a pronunciation pointed out is an error, which suggested pronunciations are kept, which faked spellings are added.</td><td>Problem statement and objectives, Verifying what is listed, [602], [802], T24, T28</td></tr>
+			<tr><td>C4</td><td>A dictionary contains a spelling only once: a spelling that appears in several merged dictionaries is a single entry, a token is added only when the dictionary does not contain its spelling, and a restored token is not added twice.</td><td>D12, T02, T13, T20</td></tr>
+			<tr><td>C5</td><td>An entry is either a token or a filler, never both. The representation of a filler is provided by SPPAS, and it is not written in X-SAMPA.</td><td>D13, [202], T02</td></tr>
+			<tr><td>C6</td><td>A token has at least one pronunciation: a token that loses its last pronunciation is removed from the dictionary, and a word of a lexicon that has no pronunciation is not added.</td><td>R4, T02, T18</td></tr>
+			<tr><td>C7</td><td>A pronunciation is a sequence of phonemes written in X-SAMPA; a dictionary in IPA is imported with each phoneme written in X-SAMPA.</td><td>D3, D10, [206], T02, T13</td></tr>
+			<tr><td>C8</td><td>Every treatment works on the dictionary open in Tailorphon. The homophones, the minimal pairs and the neighbors of a token are sought among its tokens.</td><td>F13, T01, T02, T09 to T12</td></tr>
+			<tr><td>C9</td><td>The reference dictionary of a language is read and never written: what the user tailors is written in the folder of the session.</td><td>[101], RO1, RO3</td></tr>
+			<tr><td>C10</td><td>A dictionary is written for one language, with its own code. The language is one that SPPAS provides, once its Setup app has been run, or a new one, which the dictionary adds.</td><td>D1, R1, F10, T02</td></tr>
+			<tr><td>C11</td><td>Without the phonemes and their X-SAMPA and IPA representations, which SPPAS may not have, a dictionary in IPA is not imported and the dictionary is not converted to IPA: the request is refused.</td><td>F26, T02, T31</td></tr>
+			<tr><td>C12</td><td>The dictionary is syllabified only for a language that SPPAS syllabifies; otherwise, the request is refused.</td><td>D8, T06</td></tr>
+			<tr><td>C13</td><td>A criterion on syllables, and a distribution over a unit other than the phoneme, require a syllabified dictionary.</td><td>T04, T07</td></tr>
+			<tr><td>C14</td><td>A criterion on the frequency of a pronunciation requires a corpus given by the user.</td><td>[804], D34, T02, T04, T15, T19</td></tr>
+			<tr><td>C15</td><td>A corpus is never required.</td><td>Adapting the dictionary to a corpus</td></tr>
+			<tr><td>C16</td><td>The extracted tokens are exported once they have been extracted, and a distribution once it has been computed; the suggested pronunciations are kept once they have been suggested; the rules produce pronunciations once at least one rule has been written.</td><td>T05, T08, T24, T26</td></tr>
+			<tr><td>C17</td><td>A pronunciation is added only to a token the dictionary contains, and the pronunciation neighbors are sought only for such a token.</td><td>T12, T16</td></tr>
+			<tr><td>C18</td><td>What the user removes goes into the history: a removed token, with its pronunciations, and, when a pronunciation is removed, the token with its pronunciations as they were before the removal. A token is restored only from the history, as it was before the removal. The size of the history is limited.</td><td>D15, [408], T14, T15, T18, T19, T20</td></tr>
+			<tr><td>C19</td><td>Pronunciations are suggested only for a token the dictionary does not contain, and they are those SPPAS produces.</td><td>D32, [601], T23</td></tr>
+			<tr><td>C20</td><td>A phonological rule is written for the dictionary open in Tailorphon, and it produces, from a pronunciation of a token, another pronunciation of the same token.</td><td>D33, R9, [701], [702], T25, T26</td></tr>
+			<tr><td>C21</td><td>A pronunciation is suspicious when it has far fewer or far more phonemes than its token has characters, according to thresholds the user can adjust: by default, fewer than 0.5 times as many phonemes as characters, more than 1.4 times as many and, at a second level, more than 1.8 times as many.</td><td>D31, [501], [502], [504], T21</td></tr>
+			<tr><td>C22</td><td>An added faked spelling becomes a token. Its pronunciation comes from its phonetization in the corpus, when the corpus is phonetized, from its pronunciation in the dictionary, or from the pronunciation SPPAS produces for it.</td><td>[802], T28</td></tr>
+			<tr><td>C23</td><td>The lexicon is created from the spellings of the tokens, and not from those of the fillers.</td><td>D13, D14, [904], T32</td></tr>
+			<tr><td>C24</td><td>The variant numbers and the brackets belong to how the file is written: they are chosen when the dictionary is saved or downloaded.</td><td>[902], T30</td></tr>
+			<tr><td>C25</td><td>The dictionary being worked on, its history and its phonological rules are written on the server, in a folder of the session.</td><td>RO1</td></tr>
+			<tr><td>C26</td><td>The files the user gives reach Tailorphon through the provision of files of SPPAS, and stand in the folder of the session.</td><td>RO2</td></tr>
+			<tr><td>C27</td><td>Locally, the dictionary is saved; online, it is downloaded. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32</td></tr>
+			<tr><td>C28</td><td>Loading a dictionary is a long process: while it goes, the page shows its progress, and nothing else of Tailorphon answers.</td><td>[1001], RO5, PF1, PF2</td></tr>
+			<tr><td>C29</td><td>The name of the file of the displayed dictionary is shown: online, its name only; locally, its path and its name.</td><td>[1002], RO4</td></tr>
+			<tr><td>C30</td><td>When what the user sees results from criteria, or when the dictionary has changed since its file was read or saved, the user is told that what they see is not saved.</td><td>[1003], F27</td></tr>
+			<tr><td>C31</td><td>Locally and online, the procedures are the same and do the same thing.</td><td>RO4</td></tr>
+			<tr><td>C32</td><td>Every rule is decided on the server; the page computes nothing the model knows.</td><td>RO6</td></tr>
+			<tr><td>C33</td><td>A pronunciation is perceived as a sequence of phonemes, whatever means the user reads it with. Contrast, legibility, keyboard operation, and consistent terminology between the interface and the concepts it handles are conditions for the tool to work at all.</td><td>Accessibility, Problem statement and objectives</td></tr>
+			<tr><td>C34</td><td>Changing a pronunciation replaces nothing else on the page: the focus stays where the user put it.</td><td>Accessibility</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<b>C4, C5 and C6 are imposed by the model of data.</b> C4, because the dictionary and
+		the spelling identify an entry. C5, because ENTRY is specialized into TOKEN and FILLER,
+		and the specialization is a partition. C6, because R4 reads (1,n) on the token side.
+		</p>
+
+	</section>
+
+
+</section>
+
+
+<!-- ====================== LOGICAL LEVEL ========================== -->
+
+<section class="ssection">
+<h2>Logical level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.10 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The tables</h3>
+
+		<p>
+		Each class of entities becomes a table, and its identifier becomes its key. No relation
+		is many to many. Eleven tables. LANGUAGE and PHONEME are what A2 gives. The others are
+		written in the folder of the session (RO1), and so is a new language; the reference
+		dictionary of a language is read in A2, and never written there (RO3).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Table</th><th scope="col">Columns</th><th scope="col">Comes from</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>LANGUAGE</td><td><u>language</u>, name, reference dictionary</td><td>The class LANGUAGE, and R2</td></tr>
+			<tr><td>DICTIONARY</td><td><u>code</u>, file, language</td><td>The class DICTIONARY, and R1</td></tr>
+			<tr><td>ENTRY</td><td><u>dictionary</u>, <u>spelling</u>, representation</td><td>The classes ENTRY, TOKEN and FILLER, and R3</td></tr>
+			<tr><td>PRONUNCIATION</td><td><u>dictionary</u>, <u>spelling</u>, <u>pronunciation</u></td><td>The class PRONUNCIATION, and R4</td></tr>
+			<tr><td>PHONEME</td><td><u>phoneme</u>, X-SAMPA, IPA</td><td>The class PHONEME</td></tr>
+			<tr><td>PHONEME OF A PRONUNCIATION</td><td><u>dictionary</u>, <u>spelling</u>, <u>pronunciation</u>, <u>rank</u>, phoneme, syllable, its rank</td><td>The class PHONEME OF A PRONUNCIATION, and R5, R6, R8</td></tr>
+			<tr><td>SYLLABLE</td><td><u>dictionary</u>, <u>spelling</u>, <u>pronunciation</u>, <u>rank</u></td><td>The class SYLLABLE, and R7</td></tr>
+			<tr><td>PHONOLOGICAL RULE</td><td><u>rule</u>, dictionary</td><td>The class PHONOLOGICAL RULE, and R9</td></tr>
+			<tr><td>REMOVED TOKEN</td><td><u>dictionary</u>, <u>rank</u>, spelling</td><td>The class REMOVED TOKEN, and R10</td></tr>
+			<tr><td>REMOVED PRONUNCIATION</td><td><u>dictionary</u>, <u>removed token</u>, its rank, <u>pronunciation</u></td><td>The class REMOVED PRONUNCIATION, and R11</td></tr>
+			<tr><td>PHONEME OF A REMOVED PRONUNCIATION</td><td><u>dictionary</u>, <u>removed token</u>, its rank, <u>pronunciation</u>, <u>rank</u>, phoneme</td><td>The class PHONEME OF A REMOVED PRONUNCIATION, and R12, R13</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<b>TOKEN and FILLER are one table: ENTRY.</b> The specialization is a partition, and the
+		dictionary and the spelling identify an entry, whether it is a token or a filler: one
+		table holds that key once, and C4 holds with it. The representation is a column that
+		may be empty: a filler has one, provided by SPPAS, and a token has none (C5, D13).
+		</p>
+
+		<p>
+		<b>R2 is a column of LANGUAGE that may be empty: its reference dictionary.</b> R2 reads
+		(0,1) on both sides: a language has at most one reference dictionary, and may have
+		none. A2 gives it with the language (F10), and its code is the ISO 639-3 code of the
+		language (D1).
+		</p>
+
+		<p>
+		R3, R4, R5, R7, R10, R11 and R12 are aggregations: the aggregated table takes the key of
+		the aggregating one, and its own identifier completes it. A pronunciation is named
+		inside its token, and a phoneme of a pronunciation and a syllable inside their
+		pronunciation. The history is built the same way: a removed token is named inside the
+		history of its dictionary, by its rank, which orders the history (D15); a removed
+		pronunciation inside its removed token; and a phoneme of a removed pronunciation inside
+		its removed pronunciation.
+		</p>
+
+		<p>
+		<b>The syllable of a phoneme is a column that may be empty.</b> R8 reads (0,1) on the
+		side of PHONEME OF A PRONUNCIATION: a pronunciation has no syllables until the
+		dictionary is syllabified [304]. A syllable groups only phonemes of its own
+		pronunciation (D8): the two tables share the key of that pronunciation.
+		</p>
+
+		<p>
+		The file of a dictionary may be empty, until the dictionary is saved or downloaded
+		[1002]. The content of a phonological rule has no column yet: it follows the open
+		question of the phonological rule.
+		</p>
+
+		<p>
+		<b>PHONEME is read and never written.</b> It is what A2 answers, and it may be missing
+		(F26). LANGUAGE is written only for a new language, which a dictionary adds (T02). Both
+		are written down because the model needs their shape.
+		</p>
+
+		<p>
+		Not in the tables, and computed when they are wanted: the variants, the syllable
+		classes and the syllable structures, the distributions, the homophones, the minimal
+		pairs, the orthographic neighbors and the pronunciation neighbors, the suspicious
+		pronunciations, the suggested pronunciations until they are kept, the tokens that meet
+		criteria, the words of the lexicon that have no pronunciation, what [801] to [803] find
+		in a corpus, the frequency of the pronunciations, the progress of the loading of a
+		dictionary, and whether what the user sees is saved.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.11 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Logical model of treatments</h3>
+
+		<p>
+		The page, and the actions triggered from it, for the procedures of the organizational
+		model of treatments (3.6), triggered as the client-side triggers say (3.7).
+		</p>
+
+		<h4>The actions, menu by menu</h4>
+
+		<p>
+		Tailorphon has one page, which shows the dictionary open. Every procedure but PF1 and
+		PF2 works on that dictionary (C8): it is an action triggered from the page, and not a
+		page of its own. These actions are grouped in a menu, one group per functional domain;
+		PF1 and PF2 are the action to open a dictionary. The tables below give, for each action, where it starts from, what the page shows then, the
+		procedure it triggers and the requirements it serves. An action whose treatment
+		requires another one to have run starts from what that one shows (C16).
+		</p>
+
+		<h5>Tailoring</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary of the language</td><td>Tailor the dictionary of a language</td><td>PF1</td><td>[101], [1001], [1002]</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Creation</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create an empty dictionary</td><td>PF2</td><td>[201], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary containing only the fillers</td><td>PF2</td><td>[202], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from the dictionary of a language</td><td>PF2</td><td>[203], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging two languages</td><td>PF2</td><td>[204], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging several dictionaries</td><td>PF2</td><td>[205], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by importing a dictionary in IPA</td><td>PF2</td><td>[206], [1001], C11</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from a phonetized corpus</td><td>PF2</td><td>[207], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the words of a lexicon and their pronunciations from a dictionary</td><td>PF2</td><td>[208], [1001]</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [1001], C14</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Consultation</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Consultation menu</td><td>the page, which shows the token with its pronunciations, or that the dictionary does not contain it</td><td>Look up a token</td><td>PF3</td><td>[301], C2</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the extracted tokens</td><td>Extract the tokens that have at least one pronunciation meeting criteria: on its phonemes, on its syllables, or on its frequency in the corpus</td><td>PF4</td><td>[302], [305], [804], C13, C14</td></tr>
+			<tr><td>the page, which shows the extracted tokens</td><td>the same page</td><td>Export the extracted tokens to a dictionary</td><td>PF5</td><td>[303], C16</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the pronunciations with their syllables</td><td>Syllabify the dictionary</td><td>PF6</td><td>[304], C12</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the distribution</td><td>Compute the distribution of the n-grams of phonemes, of syllables, of syllable classes or of syllable structures</td><td>PF7</td><td>[306] to [309], C13</td></tr>
+			<tr><td>the page, which shows a distribution</td><td>the same page</td><td>Export the distribution to CSV</td><td>PF8</td><td>[310], C16</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the homophones</td><td>Find the homophones</td><td>PF9</td><td>[311]</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the minimal pairs</td><td>Find the minimal pairs</td><td>PF10</td><td>[312]</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the orthographic neighbors of the token, with their pronunciations</td><td>Look up the orthographic neighbors of a token</td><td>PF11</td><td>[313]</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the pronunciation neighbors of the token, with their pronunciations</td><td>Look up the pronunciation neighbors of a token</td><td>PF12</td><td>[314], C17</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Modification</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Modification menu</td><td>the page, which shows the token added, with its pronunciations</td><td>Add a token, with one or more pronunciations</td><td>PF13</td><td>[401], C4</td></tr>
+			<tr><td>the Modification menu</td><td>the page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18</td></tr>
+			<tr><td>the Modification menu</td><td>the page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], C14, C18</td></tr>
+			<tr><td>the Modification menu</td><td>the page, which shows the token with the pronunciation added</td><td>Add a pronunciation to a token</td><td>PF16</td><td>[404], C17</td></tr>
+			<tr><td>the Modification menu</td><td>the same page, where nothing else is replaced, and the focus stays where the user put it</td><td>Change a pronunciation of a token</td><td>PF17</td><td>[405], C34</td></tr>
+			<tr><td>the Modification menu</td><td>the page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18</td></tr>
+			<tr><td>the Modification menu</td><td>the page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], C6, C14, C18</td></tr>
+			<tr><td>the Modification menu</td><td>the page, which shows the token restored, with its pronunciations</td><td>Restore a token, among the removed tokens of the history</td><td>PF20</td><td>[408], C18</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Verification</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Verification menu</td><td>the page, which shows the suspicious pronunciations, and why each one is</td><td>Find the suspicious pronunciations, according to the thresholds</td><td>PF21</td><td>[501], [502], [504], C21</td></tr>
+			<tr><td>the Verification menu</td><td>the page, which shows the words of the lexicon that have no pronunciation</td><td>Find the words of the lexicon that have no pronunciation</td><td>PF22</td><td>[503]</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Suggestion</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Suggestion menu</td><td>the page, which shows the pronunciations suggested for the token</td><td>Obtain suggested pronunciations for a token the dictionary does not contain</td><td>PF23</td><td>[601], C19</td></tr>
+			<tr><td>the page, which shows the suggested pronunciations</td><td>the page, which shows the token added, with its pronunciations</td><td>Add the token, with the suggested pronunciations the user keeps, or with their own</td><td>PF24</td><td>[602], C3, C16</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Phonological rules</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Phonological rules menu</td><td>the same page</td><td>Write a phonological rule</td><td>PF25</td><td>[701], C20</td></tr>
+			<tr><td>the Phonological rules menu</td><td>the page, which shows the tokens with the pronunciations added</td><td>Add to the tokens the pronunciations the rules produce</td><td>PF26</td><td>[702], C16, C20</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Corpus</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Corpus menu</td><td>the page, which shows the tokens of the corpus that are not in the dictionary, with their number of occurrences</td><td>Find the tokens of a corpus that are not in the dictionary</td><td>PF27</td><td>[801]</td></tr>
+			<tr><td>the Corpus menu</td><td>the page, which shows the faked spellings of the corpus with their number of occurrences, then the tokens added</td><td>Add, as tokens, the faked spellings that occur often in a corpus, chosen by the user</td><td>PF28</td><td>[802], C3, C22</td></tr>
+			<tr><td>the Corpus menu</td><td>the page, which shows, for each token of the corpus, the variants the alignment chose, and how many times each was chosen</td><td>Find the variants the alignment chose</td><td>PF29</td><td>[803]</td></tr>
+		</tbody>
+		</table>
+
+		<h5>Saving and exporting</h5>
+
+		<table>
+		<thead>
+			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>the Saving and exporting menu</td><td>the page, which shows the name of the file, and that what the user sees is saved</td><td>Save the dictionary, locally, or download it, online, with or without the variant numbers and the brackets</td><td>PF30</td><td>[901], [902], [905], [1002], [1003], C24, C27</td></tr>
+			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Convert the dictionary to IPA</td><td>PF31</td><td>[903], C11, C27</td></tr>
+			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Create the lexicon</td><td>PF32</td><td>[904], C23, C27</td></tr>
+		</tbody>
+		</table>
+
+		<h4>Navigation</h4>
+
+		<p>
+		At first, the page shows the action to open a dictionary, and a text that says what
+		Tailorphon does. When a dictionary is opened (PF1, PF2), the progress of the loading
+		takes the place of this text, and the dictionary then takes the place of the progress.
+		Until then, the actions of the menu are disabled: they have no dictionary to act on
+		(C8).
+		</p>
+
+		<p>
+		An action of the menu is disabled when it is not relevant: while no dictionary is open
+		(C8), or until what its treatment requires has run or been given (C13, C14, C16).
+		Whether an action is relevant is decided on the server (RO6).
+		</p>
+
+		<p>
+		The page hides what is not relevant at a given moment. The section to give files is
+		hidden until the user asks for an action that needs a file (F2, F8). The section to
+		enter criteria is always on the page, hidden, and shown when the user asks for it.
+		</p>
+
+		<p>
+		While a dictionary is loading, the page shows only its progress, and nothing else of
+		Tailorphon answers (RO5, C28).
+		</p>
+
+		<p>
+		The page shows the name of the file of the dictionary, once it has one [1002], and
+		whether what the user sees is saved [1003]: after each action that filters the
+		dictionary or changes it, the page says that what the user sees is not saved; after
+		PF30, it shows the name of the file, and that it is saved (F27, C29, C30).
+		</p>
+
+		<p>
+		Adding files is a service of swapp: the service of the files builds the section where
+		they are given, and names it. Giving files is not a procedure of Tailorphon, but placing
+		that section in its page is the responsibility of Tailorphon (RO2). What Tailorphon produces is given back to the provision
+		of files (C27).
+		</p>
+
+		<p>
+		Locally and online, the page and its actions are the same (RO4, C31).
+		</p>
+
+	</section>
+
 
 </section>
 
