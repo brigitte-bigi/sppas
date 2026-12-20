@@ -183,6 +183,13 @@
 				CSV.</li>
 				<li>The user can obtain the distribution of syllable, syllable class or syllable
 				structure n-grams, and export it to CSV.</li>
+				<li>The user can see the pronunciations written phoneme by phoneme in IPA, in
+				Praat code, or by a phonetic feature of each phoneme: its class, its manner or its
+				place of articulation, for example.</li>
+				<li>The user can export to CSV the table so shown, with the same rows and the
+				same columns.</li>
+				<li>The user can use these representations and these phonetic features of the
+				phonemes in the criteria.</li>
 				<li>The user can find homophones: tokens that share a pronunciation.</li>
 				<li>The user can find minimal pairs: tokens whose pronunciations differ by a single
 				phoneme.</li>
@@ -231,7 +238,11 @@
 			<p>
 				Phoneticians who open a dictionary find tokens, each with all its variants, and each
 				variant as a sequence of phonemes. A dictionary contains thousands of tokens: reaching
-				the one they have in mind must not require going through the others.
+				the one they have in mind must not require going through the others. A
+				pronunciation can also be seen through its phonemes: each one replaced by its
+				representation in IPA or in Praat code, or by one of its phonetic features, its class
+				or its place of articulation for example. A criterion can bear on what is then
+				seen.
 			</p>
 
 			<h5>Verifying what is listed</h5>
@@ -349,6 +360,16 @@
 			<dt>D8. Syllabification</dt>
 			<dd>The grouping of a pronunciation's phonemes into syllables. Every language can be
 			syllabified; SPPAS automatically syllabifies only some of them.</dd>
+
+			<dt>D35. Praat code</dt>
+			<dd>A representation of a phoneme with the codes that Praat uses to write the IPA
+			symbols: <code>\ct</code> for ɔ, for example.</dd>
+
+			<dt>D36. Phonetic feature</dt>
+			<dd>A property of a phoneme: its class, vowel or consonant; the height, the backness
+			and the roundness of a vowel; the manner of articulation, the place of articulation
+			and the phonation of a consonant; its location, oral or nasal; its position; its
+			airstream.</dd>
 			</dl>
 
 			<h5>The dictionary</h5>
@@ -518,6 +539,13 @@
 			of a token.</li>
 			<li>[314] The user can look up the pronunciations of all the pronunciation neighbors
 			of a token.</li>
+			<li>[315] The user can see the pronunciations written phoneme by phoneme in IPA, in
+			Praat code, or by a phonetic feature of each phoneme.</li>
+			<li>[316] The user can use in the criteria the representations and the phonetic
+			features of the phonemes of a pronunciation.</li>
+			<li>[317] The user can export to CSV the pronunciations written in the
+			representations and by the phonetic features, with the rows and the columns the page
+			shows.</li>
 			</ul>
 
 			<h5>[400] Modifying the tokens</h5>
@@ -626,14 +654,15 @@
 			<li><b>A1. The user</b> — a phonetician, who tailors a pronunciation dictionary.</li>
 			<li><b>A2. SPPAS</b> — it includes the reference dictionary of each language (D1) and
 			the text normalization lexicons (D14). It provides the languages, once its Setup app
-			has been run (D1). It provides the phonemes, with their X-SAMPA and IPA representations
-			(D2 to D4); this list is outside the sppas package, so Tailorphon may not have it. It
+			has been run (D1). It provides the phonemes, with their X-SAMPA, IPA and Praat representations
+			and their phonetic features (D2 to D4, D35, D36); this list is outside the sppas package, so Tailorphon may not have it. It
 			provides the fillers, with their representations (D13). For the languages it can
 			syllabify, it syllabifies the
 			pronunciations (D8). It produces pronunciations for a token that has none in the
 			dictionary (D32). Its provider of files receives the saved or downloaded dictionary,
 			and the other files Tailorphon produces for the user: the exported tokens, the
-			distributions as CSV, the dictionary in IPA and the lexicon; online, it keeps them
+			distributions as CSV, the pronunciations written in the representations and by the phonetic features as CSV, the
+			dictionary in IPA and the lexicon; online, it keeps them
 			downloadable as long as the workspace exists.</li>
 			</ul>
 
@@ -642,7 +671,7 @@
 			<ul>
 			<li><b>Tailoring</b> — [101]; [1001], [1002].</li>
 			<li><b>Creation</b> — [201] to [209]; [1001], [1003].</li>
-			<li><b>Consultation</b> — [301] to [314]; [1003].</li>
+			<li><b>Consultation</b> — [301] to [317]; [1003].</li>
 			<li><b>Modification</b> — [401] to [408]; [1003].</li>
 			<li><b>Verification</b> — [501] to [504].</li>
 			<li><b>Suggestion</b> — [601], [602]; [1003].</li>
@@ -663,12 +692,13 @@
 			phonetized corpus [207], a lexicon and a dictionary [208], a dictionary and criteria
 			[209].</li>
 			<li><b>F3. A1 &rarr; Consultation</b> — a token [301], [313], [314]; criteria on
-			the pronunciations [302], on their syllables [305] or on their frequency [804]; the
-			requests to export [303],
-			[310], to syllabify [304], and for a distribution [306] to [309], the homophones [311]
+			the pronunciations [302], on their syllables [305], on their frequency [804], or on the
+			representations or the phonetic features of their phonemes [316]; the representations and
+			the phonetic features to see the pronunciations in [315]; the requests to export [303],
+			[310], [317], to syllabify [304], and for a distribution [306] to [309], the homophones [311]
 			and the minimal pairs [312].</li>
 			<li><b>F4. A1 &rarr; Modification</b> — a token and its pronunciations [401], [402],
-			[404] to [406]; criteria [403], [407], [804]; a token to restore [408].</li>
+			[404] to [406]; criteria [403], [407], [804], [316]; a token to restore [408].</li>
 			<li><b>F5. A1 &rarr; Verification</b> — the requests [501] to [503]; the thresholds
 			[504].</li>
 			<li><b>F6. A1 &rarr; Suggestion</b> — a token that has no pronunciation [601]; the
@@ -688,8 +718,9 @@
 			their classes and structures [304], [308], [309].</li>
 			<li><b>F25. A2 &rarr; Suggestion, Corpus</b> — the pronunciations it produces for the
 			token [601], or for the faked spelling [802].</li>
-			<li><b>F26. A2 &rarr; Creation, Saving and exporting</b> — the phonemes, with their
-			X-SAMPA and IPA representations [206], [903].</li>
+			<li><b>F26. A2 &rarr; Creation, Consultation, Modification, Saving and exporting</b> —
+			the phonemes, with their X-SAMPA, IPA and Praat representations and their phonetic
+			features [206], [315], [316], [903].</li>
 			</ul>
 
 			<p>Between the domains:</p>
@@ -709,7 +740,9 @@
 			pronunciations [101], [201] to [209].</li>
 			<li><b>F17. Consultation &rarr; A1</b> — the pronunciations of the token [301]; the
 			extracted tokens [302], [305], and the dictionary they are exported to [303]; the
-			syllabified dictionary [304]; the distributions [306] to [309], and their CSV files
+			syllabified dictionary [304]; the pronunciations written in a representation or by a
+			phonetic feature [315], and their CSV file [317]; the distributions [306] to [309],
+			and their CSV files
 			[310]; the homophones [311]; the minimal pairs [312]; the orthographic neighbors of
 			the token, with their pronunciations [313]; the pronunciation neighbors of the token,
 			with their pronunciations [314].</li>
@@ -736,8 +769,8 @@
 			that what the user sees is not saved [1003].</li>
 			<li><b>F28. Consultation, Saving and exporting &rarr; A2</b> — the saved or downloaded
 			dictionary [901], [902], [905]; the dictionary the extracted tokens are exported to
-			[303]; the distributions as CSV [310]; the dictionary in IPA [903]; the lexicon
-			[904].</li>
+			[303]; the distributions as CSV [310]; the pronunciations written in the representations and by the phonetic features, as
+			CSV [317]; the dictionary in IPA [903]; the lexicon [904].</li>
 			</ul>
 
 		</section>
@@ -764,7 +797,7 @@
 				<tr><td>TOKEN</td><td># dictionary, # spelling</td><td>An entry that is a token (D9)</td></tr>
 				<tr><td>FILLER</td><td># dictionary, # spelling, representation</td><td>An entry that is a filler, with its representation (D13) [202]</td></tr>
 				<tr><td>PRONUNCIATION</td><td># pronunciation</td><td>A pronunciation of a token (D10)</td></tr>
-				<tr><td>PHONEME</td><td># phoneme, X-SAMPA, IPA</td><td>A phoneme (D2), with its X-SAMPA (D3) and IPA (D4) representations [206], [903]</td></tr>
+				<tr><td>PHONEME</td><td># phoneme, X-SAMPA, IPA, Praat code, class, height, backness, roundness, manner of articulation, place of articulation, phonation, location, position, airstream</td><td>A phoneme (D2), with its X-SAMPA (D3), IPA (D4) and Praat (D35) representations, and its phonetic features (D36) [206], [315], [316], [903]</td></tr>
 				<tr><td>PHONEME OF A PRONUNCIATION</td><td># pronunciation, # rank</td><td>A phoneme at its rank in the sequence of a pronunciation (D10)</td></tr>
 				<tr><td>SYLLABLE</td><td># pronunciation, # rank</td><td>A syllable of a pronunciation, at its rank (D5, D8) [304]</td></tr>
 				<tr><td>PHONOLOGICAL RULE</td><td># rule</td><td>A phonological rule (D33) [701]</td></tr>
@@ -861,6 +894,8 @@
 			<li>The suspicious pronunciations (D31) [501], [502].</li>
 			<li>The suggested pronunciations (D32), until they are kept [601], [602].</li>
 			<li>The tokens that meet criteria [302], [305].</li>
+			<li>The pronunciations written in a representation or by a phonetic feature
+			[315].</li>
 			<li>The words of the lexicon that have no pronunciation [503].</li>
 			<li>The progress of the loading of a dictionary [1001].</li>
 			<li>Whether what the user sees is saved: it is not when it results from criteria, or
@@ -900,7 +935,7 @@
 		<h4>Conceptual model of treatments</h4>
 
 			<p>
-				Thirty-two treatments. Each one states which event triggers it, what it does, and
+				Thirty-four treatments. Each one states which event triggers it, what it does, and
 				under which condition each of its results is emitted.
 			</p>
 
@@ -943,6 +978,8 @@
 				<tr><td>E30</td><td>The user saves or downloads the dictionary</td><td>external</td><td>F9</td></tr>
 				<tr><td>E31</td><td>The user asks to convert the dictionary to IPA</td><td>external</td><td>F9</td></tr>
 				<tr><td>E32</td><td>The user asks to create the lexicon</td><td>external</td><td>F9</td></tr>
+				<tr><td>E33</td><td>The user asks to see the pronunciations in a representation or by a phonetic feature</td><td>external</td><td>F3</td></tr>
+				<tr><td>E34</td><td>The user asks to export to CSV the pronunciations written in the representations and by the phonetic features</td><td>external</td><td>F3</td></tr>
 			</tbody>
 			</table>
 
@@ -983,8 +1020,9 @@
 			<li><strong>Purpose</strong>: create a dictionary [201] to [209].</li>
 			<li><strong>Inputs</strong>: the language the dictionary is written for, and what the
 			dictionary is created from (F2); the languages, and the reference dictionaries of the
-			languages it names, or the fillers (F10); for [206], the phonemes, with their X-SAMPA
-			and IPA representations (F26); for a criterion on the frequency of a pronunciation,
+			languages it names, or the fillers (F10); for [206], and for a criterion on a representation or a phonetic feature
+			[316], the phonemes, with their representations and their phonetic features (F26); for
+			a criterion on the frequency of a pronunciation,
 			that frequency (F29).</li>
 			<li><strong>Outputs</strong>: LANGUAGE, DICTIONARY, TOKEN, FILLER, PRONUNCIATION,
 			PHONEME OF A PRONUNCIATION.</li>
@@ -1008,12 +1046,14 @@
 				pronunciations; a word that the dictionary does not contain has no pronunciation,
 				and is not added (R4);</li>
 				<li>[209]: the tokens of the dictionary that have at least one pronunciation meeting
-				the criteria.</li>
+				the criteria;</li>
+				<li>a criterion on a representation or a phonetic feature is met by the
+				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F27, the progress of the loading of what the
 			dictionary is created from [1001]; then LANGUAGE, when it is new; DICTIONARY and its
-			entries, F13, F16, and F27, that what the user sees is not saved [1003]; for [207], F29, the frequency of the pronunciations [804]; for [206], only when A2
+			entries, F13, F16, and F27, that what the user sees is not saved [1003]; for [207], F29, the frequency of the pronunciations [804]; for [206], and for a criterion on a representation or a phonetic feature, only when A2
 			provides the phonemes (F26); otherwise, F16 with a refusal.</li>
 			</ul>
 
@@ -1034,9 +1074,11 @@
 			<ul class="mct">
 			<li><strong>Event</strong>: E4.</li>
 			<li><strong>Purpose</strong>: extract the tokens that meet criteria [302],
-			[305], [804].</li>
-			<li><strong>Inputs</strong>: criteria on the pronunciations, on their syllables or on
-			their frequency (F3); the frequency of the pronunciations (F29).</li>
+			[305], [804], [316].</li>
+			<li><strong>Inputs</strong>: criteria on the pronunciations, on their syllables, on
+			their frequency, or on the representations or the phonetic features of their phonemes
+			(F3); the frequency of the pronunciations (F29); the phonemes, with their
+			representations and their phonetic features (F26).</li>
 			<li><strong>Outputs</strong>: none.</li>
 			<li><strong>Preconditions</strong>: for criteria on syllables, the dictionary has been
 			syllabified (T06); for a criterion on the frequency of a pronunciation, the user has
@@ -1045,10 +1087,14 @@
 			<li><strong>Rules</strong>:
 				<ul>
 				<li>a token is extracted when at least one of its pronunciations, or of their
-				syllables, meets the criteria.</li>
+				syllables, meets the criteria;</li>
+				<li>a criterion on a representation or a phonetic feature is met by the
+				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the extracted tokens; F27, that what the user sees is not saved [1003].</li>
+			<li><strong>Emission</strong>: F17, the extracted tokens; F27, that what the user sees is not saved [1003]; for a
+			criterion on a representation or a phonetic feature, only when A2 provides the phonemes
+			(F26); otherwise, F17 with a refusal.</li>
 			</ul>
 
 			<h5>T05 — Export the extracted tokens</h5>
@@ -1223,9 +1269,10 @@
 			<h5>T15 — Remove the tokens that meet criteria</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E15.</li>
-			<li><strong>Purpose</strong>: remove the tokens that meet criteria [403], [804].</li>
+			<li><strong>Purpose</strong>: remove the tokens that meet criteria [403], [804], [316].</li>
 			<li><strong>Inputs</strong>: criteria (F4); the frequency of the pronunciations
-			(F29).</li>
+			(F29); the phonemes, with their representations and their phonetic features
+			(F26).</li>
 			<li><strong>Outputs</strong>: each removed TOKEN, with its pronunciations;
 			REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
 			R13).</li>
@@ -1236,10 +1283,14 @@
 				<ul>
 				<li>every token that meets the criteria is removed, with its pronunciations;</li>
 				<li>each removed token, with its pronunciations, goes into the history (D15)
-				[408].</li>
+				[408];</li>
+				<li>a criterion on a representation or a phonetic feature is met by the
+				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003]; for a criterion on
+			a representation or a phonetic feature, only when A2 provides the phonemes (F26);
+			otherwise, F18 with a refusal.</li>
 			</ul>
 
 			<h5>T16 — Add a pronunciation to a token</h5>
@@ -1291,9 +1342,10 @@
 			<ul class="mct">
 			<li><strong>Event</strong>: E19.</li>
 			<li><strong>Purpose</strong>: remove the pronunciations that meet criteria
-			[407], [804].</li>
+			[407], [804], [316].</li>
 			<li><strong>Inputs</strong>: criteria (F4); the frequency of the pronunciations
-			(F29).</li>
+			(F29); the phonemes, with their representations and their phonetic features
+			(F26).</li>
 			<li><strong>Outputs</strong>: each PRONUNCIATION that meets the criteria is
 			removed; REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
 			R13).</li>
@@ -1302,10 +1354,14 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>as in T18.</li>
+				<li>as in T18;</li>
+				<li>a criterion on a representation or a phonetic feature is met by the
+				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003]; for a criterion on
+			a representation or a phonetic feature, only when A2 provides the phonemes (F26);
+			otherwise, F18 with a refusal.</li>
 			</ul>
 
 			<h5>T20 — Restore a token</h5>
@@ -1537,6 +1593,45 @@
 				<ul>
 				<li>the spellings of the tokens (TOKEN), not those of the fillers (D13, D14).</li>
 				</ul>
+
+			<h5>T33 — See the pronunciations in a representation or by a phonetic feature</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E33.</li>
+			<li><strong>Purpose</strong>: see the pronunciations written phoneme by phoneme in a
+			representation or by a phonetic feature [315].</li>
+			<li><strong>Inputs</strong>: the representations and the phonetic features to see (F3); the
+			phonemes, with their representations and their phonetic features (F26).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>each phoneme of a pronunciation is replaced by its representation or by its
+				phonetic feature (PHONEME);</li>
+				<li>the separators of the pronunciation are kept: between two phonemes, and
+				between two syllables (C1).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17, the pronunciations so written, when A2 provides
+			the phonemes (F26); otherwise, F17 with a refusal.</li>
+			</ul>
+
+			<h5>T34 — Export the pronunciations written in the representations and by the phonetic features</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E34.</li>
+			<li><strong>Purpose</strong>: export to CSV the pronunciations written in the representations and by the phonetic features
+			[317].</li>
+			<li><strong>Inputs</strong>: the pronunciations written by T33.</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: T33 has run.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the CSV has the rows and the columns the page shows (T33).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17, the table as CSV; F28, the CSV file.</li>
+			</ul>
 			</li>
 			<li><strong>Emission</strong>: F23; F28, the lexicon.</li>
 			</ul>
@@ -1573,7 +1668,7 @@
 		</thead>
 		<tbody>
 			<tr><td>LANGUAGE</td><td>A2; the user, for a new language</td><td>never, for a language of A2; at the creation of a dictionary, for a new language</td><td>A2; a form, for a new language</td><td>read; written for a new language (T02)</td><td>A2, once its Setup app has been run; a new language, with its dictionary, in the folder of the session (RO1)</td></tr>
-			<tr><td>PHONEME</td><td>A2</td><td>never</td><td>A2</td><td>read (T02, T31)</td><td>A2, outside the sppas package: it may be missing (F26)</td></tr>
+			<tr><td>PHONEME</td><td>A2</td><td>never</td><td>A2</td><td>read (T02, T04, T15, T19, T31, T33)</td><td>A2, outside the sppas package: it may be missing (F26)</td></tr>
 			<tr><td>DICTIONARY, ENTRY, TOKEN, FILLER, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td>the user</td><td>when the dictionary is tailored or created, then at each change; its file, when it is saved or downloaded</td><td>a form</td><td>written, updated, deleted (T01, T02, T13 to T20, T24, T26, T28, T30)</td><td>the folder of the session (RO1); the reference dictionary of a language, in A2, where it is read and never written (RO3)</td></tr>
 			<tr><td>SYLLABLE</td><td>A2</td><td>when the dictionary is syllabified</td><td>internal</td><td>written (T06)</td><td>with its dictionary, in the folder of the session (RO1)</td></tr>
 			<tr><td>PHONOLOGICAL RULE</td><td>the user</td><td>when the user writes a rule</td><td>a form</td><td>written (T25)</td><td>the folder of the session (RO1)</td></tr>
@@ -1640,6 +1735,8 @@
 			<tr><td>PF30 (T30)</td><td>Saves or downloads the dictionary</td><td>E30</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF31 (T31)</td><td>Converts the dictionary to IPA</td><td>E31</td><td>the user, then the provision of files of A2</td><td>the server, where A2 provides the phonemes; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF32 (T32)</td><td>Creates the lexicon</td><td>E32</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF33 (T33)</td><td>Shows the pronunciations in a representation or by a phonetic feature</td><td>E33</td><td>the user</td><td>the server, where A2 provides the phonemes</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF34 (T34)</td><td>Exports the pronunciations written in the representations and by the phonetic features</td><td>E34</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
 		</tbody>
 		</table>
 
@@ -1652,7 +1749,7 @@
 		<p>
 		<b>PF30 gives the dictionary back to the provision of files of A2.</b> Locally, the
 		dictionary is saved; online, the user downloads it, as long as the workspace exists
-		[905]. PF5, PF8, PF31 and PF32 give back what they produce in the same way. RO2
+		[905]. PF5, PF8, PF31, PF32 and PF34 give back what they produce in the same way. RO2
 		</p>
 
 	</section>
@@ -1672,6 +1769,8 @@
 		PF4, PF5)</li>
 		<li>Syllabifying the dictionary, computing a distribution, exporting it (PF6, PF7,
 		PF8)</li>
+		<li>Seeing the pronunciations in a representation or by a phonetic feature, exporting
+		them (PF33, PF34)</li>
 		<li>Finding the homophones, the minimal pairs, the orthographic neighbors and the
 		pronunciation neighbors of a token (PF9 to PF12)</li>
 		<li>Adding or removing a token, adding, changing or removing a pronunciation, removing
@@ -1768,12 +1867,12 @@
 			<tr><td>C8</td><td>Every treatment works on the dictionary open in Tailorphon. The homophones, the minimal pairs and the neighbors of a token are sought among its tokens.</td><td>F13, T01, T02, T09 to T12</td></tr>
 			<tr><td>C9</td><td>The reference dictionary of a language is read and never written: what the user tailors is written in the folder of the session.</td><td>[101], RO1, RO3</td></tr>
 			<tr><td>C10</td><td>A dictionary is written for one language, with its own code. The language is one that SPPAS provides, once its Setup app has been run, or a new one, which the dictionary adds.</td><td>D1, R1, F10, T02</td></tr>
-			<tr><td>C11</td><td>Without the phonemes and their X-SAMPA and IPA representations, which SPPAS may not have, a dictionary in IPA is not imported and the dictionary is not converted to IPA: the request is refused.</td><td>F26, T02, T31</td></tr>
+			<tr><td>C11</td><td>Without the phonemes, with their representations and their phonetic features, which SPPAS may not have, a dictionary in IPA is not imported, the dictionary is not converted to IPA, the pronunciations are not seen in a representation or by a phonetic feature, and no criterion bears on them: the request is refused.</td><td>F26, T02, T04, T15, T19, T31, T33</td></tr>
 			<tr><td>C12</td><td>The dictionary is syllabified only for a language that SPPAS syllabifies; otherwise, the request is refused.</td><td>D8, T06</td></tr>
 			<tr><td>C13</td><td>A criterion on syllables, and a distribution over a unit other than the phoneme, require a syllabified dictionary.</td><td>T04, T07</td></tr>
 			<tr><td>C14</td><td>A criterion on the frequency of a pronunciation requires a corpus given by the user.</td><td>[804], D34, T02, T04, T15, T19</td></tr>
 			<tr><td>C15</td><td>A corpus is never required.</td><td>Adapting the dictionary to a corpus</td></tr>
-			<tr><td>C16</td><td>The extracted tokens are exported once they have been extracted, and a distribution once it has been computed; the suggested pronunciations are kept once they have been suggested; the rules produce pronunciations once at least one rule has been written.</td><td>T05, T08, T24, T26</td></tr>
+			<tr><td>C16</td><td>The extracted tokens are exported once they have been extracted, a distribution once it has been computed, and the pronunciations written in the representations and by the phonetic features once they have been shown; the suggested pronunciations are kept once they have been suggested; the rules produce pronunciations once at least one rule has been written.</td><td>T05, T08, T24, T26, T34</td></tr>
 			<tr><td>C17</td><td>A pronunciation is added only to a token the dictionary contains, and the pronunciation neighbors are sought only for such a token.</td><td>T12, T16</td></tr>
 			<tr><td>C18</td><td>What the user removes goes into the history: a removed token, with its pronunciations, and, when a pronunciation is removed, the token with its pronunciations as they were before the removal. A token is restored only from the history, as it was before the removal. The size of the history is limited.</td><td>D15, [408], T14, T15, T18, T19, T20</td></tr>
 			<tr><td>C19</td><td>Pronunciations are suggested only for a token the dictionary does not contain, and they are those SPPAS produces.</td><td>D32, [601], T23</td></tr>
@@ -1784,7 +1883,7 @@
 			<tr><td>C24</td><td>The variant numbers and the brackets belong to how the file is written: they are chosen when the dictionary is saved or downloaded.</td><td>[902], T30</td></tr>
 			<tr><td>C25</td><td>The dictionary being worked on, its history and its phonological rules are written on the server, in a folder of the session.</td><td>RO1</td></tr>
 			<tr><td>C26</td><td>The files the user gives reach Tailorphon through the provision of files of SPPAS, and stand in the folder of the session.</td><td>RO2</td></tr>
-			<tr><td>C27</td><td>Locally, the dictionary is saved; online, it is downloaded. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32</td></tr>
+			<tr><td>C27</td><td>Locally, the dictionary is saved; online, it is downloaded. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32, T34</td></tr>
 			<tr><td>C28</td><td>Loading a dictionary is a long process: while it goes, the page shows its progress, and nothing else of Tailorphon answers.</td><td>[1001], RO5, PF1, PF2</td></tr>
 			<tr><td>C29</td><td>The name of the file of the displayed dictionary is shown: online, its name only; locally, its path and its name.</td><td>[1002], RO4</td></tr>
 			<tr><td>C30</td><td>When what the user sees results from criteria, or when the dictionary has changed since its file was read or saved, the user is told that what they see is not saved.</td><td>[1003], F27</td></tr>
@@ -1838,7 +1937,7 @@
 			<tr><td>DICTIONARY</td><td><u>code</u>, file, language</td><td>The class DICTIONARY, and R1</td></tr>
 			<tr><td>ENTRY</td><td><u>dictionary</u>, <u>spelling</u>, representation</td><td>The classes ENTRY, TOKEN and FILLER, and R3</td></tr>
 			<tr><td>PRONUNCIATION</td><td><u>dictionary</u>, <u>spelling</u>, <u>pronunciation</u></td><td>The class PRONUNCIATION, and R4</td></tr>
-			<tr><td>PHONEME</td><td><u>phoneme</u>, X-SAMPA, IPA</td><td>The class PHONEME</td></tr>
+			<tr><td>PHONEME</td><td><u>phoneme</u>, X-SAMPA, IPA, Praat code, class, height, backness, roundness, manner of articulation, place of articulation, phonation, location, position, airstream</td><td>The class PHONEME</td></tr>
 			<tr><td>PHONEME OF A PRONUNCIATION</td><td><u>dictionary</u>, <u>spelling</u>, <u>pronunciation</u>, <u>rank</u>, phoneme, syllable, its rank</td><td>The class PHONEME OF A PRONUNCIATION, and R5, R6, R8</td></tr>
 			<tr><td>SYLLABLE</td><td><u>dictionary</u>, <u>spelling</u>, <u>pronunciation</u>, <u>rank</u></td><td>The class SYLLABLE, and R7</td></tr>
 			<tr><td>PHONOLOGICAL RULE</td><td><u>rule</u>, dictionary</td><td>The class PHONOLOGICAL RULE, and R9</td></tr>
@@ -1896,7 +1995,7 @@
 		classes and the syllable structures, the distributions, the homophones, the minimal
 		pairs, the orthographic neighbors and the pronunciation neighbors, the suspicious
 		pronunciations, the suggested pronunciations until they are kept, the tokens that meet
-		criteria, the words of the lexicon that have no pronunciation, what [801] to [803] find
+		criteria, the pronunciations written in a representation or by a phonetic feature, the words of the lexicon that have no pronunciation, what [801] to [803] find
 		in a corpus, the frequency of the pronunciations, the progress of the loading of a
 		dictionary, and whether what the user sees is saved.
 		</p>
@@ -1921,7 +2020,9 @@
 		Tailorphon has one page, which shows the dictionary open. Every procedure but PF1 and
 		PF2 works on that dictionary (C8): it is an action triggered from the page, and not a
 		page of its own. These actions are grouped in a menu, one group per functional domain;
-		PF1 and PF2 are the action to open a dictionary. The tables below give, for each action, where it starts from, what the page shows then, the
+		PF1 and PF2 are the action to open a dictionary, which the page shows at first, and
+		which the menu holds as well, so that another dictionary can be opened once one is. The
+		tables below give, for each action, where it starts from, what the page shows then, the
 		procedure it triggers and the requirements it serves. An action whose treatment
 		requires another one to have run starts from what that one shows (C16).
 		</p>
@@ -1952,7 +2053,7 @@
 			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by importing a dictionary in IPA</td><td>PF2</td><td>[206], [1001], C11</td></tr>
 			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from a phonetized corpus</td><td>PF2</td><td>[207], [1001]</td></tr>
 			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the words of a lexicon and their pronunciations from a dictionary</td><td>PF2</td><td>[208], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [1001], C14</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [316], [1001], C11, C14</td></tr>
 		</tbody>
 		</table>
 
@@ -1964,9 +2065,11 @@
 		</thead>
 		<tbody>
 			<tr><td>the Consultation menu</td><td>the page, which shows the token with its pronunciations, or that the dictionary does not contain it</td><td>Look up a token</td><td>PF3</td><td>[301], C2</td></tr>
-			<tr><td>the Consultation menu</td><td>the page, which shows the extracted tokens</td><td>Extract the tokens that have at least one pronunciation meeting criteria: on its phonemes, on its syllables, or on its frequency in the corpus</td><td>PF4</td><td>[302], [305], [804], C13, C14</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the extracted tokens</td><td>Extract the tokens that have at least one pronunciation meeting criteria: on its phonemes, on the representations or the phonetic features of its phonemes, on its syllables, or on its frequency in the corpus</td><td>PF4</td><td>[302], [305], [804], [316], C11, C13, C14</td></tr>
 			<tr><td>the page, which shows the extracted tokens</td><td>the same page</td><td>Export the extracted tokens to a dictionary</td><td>PF5</td><td>[303], C16</td></tr>
 			<tr><td>the Consultation menu</td><td>the page, which shows the pronunciations with their syllables</td><td>Syllabify the dictionary</td><td>PF6</td><td>[304], C12</td></tr>
+			<tr><td>the Consultation menu</td><td>the page, which shows the pronunciations written in the representations and by the phonetic features chosen</td><td>See the pronunciations in IPA, in Praat code, or by a phonetic feature</td><td>PF33</td><td>[315], C11</td></tr>
+			<tr><td>the page, which shows the pronunciations written in the representations and by the phonetic features</td><td>the same page</td><td>Export the table to CSV, with the same rows and the same columns</td><td>PF34</td><td>[317], C16, C27</td></tr>
 			<tr><td>the Consultation menu</td><td>the page, which shows the distribution</td><td>Compute the distribution of the n-grams of phonemes, of syllables, of syllable classes or of syllable structures</td><td>PF7</td><td>[306] to [309], C13</td></tr>
 			<tr><td>the page, which shows a distribution</td><td>the same page</td><td>Export the distribution to CSV</td><td>PF8</td><td>[310], C16</td></tr>
 			<tr><td>the Consultation menu</td><td>the page, which shows the homophones</td><td>Find the homophones</td><td>PF9</td><td>[311]</td></tr>
@@ -1985,11 +2088,11 @@
 		<tbody>
 			<tr><td>the Modification menu</td><td>the page, which shows the token added, with its pronunciations</td><td>Add a token, with one or more pronunciations</td><td>PF13</td><td>[401], C4</td></tr>
 			<tr><td>the Modification menu</td><td>the page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18</td></tr>
-			<tr><td>the Modification menu</td><td>the page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], C14, C18</td></tr>
+			<tr><td>the Modification menu</td><td>the page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], C11, C14, C18</td></tr>
 			<tr><td>the Modification menu</td><td>the page, which shows the token with the pronunciation added</td><td>Add a pronunciation to a token</td><td>PF16</td><td>[404], C17</td></tr>
 			<tr><td>the Modification menu</td><td>the same page, where nothing else is replaced, and the focus stays where the user put it</td><td>Change a pronunciation of a token</td><td>PF17</td><td>[405], C34</td></tr>
 			<tr><td>the Modification menu</td><td>the page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18</td></tr>
-			<tr><td>the Modification menu</td><td>the page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], C6, C14, C18</td></tr>
+			<tr><td>the Modification menu</td><td>the page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], C6, C11, C14, C18</td></tr>
 			<tr><td>the Modification menu</td><td>the page, which shows the token restored, with its pronunciations</td><td>Restore a token, among the removed tokens of the history</td><td>PF20</td><td>[408], C18</td></tr>
 		</tbody>
 		</table>
@@ -2062,13 +2165,14 @@
 		At first, the page shows the action to open a dictionary, and a text that says what
 		Tailorphon does. When a dictionary is opened (PF1, PF2), the progress of the loading
 		takes the place of this text, and the dictionary then takes the place of the progress.
-		Until then, the actions of the menu are disabled: they have no dictionary to act on
-		(C8).
+		Until then, the actions of the menu are disabled, but the one to open a dictionary: they
+		have no dictionary to act on (C8).
 		</p>
 
 		<p>
 		An action of the menu is disabled when it is not relevant: while no dictionary is open
-		(C8), or until what its treatment requires has run or been given (C13, C14, C16).
+		(C8), until what its treatment requires has run or been given (C13, C14, C16), or
+		while the phonemes it requires are missing (C11).
 		Whether an action is relevant is decided on the server (RO6).
 		</p>
 
@@ -2084,8 +2188,25 @@
 		</p>
 
 		<p>
-		The page shows the name of the file of the dictionary, once it has one [1002], and
-		whether what the user sees is saved [1003]: after each action that filters the
+		Wherever the user writes a pronunciation, the page offers, under the field, a keyboard
+		of the phonemes of the language, those SPPAS provides (A2): adding a token (PF13),
+		adding a pronunciation (PF16), changing a pronunciation (PF17), and writing their own
+		pronunciation in place of the suggested ones (PF24). It is the KeyPiano of Whakerexa,
+		with one key per phoneme, written as in the dictionary, in X-SAMPA: a key appends its
+		phoneme to the field, with <code>-</code> between two phonemes (C1). The page loads the script and the
+		stylesheet of this extra of Whakerexa.
+		</p>
+
+		<p>
+		The pronunciations written in the representations and by the phonetic features (PF33)
+		are shown in a table whose columns the user chooses, among those the phonemes provide
+		(A2). It is a SortaTable of Whakerexa: a click on the name of a column sorts the rows by
+		it. The page loads the script and the stylesheet of this extra of Whakerexa.
+		</p>
+
+		<p>
+		The footer of the page shows, always, the name of the file of the dictionary, once it
+		has one [1002], and whether what the user sees is saved [1003]: after each action that filters the
 		dictionary or changes it, the page says that what the user sees is not saved; after
 		PF30, it shows the name of the file, and that it is saved (F27, C29, C30).
 		</p>
@@ -2105,5 +2226,2823 @@
 
 
 </section>
+
+
+<!-- ====================== PHYSICAL LEVEL ========================= -->
+
+<section class="ssection">
+<h2>Physical level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.12 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where each table stands</h3>
+
+		<p>
+		Here the places are named, and not before. There is no database. LANGUAGE and PHONEME
+		stand in the resources of SPPAS, which its Setup app installs, and so does the reference
+		dictionary of a language (RO3). The other tables stand in files of the folder of the
+		session (RO1).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Table</th><th scope="col">Where it stands</th><th scope="col">Between two requests</th><th scope="col">What the user sees</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>LANGUAGE</td><td>The resources of SPPAS: a language is one whose dictionary, <code>resources/dict/&lt;code&gt;.dict</code>, the Setup app installed. A new language stands with its dictionary in the folder of the session</td><td>Its own</td><td>The languages</td></tr>
+			<tr><td>DICTIONARY</td><td>The dictionary being worked on: a file of the folder of the session, in the HTK-ASCII format that <code>sppasDictPron</code> reads and writes. The reference dictionary of a language: <code>resources/dict/&lt;code&gt;.dict</code>, read and never written</td><td>The file</td><td>The name of its file [1002]</td></tr>
+			<tr><td>ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td>The same file. The fillers and their representations are those of <code>sppasSymbolSettings</code>, in <code>sppas.core.config.settings</code> [202]</td><td>The file</td><td>The tokens and their pronunciations, each one a sequence of phonemes</td></tr>
+			<tr><td>SYLLABLE</td><td>A file of the folder of the session</td><td>The file</td><td>The syllables of the pronunciations</td></tr>
+			<tr><td>PHONEME</td><td><code>resources/dict/sampa-ipa.txt</code>, outside the sppas package, which <code>sppasDictPron.load_sampa_ipa()</code> reads, gives the X-SAMPA and IPA representations. The file of the phonemes of the resources of SPPAS gives their X-SAMPA, IPA and Praat representations and their phonetic features. Both are outside the sppas package, and may be missing: sppas can be used outside SPPAS (F26)</td><td>Its own</td><td>The phonemes, in X-SAMPA, in IPA, in Praat code, or by a phonetic feature</td></tr>
+			<tr><td>PHONOLOGICAL RULE</td><td>A file of the folder of the session</td><td>The file</td><td>The rules of the dictionary</td></tr>
+			<tr><td>REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>A file of the folder of the session, which holds the history within its size (D15)</td><td>The file</td><td>The removed tokens, as they were before the removal</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<b>Nothing of a dictionary stands in the page, or in a process of the server, between two
+		requests.</b> Each request reads in the folder of the session what its treatment needs, and
+		writes there what it changed (RO1). What is computed (3.10) is computed by the request
+		that asks for it, and sent to the page.
+		</p>
+
+		<p>
+		<b>What SPPAS provides is read where SPPAS keeps it.</b> A language is syllabified when
+		its rules, <code>resources/syll/syllConfig-&lt;code&gt;.txt</code>, are installed (C12),
+		and the syllables, with their classes and their structures, are those
+		<code>Syllabifier</code> gives [304]. The text normalization lexicon of a language is
+		<code>resources/vocab/&lt;code&gt;.vocab</code>, which <code>sppasVocabulary</code> reads
+		[503]. The suggested pronunciations of a token are those <code>sppasPhonUnk</code>
+		produces [601].
+		</p>
+
+		<p>
+		The files the user gives, and those Tailorphon gives back, stand where the provision of
+		files keeps them: <code>swappFilesManager</code> hands the workspace with
+		<code>files_for_app()</code>, and is given back what Tailorphon produced with
+		<code>produced()</code> (RO2, C27).
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.13 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Operational model of treatments</h3>
+
+		<p>
+		The organizational level said by what and when; this says in what tasks, and what among
+		them cannot be half done.
+		</p>
+
+		<p>
+		<b>One request is one unit.</b> Every request reads in the folder of the session what its
+		treatment needs, runs the one treatment it was asked for, writes what it changed, and
+		sends back what is to be shown. Nothing is begun in one request and finished in another,
+		except PF1 and PF2: each one is a process of swapp, <code>swappProcess</code>, started by
+		one request; the requests which follow ask where it stands, which is read in the file of
+		the process, and the last one shows the dictionary (RO5).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">PF</th><th scope="col">The tasks, in order</th><th scope="col">What cannot be half done</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1</td><td>Read the reference dictionary of the language (RO3); write it in the folder of the session; follow the progress of the process; show the dictionary, and the name of its file [1001], [1002]</td><td>The dictionary of the session: written whole, or not written</td></tr>
+			<tr><td>PF2</td><td>Read what the dictionary is created from: the files the provision of files hands, the reference dictionaries, the fillers of <code>sppasSymbolSettings</code>, and, for [206], the phonemes of <code>sampa-ipa.txt</code>; build the dictionary; write it in the folder of the session, with its language when it is new; follow the progress of the process; show the dictionary, and that it is not saved [1001], [1003]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
+			<tr><td>PF3</td><td>Read the dictionary; find the token; show it with its pronunciations, or that the dictionary does not contain it</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF4</td><td>Read the dictionary, its syllables for a criterion on syllables, and the phonemes for a criterion on a representation or a phonetic feature; keep the tokens that meet the criteria; show them, and that what the user sees is not saved</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF5</td><td>Write the extracted tokens in a dictionary file; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF6</td><td>Read the dictionary; syllabify each pronunciation with <code>Syllabifier</code> and the rules of the language; write the syllables in the folder of the session; show them</td><td>The syllables: written for the whole dictionary, or not written</td></tr>
+			<tr><td>PF7</td><td>Read the dictionary, and its syllables for a unit other than the phoneme; count the n-grams; show the distribution</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF8</td><td>Write the distribution as CSV; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF9 to PF12</td><td>Read the dictionary; find the homophones, the minimal pairs, or the orthographic or pronunciation neighbors of the token; show them with their pronunciations</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF13</td><td>Read the dictionary; verify that it does not contain the spelling (C4); add the token with its pronunciations; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF14, PF15</td><td>Read the dictionary and the history; remove the token, or each token that meets the criteria, with its pronunciations; put each one in the history, within its size; write the dictionary and the history</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF16</td><td>Read the dictionary; add the pronunciation to the token; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF17</td><td>Read the dictionary; replace the pronunciation; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF18, PF19</td><td>Read the dictionary and the history; remove the pronunciation, or each pronunciation that meets the criteria; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF20</td><td>Read the history and the dictionary; put the token back as it was before the removal, without adding its spelling twice (C4); take it out of the history; write the dictionary and the history</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF21</td><td>Read the dictionary; compare the number of phonemes of each pronunciation with the number of characters of its token, by the thresholds; show the suspicious pronunciations, and why (C21)</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF22</td><td>Read the lexicon of the language with <code>sppasVocabulary</code>, and the dictionary; show the words that are not the spelling of any entry</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF23</td><td>Read the dictionary; verify that it does not contain the token (C19); ask <code>sppasPhonUnk</code> for its pronunciations; show them</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF24</td><td>Read the dictionary; add the token with the pronunciations the user keeps, or with their own; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF25</td><td>Write the rule in the folder of the session</td><td>The rules: written whole, or not written</td></tr>
+			<tr><td>PF26</td><td>Read the rules and the dictionary; produce the pronunciations; add them to their tokens; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF27</td><td>Read the corpus the provision of files hands, and the dictionary; count the tokens of the corpus that are not the spelling of any entry; show them, with their number of occurrences</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF28</td><td>Read the corpus; count the faked spellings; show them; add those the user chooses, with their pronunciations (C22); write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF29</td><td>Read the corpus and its alignment; count, for each token, the variants chosen; show them</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF30</td><td>Write the dictionary with <code>sppasDictPron.save_as_ascii()</code>, with or without the variant numbers and the brackets [902]; give it back to the provision of files; show the name of its file, and that what the user sees is saved [1002], [1003]</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF31</td><td>Read the phonemes of <code>sampa-ipa.txt</code>; write the dictionary in IPA; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF32</td><td>Write the spellings of the tokens with <code>sppasVocabulary.save()</code>; give the lexicon back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF33</td><td>Read the dictionary and the phonemes; write each pronunciation phoneme by phoneme in each representation and by each phonetic feature asked for, with its separators; show them</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF34</td><td>Write the rows and the columns the page shows as CSV; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<b>A removal writes the dictionary and the history together.</b> PF14, PF15, PF18, PF19
+		and PF20 change both in one request: if one of them is not written, the other is not
+		either, so that what the history holds is always what was removed from the dictionary
+		(C18).
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.14 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where the code goes</h3>
+
+		<p>
+		In <code>sppas/ui/swapp/app_tailorphon/</code>, as every app of swapp. Its module
+		<code>app_tailorphon.py</code> declares its <code>WebData</code>, derived from
+		<code>swappWebData</code>, which is registered in <code>WEB_APPLICATIONS</code> of
+		<code>swapp_core/swapps.py</code>. One module per functional domain, and every procedure
+		has one module and one only.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Module</th><th scope="col">What it does</th><th scope="col">Procedure</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>app_tailorphon</td><td>Declares the <code>WebData</code> of Tailorphon, and its response</td><td>Every request</td></tr>
+			<tr><td>tailorphon_maker</td><td>Builds the fixed part of the page, its view and its controller</td><td>Every request</td></tr>
+			<tr><td>tailorphon_record</td><td>Rebuilds what the page transmits: the folder of the session, the action asked for, and what it carries</td><td>The beginning of every procedure</td></tr>
+			<tr><td>tailorphon_controller</td><td>Identifies the action, checks its preconditions, and calls the model</td><td>Every procedure</td></tr>
+			<tr><td>tailorphon_model</td><td>The model the controller calls</td><td>Every procedure</td></tr>
+			<tr><td>tailorphon_folder</td><td>Reads and writes the files of the folder of the session: the dictionary, its syllables, its history and its rules</td><td>What every procedure reads or writes there</td></tr>
+			<tr><td>tailorphon_provision</td><td>Reads the files the provision of files hands, and gives back what Tailorphon produces</td><td>PF2, PF5, PF8, PF27 to PF32, PF34</td></tr>
+			<tr><td>tailorphon_tailoring</td><td>The domain Tailoring</td><td>PF1</td></tr>
+			<tr><td>tailorphon_creation</td><td>The domain Creation</td><td>PF2</td></tr>
+			<tr><td>tailorphon_consultation</td><td>The domain Consultation</td><td>PF3 to PF12, PF33, PF34</td></tr>
+			<tr><td>tailorphon_modification</td><td>The domain Modification</td><td>PF13 to PF20</td></tr>
+			<tr><td>tailorphon_verification</td><td>The domain Verification</td><td>PF21, PF22</td></tr>
+			<tr><td>tailorphon_suggestion</td><td>The domain Suggestion</td><td>PF23, PF24</td></tr>
+			<tr><td>tailorphon_rules</td><td>The domain Phonological rules</td><td>PF25, PF26</td></tr>
+			<tr><td>tailorphon_corpus</td><td>The domain Corpus</td><td>PF27 to PF29</td></tr>
+			<tr><td>tailorphon_saving</td><td>The domain Saving and exporting</td><td>PF30 to PF32</td></tr>
+			<tr><td>tailorphon_view, tailorphon_panels</td><td>Render the state, collect the decisions, trigger the events</td><td>The view of every procedure</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		What each one promises, which is the reason for the cutting:
+		</p>
+
+		<ul>
+			<li>tailorphon_folder is the only module which reads and writes the folder of the
+			session, so it is the only one which knows the files that stand there.</li>
+			<li>tailorphon_provision is the only module which calls the provision of files.</li>
+			<li>tailorphon_record is the only module which knows what the page transmits.</li>
+			<li>The view and the panels decide nothing: what they show was decided before they
+			were called, and the JavaScript they carry computes nothing the model knows
+			(RO6).</li>
+		</ul>
+
+		<p>
+		Tailorphon relies on the API of sppas, and never exposes it: <code>sppasDictPron</code>,
+		<code>sppasVocabulary</code>, <code>Syllabifier</code>, <code>sppasPhonUnk</code> and
+		<code>sppasSymbolSettings</code>.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.15 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Implementation model: MVC</h3>
+
+		<p>
+		<b>Model</b>: performs the treatments T01 to T34. It is the only one which reads and
+		writes the folder of the session, the only one which calls the provision of files, and
+		the only one which calls the API of sppas: <code>sppasDictPron</code>,
+		<code>sppasVocabulary</code>, <code>Syllabifier</code> and <code>sppasPhonUnk</code>.
+		</p>
+
+		<p>
+		<b>Controller</b>: identifies the task requested, checks its preconditions, says which
+		actions are relevant (RO6), calls the model, and prepares the data for display.
+		</p>
+
+		<p>
+		<b>View</b>: renders the state, collects the decisions, triggers the events. No business
+		logic: its JavaScript computes nothing the model knows (RO6).
+		</p>
+
+		<p>
+		<b>What receives a request is not the controller.</b> The WhakerPy response handles the
+		URL, receives the GET or POST and the events it carries, instantiates the controller,
+		calls it once for that request, and bakes the returned tree. The controller is called;
+		it does not listen.
+		</p>
+
+		<p>
+		<b>The task to run is carried by the request, as an event.</b> Its name is the value of
+		<code>event_bake</code>, and there is one task per procedure (3.6). Where the loading of
+		a dictionary stands is asked by <code>event_name=swapp_progress</code>, which the base
+		recipe answers, as for any process of swapp (PF1, PF2). Every field of this application
+		is named after it, with the prefix <code>tailorphon_</code>.
+		</p>
+
+			<h5>Model</h5>
+
+		<p>
+		The façade <code>TailorphonModel</code> exposes the single interface the controller
+		expects, and delegates to the sub-models: one per functional domain, and
+		<code>ModelFolder</code> and <code>ModelProvision</code>.
+		</p>
+
+		<ul>
+			<li><code>ModelFolder</code> is the only class which reads and writes the files of the
+			folder of the session: the dictionary, with <code>sppasDictPron</code>, its syllables,
+			its history and its rules. A removal writes the dictionary and the history together,
+			or neither (3.13).</li>
+			<li><code>ModelProvision</code> is the only class which calls the provision of files.
+			It is given the manager of that service, which the response builds: it reads the files
+			it hands, <code>files_for_app()</code>, and gives back what Tailorphon produces,
+			<code>produced()</code> (RO2, C27).</li>
+			<li><code>ModelTailoring</code> and <code>ModelCreation</code> read a dictionary, and
+			write it in the folder of the session, in a process of swapp: they are given a
+			<code>swappProcessProgress</code>, which they set as the loading goes (RO5) [1001].</li>
+			<li><code>ModelConsultation</code>, <code>ModelModification</code>,
+			<code>ModelVerification</code>, <code>ModelSuggestion</code>, <code>ModelRules</code>,
+			<code>ModelCorpus</code> and <code>ModelSaving</code> perform the treatments of their
+			domain (3.14).</li>
+		</ul>
+
+		<p>
+		<b>What sppas already holds is not held again here.</b> The entries of a dictionary and
+		their pronunciations are held by <code>sppasDictPron</code>; the syllables are given by
+		<code>Syllabifier</code>, the suggested pronunciations by <code>sppasPhonUnk</code>, the
+		lexicon by <code>sppasVocabulary</code>, and the fillers by
+		<code>sppasSymbolSettings</code>.
+		</p>
+
+			<h5>Controller</h5>
+
+		<p>
+		The controller is called once per request. It rebuilds the state from what the page
+		transmits, held by one object, <code>TailorphonRecord</code>: the folder of the session,
+		the task, what it carries, and the name of the process while a dictionary is loading.
+		Neither the page nor the controller holds the dictionary between two requests: it stands
+		in the folder of the session (RO1). The controller identifies the task, checks its
+		preconditions, says which actions of the menu are relevant, calls the model, and prepares
+		the data for display, among them the name of the file of the dictionary [1002] and
+		whether what the user sees is saved [1003].
+		</p>
+
+		<p>
+		An action whose preconditions do not hold is not relevant: the controller says so, and
+		the action is disabled (3.11).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Procedure</th><th scope="col">Transmitted</th><th scope="col">Preconditions</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1</td><td>The language</td><td>None</td></tr>
+			<tr><td>PF2</td><td>The language, what the dictionary is created from, and the criteria for [209]</td><td>For [206], the phonemes (C11); for a criterion on the frequency of a pronunciation, a corpus (C14)</td></tr>
+			<tr><td>PF3</td><td>A token</td><td>A dictionary is open (C8)</td></tr>
+			<tr><td>PF4</td><td>The criteria</td><td>C8; for a criterion on syllables, the dictionary is syllabified (C13); for a criterion on the frequency of a pronunciation, a corpus (C14); for a criterion on a representation or a phonetic feature, the phonemes (C11)</td></tr>
+			<tr><td>PF5</td><td>Nothing</td><td>PF4 has run (C16)</td></tr>
+			<tr><td>PF6</td><td>Nothing</td><td>C8; the language is syllabified (C12)</td></tr>
+			<tr><td>PF7</td><td>n, and the unit</td><td>C8; for a unit other than the phoneme, the dictionary is syllabified (C13)</td></tr>
+			<tr><td>PF8</td><td>Nothing</td><td>PF7 has run (C16)</td></tr>
+			<tr><td>PF9, PF10</td><td>Nothing</td><td>C8</td></tr>
+			<tr><td>PF11</td><td>A token</td><td>C8</td></tr>
+			<tr><td>PF12</td><td>A token</td><td>C8; the dictionary contains the token (C17)</td></tr>
+			<tr><td>PF13</td><td>A token, and its pronunciations</td><td>C8; the dictionary does not contain the spelling (C4)</td></tr>
+			<tr><td>PF14</td><td>A token</td><td>C8</td></tr>
+			<tr><td>PF15, PF19</td><td>The criteria</td><td>C8; for a criterion on the frequency of a pronunciation, a corpus (C14); for a criterion on a representation or a phonetic feature, the phonemes (C11)</td></tr>
+			<tr><td>PF16</td><td>A token, and a pronunciation</td><td>C8; the dictionary contains the token (C17)</td></tr>
+			<tr><td>PF17</td><td>A token, one of its pronunciations, and the new pronunciation</td><td>C8</td></tr>
+			<tr><td>PF18</td><td>A token, and one of its pronunciations</td><td>C8</td></tr>
+			<tr><td>PF20</td><td>The token to restore</td><td>C8; the history contains it (C18)</td></tr>
+			<tr><td>PF21</td><td>The thresholds</td><td>C8</td></tr>
+			<tr><td>PF22</td><td>Nothing</td><td>C8</td></tr>
+			<tr><td>PF23</td><td>A token</td><td>C8; the dictionary does not contain the token (C19)</td></tr>
+			<tr><td>PF24</td><td>The suggested pronunciations the user keeps, or their own</td><td>PF23 has run (C16)</td></tr>
+			<tr><td>PF25</td><td>A rule</td><td>C8 (C20)</td></tr>
+			<tr><td>PF26</td><td>Nothing</td><td>C8; at least one rule has been written (C16)</td></tr>
+			<tr><td>PF27</td><td>Nothing: the corpus is handed by the provision of files</td><td>C8; a corpus has been given (F8)</td></tr>
+			<tr><td>PF28</td><td>The faked spellings the user chooses</td><td>C8; a corpus has been given (F8)</td></tr>
+			<tr><td>PF29</td><td>Nothing</td><td>C8; a corpus has been given, with its alignment (F8)</td></tr>
+			<tr><td>PF30</td><td>With or without the variant numbers and the brackets</td><td>C8</td></tr>
+			<tr><td>PF31</td><td>Nothing</td><td>C8; the phonemes (C11)</td></tr>
+			<tr><td>PF32</td><td>Nothing</td><td>C8</td></tr>
+			<tr><td>PF33</td><td>The representations and the phonetic features</td><td>C8; the phonemes (C11)</td></tr>
+			<tr><td>PF34</td><td>Nothing</td><td>PF33 has run (C16)</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.16 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes of the model</h3>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model</td></tr>
+			<tr><td>ModelFolder</td><td>module folder</td><td>the folder of the session</td><td>read_dictionary(), write_dictionary(dictionary), read_syllables(), write_syllables(syllables), read_history(), write_removal(dictionary, history), read_rules(), write_rules(rules)</td></tr>
+			<tr><td>ModelProvision</td><td>module provision</td><td>the manager of the provision of files</td><td>files_for_app(), produced(workspace)</td></tr>
+			<tr><td>ModelTailoring</td><td>module tailoring</td><td>—</td><td>tailor(language, progress)</td></tr>
+			<tr><td>ModelCreation</td><td>module creation</td><td>—</td><td>create(language, source, progress)</td></tr>
+			<tr><td>ModelConsultation</td><td>module consultation</td><td>—</td><td>look_up(token), extract(criteria), export_tokens(tokens), syllabify(), distribution(n, unit), export_distribution(distribution), homophones(), minimal_pairs(), orthographic_neighbors(token), pronunciation_neighbors(token), rewrite(feature), export_table(table)</td></tr>
+			<tr><td>ModelModification</td><td>module modification</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria), restore(token)</td></tr>
+			<tr><td>ModelVerification</td><td>module verification</td><td>—</td><td>suspicious(thresholds), words_without_pronunciation()</td></tr>
+			<tr><td>ModelSuggestion</td><td>module suggestion</td><td>—</td><td>suggest(token), add_token(token, pronunciations)</td></tr>
+			<tr><td>ModelRules</td><td>module rules</td><td>—</td><td>write_rule(rule), apply_rules()</td></tr>
+			<tr><td>ModelCorpus</td><td>module corpus</td><td>—</td><td>missing_tokens(corpus), faked_spellings(corpus), add_faked_spellings(corpus, chosen), chosen_variants(corpus), frequencies(corpus)</td></tr>
+			<tr><td>ModelSaving</td><td>module saving</td><td>—</td><td>save(variant_numbers, brackets), to_ipa(), lexicon()</td></tr>
+			<tr><td>History</td><td>REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>the removed tokens, in their rank, each with its pronunciations; its size (D15)</td><td>put(token, pronunciations), take(token)</td></tr>
+			<tr><td>PhonologicalRule</td><td>PHONOLOGICAL RULE</td><td>its content follows the open question of the phonological rule</td><td>—</td></tr>
+			<tr><td>none</td><td>DICTIONARY, ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td colspan="2"><code>sppasDictPron</code> holds them</td></tr>
+			<tr><td>none</td><td>SYLLABLE</td><td colspan="2">The syllables of a pronunciation, as <code>Syllabifier.annotate()</code> gives them: a list of the indexes of the first and of the last phoneme of each syllable</td></tr>
+			<tr><td>none</td><td>LANGUAGE</td><td colspan="2">The files <code>resources/dict/&lt;code&gt;.dict</code></td></tr>
+			<tr><td>none</td><td>PHONEME</td><td colspan="2"><code>sampa-ipa.txt</code>, which <code>sppasDictPron.load_sampa_ipa()</code> reads, and the file of the phonemes of the resources of SPPAS; both may be missing (F26)</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<b>History</b> is what the folder of the session holds of the removals, within its size
+		(D15): <code>put()</code> adds a removed token with its pronunciations, as they were
+		before the removal; <code>take()</code> gives one back, and takes it out of the history
+		[408].
+		</p>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>holds</td><td>TailorphonModel 1 — 1 each sub-model</td><td>A composition: the façade makes them, and nothing else reaches them</td></tr>
+			<tr><td>uses</td><td>ModelFolder → <code>sppasDictPron</code>, History, PhonologicalRule</td><td>A dependency, and the only tie of this application to the files of the folder of the session</td></tr>
+			<tr><td>uses</td><td>ModelProvision → the provision of files</td><td>A dependency, and the only tie of this application to that service</td></tr>
+			<tr><td>uses</td><td>ModelTailoring, ModelCreation → <code>swappProcessProgress</code></td><td>A dependency: the loading is a process of swapp (RO5)</td></tr>
+			<tr><td>uses</td><td>ModelConsultation → <code>Syllabifier</code></td><td>A dependency: the syllables of PF6</td></tr>
+			<tr><td>uses</td><td>ModelSuggestion → <code>sppasPhonUnk</code></td><td>A dependency: the suggested pronunciations of PF23</td></tr>
+			<tr><td>uses</td><td>ModelVerification, ModelSaving → <code>sppasVocabulary</code></td><td>A dependency: the lexicon of PF22, and the one PF32 creates</td></tr>
+			<tr><td>uses</td><td>ModelModification → History</td><td>A dependency: what is removed goes into the history, and comes back from it</td></tr>
+			<tr><td>uses</td><td>ModelRules → PhonologicalRule</td><td>A dependency</td></tr>
+		</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+		<p>
+		To be read at <a href="https://yuml.me" class="external-link">yuml.me</a>, class
+		diagram.
+		</p>
+
+<pre>
+[TailorphonModel]++1-1&gt;[ModelFolder|read_dictionary();write_dictionary();read_syllables();write_syllables();read_history();write_removal();read_rules();write_rules()]
+[TailorphonModel]++1-1&gt;[ModelProvision|files_for_app();produced()]
+[TailorphonModel]++1-1&gt;[ModelTailoring|tailor()]
+[TailorphonModel]++1-1&gt;[ModelCreation|create()]
+[TailorphonModel]++1-1&gt;[ModelConsultation|look_up();extract();export_tokens();syllabify();distribution();export_distribution();homophones();minimal_pairs();orthographic_neighbors();pronunciation_neighbors();rewrite();export_table()]
+[TailorphonModel]++1-1&gt;[ModelModification|add_token();remove_token();remove_tokens();add_pronunciation();change_pronunciation();remove_pronunciation();remove_pronunciations();restore()]
+[TailorphonModel]++1-1&gt;[ModelVerification|suspicious();words_without_pronunciation()]
+[TailorphonModel]++1-1&gt;[ModelSuggestion|suggest();add_token()]
+[TailorphonModel]++1-1&gt;[ModelRules|write_rule();apply_rules()]
+[TailorphonModel]++1-1&gt;[ModelCorpus|missing_tokens();faked_spellings();add_faked_spellings();chosen_variants();frequencies()]
+[TailorphonModel]++1-1&gt;[ModelSaving|save();to_ipa();lexicon()]
+[ModelFolder]-.-&gt;[sppasDictPron]
+[ModelFolder]-.-&gt;[History|removed tokens;size|put();take()]
+[ModelFolder]-.-&gt;[PhonologicalRule]
+[ModelTailoring]-.-&gt;[swappProcessProgress]
+[ModelCreation]-.-&gt;[swappProcessProgress]
+[ModelConsultation]-.-&gt;[Syllabifier]
+[ModelSuggestion]-.-&gt;[sppasPhonUnk]
+[ModelVerification]-.-&gt;[sppasVocabulary]
+[ModelSaving]-.-&gt;[sppasVocabulary]
+[ModelModification]-.-&gt;[History]
+[ModelRules]-.-&gt;[PhonologicalRule]
+</pre>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.17 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes of the view</h3>
+
+		<p>
+		The parts of the page are those of the mockup, and they bear its names: the menu, the
+		action to open a dictionary, the progress of the loading, the criteria, the dictionary
+		or what an action found in it, and the footer.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">Operations</th><th scope="col">What it shows</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>TailorphonView</td><td>populate_tree_content(record)</td><td>The page, and the sections it holds</td></tr>
+			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The menu: the action to open a dictionary, then one group per functional domain, with its actions. An action that is not relevant is disabled (3.11)</td></tr>
+			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The action to open a dictionary: what to open, the reference dictionary of a language or a new dictionary and what it is created from, the language, and the button (PF1, PF2)</td></tr>
+			<tr><td>LoadingPanel</td><td>&mdash;</td><td>The progress of the loading: the progress bar, named for a screen reader by what it measures, the loading of the file it names; the name of the process, which the page follows [1001]</td></tr>
+			<tr><td>CriteriaSection</td><td>&mdash;</td><td>The section of the criteria, hidden until the user asks for it: the criteria, one line each; the action to add a criterion; and the two buttons that apply them, "Apply all" and "Apply any", which give <code>logic_bool</code></td></tr>
+			<tr><td>CriterionLine</td><td>&mdash;</td><td>One criterion: what it bears on, named as the column of a table, a column that is not relevant being disabled (C11, C13, C14); the function, in words, "is exactly" by default; its negation, by a switch; and the value</td></tr>
+			<tr><td>ActionForm</td><td>&mdash;</td><td>The form of the action asked for in the menu, when the action is given something: a token, a pronunciation, the thresholds, n and the unit, the pronunciations or the faked spellings the user chooses, the options of the saving; then its button (F3 to F9)</td></tr>
+			<tr><td>PronunciationField</td><td>&mdash;</td><td>A field where the user writes a pronunciation, and under it the KeyPiano of Whakerexa: one key per phoneme of the language, written in X-SAMPA; a key appends its phoneme, with <code>-</code> between two phonemes (C1)</td></tr>
+			<tr><td>ResultTable</td><td>&mdash;</td><td>The dictionary, or what the last action found in it: a table, with the rows and the columns the action gives; the dictionary has one row per pronunciation</td></tr>
+			<tr><td>ColumnChooser</td><td>&mdash;</td><td>The visible columns of the table of the pronunciations written in the representations and by the phonetic features (PF33): one box per column the phonemes provide, and the button that applies them. The table is then a SortaTable of Whakerexa</td></tr>
+			<tr><td>DictionaryFooter</td><td>&mdash;</td><td>The footer of the page: the name of the file of the dictionary, once it has one, and whether what the user sees is saved [1002], [1003]</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		The page holds, in this order: the menu; the section of the files, where the container
+		of the provision of files is placed (RO2); the text that says what Tailorphon does, with
+		the action to open a dictionary, then the progress of the loading, then the dictionary,
+		at the same place (3.11); the section of the criteria; the form of the action asked
+		for, above the table it acts on; and the footer.
+		</p>
+
+		<p>
+		What is not relevant at a given moment is hidden: the section of the files, until an
+		action needs a file, and the section of the criteria, until the user asks for it. While
+		a dictionary is loading, the page shows only its progress (RO5). An action that is not
+		relevant is disabled with the attribute <code>disabled</code>: a control which is
+		announced unavailable does nothing (3.11).
+		</p>
+
+		<p>
+		The view decides nothing: the record gives it what is to be shown, and which actions
+		are relevant, which the controller wrote in it, and it reads nothing else (RO6). The columns a criterion can bear on, and
+		those the user can choose to see, are those the phonemes provide (A2): the page shows
+		what Tailorphon has.
+		</p>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>holds</td><td>TailorphonView 1 — 1 TailorphonMenu, 1 OpenDictionaryPanel, 1 LoadingPanel, 1 CriteriaSection, 1 DictionaryFooter</td><td>A composition: a section exists inside the page it is a part of</td></tr>
+			<tr><td>holds</td><td>TailorphonView 1 — 0..1 ActionForm, 0..1 ResultTable</td><td>A composition: the form of the action asked for, and the table it acts on, when there is one</td></tr>
+			<tr><td>holds</td><td>CriteriaSection 1 — 1..n CriterionLine</td><td>A composition: one line per criterion, and at least one</td></tr>
+			<tr><td>holds</td><td>ActionForm 1 — 0..n PronunciationField</td><td>A composition: one per pronunciation the user writes, and none for an action that is given no pronunciation</td></tr>
+			<tr><td>holds</td><td>ResultTable 1 — 0..1 ColumnChooser</td><td>A composition: only for the table of PF33</td></tr>
+			<tr><td>uses</td><td>TailorphonView → TailorphonRecord</td><td>A dependency: it is given what is to be shown and reads nothing else</td></tr>
+		</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+<pre>
+[TailorphonView|populate_tree_content()]++1-1&gt;[TailorphonMenu]
+[TailorphonView]++1-1&gt;[OpenDictionaryPanel]
+[TailorphonView]++1-1&gt;[LoadingPanel]
+[TailorphonView]++1-1&gt;[CriteriaSection]
+[TailorphonView]++1-1&gt;[DictionaryFooter]
+[TailorphonView]++1-0..1&gt;[ActionForm]
+[TailorphonView]++1-0..1&gt;[ResultTable]
+[CriteriaSection]++1-1..*&gt;[CriterionLine]
+[ActionForm]++1-0..*&gt;[PronunciationField]
+[ResultTable]++1-0..1&gt;[ColumnChooser]
+[TailorphonView]-.-&gt;[TailorphonRecord]
+</pre>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.18 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes of the controller</h3>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>TailorphonController</td><td>module controller</td><td>the record, the model, the view</td><td>handle(data), populate_view(), is_loading(), relevant_actions()</td></tr>
+			<tr><td>TailorphonResponseRecipe</td><td>module maker</td><td>&mdash;</td><td>create(), _process_events(events), _bake()</td></tr>
+			<tr><td>TailorphonRecord</td><td>module record</td><td>the folder of the session, the task, what it carries, the name of the process, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize(), get_task(), get_folder(), get_process()</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		<code>handle()</code> is what the response calls, once per request. <code>populate_view()</code>
+		has the view build its tree. <code>is_loading()</code>
+		says whether PF1 or PF2 goes, read in the file of the process the record names (RO5).
+		<code>relevant_actions()</code> gives the actions whose preconditions hold (3.15).
+		</p>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>holds</td><td>TailorphonResponseRecipe 1 — 1 TailorphonView, 1 TailorphonController</td><td>A composition: it builds them, and they go when it goes</td></tr>
+			<tr><td>holds</td><td>TailorphonController 1 — 1 TailorphonRecord</td><td>A composition: the record is rebuilt at each request, and held by nobody between two</td></tr>
+			<tr><td>uses</td><td>TailorphonController → TailorphonModel</td><td>A dependency, and the only tie of the controller to the model</td></tr>
+			<tr><td>uses</td><td>TailorphonController → the view</td><td>A dependency: the controller has the view build its tree</td></tr>
+			<tr><td>uses</td><td>TailorphonResponseRecipe → the provision of files</td><td>A dependency: it builds the manager of that service, gives it to the model, and places its container in the page (RO2)</td></tr>
+		</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+<pre>
+[TailorphonResponseRecipe|create();_process_events();_bake()]++1-1&gt;[TailorphonController]
+[TailorphonResponseRecipe]++1-1&gt;[TailorphonView]
+[TailorphonController|handle();populate_view();is_loading();relevant_actions()]++1-1&gt;[TailorphonRecord|folder;task;process;to_be_shown|parse();serialize();get_task();get_folder();get_process()]
+[TailorphonController]-.-&gt;[TailorphonModel]
+[TailorphonController]-.-&gt;[TailorphonView]
+[TailorphonResponseRecipe]-.-&gt;[swappFilesManager]
+</pre>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.19 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The states</h3>
+
+		<p>
+		Three things have states in this application, and the user reads them.
+		</p>
+
+		<h4>The dictionary of the session</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>none</td><td>No dictionary has been opened</td><td>The text that says what Tailorphon does, and the action to open a dictionary</td></tr>
+			<tr><td>loading</td><td>PF1 or PF2 goes</td><td>Its progress, and nothing else of Tailorphon answers (RO5) [1001]</td></tr>
+			<tr><td>open</td><td>The loading has ended</td><td>The dictionary, or what the last action found in it</td></tr>
+		</tbody>
+		</table>
+
+		<h4>What the user sees</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>saved</td><td>The dictionary was read from its file or saved in it, and nothing has changed since</td><td>The name of its file, and that what the user sees is saved [1002], [1003]</td></tr>
+			<tr><td>not saved</td><td>What the user sees results from criteria, or the dictionary has changed since its file was read or saved</td><td>That what the user sees is not saved [1003]</td></tr>
+		</tbody>
+		</table>
+
+		<h4>An action of the menu</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>relevant</td><td>Its preconditions hold (3.15)</td><td>The action, which the user can trigger</td></tr>
+			<tr><td>not relevant</td><td>One of its preconditions does not hold</td><td>The action, disabled (3.11)</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.20 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The sequence, from the first request to the saved dictionary</h3>
+
+		<ol>
+			<li>The page is asked for. No dictionary is open: the page shows the text that says
+			what Tailorphon does, and the action to open a dictionary; the actions of the menu
+			are disabled, but the one to open a dictionary (C8).</li>
+			<li>The user tailors the dictionary of a language, or creates a dictionary. When the
+			action needs files, the section of the service of the files is shown, and the user
+			gives them there (RO2).</li>
+			<li>The dictionary is loaded in a process of swapp: its progress takes the place of
+			the text, and nothing else of Tailorphon answers (RO5) [1001].</li>
+			<li>The dictionary takes the place of the progress, with the name of its file
+			[1002], or with the fact that what the user sees is not saved [1003]. The actions
+			whose preconditions hold are enabled.</li>
+			<li>The user consults the dictionary, modifies it, verifies it, asks for suggested
+			pronunciations, writes rules, or adapts it to a corpus. Each action is one request:
+			the dictionary is read in the folder of the session, the treatment runs, what changed
+			is written there, and the page shows what the action found or changed, and that what
+			the user sees is not saved [1003].</li>
+			<li>The user saves the dictionary, locally, or downloads it, online: it is given back
+			to the provision of files, and the page shows the name of its file, and that what the
+			user sees is saved [905], [1002], [1003].</li>
+		</ol>
+
+		<p>
+		Steps 5 and 6 come after step 4, in any order, and any of them may happen several times.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.21 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The error policy</h3>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Level</th><th scope="col">What happens</th><th scope="col">What is done</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>1</td><td>An action is not relevant: one of its preconditions does not hold</td><td>It is disabled, and no request is sent (3.15). It is not an error, and nothing is raised</td></tr>
+			<tr><td>2</td><td>An action the user asked for is refused: the phonemes are missing (C11), the language is not syllabified (C12), or the dictionary already contains the spelling (C4)</td><td>Nothing is written, and the cause is said in the dialog of the errors of the page</td></tr>
+			<tr><td>3</td><td>An action the user asked for fails: a file of the folder of the session, or a file the user gave, cannot be read or written</td><td>Nothing is half written (3.13), and the failure is said in the dialog of the errors of the page</td></tr>
+			<tr><td>4</td><td>Something fails without the user asking for anything</td><td>It is written in the log of SPPAS, and nothing more</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+
+</section>
+
+	<!-- ------------------------------------------------------- -->
+
+	<section>
+	<h2>Annex: What is expected of sppas</h2>
+
+		<p>The classes of Tailorphon extend those of swapp, the web application of sppas: what sppas
+		already does is not programmed again, and what is inherited from sppas is tested in sppas.
+		This annex lists what Tailorphon expects of sppas, and what sppas does not provide yet.</p>
+
+		<ul>
+			<li><code>sppasDictPron</code>: remove a token, with its pronunciations [402], [403]
+			(T14, T15). It adds a pronunciation to a token, with <code>add_pron()</code>, and
+			removes none.</li>
+			<li><code>sppasDictPron</code>: remove a pronunciation of a token [406], [407] (T18,
+			T19). It holds the pronunciations of a token in one string, the variants separated by
+			<code>|</code>.</li>
+			<li><code>sppasDictPron</code>: replace a pronunciation of a token by another [405]
+			(T17).</li>
+			<li><code>sppasBaseCompare</code>: compare a string, and compare a number, without a
+			<code>sppasTag</code>, and match a value against the functions of a criterion in the
+			comparator itself, as WhakerKit does [209], [302], [305], [403], [407], [804] (T02,
+			T04, T15, T19). The tokens and the pronunciations of a dictionary are strings, and the
+			frequency of a pronunciation is a number: <code>sppasTagCompare</code> compares a
+			<code>sppasTag</code> only, and the match is written in each class that holds the data,
+			<code>sppasLabel</code> and <code>sppasLocation</code>.</li>
+			<li>A grapheme-to-phoneme converter, if the phonological rules are kept: sppas
+			implements none, and the content of a phonological rule waits for it [701], [702]
+			(the open question of the phonological rule).</li>
+		</ul>
+
+	</section>
+
+	<!-- ------------------------------------------------------- -->
+
+	<section>
+	<h2>Annex: Mockup of the interface</h2>
+
+		<p>
+		This annex draws the page of Tailorphon: what it shows is that of 3.11 and 3.19, and
+		what is drawn is what remains to draw in the design. It is written as the page would be
+		written, styled by Whakerexa, and acts on nothing. What swapp writes around the page, and the
+		section of the service of the files, are not drawn: they are those of swapp.
+		</p>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the menu -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The menu</h3>
+
+		<p>The menu of Tailorphon, which is not the nav of swapp: first, the action to open a
+		dictionary, which shows the form of 3.11 again; then one item per functional domain,
+		each opening the submenu of its actions, each action disabled while it is not relevant
+		(3.11, 3.19). It is the menu of Whakerexa with inline submenus: a horizontal
+		<code>nav.nav-wexa</code>, the item of a domain carrying <code>aria-haspopup</code>, and
+		its actions in a <code>ul.submenu</code>. A submenu opens on hover or keyboard focus only
+		when the menu is a direct child of <code>body</code>: in this document, the submenus are
+		in the markup, and not shown. Here, a dictionary is open, and no token has
+		been extracted, no distribution computed, no suggestion asked for, no rule written, and
+		no corpus given.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<div>
+				<ul>
+					<li><button type="button" class="menuitem" tabindex="-1">Open a dictionary</button></li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Consultation</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1">Look up a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Extract the tokens that meet criteria</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Export the extracted tokens</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Syllabify the dictionary</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">See the pronunciations in a representation or by a phonetic feature</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Export the table to CSV</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Compute a distribution</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Export the distribution to CSV</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Find the homophones</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Find the minimal pairs</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Look up the orthographic neighbors of a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Look up the pronunciation neighbors of a token</button></li>
+						</ul>
+					</li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Modification</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1">Add a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Remove a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Remove the tokens that meet criteria</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Add a pronunciation to a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Change a pronunciation of a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Remove a pronunciation of a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Remove the pronunciations that meet criteria</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Restore a token</button></li>
+						</ul>
+					</li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Verification</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1">Find the suspicious pronunciations</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Find the words of the lexicon that have no pronunciation</button></li>
+						</ul>
+					</li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Suggestion</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1">Obtain suggested pronunciations for a token</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Add the token with the pronunciations kept</button></li>
+						</ul>
+					</li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Phonological rules</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1">Write a phonological rule</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Add the pronunciations the rules produce</button></li>
+						</ul>
+					</li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Corpus</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Find the tokens of the corpus that are not in the dictionary</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Add the faked spellings that occur often</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1" disabled>Find the variants the alignment chose</button></li>
+						</ul>
+					</li>
+					<li>
+						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Saving and exporting</button>
+						<ul class="submenu">
+							<li><button type="button" role="menuitem" tabindex="-1">Save the dictionary</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Convert the dictionary to IPA</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Create the lexicon</button></li>
+						</ul>
+					</li>
+				</ul>
+			</div>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: at first -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>At first</h3>
+
+		<p>The text that says what Tailorphon does, and the action to open a dictionary: one
+		choice, between the dictionary of a language [101] and a new dictionary [201] to [209],
+		then what that choice requires, then one button (PF1, PF2). What a choice requires is
+		shown with it: the language, for [101]; for a new dictionary, the language it is written
+		for, one of SPPAS or a new one (D1), and the language it is created from, for [203], or
+		the two languages, for [204]; the section of the service of the files, for [205] to [209]
+		(RO2); the section of the criteria, for [209]. Here, the dictionary of a language is
+		chosen. The progress of the loading takes the place of the text, and the dictionary takes
+		the place of the progress (3.11).</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<h4>Tailorphon</h4>
+			<p>Tailorphon shows a pronunciation dictionary as tokens and their pronunciations,
+			and lets you tailor them: check those already listed, choose among suggested ones,
+			and adapt the dictionary to your corpus.</p>
+			<form>
+				<fieldset>
+					<legend>Open a dictionary</legend>
+					<label for="mk-open-choice">What to open</label>
+					<select id="mk-open-choice" tabindex="-1">
+						<option selected>The dictionary of a language</option>
+						<optgroup label="A new dictionary">
+							<option>empty</option>
+							<option>with the fillers only</option>
+							<option>from the dictionary of a language</option>
+							<option>by merging two languages</option>
+							<option>by merging several dictionaries</option>
+							<option>by importing a dictionary in IPA</option>
+							<option>from a phonetized corpus</option>
+							<option>with the words of a lexicon and their pronunciations from a dictionary</option>
+							<option>with the tokens of a dictionary that have at least one pronunciation meeting criteria</option>
+						</optgroup>
+					</select>
+					<label for="mk-open-language">Language</label>
+					<select id="mk-open-language" tabindex="-1">
+						<option>fra</option>
+						<option>eng</option>
+						<option>ita</option>
+					</select>
+					<button type="button" tabindex="-1">Open</button>
+				</fieldset>
+			</form>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the progress of the loading -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The progress of the loading</h3>
+
+		<p>When a dictionary is opened (PF1, PF2), the progress of the loading takes the place of the text that says what Tailorphon does; while it goes, nothing else of Tailorphon answers (3.11, RO5, C28). Here, the dictionary of French is loading.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<label>Loading fra.dict</label>
+			<progress max="100" value="40"></progress>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the dictionary -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The dictionary</h3>
+
+		<p>The look-up of a token [301]; the section of the criteria, which is
+		hidden and shown when the user asks for it; the tokens and their pronunciations, one row
+		per pronunciation, as one line of the dictionary is one pronunciation of a token, each
+		pronunciation a sequence of phonemes (C1); and, in the footer of the page, always,
+		the name of the file of the dictionary, and whether what the user sees is saved [1002],
+		[1003].</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<label for="mk-lookup-token">Token</label>
+				<input id="mk-lookup-token" type="text" tabindex="-1">
+				<button type="button" tabindex="-1">Look up</button>
+				<button type="button" tabindex="-1" aria-expanded="false">Criteria</button>
+			</form>
+			<table>
+				<caption>The tokens and their pronunciations</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the criteria -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The criteria</h3>
+
+		<p>The section of the criteria, shown when the user asks for it (3.11), to extract the
+		tokens that have at least one pronunciation meeting criteria [302], [305], [804] (PF4),
+		and to create a dictionary with them [209]. A criterion is written as a filter of
+		SPPAS: what it bears on, named as the column of a table: the token, the
+		pronunciation, its syllables, its frequency in the corpus, or the pronunciation
+		written in a representation or by a phonetic feature of its phonemes, as the
+		table of [315] shows it (D24, T04) [316]; the function that compares, one of those of
+		<code>sppasTagCompare</code>, said in words, "is exactly" by default; its negation, the prefix
+		<code>not_</code>, by a switch; and the value. The criteria are met all together, or one of them is enough:
+		<code>logic_bool</code>, "and" or "or", which the button that applies them says:
+		"Apply all" or "Apply any". A criterion on a syllable requires a
+		syllabified dictionary (C13), and a criterion on the frequency a corpus (C14): what it
+		bears on is then disabled. Here, the tokens with a pronunciation that starts with
+		<code>p</code> and does not contain <code>@</code>.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Criteria</legend>
+					<div class="flex-panel">
+						<div class="flex-item width_30">
+							<select id="mk-crit-on-1" aria-label="What the criterion bears on" tabindex="-1">
+								<option>Token</option>
+								<option selected>Pronunciation</option>
+								<option disabled>Syllables</option>
+								<option disabled>Frequency</option>
+								<option>IPA</option>
+								<option>Praat code</option>
+								<option>Class</option>
+								<option>Height</option>
+								<option>Backness</option>
+								<option>Roundness</option>
+								<option>Manner of articulation</option>
+								<option>Place of articulation</option>
+								<option>Phonation</option>
+								<option>Location</option>
+								<option>Position</option>
+								<option>Airstream</option>
+							</select>
+						</div>
+						<div class="flex-item width_30">
+							<select id="mk-crit-function-1" aria-label="The function" tabindex="-1">
+								<option>is exactly</option>
+								<option>is exactly, case-insensitive</option>
+								<option selected>starts with</option>
+								<option>starts with, case-insensitive</option>
+								<option>ends with</option>
+								<option>ends with, case-insensitive</option>
+								<option>contains</option>
+								<option>contains, case-insensitive</option>
+								<option>matches the regular expression</option>
+								<option>is equal to</option>
+								<option>is greater than</option>
+								<option>is lower than</option>
+							</select>
+						</div>
+						<div class="flex-item width_10">
+							<p>
+								<label class="switch">
+									<input id="mk-crit-not-1" type="checkbox" role="switch" aria-label="Negation of the criterion" tabindex="-1" />
+									<span class="switch-slider round">
+										<span class="switch-off-text"></span>
+										<span class="switch-on-text">not</span>
+									</span>
+								</label>
+							</p>
+						</div>
+						<div class="flex-item width_30">
+							<input id="mk-crit-value-1" type="text" value="p" aria-label="The value" tabindex="-1">
+						</div>
+					</div>
+					<div class="flex-panel">
+						<div class="flex-item width_30">
+							<select id="mk-crit-on-2" aria-label="What the criterion bears on" tabindex="-1">
+								<option>Token</option>
+								<option selected>Pronunciation</option>
+								<option disabled>Syllables</option>
+								<option disabled>Frequency</option>
+								<option>IPA</option>
+								<option>Praat code</option>
+								<option>Class</option>
+								<option>Height</option>
+								<option>Backness</option>
+								<option>Roundness</option>
+								<option>Manner of articulation</option>
+								<option>Place of articulation</option>
+								<option>Phonation</option>
+								<option>Location</option>
+								<option>Position</option>
+								<option>Airstream</option>
+							</select>
+						</div>
+						<div class="flex-item width_30">
+							<select id="mk-crit-function-2" aria-label="The function" tabindex="-1">
+								<option>is exactly</option>
+								<option>is exactly, case-insensitive</option>
+								<option>starts with</option>
+								<option>starts with, case-insensitive</option>
+								<option>ends with</option>
+								<option>ends with, case-insensitive</option>
+								<option selected>contains</option>
+								<option>contains, case-insensitive</option>
+								<option>matches the regular expression</option>
+								<option>is equal to</option>
+								<option>is greater than</option>
+								<option>is lower than</option>
+							</select>
+						</div>
+						<div class="flex-item width_10">
+							<p>
+								<label class="switch">
+									<input id="mk-crit-not-2" type="checkbox" role="switch" aria-label="Negation of the criterion" tabindex="-1" checked />
+									<span class="switch-slider round">
+										<span class="switch-off-text"></span>
+										<span class="switch-on-text">not</span>
+									</span>
+								</label>
+							</p>
+						</div>
+						<div class="flex-item width_30">
+							<input id="mk-crit-value-2" type="text" value="@" aria-label="The value" tabindex="-1">
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Add a criterion</button>
+					<button type="button" tabindex="-1">Apply all</button>
+					<button type="button" tabindex="-1">Apply any</button>
+				</fieldset>
+			</form>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: a token looked up -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>A token looked up</h3>
+
+		<p>The page shows the token with its pronunciations, or that the dictionary does not contain it (PF3) [301], C2. Here, "petit", then "petiit".</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The token looked up</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+					</tr>
+				</tbody>
+			</table>
+			<p>The dictionary does not contain "petiit".</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the extracted tokens -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The extracted tokens</h3>
+
+		<p>The page shows the tokens that have at least one pronunciation meeting the criteria, with their pronunciations (PF4) [302], [305], [804]; the action to export them to a dictionary is then relevant (PF5, C16). Here, with the criteria drawn above: a pronunciation starts with <code>p</code> and does not contain <code>@</code>.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The extracted tokens</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the dictionary, syllabified -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The dictionary, syllabified</h3>
+
+		<p>When the dictionary is syllabified (PF6) [304], the page shows the pronunciations with their syllables, and the classes and the structures of the syllables (F12, T06, D5 to D7): <code>.</code> between two syllables, <code>-</code> between two phonemes of a syllable. A class is written V for a vowel, P for a plosive, F for a fricative and L for a liquid; a structure, V for a vowel and C for a consonant.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The tokens and their pronunciations, syllabified</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+						<th scope="col">Syllables</th>
+						<th scope="col">Syllable classes</th>
+						<th scope="col">Syllable structures</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+						<td>b-O-l</td>
+						<td>P-V-L</td>
+						<td>C-V-C</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+						<td>p-@.t-i</td>
+						<td>P-V.P-V</td>
+						<td>C-V.C-V</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+						<td>p-t-i</td>
+						<td>P-P-V</td>
+						<td>C-C-V</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+						<td>v-i-l</td>
+						<td>F-V-L</td>
+						<td>C-V-C</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+						<td>v-O-l</td>
+						<td>F-V-L</td>
+						<td>C-V-C</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the pronunciations in a representation or by a phonetic feature -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The pronunciations in a representation or by a phonetic feature</h3>
+
+		<p>The user chooses the columns to see: the pronunciation written phoneme by phoneme in IPA, in Praat code, or by a phonetic feature, with its separators (PF33) [315], C11. The columns that can be chosen are those the phonemes provide (A2). The table is a SortaTable of Whakerexa: a click on the name of a column sorts the rows by it. The action to export the table to CSV, with the same rows and the same columns, is then relevant (PF34, C16). Here, in IPA and by the class.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<div class="bib-columns wrap-item">
+				<details class="flex-item" id="mk-written-columns">
+					<summary class="summary-choice"><span>Visible columns:</span><button type="button" class="accordion-action" data-toggle="" aria-label="Visible columns:" tabindex="-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path><circle cx="16" cy="16" r="3.5" fill="currentColor" stroke="none"></circle></svg></button></summary>
+					<div>
+						<ul>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-ipa" data-toggle="ipa" aria-labelledby="mk-written-column-ipa-label" tabindex="-1">
+								<label id="mk-written-column-ipa-label" for="mk-written-column-ipa"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z M11 17L14 20L21 12"></path></svg></span>IPA</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-praat" data-toggle="praat" aria-labelledby="mk-written-column-praat-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-praat-label" for="mk-written-column-praat"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Praat code</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-class" data-toggle="class" aria-labelledby="mk-written-column-class-label" tabindex="-1">
+								<label id="mk-written-column-class-label" for="mk-written-column-class"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z M11 17L14 20L21 12"></path></svg></span>Class</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-height" data-toggle="height" aria-labelledby="mk-written-column-height-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-height-label" for="mk-written-column-height"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Height</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-backness" data-toggle="backness" aria-labelledby="mk-written-column-backness-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-backness-label" for="mk-written-column-backness"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Backness</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-roundness" data-toggle="roundness" aria-labelledby="mk-written-column-roundness-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-roundness-label" for="mk-written-column-roundness"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Roundness</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-manner" data-toggle="manner" aria-labelledby="mk-written-column-manner-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-manner-label" for="mk-written-column-manner"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Manner of articulation</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-place" data-toggle="place" aria-labelledby="mk-written-column-place-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-place-label" for="mk-written-column-place"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Place of articulation</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-phonation" data-toggle="phonation" aria-labelledby="mk-written-column-phonation-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-phonation-label" for="mk-written-column-phonation"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Phonation</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-location" data-toggle="location" aria-labelledby="mk-written-column-location-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-location-label" for="mk-written-column-location"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Location</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-position" data-toggle="position" aria-labelledby="mk-written-column-position-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-position-label" for="mk-written-column-position"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Position</label>
+							</li>
+							<li class="check-item">
+								<input type="checkbox" id="mk-written-column-airstream" data-toggle="airstream" aria-labelledby="mk-written-column-airstream-label" data-starts-hidden tabindex="-1">
+								<label id="mk-written-column-airstream-label" for="mk-written-column-airstream"><span class="check-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27H22C24 27 25 27 25 26C26 26 26 26 26 25C27 25 27 24 27 22V10C27 8 27 7 26 7C26 6 26 6 25 6C25 5 24 5 22 5H10C8 5 7 5 7 6C6 6 6 6 6 7C5 7 5 8 5 10V22C5 24 5 25 6 25C6 26 6 26 7 26C7 27 8 27 10 27Z"></path></svg></span>Airstream</label>
+							</li>
+						</ul>
+					</div>
+				</details>
+				<button type="button" class="flex-item" aria-label="Apply" tabindex="-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 17 12 23 25 9"></polyline></svg></button>
+			</div>
+			<table id="mk-written-table">
+				<caption>The pronunciations, in IPA and by the class</caption>
+				<thead>
+					<tr>
+						<th scope="col"><button class="sortatable" data-sort="token" tabindex="-1">Token</button></th>
+						<th scope="col"><button class="sortatable" data-sort="pronunciation" tabindex="-1">Pronunciation</button></th>
+						<th scope="col"><button class="sortatable" data-sort="ipa" tabindex="-1">IPA</button></th>
+						<th scope="col"><button class="sortatable" data-sort="class" tabindex="-1">Class</button></th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+						<td>b-ɔ-l</td>
+						<td>Consonant-Vowel-Consonant</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+						<td>p-ə-t-i</td>
+						<td>Consonant-Vowel-Consonant-Vowel</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+						<td>p-t-i</td>
+						<td>Consonant-Consonant-Vowel</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+						<td>v-i-l</td>
+						<td>Consonant-Vowel-Consonant</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+						<td>v-ɔ-l</td>
+						<td>Consonant-Vowel-Consonant</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the distribution -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The distribution</h3>
+
+		<p>The user gives n, and the unit; the page shows the number of occurrences of each n-gram in the pronunciations of the dictionary (PF7) [306] to [309]; the action to export it to CSV is then relevant (PF8, C16). A unit other than the phoneme requires a syllabified dictionary (C13). Here, the bigrams of phonemes of the dictionary drawn above.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Distribution</legend>
+					<label for="mk-distrib-n">n</label>
+					<input id="mk-distrib-n" type="number" value="2" tabindex="-1">
+					<label for="mk-distrib-unit">Unit</label>
+					<select id="mk-distrib-unit" tabindex="-1">
+						<option selected>phonemes</option>
+						<option>syllables</option>
+						<option>syllable classes</option>
+						<option>syllable structures</option>
+					</select>
+					<button type="button" tabindex="-1">Compute</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The distribution of the bigrams of phonemes</caption>
+				<thead>
+					<tr>
+						<th scope="col">N-gram</th>
+						<th scope="col">Occurrences</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">O-l</th>
+						<td>2</td>
+					</tr>
+					<tr>
+						<th scope="row">t-i</th>
+						<td>2</td>
+					</tr>
+					<tr>
+						<th scope="row">b-O</th>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">p-@</th>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">@-t</th>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">p-t</th>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">v-i</th>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">i-l</th>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">v-O</th>
+						<td>1</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the homophones -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The homophones</h3>
+
+		<p>The page shows the tokens that share a pronunciation, one row per token, grouped by their pronunciation (PF9) [311], D27.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The homophones</caption>
+				<thead>
+					<tr>
+						<th scope="col">Pronunciation</th>
+						<th scope="col">Token</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">v-E-R</th>
+						<td>ver</td>
+					</tr>
+					<tr>
+						<th scope="row">v-E-R</th>
+						<td>verre</td>
+					</tr>
+					<tr>
+						<th scope="row">v-E-R</th>
+						<td>vert</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the minimal pairs -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The minimal pairs</h3>
+
+		<p>The page shows the pairs of tokens such that a pronunciation of the first differs by a single phoneme from a pronunciation of the second, with these two pronunciations (PF10) [312], D28.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The minimal pairs</caption>
+				<thead>
+					<tr>
+						<th scope="col">First token</th>
+						<th scope="col">Its pronunciation</th>
+						<th scope="col">Second token</th>
+						<th scope="col">Its pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+						<td>vol</td>
+						<td>v-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+						<td>vol</td>
+						<td>v-O-l</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the orthographic neighbors of a token -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The orthographic neighbors of a token</h3>
+
+		<p>The user gives a token; the page shows its orthographic neighbors, with their pronunciations (PF11) [313], D29.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Orthographic neighbors</legend>
+					<label for="mk-orth-token">Token</label>
+					<input id="mk-orth-token" type="text" value="vol" tabindex="-1">
+					<button type="button" tabindex="-1">Look up</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The orthographic neighbors of "vol"</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the pronunciation neighbors of a token -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The pronunciation neighbors of a token</h3>
+
+		<p>The user gives a token the dictionary contains (C17); the page shows its pronunciation neighbors, with their pronunciations (PF12) [314], D30.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Pronunciation neighbors</legend>
+					<label for="mk-pneigh-token">Token</label>
+					<input id="mk-pneigh-token" type="text" value="vol" tabindex="-1">
+					<button type="button" tabindex="-1">Look up</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The pronunciation neighbors of "vol"</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: adding a token -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Adding a token</h3>
+
+		<p>The user gives a token the dictionary does not contain (C4), and one or more pronunciations; the page shows the token added, with its pronunciations (PF13) [401]. The keyboard of the phonemes, under the field, appends a phoneme to it (3.11); here, some of the phonemes of French.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Add a token</legend>
+					<label for="mk-addtok-token">Token</label>
+					<input id="mk-addtok-token" type="text" value="pot" tabindex="-1">
+					<label for="mk-addtok-pron-1">Pronunciation</label>
+					<input id="mk-addtok-pron-1" type="text" value="p-o" tabindex="-1">
+					<div class="wexa-key-piano" id="mk-addtok-pron-1-piano"
+					     data-target="mk-addtok-pron-1" data-key-sep="-">
+						<div class="wexa-key-piano-group" data-mode="free" aria-label="Phonemes">
+							<button type="button" class="wexa-key-piano-key" value="p" tabindex="-1">p</button>
+							<button type="button" class="wexa-key-piano-key" value="b" tabindex="-1">b</button>
+							<button type="button" class="wexa-key-piano-key" value="t" tabindex="-1">t</button>
+							<button type="button" class="wexa-key-piano-key" value="d" tabindex="-1">d</button>
+							<button type="button" class="wexa-key-piano-key" value="k" tabindex="-1">k</button>
+							<button type="button" class="wexa-key-piano-key" value="g" tabindex="-1">g</button>
+							<button type="button" class="wexa-key-piano-key" value="f" tabindex="-1">f</button>
+							<button type="button" class="wexa-key-piano-key" value="v" tabindex="-1">v</button>
+							<button type="button" class="wexa-key-piano-key" value="s" tabindex="-1">s</button>
+							<button type="button" class="wexa-key-piano-key" value="z" tabindex="-1">z</button>
+							<button type="button" class="wexa-key-piano-key" value="S" tabindex="-1">S</button>
+							<button type="button" class="wexa-key-piano-key" value="Z" tabindex="-1">Z</button>
+							<button type="button" class="wexa-key-piano-key" value="m" tabindex="-1">m</button>
+							<button type="button" class="wexa-key-piano-key" value="n" tabindex="-1">n</button>
+							<button type="button" class="wexa-key-piano-key" value="l" tabindex="-1">l</button>
+							<button type="button" class="wexa-key-piano-key" value="R" tabindex="-1">R</button>
+							<button type="button" class="wexa-key-piano-key" value="j" tabindex="-1">j</button>
+							<button type="button" class="wexa-key-piano-key" value="w" tabindex="-1">w</button>
+							<button type="button" class="wexa-key-piano-key" value="i" tabindex="-1">i</button>
+							<button type="button" class="wexa-key-piano-key" value="e" tabindex="-1">e</button>
+							<button type="button" class="wexa-key-piano-key" value="E" tabindex="-1">E</button>
+							<button type="button" class="wexa-key-piano-key" value="a" tabindex="-1">a</button>
+							<button type="button" class="wexa-key-piano-key" value="O" tabindex="-1">O</button>
+							<button type="button" class="wexa-key-piano-key" value="o" tabindex="-1">o</button>
+							<button type="button" class="wexa-key-piano-key" value="u" tabindex="-1">u</button>
+							<button type="button" class="wexa-key-piano-key" value="y" tabindex="-1">y</button>
+							<button type="button" class="wexa-key-piano-key" value="2" tabindex="-1">2</button>
+							<button type="button" class="wexa-key-piano-key" value="9" tabindex="-1">9</button>
+							<button type="button" class="wexa-key-piano-key" value="@" tabindex="-1">@</button>
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Add a pronunciation</button>
+					<button type="button" tabindex="-1">Add the token</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The token added</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">pot</th>
+						<td>p-o</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: removing a token -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Removing a token</h3>
+
+		<p>The user gives a token; the page shows the dictionary without it (PF14) [402]. The token is kept in the history (C18).</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Remove a token</legend>
+					<label for="mk-rmtok-token">Token</label>
+					<input id="mk-rmtok-token" type="text" value="vil" tabindex="-1">
+					<button type="button" tabindex="-1">Remove the token</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The tokens and their pronunciations</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: removing the tokens that meet criteria -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Removing the tokens that meet criteria</h3>
+
+		<p>The section of the criteria, with the action to remove the tokens; the page shows the dictionary without them (PF15) [403], [804]. They are kept in the history (C18).</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Criteria</legend>
+					<div class="flex-panel">
+						<div class="flex-item width_30">
+							<select id="mk-rmcrit-on-1" aria-label="What the criterion bears on" tabindex="-1">
+								<option>Token</option>
+								<option selected>Pronunciation</option>
+								<option disabled>Syllables</option>
+								<option disabled>Frequency</option>
+								<option>IPA</option>
+								<option>Praat code</option>
+								<option>Class</option>
+								<option>Height</option>
+								<option>Backness</option>
+								<option>Roundness</option>
+								<option>Manner of articulation</option>
+								<option>Place of articulation</option>
+								<option>Phonation</option>
+								<option>Location</option>
+								<option>Position</option>
+								<option>Airstream</option>
+							</select>
+						</div>
+						<div class="flex-item width_30">
+							<select id="mk-rmcrit-function-1" aria-label="The function" tabindex="-1">
+								<option>is exactly</option>
+								<option>is exactly, case-insensitive</option>
+								<option selected>starts with</option>
+								<option>starts with, case-insensitive</option>
+								<option>ends with</option>
+								<option>ends with, case-insensitive</option>
+								<option>contains</option>
+								<option>contains, case-insensitive</option>
+								<option>matches the regular expression</option>
+								<option>is equal to</option>
+								<option>is greater than</option>
+								<option>is lower than</option>
+							</select>
+						</div>
+						<div class="flex-item width_10">
+							<p>
+								<label class="switch">
+									<input id="mk-rmcrit-not-1" type="checkbox" role="switch" aria-label="Negation of the criterion" tabindex="-1" />
+									<span class="switch-slider round">
+										<span class="switch-off-text"></span>
+										<span class="switch-on-text">not</span>
+									</span>
+								</label>
+							</p>
+						</div>
+						<div class="flex-item width_30">
+							<input id="mk-rmcrit-value-1" type="text" value="p" aria-label="The value" tabindex="-1">
+						</div>
+					</div>
+					<div class="flex-panel">
+						<div class="flex-item width_30">
+							<select id="mk-rmcrit-on-2" aria-label="What the criterion bears on" tabindex="-1">
+								<option>Token</option>
+								<option selected>Pronunciation</option>
+								<option disabled>Syllables</option>
+								<option disabled>Frequency</option>
+								<option>IPA</option>
+								<option>Praat code</option>
+								<option>Class</option>
+								<option>Height</option>
+								<option>Backness</option>
+								<option>Roundness</option>
+								<option>Manner of articulation</option>
+								<option>Place of articulation</option>
+								<option>Phonation</option>
+								<option>Location</option>
+								<option>Position</option>
+								<option>Airstream</option>
+							</select>
+						</div>
+						<div class="flex-item width_30">
+							<select id="mk-rmcrit-function-2" aria-label="The function" tabindex="-1">
+								<option>is exactly</option>
+								<option>is exactly, case-insensitive</option>
+								<option>starts with</option>
+								<option>starts with, case-insensitive</option>
+								<option>ends with</option>
+								<option>ends with, case-insensitive</option>
+								<option selected>contains</option>
+								<option>contains, case-insensitive</option>
+								<option>matches the regular expression</option>
+								<option>is equal to</option>
+								<option>is greater than</option>
+								<option>is lower than</option>
+							</select>
+						</div>
+						<div class="flex-item width_10">
+							<p>
+								<label class="switch">
+									<input id="mk-rmcrit-not-2" type="checkbox" role="switch" aria-label="Negation of the criterion" tabindex="-1" checked />
+									<span class="switch-slider round">
+										<span class="switch-off-text"></span>
+										<span class="switch-on-text">not</span>
+									</span>
+								</label>
+							</p>
+						</div>
+						<div class="flex-item width_30">
+							<input id="mk-rmcrit-value-2" type="text" value="@" aria-label="The value" tabindex="-1">
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Add a criterion</button>
+					<button type="button" tabindex="-1">Apply all</button>
+					<button type="button" tabindex="-1">Apply any</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The tokens and their pronunciations</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: adding a pronunciation -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Adding a pronunciation</h3>
+
+		<p>The user gives a token the dictionary contains (C17), and a pronunciation; the page shows the token with the pronunciation added (PF16) [404]. The keyboard of the phonemes, under the field, appends a phoneme to it (3.11); here, some of the phonemes of French.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Add a pronunciation</legend>
+					<label for="mk-addpron-token">Token</label>
+					<input id="mk-addpron-token" type="text" value="vol" tabindex="-1">
+					<label for="mk-addpron-pron">Pronunciation</label>
+					<input id="mk-addpron-pron" type="text" value="v-o-l" tabindex="-1">
+					<div class="wexa-key-piano" id="mk-addpron-pron-piano"
+					     data-target="mk-addpron-pron" data-key-sep="-">
+						<div class="wexa-key-piano-group" data-mode="free" aria-label="Phonemes">
+							<button type="button" class="wexa-key-piano-key" value="p" tabindex="-1">p</button>
+							<button type="button" class="wexa-key-piano-key" value="b" tabindex="-1">b</button>
+							<button type="button" class="wexa-key-piano-key" value="t" tabindex="-1">t</button>
+							<button type="button" class="wexa-key-piano-key" value="d" tabindex="-1">d</button>
+							<button type="button" class="wexa-key-piano-key" value="k" tabindex="-1">k</button>
+							<button type="button" class="wexa-key-piano-key" value="g" tabindex="-1">g</button>
+							<button type="button" class="wexa-key-piano-key" value="f" tabindex="-1">f</button>
+							<button type="button" class="wexa-key-piano-key" value="v" tabindex="-1">v</button>
+							<button type="button" class="wexa-key-piano-key" value="s" tabindex="-1">s</button>
+							<button type="button" class="wexa-key-piano-key" value="z" tabindex="-1">z</button>
+							<button type="button" class="wexa-key-piano-key" value="S" tabindex="-1">S</button>
+							<button type="button" class="wexa-key-piano-key" value="Z" tabindex="-1">Z</button>
+							<button type="button" class="wexa-key-piano-key" value="m" tabindex="-1">m</button>
+							<button type="button" class="wexa-key-piano-key" value="n" tabindex="-1">n</button>
+							<button type="button" class="wexa-key-piano-key" value="l" tabindex="-1">l</button>
+							<button type="button" class="wexa-key-piano-key" value="R" tabindex="-1">R</button>
+							<button type="button" class="wexa-key-piano-key" value="j" tabindex="-1">j</button>
+							<button type="button" class="wexa-key-piano-key" value="w" tabindex="-1">w</button>
+							<button type="button" class="wexa-key-piano-key" value="i" tabindex="-1">i</button>
+							<button type="button" class="wexa-key-piano-key" value="e" tabindex="-1">e</button>
+							<button type="button" class="wexa-key-piano-key" value="E" tabindex="-1">E</button>
+							<button type="button" class="wexa-key-piano-key" value="a" tabindex="-1">a</button>
+							<button type="button" class="wexa-key-piano-key" value="O" tabindex="-1">O</button>
+							<button type="button" class="wexa-key-piano-key" value="o" tabindex="-1">o</button>
+							<button type="button" class="wexa-key-piano-key" value="u" tabindex="-1">u</button>
+							<button type="button" class="wexa-key-piano-key" value="y" tabindex="-1">y</button>
+							<button type="button" class="wexa-key-piano-key" value="2" tabindex="-1">2</button>
+							<button type="button" class="wexa-key-piano-key" value="9" tabindex="-1">9</button>
+							<button type="button" class="wexa-key-piano-key" value="@" tabindex="-1">@</button>
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Add the pronunciation</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The token with the pronunciation added</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-o-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: changing a pronunciation -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Changing a pronunciation</h3>
+
+		<p>The user gives a token, one of its pronunciations, and the new pronunciation; the page stays the same, nothing else is replaced, and the focus stays where the user put it (PF17) [405], C34. The keyboard of the phonemes, under the field, appends a phoneme to it (3.11); here, some of the phonemes of French.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Change a pronunciation</legend>
+					<label for="mk-chpron-token">Token</label>
+					<input id="mk-chpron-token" type="text" value="petit" tabindex="-1">
+					<label for="mk-chpron-pron">Pronunciation</label>
+					<select id="mk-chpron-pron" tabindex="-1">
+						<option>p-@-t-i</option>
+						<option selected>p-t-i</option>
+					</select>
+					<label for="mk-chpron-new">New pronunciation</label>
+					<input id="mk-chpron-new" type="text" value="p-t-i-t" tabindex="-1">
+					<div class="wexa-key-piano" id="mk-chpron-new-piano"
+					     data-target="mk-chpron-new" data-key-sep="-">
+						<div class="wexa-key-piano-group" data-mode="free" aria-label="Phonemes">
+							<button type="button" class="wexa-key-piano-key" value="p" tabindex="-1">p</button>
+							<button type="button" class="wexa-key-piano-key" value="b" tabindex="-1">b</button>
+							<button type="button" class="wexa-key-piano-key" value="t" tabindex="-1">t</button>
+							<button type="button" class="wexa-key-piano-key" value="d" tabindex="-1">d</button>
+							<button type="button" class="wexa-key-piano-key" value="k" tabindex="-1">k</button>
+							<button type="button" class="wexa-key-piano-key" value="g" tabindex="-1">g</button>
+							<button type="button" class="wexa-key-piano-key" value="f" tabindex="-1">f</button>
+							<button type="button" class="wexa-key-piano-key" value="v" tabindex="-1">v</button>
+							<button type="button" class="wexa-key-piano-key" value="s" tabindex="-1">s</button>
+							<button type="button" class="wexa-key-piano-key" value="z" tabindex="-1">z</button>
+							<button type="button" class="wexa-key-piano-key" value="S" tabindex="-1">S</button>
+							<button type="button" class="wexa-key-piano-key" value="Z" tabindex="-1">Z</button>
+							<button type="button" class="wexa-key-piano-key" value="m" tabindex="-1">m</button>
+							<button type="button" class="wexa-key-piano-key" value="n" tabindex="-1">n</button>
+							<button type="button" class="wexa-key-piano-key" value="l" tabindex="-1">l</button>
+							<button type="button" class="wexa-key-piano-key" value="R" tabindex="-1">R</button>
+							<button type="button" class="wexa-key-piano-key" value="j" tabindex="-1">j</button>
+							<button type="button" class="wexa-key-piano-key" value="w" tabindex="-1">w</button>
+							<button type="button" class="wexa-key-piano-key" value="i" tabindex="-1">i</button>
+							<button type="button" class="wexa-key-piano-key" value="e" tabindex="-1">e</button>
+							<button type="button" class="wexa-key-piano-key" value="E" tabindex="-1">E</button>
+							<button type="button" class="wexa-key-piano-key" value="a" tabindex="-1">a</button>
+							<button type="button" class="wexa-key-piano-key" value="O" tabindex="-1">O</button>
+							<button type="button" class="wexa-key-piano-key" value="o" tabindex="-1">o</button>
+							<button type="button" class="wexa-key-piano-key" value="u" tabindex="-1">u</button>
+							<button type="button" class="wexa-key-piano-key" value="y" tabindex="-1">y</button>
+							<button type="button" class="wexa-key-piano-key" value="2" tabindex="-1">2</button>
+							<button type="button" class="wexa-key-piano-key" value="9" tabindex="-1">9</button>
+							<button type="button" class="wexa-key-piano-key" value="@" tabindex="-1">@</button>
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Change the pronunciation</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The tokens and their pronunciations</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i-t</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: removing a pronunciation -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Removing a pronunciation</h3>
+
+		<p>The user gives a token, and one of its pronunciations; the page shows the token without it, or the dictionary without the token when it was its last one (PF18) [406], C6, C18.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Remove a pronunciation</legend>
+					<label for="mk-rmpron-token">Token</label>
+					<input id="mk-rmpron-token" type="text" value="petit" tabindex="-1">
+					<label for="mk-rmpron-pron">Pronunciation</label>
+					<select id="mk-rmpron-pron" tabindex="-1">
+						<option>p-@-t-i</option>
+						<option selected>p-t-i</option>
+					</select>
+					<button type="button" tabindex="-1">Remove the pronunciation</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The token without the pronunciation</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: removing the pronunciations that meet criteria -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Removing the pronunciations that meet criteria</h3>
+
+		<p>The section of the criteria, with the action to remove the pronunciations; the page shows the dictionary without them, and without a token whose last pronunciation was removed (PF19) [407], [804], C6, C18.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Criteria</legend>
+					<div class="flex-panel">
+						<div class="flex-item width_30">
+							<select id="mk-rmpcrit-on-1" aria-label="What the criterion bears on" tabindex="-1">
+								<option>Token</option>
+								<option selected>Pronunciation</option>
+								<option disabled>Syllables</option>
+								<option disabled>Frequency</option>
+								<option>IPA</option>
+								<option>Praat code</option>
+								<option>Class</option>
+								<option>Height</option>
+								<option>Backness</option>
+								<option>Roundness</option>
+								<option>Manner of articulation</option>
+								<option>Place of articulation</option>
+								<option>Phonation</option>
+								<option>Location</option>
+								<option>Position</option>
+								<option>Airstream</option>
+							</select>
+						</div>
+						<div class="flex-item width_30">
+							<select id="mk-rmpcrit-function-1" aria-label="The function" tabindex="-1">
+								<option>is exactly</option>
+								<option>is exactly, case-insensitive</option>
+								<option selected>starts with</option>
+								<option>starts with, case-insensitive</option>
+								<option>ends with</option>
+								<option>ends with, case-insensitive</option>
+								<option>contains</option>
+								<option>contains, case-insensitive</option>
+								<option>matches the regular expression</option>
+								<option>is equal to</option>
+								<option>is greater than</option>
+								<option>is lower than</option>
+							</select>
+						</div>
+						<div class="flex-item width_10">
+							<p>
+								<label class="switch">
+									<input id="mk-rmpcrit-not-1" type="checkbox" role="switch" aria-label="Negation of the criterion" tabindex="-1" />
+									<span class="switch-slider round">
+										<span class="switch-off-text"></span>
+										<span class="switch-on-text">not</span>
+									</span>
+								</label>
+							</p>
+						</div>
+						<div class="flex-item width_30">
+							<input id="mk-rmpcrit-value-1" type="text" value="p" aria-label="The value" tabindex="-1">
+						</div>
+					</div>
+					<div class="flex-panel">
+						<div class="flex-item width_30">
+							<select id="mk-rmpcrit-on-2" aria-label="What the criterion bears on" tabindex="-1">
+								<option>Token</option>
+								<option selected>Pronunciation</option>
+								<option disabled>Syllables</option>
+								<option disabled>Frequency</option>
+								<option>IPA</option>
+								<option>Praat code</option>
+								<option>Class</option>
+								<option>Height</option>
+								<option>Backness</option>
+								<option>Roundness</option>
+								<option>Manner of articulation</option>
+								<option>Place of articulation</option>
+								<option>Phonation</option>
+								<option>Location</option>
+								<option>Position</option>
+								<option>Airstream</option>
+							</select>
+						</div>
+						<div class="flex-item width_30">
+							<select id="mk-rmpcrit-function-2" aria-label="The function" tabindex="-1">
+								<option>is exactly</option>
+								<option>is exactly, case-insensitive</option>
+								<option>starts with</option>
+								<option>starts with, case-insensitive</option>
+								<option>ends with</option>
+								<option>ends with, case-insensitive</option>
+								<option selected>contains</option>
+								<option>contains, case-insensitive</option>
+								<option>matches the regular expression</option>
+								<option>is equal to</option>
+								<option>is greater than</option>
+								<option>is lower than</option>
+							</select>
+						</div>
+						<div class="flex-item width_10">
+							<p>
+								<label class="switch">
+									<input id="mk-rmpcrit-not-2" type="checkbox" role="switch" aria-label="Negation of the criterion" tabindex="-1" checked />
+									<span class="switch-slider round">
+										<span class="switch-off-text"></span>
+										<span class="switch-on-text">not</span>
+									</span>
+								</label>
+							</p>
+						</div>
+						<div class="flex-item width_30">
+							<input id="mk-rmpcrit-value-2" type="text" value="@" aria-label="The value" tabindex="-1">
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Add a criterion</button>
+					<button type="button" tabindex="-1">Apply all</button>
+					<button type="button" tabindex="-1">Apply any</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The tokens and their pronunciations</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+					</tr>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+					<tr>
+						<th scope="row">vol</th>
+						<td>v-O-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: restoring a token -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Restoring a token</h3>
+
+		<p>The page shows the removed tokens of the history, in their rank, each with its pronunciations as they were before the removal (D15); the user chooses the token to restore, and the page shows it restored, with its pronunciations (PF20) [408], C18.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The removed tokens</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+						<th scope="col">Rank</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+						<td>1</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+						<td>2</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+						<td>2</td>
+					</tr>
+				</tbody>
+			</table>
+			<form>
+				<fieldset>
+					<legend>Restore a token</legend>
+					<label for="mk-restore-token">Token</label>
+					<select id="mk-restore-token" tabindex="-1">
+						<option selected>vil</option>
+						<option>petit</option>
+					</select>
+					<button type="button" tabindex="-1">Restore the token</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The token restored</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">vil</th>
+						<td>v-i-l</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the suspicious pronunciations -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The suspicious pronunciations</h3>
+
+		<p>The user adjusts the thresholds, given here with their values by default (C21); the page shows the suspicious pronunciations, and why each one is (PF21) [501], [502], [504], D31.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Thresholds</legend>
+					<label for="mk-susp-fewer">Fewer phonemes than characters, times</label>
+					<input id="mk-susp-fewer" type="number" value="0.5" tabindex="-1">
+					<label for="mk-susp-more">More phonemes than characters, times</label>
+					<input id="mk-susp-more" type="number" value="1.4" tabindex="-1">
+					<label for="mk-susp-more2">More phonemes than characters, second level, times</label>
+					<input id="mk-susp-more2" type="number" value="1.8" tabindex="-1">
+					<button type="button" tabindex="-1">Find the suspicious pronunciations</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The suspicious pronunciations</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+						<th scope="col">Why</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">eaux</th>
+						<td>o</td>
+						<td>1 phoneme for 4 characters: fewer than 0.5 times as many</td>
+					</tr>
+					<tr>
+						<th scope="row">ok</th>
+						<td>o-k-e</td>
+						<td>3 phonemes for 2 characters: more than 1.4 times as many</td>
+					</tr>
+					<tr>
+						<th scope="row">y</th>
+						<td>i-g-R-E-k</td>
+						<td>5 phonemes for 1 character: more than 1.8 times as many</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the words of the lexicon that have no pronunciation -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The words of the lexicon that have no pronunciation</h3>
+
+		<p>The page shows the words of the lexicon of the language that the dictionary does not contain (PF22) [503].</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The words of the lexicon that have no pronunciation</caption>
+				<thead>
+					<tr>
+						<th scope="col">Word</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">covid</th>
+					</tr>
+					<tr>
+						<th scope="row">wifi</th>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the suggested pronunciations -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The suggested pronunciations</h3>
+
+		<p>The user gives a token the dictionary does not contain (C19); the page shows the pronunciations suggested for it (PF23) [601]. The user keeps some of them, or writes their own, and the page shows the token added, with its pronunciations (PF24) [602], C3. The keyboard of the phonemes, under the field, appends a phoneme to it (3.11); here, some of the phonemes of French.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Suggested pronunciations</legend>
+					<label for="mk-sugg-token">Token</label>
+					<input id="mk-sugg-token" type="text" value="wifi" tabindex="-1">
+					<button type="button" tabindex="-1">Suggest pronunciations</button>
+				</fieldset>
+			</form>
+			<form>
+				<fieldset>
+					<legend>The suggested pronunciations to keep</legend>
+					<label><input id="mk-sugg-keep-1" type="checkbox" tabindex="-1" checked> w-i-f-i</label>
+					<label><input id="mk-sugg-keep-2" type="checkbox" tabindex="-1"> w-a-j-f-a-j</label>
+					<label for="mk-sugg-own">Their own pronunciation</label>
+					<input id="mk-sugg-own" type="text" value="" tabindex="-1">
+					<div class="wexa-key-piano" id="mk-sugg-own-piano"
+					     data-target="mk-sugg-own" data-key-sep="-">
+						<div class="wexa-key-piano-group" data-mode="free" aria-label="Phonemes">
+							<button type="button" class="wexa-key-piano-key" value="p" tabindex="-1">p</button>
+							<button type="button" class="wexa-key-piano-key" value="b" tabindex="-1">b</button>
+							<button type="button" class="wexa-key-piano-key" value="t" tabindex="-1">t</button>
+							<button type="button" class="wexa-key-piano-key" value="d" tabindex="-1">d</button>
+							<button type="button" class="wexa-key-piano-key" value="k" tabindex="-1">k</button>
+							<button type="button" class="wexa-key-piano-key" value="g" tabindex="-1">g</button>
+							<button type="button" class="wexa-key-piano-key" value="f" tabindex="-1">f</button>
+							<button type="button" class="wexa-key-piano-key" value="v" tabindex="-1">v</button>
+							<button type="button" class="wexa-key-piano-key" value="s" tabindex="-1">s</button>
+							<button type="button" class="wexa-key-piano-key" value="z" tabindex="-1">z</button>
+							<button type="button" class="wexa-key-piano-key" value="S" tabindex="-1">S</button>
+							<button type="button" class="wexa-key-piano-key" value="Z" tabindex="-1">Z</button>
+							<button type="button" class="wexa-key-piano-key" value="m" tabindex="-1">m</button>
+							<button type="button" class="wexa-key-piano-key" value="n" tabindex="-1">n</button>
+							<button type="button" class="wexa-key-piano-key" value="l" tabindex="-1">l</button>
+							<button type="button" class="wexa-key-piano-key" value="R" tabindex="-1">R</button>
+							<button type="button" class="wexa-key-piano-key" value="j" tabindex="-1">j</button>
+							<button type="button" class="wexa-key-piano-key" value="w" tabindex="-1">w</button>
+							<button type="button" class="wexa-key-piano-key" value="i" tabindex="-1">i</button>
+							<button type="button" class="wexa-key-piano-key" value="e" tabindex="-1">e</button>
+							<button type="button" class="wexa-key-piano-key" value="E" tabindex="-1">E</button>
+							<button type="button" class="wexa-key-piano-key" value="a" tabindex="-1">a</button>
+							<button type="button" class="wexa-key-piano-key" value="O" tabindex="-1">O</button>
+							<button type="button" class="wexa-key-piano-key" value="o" tabindex="-1">o</button>
+							<button type="button" class="wexa-key-piano-key" value="u" tabindex="-1">u</button>
+							<button type="button" class="wexa-key-piano-key" value="y" tabindex="-1">y</button>
+							<button type="button" class="wexa-key-piano-key" value="2" tabindex="-1">2</button>
+							<button type="button" class="wexa-key-piano-key" value="9" tabindex="-1">9</button>
+							<button type="button" class="wexa-key-piano-key" value="@" tabindex="-1">@</button>
+						</div>
+					</div>
+					<button type="button" tabindex="-1">Add the token</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The token added</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">wifi</th>
+						<td>w-i-f-i</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the phonological rules -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The phonological rules</h3>
+
+		<p>Writing a phonological rule (PF25) [701] leaves the page the same, and is not drawn: what a rule contains is an open question (D33). Adding the pronunciations the rules produce (PF26) [702] shows the tokens with the pronunciations added. Here, a rule that removes the schwa.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The tokens with the pronunciations added</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">fenêtre</th>
+						<td>f-@-n-E-t-R</td>
+					</tr>
+					<tr>
+						<th scope="row">fenêtre</th>
+						<td>f-n-E-t-R</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the tokens of a corpus that are not in the dictionary -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The tokens of a corpus that are not in the dictionary</h3>
+
+		<p>The corpus is given in the section of the service of the files (F8); the page shows its tokens that the dictionary does not contain, with their number of occurrences (PF27) [801].</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The tokens of the corpus that are not in the dictionary</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Occurrences</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">wifi</th>
+						<td>12</td>
+					</tr>
+					<tr>
+						<th scope="row">covid</th>
+						<td>3</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the faked spellings of a corpus -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The faked spellings of a corpus</h3>
+
+		<p>The corpus is given in the section of the service of the files (F8); the page shows its faked spellings, with their standard token and their number of occurrences; the user chooses the ones to add as tokens, and the page shows the tokens added, with their pronunciations (PF28) [802], C3, C22.</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>The faked spellings to add as tokens</legend>
+					<label><input id="mk-faked-1" type="checkbox" tabindex="-1" checked> chais, for "je sais", 25 occurrences</label>
+					<label><input id="mk-faked-2" type="checkbox" tabindex="-1" checked> pis, for "puis", 14 occurrences</label>
+					<label><input id="mk-faked-3" type="checkbox" tabindex="-1"> m'sieur, for "monsieur", 2 occurrences</label>
+					<button type="button" tabindex="-1">Add as tokens</button>
+				</fieldset>
+			</form>
+			<table>
+				<caption>The tokens added</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Pronunciation</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">chais</th>
+						<td>S-E</td>
+					</tr>
+					<tr>
+						<th scope="row">pis</th>
+						<td>p-i</td>
+					</tr>
+				</tbody>
+			</table>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is not saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the variants the alignment chose -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The variants the alignment chose</h3>
+
+		<p>The corpus is given with its alignment in the section of the service of the files (F8); the page shows, for each token of the corpus, the variants the alignment chose, and how many times each was chosen (PF29) [803].</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<table>
+				<caption>The variants the alignment chose</caption>
+				<thead>
+					<tr>
+						<th scope="col">Token</th>
+						<th scope="col">Variant</th>
+						<th scope="col" aria-label="Number of occurrences">Nb Occ.</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-@-t-i</td>
+						<td>12</td>
+					</tr>
+					<tr>
+						<th scope="row">petit</th>
+						<td>p-t-i</td>
+						<td>31</td>
+					</tr>
+					<tr>
+						<th scope="row">bol</th>
+						<td>b-O-l</td>
+						<td>4</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: saving the dictionary -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Saving the dictionary</h3>
+
+		<p>The user chooses whether the file has the variant numbers and the brackets (C24); locally, the dictionary is saved, and online, it is downloaded, with the same choices; the footer then shows the name of the file, and that what the user sees is saved (PF30) [901], [902], [905], [1002], [1003].</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Save the dictionary</legend>
+					<p>
+						<label class="switch">
+							<input id="mk-save-variants" type="checkbox" role="switch" tabindex="-1" checked />
+							<span class="switch-slider switch-no-text round"></span>
+						</label>
+						<label for="mk-save-variants">With the variant numbers</label>
+					</p>
+					<p>
+						<label class="switch">
+							<input id="mk-save-brackets" type="checkbox" role="switch" tabindex="-1" checked />
+							<span class="switch-slider switch-no-text round"></span>
+						</label>
+						<label for="mk-save-brackets">With the brackets</label>
+					</p>
+					<button type="button" tabindex="-1">Save</button>
+				</fieldset>
+			</form>
+			<h4>The footer</h4>
+			<p>fra.dict — what you see is saved</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the actions that leave the page the same -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The actions that leave the page the same</h3>
+
+		<p>Exporting the extracted tokens to a dictionary (PF5) [303], exporting a distribution to CSV (PF8) [310], exporting the table of the pronunciations written in the representations and by the phonetic features to CSV (PF34) [317], converting the dictionary to IPA (PF31) [903] and creating the lexicon (PF32) [904] leave the page the same: the file they produce is given to the service of the files (C27). They are not drawn.</p>
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- What the mockup settles -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the mockup settles, and what it does not</h3>
+
+		<p>It settles one page; the text, then the progress, then the dictionary, at the same
+		place; one action to open a dictionary, with one choice and one button; the actions grouped by functional domain, and disabled while they are not
+		relevant; the section of the criteria, hidden until the user asks for it, and the
+		criteria written as the filters of SPPAS; the dictionary as a table, one row per
+		pronunciation; and, in the footer of the page, always, the name of the file and whether
+		what the user sees is saved. A pronunciation is written as in the dictionary, with the
+		separators of SPPAS, <code>sppasSeparatorSettings</code>: <code>-</code> between two
+		phonemes, and <code>.</code> between two syllables (Accessibility, C33).</p>
+
+		<p>It does not settle how a group of the menu is named, which is decided against the
+		page rather than in the abstract.</p>
+
+	</section>
+
+	</section>
 
 </section>

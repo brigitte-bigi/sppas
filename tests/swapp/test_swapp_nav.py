@@ -53,6 +53,7 @@ from sppas.ui.swapp.swapp_core.swappsg import swapp_wxstate
 from sppas.ui.swapp.swapp_base.swapp_help_button import HELP_BUTTON_ID
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_plugins.plugins_maker import swappPluginsResponseRecipe
+from sppas.ui.swapp.app_tailorphon.tailorphon_maker import swappTailorphonResponseRecipe
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
 from sppas.ui.swapp.app_dashboard.dashboard_maker import swappDashboardResponseRecipe
 from sppas.ui.swapp.app_setup.setup_maker import swappSetupResponseRecipe
@@ -123,6 +124,7 @@ class TestNav(unittest.TestCase):
         expected = ((swappDashboardResponseRecipe, ["exit-menu"]),
                     (swappAnnotateResponseRecipe, None),
                     (swappPluginsResponseRecipe, None),
+                    (swappTailorphonResponseRecipe, None),
                     (swappConvertResponseRecipe, None),
                     (swappSetupResponseRecipe, ["link-sppas_button"]),
                     (swappTestsResponseRecipe, None),
@@ -280,6 +282,7 @@ class TestLinks(unittest.TestCase):
         recipes = (swappDashboardResponseRecipe,
                    swappAnnotateResponseRecipe,
                    swappPluginsResponseRecipe,
+                   swappTailorphonResponseRecipe,
                    swappConvertResponseRecipe,
                    swappSetupResponseRecipe,
                    swappTestsResponseRecipe,

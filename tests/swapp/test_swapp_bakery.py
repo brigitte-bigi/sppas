@@ -50,6 +50,7 @@ from sppas.ui.swapp.app_convert.app_convert import swappConvertWebData
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
 from sppas.ui.swapp.app_plugins.app_plugins import swappPluginsWebData
 from sppas.ui.swapp.app_plugins.plugins_maker import swappPluginsResponseRecipe
+from sppas.ui.swapp.app_tailorphon.app_tailorphon import swappTailorphonWebData
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_test.app_test import swappTestsWebData
 from sppas.ui.swapp.app_test.tests_maker import swappTestsResponseRecipe
@@ -111,11 +112,12 @@ class TestSecretPage(unittest.TestCase):
                     self.assertIsNone(data.bake_response(name))
 
     def test_online_every_app(self):
-        """Annotate, Convert and Plugins: the default page leads to a secret name of the app."""
+        """Annotate, Convert, Plugins and Tailorphon: the default page leads to a secret name of the app."""
         with mock.patch.object(swapp_settings, "served_locally", False):
             for data_class, page_name in ((swappAnnotateWebData, "annotate.html"),
                                           (swappConvertWebData, "convert.html"),
-                                          (swappPluginsWebData, "plugins.html")):
+                                          (swappPluginsWebData, "plugins.html"),
+                                          (swappTailorphonWebData, "tailorphon.html")):
                 with self.subTest(page=page_name):
                     data = data_class()
                     response = data.bake_response(page_name)

@@ -1290,3 +1290,11 @@ msgstr "L'aide de cette application n'est pas encore écrite."
 
 msgid "Take back all"
 msgstr "Tout retirer"
+
+# swapp: Tailorphon
+
+msgid "Tailorphon"
+msgstr "Tailorphon"
+
+msgid "Tailors the pronunciations of the tokens of a pronunciation dictionary."
+msgstr "Adapte les prononciations des tokens d'un dictionnaire de prononciation."
