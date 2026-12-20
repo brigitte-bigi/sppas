@@ -208,6 +208,16 @@
 						<li>with or without the brackets.</li>
 					</ul>
 				</li>
+				<li>Online, the user can download the dictionary; locally, they can save it.</li>
+				<li>The user is informed of the state of what they see:
+					<ul>
+						<li>a progress bar shows the loading of a dictionary;</li>
+						<li>the name of the file of the displayed dictionary is shown: online, its
+						name only; locally, its path and its name;</li>
+						<li>when criteria or other changes have been applied, the user is told that
+						what they see is not saved.</li>
+					</ul>
+				</li>
 				<li>The user can create, from the dictionary, the lexicon: the list of tokens used by
 				text normalization.</li>
 			</ul>
@@ -305,7 +315,8 @@
 			<dt>D1. Language</dt>
 			<dd>The name of a language, associated with a code that links a dictionary to this
 			language. A user can create several dictionaries for one language, each with its own
-			code. The code of a language's reference dictionary is its ISO 639-3 code.</dd>
+			code. The code of a language's reference dictionary is its ISO 639-3 code. A user can
+			add a new language by creating a dictionary.</dd>
 
 			<dt>D2. Phoneme</dt>
 			<dd>The smallest distinctive unit that can be isolated by segmenting the stream of
@@ -559,6 +570,17 @@
 			<li>[903] The user can convert the dictionary from X-SAMPA to IPA.</li>
 			<li>[904] The user can create the text normalization lexicon from the
 			dictionary.</li>
+			<li>[905] Online, the user can download the dictionary; locally, they can save
+			it.</li>
+			</ul>
+
+			<h5>[1000] Being informed of the state</h5>
+			<ul class="req">
+			<li>[1001] A progress bar shows the loading of a dictionary.</li>
+			<li>[1002] The name of the file of the displayed dictionary is shown: online, its
+			name only; locally, its path and its name.</li>
+			<li>[1003] When criteria or other changes have been applied, the user is told that
+			what they see is not saved.</li>
 			</ul>
 
 		</section>
@@ -593,24 +615,28 @@
 			<ul>
 			<li><b>A1. The user</b> — a phonetician, who tailors a pronunciation dictionary.</li>
 			<li><b>A2. SPPAS</b> — it includes the reference dictionary of each language (D1) and
-			the text normalization lexicons (D14). It provides the fillers, with their
-			representations (D13). For the languages it can syllabify, it syllabifies the
+			the text normalization lexicons (D14). It provides the languages, once its Setup app
+			has been run (D1). It provides the phonemes, with their X-SAMPA and IPA representations
+			(D2 to D4); this list is outside the sppas package, so Tailorphon may not have it. It
+			provides the fillers, with their representations (D13). For the languages it can
+			syllabify, it syllabifies the
 			pronunciations (D8). It produces pronunciations for a token that has none in the
-			dictionary (D32).</li>
+			dictionary (D32). Its provider of files receives the saved or downloaded dictionary;
+			online, it keeps the dictionary downloadable as long as the workspace exists.</li>
 			</ul>
 
 			<h5>Functional domains</h5>
 
 			<ul>
-			<li><b>Tailoring</b> — [101].</li>
-			<li><b>Creation</b> — [201] to [209].</li>
-			<li><b>Consultation</b> — [301] to [314].</li>
-			<li><b>Modification</b> — [401] to [408].</li>
+			<li><b>Tailoring</b> — [101]; [1001], [1002].</li>
+			<li><b>Creation</b> — [201] to [209]; [1001], [1003].</li>
+			<li><b>Consultation</b> — [301] to [314]; [1003].</li>
+			<li><b>Modification</b> — [401] to [408]; [1003].</li>
 			<li><b>Verification</b> — [501] to [504].</li>
-			<li><b>Suggestion</b> — [601], [602].</li>
-			<li><b>Phonological rules</b> — [701], [702].</li>
-			<li><b>Corpus</b> — [801] to [803].</li>
-			<li><b>Saving and exporting</b> — [901] to [904].</li>
+			<li><b>Suggestion</b> — [601], [602]; [1003].</li>
+			<li><b>Phonological rules</b> — [701], [702]; [1003].</li>
+			<li><b>Corpus</b> — [801] to [803]; [1003].</li>
+			<li><b>Saving and exporting</b> — [901] to [905]; [1002], [1003].</li>
 			</ul>
 
 			<h5>Flows</h5>
@@ -619,7 +645,8 @@
 			<ul>
 			<li><b>F1. A1 &rarr; Tailoring</b> — the language whose dictionary is tailored
 			[101].</li>
-			<li><b>F2. A1 &rarr; Creation</b> — what the dictionary is created from: a language
+			<li><b>F2. A1 &rarr; Creation</b> — the language the dictionary is written for, which
+			can be a new language (D1); what the dictionary is created from: a language
 			[203], two languages [204], several dictionaries [205], a dictionary in IPA [206], a
 			phonetized corpus [207], a lexicon and a dictionary [208], a dictionary and criteria
 			[209].</li>
@@ -640,13 +667,16 @@
 			<li><b>F9. A1 &rarr; Saving and exporting</b> — with or without the variant numbers
 			and the brackets [902]; the requests to convert [903] and to create the lexicon
 			[904].</li>
-			<li><b>F10. A2 &rarr; Tailoring, Creation</b> — the reference dictionary of a language
-			[101], [203], [204]; the fillers, with their representations [202].</li>
+			<li><b>F10. A2 &rarr; Tailoring, Creation</b> — the languages [101], [200]; the
+			reference dictionary of a language [101], [203], [204]; the fillers, with their
+			representations [202].</li>
 			<li><b>F11. A2 &rarr; Verification</b> — the text normalization lexicon [503].</li>
 			<li><b>F12. A2 &rarr; Consultation</b> — the syllables of the pronunciations, with
 			their classes and structures [304], [308], [309].</li>
 			<li><b>F25. A2 &rarr; Suggestion, Corpus</b> — the pronunciations it produces for the
 			token [601], or for the faked spelling [802].</li>
+			<li><b>F26. A2 &rarr; Creation, Saving and exporting</b> — the phonemes, with their
+			X-SAMPA and IPA representations [206], [903].</li>
 			</ul>
 
 			<p>Between the domains:</p>
@@ -679,10 +709,18 @@
 			their number of occurrences [801]; the faked spellings that occur often, with their
 			number of occurrences, and the added tokens [802]; the variants the alignment chose,
 			and how many times each was chosen [803].</li>
-			<li><b>F23. Saving and exporting &rarr; A1</b> — the saved dictionary [901], [902];
+			<li><b>F23. Saving and exporting &rarr; A1</b> — the dictionary, saved locally or
+			downloaded online [901], [902], [905];
 			the dictionary in IPA [903]; the lexicon [904].</li>
 			<li><b>F24. Suggestion, Corpus &rarr; A2</b> — the token that has no pronunciation
 			[601]; the faked spelling to add [802].</li>
+			<li><b>F27. Tailoring, Creation, Consultation, Modification, Suggestion, Phonological
+			rules, Corpus, Saving and exporting &rarr; A1</b> — the state of what the user sees:
+			the progress of the loading of a dictionary [1001]; the name of the file of the
+			displayed dictionary: online, its name only; locally, its path and its name [1002];
+			that what the user sees is not saved [1003].</li>
+			<li><b>F28. Saving and exporting &rarr; A2</b> — the saved or downloaded dictionary
+			[901], [902], [905].</li>
 			</ul>
 
 		</section>
@@ -693,7 +731,7 @@
 		<h4>Conceptual model of data</h4>
 
 			<p>
-				Ten classes, nine relations between them, and one specialization.
+				Thirteen classes, thirteen relations between them, and one specialization.
 			</p>
 
 			<h5>The classes of entities</h5>
@@ -704,7 +742,7 @@
 			</thead>
 			<tbody>
 				<tr><td>LANGUAGE</td><td># language, name</td><td>A language (D1)</td></tr>
-				<tr><td>DICTIONARY</td><td># code</td><td>A pronunciation dictionary (D12). Its code links it to its language (D1)</td></tr>
+				<tr><td>DICTIONARY</td><td># code, file</td><td>A pronunciation dictionary (D12). Its code links it to its language (D1). Its file is the one it was read from, or saved in [1002]</td></tr>
 				<tr><td>ENTRY</td><td># dictionary, # spelling</td><td>A dictionary entry: a token or a filler (D12)</td></tr>
 				<tr><td>TOKEN</td><td># dictionary, # spelling</td><td>An entry that is a token (D9)</td></tr>
 				<tr><td>FILLER</td><td># dictionary, # spelling, representation</td><td>An entry that is a filler, with its representation (D13) [202]</td></tr>
@@ -713,6 +751,9 @@
 				<tr><td>PHONEME OF A PRONUNCIATION</td><td># pronunciation, # rank</td><td>A phoneme at its rank in the sequence of a pronunciation (D10)</td></tr>
 				<tr><td>SYLLABLE</td><td># pronunciation, # rank</td><td>A syllable of a pronunciation, at its rank (D5, D8) [304]</td></tr>
 				<tr><td>PHONOLOGICAL RULE</td><td># rule</td><td>A phonological rule (D33) [701]</td></tr>
+				<tr><td>REMOVED TOKEN</td><td># dictionary, # rank, spelling</td><td>A token of the history, at its rank (D15) [408]</td></tr>
+				<tr><td>REMOVED PRONUNCIATION</td><td># pronunciation</td><td>A pronunciation of a removed token, as it was before the removal (D15)</td></tr>
+				<tr><td>PHONEME OF A REMOVED PRONUNCIATION</td><td># pronunciation, # rank</td><td>A phoneme at its rank in the sequence of a removed pronunciation (D15)</td></tr>
 			</tbody>
 			</table>
 
@@ -732,6 +773,10 @@
 				<tr><td>R7</td><td>belongs to</td><td>SYLLABLE (1,1)</td><td>PRONUNCIATION (0,n)</td><td></td></tr>
 				<tr><td>R8</td><td>is grouped into</td><td>PHONEME OF A PRONUNCIATION (0,1)</td><td>SYLLABLE (1,n)</td><td></td></tr>
 				<tr><td>R9</td><td>is written for</td><td>PHONOLOGICAL RULE (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
+				<tr><td>R10</td><td>is kept in the history of</td><td>REMOVED TOKEN (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
+				<tr><td>R11</td><td>belongs to</td><td>REMOVED PRONUNCIATION (1,1)</td><td>REMOVED TOKEN (1,n)</td><td></td></tr>
+				<tr><td>R12</td><td>belongs to</td><td>PHONEME OF A REMOVED PRONUNCIATION (1,1)</td><td>REMOVED PRONUNCIATION (1,n)</td><td></td></tr>
+				<tr><td>R13</td><td>is</td><td>PHONEME OF A REMOVED PRONUNCIATION (1,1)</td><td>PHONEME (0,n)</td><td></td></tr>
 			</tbody>
 			</table>
 
@@ -756,7 +801,12 @@
 			<p>
 				<b>What the user removes goes into the history</b> (D15): the token, with its
 				pronunciations as they were before the removal, so that the user can restore it
-				[408].
+				[408]. REMOVED TOKEN, REMOVED PRONUNCIATION and PHONEME OF A REMOVED PRONUNCIATION
+				are built like TOKEN, PRONUNCIATION and PHONEME OF A PRONUNCIATION. R10, R11 and R12
+				are aggregations: a removed token exists only within the history of its dictionary, a
+				removed pronunciation only within its removed token, and a phoneme of a removed
+				pronunciation only within its removed pronunciation. The rank of a removed token
+				orders the history, whose size is limited (D15).
 			</p>
 
 			<p>
@@ -795,6 +845,9 @@
 			<li>The suggested pronunciations (D32), until they are kept [601], [602].</li>
 			<li>The tokens that meet criteria [302], [305].</li>
 			<li>The words of the lexicon that have no pronunciation [503].</li>
+			<li>The progress of the loading of a dictionary [1001].</li>
+			<li>Whether what the user sees is saved: it is not when it results from criteria, or
+			when the dictionary has changed since its file was read or saved [1003].</li>
 			<li>What [801] to [803] find in a corpus.</li>
 			</ul>
 
@@ -869,17 +922,23 @@
 				<tr><td>E27</td><td>The user asks for the tokens of a corpus that are not in the dictionary</td><td>external</td><td>F8</td></tr>
 				<tr><td>E28</td><td>The user asks to add the faked spellings that occur often</td><td>external</td><td>F8</td></tr>
 				<tr><td>E29</td><td>The user asks for the variants the alignment chose</td><td>external</td><td>F8</td></tr>
-				<tr><td>E30</td><td>The user saves the dictionary</td><td>external</td><td>F9</td></tr>
+				<tr><td>E30</td><td>The user saves or downloads the dictionary</td><td>external</td><td>F9</td></tr>
 				<tr><td>E31</td><td>The user asks to convert the dictionary to IPA</td><td>external</td><td>F9</td></tr>
 				<tr><td>E32</td><td>The user asks to create the lexicon</td><td>external</td><td>F9</td></tr>
 			</tbody>
 			</table>
 
+			<p>
+				The state of what the user sees [1001] to [1003] has no treatment of its own: the
+				treatments that load, filter, change or save the dictionary emit it, with F27.
+			</p>
+
 			<h5>T01 — Tailor the dictionary of a language</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E1.</li>
 			<li><strong>Purpose</strong>: tailor the dictionary of a language [101].</li>
-			<li><strong>Inputs</strong>: the language (F1); its reference dictionary (F10).</li>
+			<li><strong>Inputs</strong>: the language (F1), among the languages (F10); its
+			reference dictionary (F10).</li>
 			<li><strong>Outputs</strong>: none.</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: the other treatments work on this dictionary
@@ -890,23 +949,28 @@
 				F10).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F13, F16.</li>
+			<li><strong>Emission</strong>: F27, the progress of the loading [1001]; then F13,
+			F16, and F27, the name of the file [1002].</li>
 			</ul>
 
 			<h5>T02 — Create a dictionary</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E2.</li>
 			<li><strong>Purpose</strong>: create a dictionary [201] to [209].</li>
-			<li><strong>Inputs</strong>: what the dictionary is created from (F2); the reference
-			dictionaries of the languages it names, or the fillers (F10).</li>
-			<li><strong>Outputs</strong>: DICTIONARY, TOKEN, FILLER, PRONUNCIATION, PHONEME OF A
-			PRONUNCIATION.</li>
+			<li><strong>Inputs</strong>: the language the dictionary is written for, and what the
+			dictionary is created from (F2); the languages, and the reference dictionaries of the
+			languages it names, or the fillers (F10); for [206], the phonemes, with their X-SAMPA
+			and IPA representations (F26).</li>
+			<li><strong>Outputs</strong>: LANGUAGE, DICTIONARY, TOKEN, FILLER, PRONUNCIATION,
+			PHONEME OF A PRONUNCIATION.</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: the other treatments work on this dictionary
 			(F13).</li>
 			<li><strong>Rules</strong>:
 				<ul>
 				<li>the dictionary is written for a language, with its own code (R1, D1);</li>
+				<li>this language is one of the languages (F10), or a new language, which the
+				dictionary adds (LANGUAGE, D1);</li>
 				<li>[201]: no entry; [202]: only the fillers provided by SPPAS, with their
 				representations (F10);</li>
 				<li>[203]: the entries of the language's reference dictionary;</li>
@@ -921,7 +985,10 @@
 				the criteria.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: DICTIONARY and its entries, F13, F16.</li>
+			<li><strong>Emission</strong>: F27, the progress of the loading of what the
+			dictionary is created from [1001]; then LANGUAGE, when it is new; DICTIONARY and its
+			entries, F13, F16, and F27, that what the user sees is not saved [1003]; for [206], only when A2
+			provides the phonemes (F26); otherwise, F16 with a refusal.</li>
 			</ul>
 
 			<h5>T03 — Look up a token</h5>
@@ -954,7 +1021,7 @@
 				syllables, meets the criteria.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the extracted tokens.</li>
+			<li><strong>Emission</strong>: F17, the extracted tokens; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T05 — Export the extracted tokens</h5>
@@ -1103,7 +1170,7 @@
 				<li>a pronunciation is a sequence of phonemes written in X-SAMPA (D3, D10).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: the entry, F14 and F18, when the dictionary does not
+			<li><strong>Emission</strong>: the entry, F14, F18, and F27, that what the user sees is not saved [1003], when the dictionary does not
 			contain the spelling (D12); otherwise, F18 with a refusal.</li>
 			</ul>
 
@@ -1113,7 +1180,8 @@
 			<li><strong>Purpose</strong>: remove a token [402].</li>
 			<li><strong>Inputs</strong>: a token (F4).</li>
 			<li><strong>Outputs</strong>: the TOKEN is removed, with its pronunciations (R3,
-			R4).</li>
+			R4); REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
+			R13).</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
@@ -1121,7 +1189,7 @@
 				<li>the token, with its pronunciations, goes into the history (D15) [408].</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18.</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T15 — Remove the tokens that meet criteria</h5>
@@ -1129,7 +1197,9 @@
 			<li><strong>Event</strong>: E15.</li>
 			<li><strong>Purpose</strong>: remove the tokens that meet criteria [403].</li>
 			<li><strong>Inputs</strong>: criteria (F4).</li>
-			<li><strong>Outputs</strong>: each removed TOKEN, with its pronunciations.</li>
+			<li><strong>Outputs</strong>: each removed TOKEN, with its pronunciations;
+			REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
+			R13).</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
@@ -1139,7 +1209,7 @@
 				[408].</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18.</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T16 — Add a pronunciation to a token</h5>
@@ -1151,7 +1221,7 @@
 			<li><strong>Preconditions</strong>: the dictionary contains the token.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>: none.</li>
-			<li><strong>Emission</strong>: F14, F18.</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T17 — Change a pronunciation</h5>
@@ -1164,7 +1234,7 @@
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>: none.</li>
-			<li><strong>Emission</strong>: F14, F18.</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T18 — Remove a pronunciation</h5>
@@ -1172,7 +1242,8 @@
 			<li><strong>Event</strong>: E18.</li>
 			<li><strong>Purpose</strong>: remove a pronunciation of a token [406].</li>
 			<li><strong>Inputs</strong>: a token, and one of its pronunciations (F4).</li>
-			<li><strong>Outputs</strong>: the PRONUNCIATION is removed.</li>
+			<li><strong>Outputs</strong>: the PRONUNCIATION is removed; REMOVED TOKEN, REMOVED
+			PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to R13).</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
@@ -1183,7 +1254,7 @@
 				(R4).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18.</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T19 — Remove the pronunciations that meet criteria</h5>
@@ -1193,7 +1264,8 @@
 			[407].</li>
 			<li><strong>Inputs</strong>: criteria (F4).</li>
 			<li><strong>Outputs</strong>: each PRONUNCIATION that meets the criteria is
-			removed.</li>
+			removed; REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION (R10 to
+			R13).</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
@@ -1201,7 +1273,7 @@
 				<li>as in T18.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18.</li>
+			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T20 — Restore a token</h5>
@@ -1211,7 +1283,8 @@
 			pronunciations [408].</li>
 			<li><strong>Inputs</strong>: the token to restore (F4).</li>
 			<li><strong>Outputs</strong>: TOKEN, PRONUNCIATION, PHONEME OF A PRONUNCIATION.</li>
-			<li><strong>Preconditions</strong>: the history contains the token (D15).</li>
+			<li><strong>Preconditions</strong>: the history contains the token (REMOVED TOKEN,
+			D15).</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
@@ -1220,7 +1293,7 @@
 				<li>the dictionary contains its spelling only once (D12).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: the token, F14 and F18.</li>
+			<li><strong>Emission</strong>: the token, F14 and F18; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T21 — Find the suspicious pronunciations</h5>
@@ -1291,7 +1364,7 @@
 			<li><strong>Preconditions</strong>: T23 has run.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>: none.</li>
-			<li><strong>Emission</strong>: F14.</li>
+			<li><strong>Emission</strong>: F14; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T25 — Write a phonological rule</h5>
@@ -1324,7 +1397,7 @@
 				same token (D33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F21.</li>
+			<li><strong>Emission</strong>: F14, F21; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T27 — Find the tokens of a corpus that are not in the dictionary</h5>
@@ -1366,7 +1439,7 @@
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F22, the faked spellings with their number of
-			occurrences; then F14 and F22, the added tokens.</li>
+			occurrences; then F14 and F22, the added tokens, and F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T29 — Find the variants the alignment chose</h5>
@@ -1385,24 +1458,29 @@
 			<li><strong>Emission</strong>: F22.</li>
 			</ul>
 
-			<h5>T30 — Save the dictionary</h5>
+			<h5>T30 — Save or download the dictionary</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E30.</li>
-			<li><strong>Purpose</strong>: save the dictionary [901], [902].</li>
+			<li><strong>Purpose</strong>: save the dictionary, locally, or download it, online
+			[901], [902], [905].</li>
 			<li><strong>Inputs</strong>: with or without the variant numbers and the brackets
 			(F9).</li>
-			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: the file of the DICTIONARY [1002].</li>
 			<li><strong>Preconditions</strong>: none.</li>
-			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: the dictionary is given back to the provider of
+			files of A2; online, it can be downloaded as long as the workspace exists
+			[905].</li>
 			<li><strong>Rules</strong>: none.</li>
-			<li><strong>Emission</strong>: F23.</li>
+			<li><strong>Emission</strong>: F23; F28, the dictionary [905]; F27, the name of the
+			file, and that what the user sees is saved [1002], [1003].</li>
 			</ul>
 
 			<h5>T31 — Convert the dictionary to IPA</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E31.</li>
 			<li><strong>Purpose</strong>: convert the dictionary to IPA [903].</li>
-			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Inputs</strong>: the phonemes, with their X-SAMPA and IPA
+			representations (F26).</li>
 			<li><strong>Outputs</strong>: none.</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
@@ -1411,7 +1489,8 @@
 				<li>each phoneme is written with its IPA representation (PHONEME).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F23.</li>
+			<li><strong>Emission</strong>: F23, the dictionary in IPA, when A2 provides the
+			phonemes (F26); otherwise, F23 with a refusal.</li>
 			</ul>
 
 			<h5>T32 — Create the lexicon</h5>
