@@ -170,9 +170,9 @@
 						<li>restore what they removed: a token, with its pronunciations.</li>
 					</ul>
 				</li>
-				<li>The user can convert a dictionary from <a
+				<li>The user can export the dictionary with its phonemes written in <a
 				href="https://watch.psychol.ucl.ac.uk/home/sampa/x-sampa.htm"
-				class="external-link">X-SAMPA</a> to IPA.</li>
+				class="external-link">X-SAMPA</a> or in IPA.</li>
 				<li>The user can look up the pronunciations of a token.</li>
 				<li>The user can extract the tokens that have at least one pronunciation meeting
 				criteria, and export them to a dictionary.</li>
@@ -213,13 +213,13 @@
 				and how many times each was chosen.</li>
 				<li>When the user gives a corpus, to create a dictionary or to adapt it, the frequency
 				of each pronunciation of each token is known, and the criteria can use it.</li>
-				<li>The user can save the dictionary:
+				<li>The user can save the dictionary in the file being edited:
 					<ul>
 						<li>with or without the variant numbers;</li>
 						<li>with or without the brackets.</li>
 					</ul>
 				</li>
-				<li>Online, the user can download the dictionary; locally, they can save it.</li>
+				<li>Online, saving and exporting the dictionary are both a download.</li>
 				<li>The user is informed of the state of what they see:
 					<ul>
 						<li>a progress bar shows the loading of a dictionary;</li>
@@ -602,14 +602,13 @@
 
 			<h5>[900] Saving and exporting the dictionary</h5>
 			<ul class="req">
-			<li>[901] The user can save the dictionary.</li>
+			<li>[901] The user can save the dictionary: it is written in the file being edited, in the HTK-ASCII format, with its tokens and their pronunciations.</li>
 			<li>[902] The user can save the dictionary with or without the variant numbers, and
 			with or without the brackets.</li>
-			<li>[903] The user can convert the dictionary from X-SAMPA to IPA.</li>
+			<li>[903] The user can export the dictionary: it is written in the HTK-ASCII format, with its tokens and their pronunciations, in the file whose path and name they give, with its phonemes in the encoding they choose, X-SAMPA or IPA.</li>
 			<li>[904] The user can create the text normalization lexicon from the
 			dictionary.</li>
-			<li>[905] Online, the user can download the dictionary; locally, they can save
-			it.</li>
+			<li>[905] Online, saving and exporting the dictionary are both a download.</li>
 			</ul>
 
 			<h5>[1000] Being informed of the state</h5>
@@ -659,10 +658,10 @@
 			provides the fillers, with their representations (D13). For the languages it can
 			syllabify, it syllabifies the
 			pronunciations (D8). It produces pronunciations for a token that has none in the
-			dictionary (D32). Its provider of files receives the saved or downloaded dictionary,
+			dictionary (D32). Its provider of files receives the saved dictionary,
 			and the other files Tailorphon produces for the user: the exported tokens, the
 			distributions as CSV, the pronunciations written in the representations and by the phonetic features as CSV, the
-			dictionary in IPA and the lexicon; online, it keeps them
+			exported dictionary and the lexicon; online, it keeps them
 			downloadable as long as the workspace exists.</li>
 			</ul>
 
@@ -708,7 +707,7 @@
 			<li><b>F8. A1 &rarr; Corpus</b> — a corpus [801] to [804]; the faked spellings to
 			add [802].</li>
 			<li><b>F9. A1 &rarr; Saving and exporting</b> — with or without the variant numbers
-			and the brackets [902]; the requests to convert [903] and to create the lexicon
+			and the brackets [902]; the path, the name and the phoneme encoding, X-SAMPA or IPA, of the exported dictionary [903]; the request to create the lexicon
 			[904].</li>
 			<li><b>F10. A2 &rarr; Tailoring, Creation</b> — the languages [101], [200]; the
 			reference dictionary of a language [101], [203], [204]; the fillers, with their
@@ -757,9 +756,7 @@
 			their number of occurrences [801]; the faked spellings that occur often, with their
 			number of occurrences, and the added tokens [802]; the variants the alignment chose,
 			and how many times each was chosen [803].</li>
-			<li><b>F23. Saving and exporting &rarr; A1</b> — the dictionary, saved locally or
-			downloaded online [901], [902], [905];
-			the dictionary in IPA [903]; the lexicon [904].</li>
+			<li><b>F23. Saving and exporting &rarr; A1</b> — the saved dictionary [901], [902]; the exported dictionary [903]; online, both downloaded [905]; the lexicon [904].</li>
 			<li><b>F24. Suggestion, Corpus &rarr; A2</b> — the token that has no pronunciation
 			[601]; the faked spelling to add [802].</li>
 			<li><b>F27. Tailoring, Creation, Consultation, Modification, Suggestion, Phonological
@@ -767,10 +764,9 @@
 			the progress of the loading of a dictionary [1001]; the name of the file of the
 			displayed dictionary: online, its name only; locally, its path and its name [1002];
 			that what the user sees is not saved [1003].</li>
-			<li><b>F28. Consultation, Saving and exporting &rarr; A2</b> — the saved or downloaded
-			dictionary [901], [902], [905]; the dictionary the extracted tokens are exported to
+			<li><b>F28. Consultation, Saving and exporting &rarr; A2</b> — the saved dictionary [901], [902], [905]; the dictionary the extracted tokens are exported to
 			[303]; the distributions as CSV [310]; the pronunciations written in the representations and by the phonetic features, as
-			CSV [317]; the dictionary in IPA [903]; the lexicon [904].</li>
+			CSV [317]; the exported dictionary [903], [905]; the lexicon [904].</li>
 			</ul>
 
 		</section>
@@ -975,8 +971,8 @@
 				<tr><td>E27</td><td>The user asks for the tokens of a corpus that are not in the dictionary</td><td>external</td><td>F8</td></tr>
 				<tr><td>E28</td><td>The user asks to add the faked spellings that occur often</td><td>external</td><td>F8</td></tr>
 				<tr><td>E29</td><td>The user asks for the variants the alignment chose</td><td>external</td><td>F8</td></tr>
-				<tr><td>E30</td><td>The user saves or downloads the dictionary</td><td>external</td><td>F9</td></tr>
-				<tr><td>E31</td><td>The user asks to convert the dictionary to IPA</td><td>external</td><td>F9</td></tr>
+				<tr><td>E30</td><td>The user asks to save the dictionary</td><td>external</td><td>F9</td></tr>
+				<tr><td>E31</td><td>The user asks to export the dictionary</td><td>external</td><td>F9</td></tr>
 				<tr><td>E32</td><td>The user asks to create the lexicon</td><td>external</td><td>F9</td></tr>
 				<tr><td>E33</td><td>The user asks to see the pronunciations in a representation or by a phonetic feature</td><td>external</td><td>F3</td></tr>
 				<tr><td>E34</td><td>The user asks to export to CSV the pronunciations written in the representations and by the phonetic features</td><td>external</td><td>F3</td></tr>
@@ -1546,11 +1542,10 @@
 			<li><strong>Emission</strong>: F22; F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
-			<h5>T30 — Save or download the dictionary</h5>
+			<h5>T30 — Save the dictionary</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E30.</li>
-			<li><strong>Purpose</strong>: save the dictionary, locally, or download it, online
-			[901], [902], [905].</li>
+			<li><strong>Purpose</strong>: save the dictionary in the file being edited; online, download it [901], [902], [905].</li>
 			<li><strong>Inputs</strong>: with or without the variant numbers and the brackets
 			(F9).</li>
 			<li><strong>Outputs</strong>: the file of the DICTIONARY [1002].</li>
@@ -1558,27 +1553,31 @@
 			<li><strong>Postconditions</strong>: the dictionary is given back to the provider of
 			files of A2; online, it can be downloaded as long as the workspace exists
 			[905].</li>
-			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Rules</strong>: the file is written in the HTK-ASCII format, with the tokens and their pronunciations (TOKEN, PRONUNCIATION).</li>
 			<li><strong>Emission</strong>: F23; F28, the dictionary [905]; F27, the name of the
 			file, and that what the user sees is saved [1002], [1003].</li>
 			</ul>
 
-			<h5>T31 — Convert the dictionary to IPA</h5>
+			<h5>T31 — Export the dictionary</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E31.</li>
-			<li><strong>Purpose</strong>: convert the dictionary to IPA [903].</li>
-			<li><strong>Inputs</strong>: the phonemes, with their X-SAMPA and IPA
+			<li><strong>Purpose</strong>: export the dictionary in the file whose path and name
+			the user gives; online, download it [903], [905].</li>
+			<li><strong>Inputs</strong>: the path and the name of the file, and the phoneme
+			encoding, X-SAMPA or IPA (F9); for IPA, the phonemes, with their X-SAMPA and IPA
 			representations (F26).</li>
 			<li><strong>Outputs</strong>: none.</li>
 			<li><strong>Preconditions</strong>: none.</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>each phoneme is written with its IPA representation (PHONEME).</li>
+				<li>the file is written in the HTK-ASCII format, with the tokens and their
+				pronunciations (TOKEN, PRONUNCIATION);</li>
+				<li>in IPA, each phoneme is written with its IPA representation (PHONEME).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F23 and F28, the dictionary in IPA, when A2 provides the
-			phonemes (F26); otherwise, F23 with a refusal.</li>
+			<li><strong>Emission</strong>: F23 and F28, the exported dictionary; in IPA, only
+			when A2 provides the phonemes (F26), otherwise F23 with a refusal.</li>
 			</ul>
 
 			<h5>T32 — Create the lexicon</h5>
@@ -1593,6 +1592,9 @@
 				<ul>
 				<li>the spellings of the tokens (TOKEN), not those of the fillers (D13, D14).</li>
 				</ul>
+			</li>
+			<li><strong>Emission</strong>: F23; F28, the lexicon.</li>
+			</ul>
 
 			<h5>T33 — See the pronunciations in a representation or by a phonetic feature</h5>
 			<ul class="mct">
@@ -1631,9 +1633,6 @@
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F17, the table as CSV; F28, the CSV file.</li>
-			</ul>
-			</li>
-			<li><strong>Emission</strong>: F23; F28, the lexicon.</li>
 			</ul>
 
 		</section>
@@ -1732,8 +1731,8 @@
 			<tr><td>PF27 (T27)</td><td>Finds the tokens of a corpus that are not in the dictionary</td><td>E27</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF28 (T28)</td><td>Adds the faked spellings that occur often</td><td>E28</td><td>the user</td><td>the server; A2 produces their pronunciations</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF29 (T29)</td><td>Finds the variants the alignment chose</td><td>E29</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF30 (T30)</td><td>Saves or downloads the dictionary</td><td>E30</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF31 (T31)</td><td>Converts the dictionary to IPA</td><td>E31</td><td>the user, then the provision of files of A2</td><td>the server, where A2 provides the phonemes; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF30 (T30)</td><td>Saves the dictionary</td><td>E30</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF31 (T31)</td><td>Exports the dictionary</td><td>E31</td><td>the user, then the provision of files of A2</td><td>the server, where A2 provides the phonemes; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF32 (T32)</td><td>Creates the lexicon</td><td>E32</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF33 (T33)</td><td>Shows the pronunciations in a representation or by a phonetic feature</td><td>E33</td><td>the user</td><td>the server, where A2 provides the phonemes</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF34 (T34)</td><td>Exports the pronunciations written in the representations and by the phonetic features</td><td>E34</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
@@ -1747,9 +1746,11 @@
 		</p>
 
 		<p>
-		<b>PF30 gives the dictionary back to the provision of files of A2.</b> Locally, the
-		dictionary is saved; online, the user downloads it, as long as the workspace exists
-		[905]. PF5, PF8, PF31, PF32 and PF34 give back what they produce in the same way. RO2
+		<b>PF30 and PF31 give the dictionary back to the provision of files of A2.</b>
+		Locally, PF30 writes it in the file being edited, and PF31 in the file whose path
+		and name the user gives; online, both are a download, as long as the workspace
+		exists [905]. PF5, PF8, PF32 and PF34 give back what they produce in the same way.
+		RO2
 		</p>
 
 	</section>
@@ -1785,7 +1786,7 @@
 		<li>Finding, in a corpus, the tokens that are not in the dictionary, the faked spellings
 		that occur often, and the variants the alignment chose; adding the faked spellings
 		(PF27, PF28, PF29)</li>
-		<li>Saving or downloading the dictionary, converting it to IPA, creating the lexicon
+		<li>Saving the dictionary, exporting it, creating the lexicon
 		(PF30, PF31, PF32)</li>
 		</ul>
 
@@ -1810,14 +1811,13 @@
 		are written on the server, in a folder of the session, as the deposit holds a
 		place.</li>
 		<li><b>RO2</b> — The files the user gives reach Tailorphon through the provision of
-		files of A2, and stand in the folder of the session. The saved or downloaded dictionary,
-		and the other files Tailorphon produces for the user, are given back to the provision of
+		files of A2, and stand in the folder of the session. The saved or exported dictionary, and the other files Tailorphon produces for the user, are given back to the provision of
 		files; online, they stay downloadable as long as the workspace exists [905].</li>
 		<li><b>RO3</b> — The reference dictionary of a language is read in A2, and never written
 		there: what the user tailors is written in the folder of the session [101].</li>
 		<li><b>RO4</b> — Locally and online are one organization. What differs is where the
 		files the user gives come from, which the provision of files settles (RO2), the name of
-		the file shown [1002], and whether the dictionary is saved or downloaded [905].</li>
+		the file shown [1002], and that, online, saving and exporting the dictionary are a download [905].</li>
 		<li><b>RO5</b> — Loading a dictionary is a long process of swapp: while it goes, the
 		page shows its progress, and nothing else of Tailorphon answers [1001].</li>
 		<li><b>RO6</b> — Every rule is decided on the server. The page shows what the server
@@ -1867,7 +1867,7 @@
 			<tr><td>C8</td><td>Every treatment works on the dictionary open in Tailorphon. The homophones, the minimal pairs and the neighbors of a token are sought among its tokens.</td><td>F13, T01, T02, T09 to T12</td></tr>
 			<tr><td>C9</td><td>The reference dictionary of a language is read and never written: what the user tailors is written in the folder of the session.</td><td>[101], RO1, RO3</td></tr>
 			<tr><td>C10</td><td>A dictionary is written for one language, with its own code. The language is one that SPPAS provides, once its Setup app has been run, or a new one, which the dictionary adds.</td><td>D1, R1, F10, T02</td></tr>
-			<tr><td>C11</td><td>Without the phonemes, with their representations and their phonetic features, which SPPAS may not have, a dictionary in IPA is not imported, the dictionary is not converted to IPA, the pronunciations are not seen in a representation or by a phonetic feature, and no criterion bears on them: the request is refused.</td><td>F26, T02, T04, T15, T19, T31, T33</td></tr>
+			<tr><td>C11</td><td>Without the phonemes, with their representations and their phonetic features, which SPPAS may not have, a dictionary in IPA is not imported, the dictionary is not exported in IPA, the pronunciations are not seen in a representation or by a phonetic feature, and no criterion bears on them: the request is refused.</td><td>F26, T02, T04, T15, T19, T31, T33</td></tr>
 			<tr><td>C12</td><td>The dictionary is syllabified only for a language that SPPAS syllabifies; otherwise, the request is refused.</td><td>D8, T06</td></tr>
 			<tr><td>C13</td><td>A criterion on syllables, and a distribution over a unit other than the phoneme, require a syllabified dictionary.</td><td>T04, T07</td></tr>
 			<tr><td>C14</td><td>A criterion on the frequency of a pronunciation requires a corpus given by the user.</td><td>[804], D34, T02, T04, T15, T19</td></tr>
@@ -1883,7 +1883,7 @@
 			<tr><td>C24</td><td>The variant numbers and the brackets belong to how the file is written: they are chosen when the dictionary is saved or downloaded.</td><td>[902], T30</td></tr>
 			<tr><td>C25</td><td>The dictionary being worked on, its history and its phonological rules are written on the server, in a folder of the session.</td><td>RO1</td></tr>
 			<tr><td>C26</td><td>The files the user gives reach Tailorphon through the provision of files of SPPAS, and stand in the folder of the session.</td><td>RO2</td></tr>
-			<tr><td>C27</td><td>Locally, the dictionary is saved; online, it is downloaded. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32, T34</td></tr>
+			<tr><td>C27</td><td>Locally, the dictionary is saved in the file being edited, or exported in the file whose path and name the user gives; online, both are a download. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32, T34</td></tr>
 			<tr><td>C28</td><td>Loading a dictionary is a long process: while it goes, the page shows its progress, and nothing else of Tailorphon answers.</td><td>[1001], RO5, PF1, PF2</td></tr>
 			<tr><td>C29</td><td>The name of the file of the displayed dictionary is shown: online, its name only; locally, its path and its name.</td><td>[1002], RO4</td></tr>
 			<tr><td>C30</td><td>When what the user sees results from criteria, or when the dictionary has changed since its file was read or saved, the user is told that what they see is not saved.</td><td>[1003], F27</td></tr>
@@ -2153,8 +2153,8 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the Saving and exporting menu</td><td>the page, which shows the name of the file, and that what the user sees is saved</td><td>Save the dictionary, locally, or download it, online, with or without the variant numbers and the brackets</td><td>PF30</td><td>[901], [902], [905], [1002], [1003], C24, C27</td></tr>
-			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Convert the dictionary to IPA</td><td>PF31</td><td>[903], C11, C27</td></tr>
+			<tr><td>the Saving and exporting menu</td><td>the page, which shows the name of the file, and that what the user sees is saved</td><td>Save the dictionary in the file being edited, or download it, online, with or without the variant numbers and the brackets</td><td>PF30</td><td>[901], [902], [905], [1002], [1003], C24, C27</td></tr>
+			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Export the dictionary in the file whose path and name the user gives, with its phonemes in X-SAMPA or in IPA, or download it, online</td><td>PF31</td><td>[903], [905], C11, C27</td></tr>
 			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Create the lexicon</td><td>PF32</td><td>[904], C23, C27</td></tr>
 		</tbody>
 		</table>
@@ -2341,8 +2341,8 @@
 			<tr><td>PF27</td><td>Read the corpus the provision of files hands, and the dictionary; count the tokens of the corpus that are not the spelling of any entry; show them, with their number of occurrences</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF28</td><td>Read the corpus; count the faked spellings; show them; add those the user chooses, with their pronunciations (C22); write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF29</td><td>Read the corpus and its alignment; count, for each token, the variants chosen; show them</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF30</td><td>Write the dictionary with <code>sppasDictPron.save_as_ascii()</code>, with or without the variant numbers and the brackets [902]; give it back to the provision of files; show the name of its file, and that what the user sees is saved [1002], [1003]</td><td>The file given back: written whole, or not written</td></tr>
-			<tr><td>PF31</td><td>Read the phonemes of <code>sampa-ipa.txt</code>; write the dictionary in IPA; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF30</td><td>Write the dictionary in the file being edited with <code>sppasDictPron.save_as_ascii()</code>, with or without the variant numbers and the brackets [902]; give it back to the provision of files; show the name of its file, and that what the user sees is saved [1002], [1003]</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF31</td><td>Write the dictionary in the HTK-ASCII format, in the file whose path and name the user gives; in IPA, read the phonemes of <code>sampa-ipa.txt</code> and write each phoneme with its IPA representation; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
 			<tr><td>PF32</td><td>Write the spellings of the tokens with <code>sppasVocabulary.save()</code>; give the lexicon back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
 			<tr><td>PF33</td><td>Read the dictionary and the phonemes; write each pronunciation phoneme by phoneme in each representation and by each phonetic feature asked for, with its separators; show them</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF34</td><td>Write the rows and the columns the page shows as CSV; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
@@ -2388,10 +2388,10 @@
 			<tr><td>tailorphon_tailoring</td><td>The domain Tailoring</td><td>PF1</td></tr>
 			<tr><td>tailorphon_creation</td><td>The domain Creation</td><td>PF2</td></tr>
 			<tr><td>tailorphon_consultation</td><td>The domain Consultation</td><td>PF3 to PF12, PF33, PF34</td></tr>
-			<tr><td>tailorphon_modification</td><td>The domain Modification</td><td>PF13 to PF20</td></tr>
+			<tr><td>tailorphon_modification</td><td>The domain Modification, and the history of the removals, <code>History</code>, which its treatments write and read</td><td>PF13 to PF20</td></tr>
 			<tr><td>tailorphon_verification</td><td>The domain Verification</td><td>PF21, PF22</td></tr>
 			<tr><td>tailorphon_suggestion</td><td>The domain Suggestion</td><td>PF23, PF24</td></tr>
-			<tr><td>tailorphon_rules</td><td>The domain Phonological rules</td><td>PF25, PF26</td></tr>
+			<tr><td>tailorphon_rules</td><td>The domain Phonological rules, and the phonological rule, <code>PhonologicalRule</code>, which its treatments write</td><td>PF25, PF26</td></tr>
 			<tr><td>tailorphon_corpus</td><td>The domain Corpus</td><td>PF27 to PF29</td></tr>
 			<tr><td>tailorphon_saving</td><td>The domain Saving and exporting</td><td>PF30 to PF32</td></tr>
 			<tr><td>tailorphon_view, tailorphon_panels</td><td>Render the state, collect the decisions, trigger the events</td><td>The view of every procedure</td></tr>
@@ -2414,8 +2414,8 @@
 
 		<p>
 		Tailorphon relies on the API of sppas, and never exposes it: <code>sppasDictPron</code>,
-		<code>sppasVocabulary</code>, <code>Syllabifier</code>, <code>sppasPhonUnk</code> and
-		<code>sppasSymbolSettings</code>.
+		<code>sppasVocabulary</code>, <code>Syllabifier</code>, <code>sppasPhonUnk</code>,
+		<code>sppasSymbolSettings</code> and <code>sppasParam</code>.
 		</p>
 
 	</section>
@@ -2431,7 +2431,8 @@
 		<b>Model</b>: performs the treatments T01 to T34. It is the only one which reads and
 		writes the folder of the session, the only one which calls the provision of files, and
 		the only one which calls the API of sppas: <code>sppasDictPron</code>,
-		<code>sppasVocabulary</code>, <code>Syllabifier</code> and <code>sppasPhonUnk</code>.
+		<code>sppasVocabulary</code>, <code>Syllabifier</code>, <code>sppasPhonUnk</code> and
+		<code>sppasParam</code>.
 		</p>
 
 		<p>
@@ -2467,6 +2468,15 @@
 		<code>ModelFolder</code> and <code>ModelProvision</code>.
 		</p>
 
+		<p>
+		The façade is made by the controller at each request, once the record is rebuilt: it is
+		given the folder of the session, which the record gives, <code>get_folder()</code>, and
+		the manager of the provision of files, which the response builds and hands to the
+		controller (RO2). It gives the folder to <code>ModelFolder</code> and the manager to
+		<code>ModelProvision</code>. It is held by nobody between two requests: nothing of a
+		dictionary stands in a process of the server between two (RO1, 3.12).
+		</p>
+
 		<ul>
 			<li><code>ModelFolder</code> is the only class which reads and writes the files of the
 			folder of the session: the dictionary, with <code>sppasDictPron</code>, its syllables,
@@ -2489,8 +2499,9 @@
 		<b>What sppas already holds is not held again here.</b> The entries of a dictionary and
 		their pronunciations are held by <code>sppasDictPron</code>; the syllables are given by
 		<code>Syllabifier</code>, the suggested pronunciations by <code>sppasPhonUnk</code>, the
-		lexicon by <code>sppasVocabulary</code>, and the fillers by
-		<code>sppasSymbolSettings</code>.
+		lexicon by <code>sppasVocabulary</code>, the fillers by
+		<code>sppasSymbolSettings</code>, and the languages SPPAS provides a dictionary for by
+		<code>sppasParam</code>, from the resources of the phonetization.
 		</p>
 
 			<h5>Controller</h5>
@@ -2544,7 +2555,7 @@
 			<tr><td>PF28</td><td>The faked spellings the user chooses</td><td>C8; a corpus has been given (F8)</td></tr>
 			<tr><td>PF29</td><td>Nothing</td><td>C8; a corpus has been given, with its alignment (F8)</td></tr>
 			<tr><td>PF30</td><td>With or without the variant numbers and the brackets</td><td>C8</td></tr>
-			<tr><td>PF31</td><td>Nothing</td><td>C8; the phonemes (C11)</td></tr>
+			<tr><td>PF31</td><td>The path and the name of the file, and the phoneme encoding; online, the name only</td><td>C8; for IPA, the phonemes (C11)</td></tr>
 			<tr><td>PF32</td><td>Nothing</td><td>C8</td></tr>
 			<tr><td>PF33</td><td>The representations and the phonetic features</td><td>C8; the phonemes (C11)</td></tr>
 			<tr><td>PF34</td><td>Nothing</td><td>PF33 has run (C16)</td></tr>
@@ -2565,20 +2576,20 @@
 			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model</td></tr>
+			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model, and which bears the name the sub-model gives it, but one: <code>add_token(token, pronunciations)</code> is T13, delegated to <code>ModelModification</code>, and T24 is <code>add_token_with_kept_pronunciations(token, pronunciations)</code>, delegated to <code>ModelSuggestion</code>. T28 has two: <code>faked_spellings(corpus)</code> gives the faked spellings with their number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user chooses; the user chooses between the two, and nothing stands between two requests (RO1). The frequency of the pronunciations has none (D34). <code>languages()</code>, delegated to <code>ModelTailoring</code>, gives the languages SPPAS provides a dictionary for, which the action to open a dictionary lists</td></tr>
 			<tr><td>ModelFolder</td><td>module folder</td><td>the folder of the session</td><td>read_dictionary(), write_dictionary(dictionary), read_syllables(), write_syllables(syllables), read_history(), write_removal(dictionary, history), read_rules(), write_rules(rules)</td></tr>
 			<tr><td>ModelProvision</td><td>module provision</td><td>the manager of the provision of files</td><td>files_for_app(), produced(workspace)</td></tr>
-			<tr><td>ModelTailoring</td><td>module tailoring</td><td>—</td><td>tailor(language, progress)</td></tr>
-			<tr><td>ModelCreation</td><td>module creation</td><td>—</td><td>create(language, source, progress)</td></tr>
-			<tr><td>ModelConsultation</td><td>module consultation</td><td>—</td><td>look_up(token), extract(criteria), export_tokens(tokens), syllabify(), distribution(n, unit), export_distribution(distribution), homophones(), minimal_pairs(), orthographic_neighbors(token), pronunciation_neighbors(token), rewrite(feature), export_table(table)</td></tr>
-			<tr><td>ModelModification</td><td>module modification</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria), restore(token)</td></tr>
+			<tr><td>ModelTailoring</td><td>module tailoring</td><td>—</td><td>languages(), tailor(language, progress)</td></tr>
+			<tr><td>ModelCreation</td><td>module creation</td><td>—</td><td>create(language, source, progress, frequencies)</td></tr>
+			<tr><td>ModelConsultation</td><td>module consultation</td><td>—</td><td>look_up(token), extract(criteria, frequencies), export_tokens(tokens), syllabify(), distribution(n, unit), export_distribution(distribution), homophones(), minimal_pairs(), orthographic_neighbors(token), pronunciation_neighbors(token), rewrite(feature), export_table(table)</td></tr>
+			<tr><td>ModelModification</td><td>module modification</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria, frequencies), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria, frequencies), restore(token)</td></tr>
 			<tr><td>ModelVerification</td><td>module verification</td><td>—</td><td>suspicious(thresholds), words_without_pronunciation()</td></tr>
 			<tr><td>ModelSuggestion</td><td>module suggestion</td><td>—</td><td>suggest(token), add_token(token, pronunciations)</td></tr>
 			<tr><td>ModelRules</td><td>module rules</td><td>—</td><td>write_rule(rule), apply_rules()</td></tr>
 			<tr><td>ModelCorpus</td><td>module corpus</td><td>—</td><td>missing_tokens(corpus), faked_spellings(corpus), add_faked_spellings(corpus, chosen), chosen_variants(corpus), frequencies(corpus)</td></tr>
-			<tr><td>ModelSaving</td><td>module saving</td><td>—</td><td>save(variant_numbers, brackets), to_ipa(), lexicon()</td></tr>
-			<tr><td>History</td><td>REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>the removed tokens, in their rank, each with its pronunciations; its size (D15)</td><td>put(token, pronunciations), take(token)</td></tr>
-			<tr><td>PhonologicalRule</td><td>PHONOLOGICAL RULE</td><td>its content follows the open question of the phonological rule</td><td>—</td></tr>
+			<tr><td>ModelSaving</td><td>module saving</td><td>—</td><td>save(variant_numbers, brackets), export(path, name, encoding), lexicon()</td></tr>
+			<tr><td>History</td><td>module modification; REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>the removed tokens, in their rank, each with its pronunciations; its size (D15)</td><td>put(token, pronunciations), take(token)</td></tr>
+			<tr><td>PhonologicalRule</td><td>module rules; PHONOLOGICAL RULE</td><td>its content follows the open question of the phonological rule</td><td>—</td></tr>
 			<tr><td>none</td><td>DICTIONARY, ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td colspan="2"><code>sppasDictPron</code> holds them</td></tr>
 			<tr><td>none</td><td>SYLLABLE</td><td colspan="2">The syllables of a pronunciation, as <code>Syllabifier.annotate()</code> gives them: a list of the indexes of the first and of the last phoneme of each syllable</td></tr>
 			<tr><td>none</td><td>LANGUAGE</td><td colspan="2">The files <code>resources/dict/&lt;code&gt;.dict</code></td></tr>
@@ -2593,6 +2604,23 @@
 		[408].
 		</p>
 
+		<p>
+		A class of the data stands in the module of the domain whose treatments write it:
+		<code>History</code> in the module of the domain Modification, whose treatments write it
+		(T14, T15, T18, T19) and read it (T20); <code>PhonologicalRule</code> in the module of the
+		domain Phonological rules, whose treatment writes it (T25). <code>ModelFolder</code>
+		reads and writes their files.
+		</p>
+
+		<p>
+		The frequency of the pronunciations is computed when it is wanted (3.10), by
+		<code>frequencies(corpus)</code> of <code>ModelCorpus</code>, from the corpus
+		<code>ModelProvision</code> hands. When a criterion bears on it (C14), the façade asks
+		<code>ModelCorpus</code> for it, and gives it to the operation of the treatment that
+		reads it (F29): <code>create()</code> for T02, <code>extract()</code> for T04,
+		<code>remove_tokens()</code> for T15, <code>remove_pronunciations()</code> for T19.
+		</p>
+
 		<h4>What is tied to what</h4>
 
 		<table>
@@ -2604,6 +2632,7 @@
 			<tr><td>uses</td><td>ModelFolder → <code>sppasDictPron</code>, History, PhonologicalRule</td><td>A dependency, and the only tie of this application to the files of the folder of the session</td></tr>
 			<tr><td>uses</td><td>ModelProvision → the provision of files</td><td>A dependency, and the only tie of this application to that service</td></tr>
 			<tr><td>uses</td><td>ModelTailoring, ModelCreation → <code>swappProcessProgress</code></td><td>A dependency: the loading is a process of swapp (RO5)</td></tr>
+			<tr><td>uses</td><td>ModelTailoring → <code>sppasParam</code></td><td>A dependency: the languages SPPAS provides a dictionary for</td></tr>
 			<tr><td>uses</td><td>ModelConsultation → <code>Syllabifier</code></td><td>A dependency: the syllables of PF6</td></tr>
 			<tr><td>uses</td><td>ModelSuggestion → <code>sppasPhonUnk</code></td><td>A dependency: the suggested pronunciations of PF23</td></tr>
 			<tr><td>uses</td><td>ModelVerification, ModelSaving → <code>sppasVocabulary</code></td><td>A dependency: the lexicon of PF22, and the one PF32 creates</td></tr>
@@ -2622,7 +2651,7 @@
 <pre>
 [TailorphonModel]++1-1&gt;[ModelFolder|read_dictionary();write_dictionary();read_syllables();write_syllables();read_history();write_removal();read_rules();write_rules()]
 [TailorphonModel]++1-1&gt;[ModelProvision|files_for_app();produced()]
-[TailorphonModel]++1-1&gt;[ModelTailoring|tailor()]
+[TailorphonModel]++1-1&gt;[ModelTailoring|languages();tailor()]
 [TailorphonModel]++1-1&gt;[ModelCreation|create()]
 [TailorphonModel]++1-1&gt;[ModelConsultation|look_up();extract();export_tokens();syllabify();distribution();export_distribution();homophones();minimal_pairs();orthographic_neighbors();pronunciation_neighbors();rewrite();export_table()]
 [TailorphonModel]++1-1&gt;[ModelModification|add_token();remove_token();remove_tokens();add_pronunciation();change_pronunciation();remove_pronunciation();remove_pronunciations();restore()]
@@ -2630,11 +2659,12 @@
 [TailorphonModel]++1-1&gt;[ModelSuggestion|suggest();add_token()]
 [TailorphonModel]++1-1&gt;[ModelRules|write_rule();apply_rules()]
 [TailorphonModel]++1-1&gt;[ModelCorpus|missing_tokens();faked_spellings();add_faked_spellings();chosen_variants();frequencies()]
-[TailorphonModel]++1-1&gt;[ModelSaving|save();to_ipa();lexicon()]
+[TailorphonModel]++1-1&gt;[ModelSaving|save();export();lexicon()]
 [ModelFolder]-.-&gt;[sppasDictPron]
 [ModelFolder]-.-&gt;[History|removed tokens;size|put();take()]
 [ModelFolder]-.-&gt;[PhonologicalRule]
 [ModelTailoring]-.-&gt;[swappProcessProgress]
+[ModelTailoring]-.-&gt;[sppasParam]
 [ModelCreation]-.-&gt;[swappProcessProgress]
 [ModelConsultation]-.-&gt;[Syllabifier]
 [ModelSuggestion]-.-&gt;[sppasPhonUnk]
@@ -2664,13 +2694,13 @@
 			<tr><th scope="col">Class</th><th scope="col">Operations</th><th scope="col">What it shows</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonView</td><td>populate_tree_content(record)</td><td>The page, and the sections it holds</td></tr>
-			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The menu: the action to open a dictionary, then one group per functional domain, with its actions. An action that is not relevant is disabled (3.11)</td></tr>
-			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The action to open a dictionary: what to open, the reference dictionary of a language or a new dictionary and what it is created from, the language, and the button (PF1, PF2)</td></tr>
+			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container)</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
+			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The menu: the action to open a dictionary, which shows the form to know what to open, and the action to export the dictionary, which shows the box to know how to export it. An action that is not relevant is disabled (3.11)</td></tr>
+			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The action to open a dictionary: what to open, the reference dictionary of a language or a new dictionary and what it is created from, the language, and the button (PF1, PF2). It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td>LoadingPanel</td><td>&mdash;</td><td>The progress of the loading: the progress bar, named for a screen reader by what it measures, the loading of the file it names; the name of the process, which the page follows [1001]</td></tr>
 			<tr><td>CriteriaSection</td><td>&mdash;</td><td>The section of the criteria, hidden until the user asks for it: the criteria, one line each; the action to add a criterion; and the two buttons that apply them, "Apply all" and "Apply any", which give <code>logic_bool</code></td></tr>
 			<tr><td>CriterionLine</td><td>&mdash;</td><td>One criterion: what it bears on, named as the column of a table, a column that is not relevant being disabled (C11, C13, C14); the function, in words, "is exactly" by default; its negation, by a switch; and the value</td></tr>
-			<tr><td>ActionForm</td><td>&mdash;</td><td>The form of the action asked for in the menu, when the action is given something: a token, a pronunciation, the thresholds, n and the unit, the pronunciations or the faked spellings the user chooses, the options of the saving; then its button (F3 to F9)</td></tr>
+			<tr><td>ActionForm</td><td>&mdash;</td><td>The form of the action asked for in the menu, when the action is given something: a token, a pronunciation, the thresholds, n and the unit, the pronunciations or the faked spellings the user chooses, the options of the saving, the path, the name and the phoneme encoding of the export; then its button (F3 to F9)</td></tr>
 			<tr><td>PronunciationField</td><td>&mdash;</td><td>A field where the user writes a pronunciation, and under it the KeyPiano of Whakerexa: one key per phoneme of the language, written in X-SAMPA; a key appends its phoneme, with <code>-</code> between two phonemes (C1)</td></tr>
 			<tr><td>ResultTable</td><td>&mdash;</td><td>The dictionary, or what the last action found in it: a table, with the rows and the columns the action gives; the dictionary has one row per pronunciation</td></tr>
 			<tr><td>ColumnChooser</td><td>&mdash;</td><td>The visible columns of the table of the pronunciations written in the representations and by the phonetic features (PF33): one box per column the phonemes provide, and the button that applies them. The table is then a SortaTable of Whakerexa</td></tr>
@@ -2688,7 +2718,8 @@
 
 		<p>
 		What is not relevant at a given moment is hidden: the section of the files, until an
-		action needs a file, and the section of the criteria, until the user asks for it. While
+		action needs a file; the section of the criteria, until the user asks for it; and the
+		action to open a dictionary, until the user asks for it with the menu. While
 		a dictionary is loading, the page shows only its progress (RO5). An action that is not
 		relevant is disabled with the attribute <code>disabled</code>: a control which is
 		announced unavailable does nothing (3.11).
@@ -2720,7 +2751,7 @@
 		<h4>In yUML</h4>
 
 <pre>
-[TailorphonView|populate_tree_content()]++1-1&gt;[TailorphonMenu]
+[TailorphonView|populate_tree_content();populate_files()]++1-1&gt;[TailorphonMenu]
 [TailorphonView]++1-1&gt;[OpenDictionaryPanel]
 [TailorphonView]++1-1&gt;[LoadingPanel]
 [TailorphonView]++1-1&gt;[CriteriaSection]
@@ -2747,9 +2778,9 @@
 			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonController</td><td>module controller</td><td>the record, the model, the view</td><td>handle(data), populate_view(), is_loading(), relevant_actions()</td></tr>
-			<tr><td>TailorphonResponseRecipe</td><td>module maker</td><td>&mdash;</td><td>create(), _process_events(events), _bake()</td></tr>
-			<tr><td>TailorphonRecord</td><td>module record</td><td>the folder of the session, the task, what it carries, the name of the process, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize(), get_task(), get_folder(), get_process()</td></tr>
+			<tr><td>TailorphonController</td><td>module controller</td><td>the record, the model, the view, and the manager of the provision of files, which the response hands it</td><td>handle(data), populate_view(), is_loading(), relevant_actions()</td></tr>
+			<tr><td>TailorphonResponseRecipe</td><td>module maker</td><td>&mdash;</td><td>create(), form_id(), _process_events(events), _bake()</td></tr>
+			<tr><td>TailorphonRecord</td><td>module record</td><td>the folder of the session, the task, what it carries, the name of the process, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize(), get_task(), get_folder(), get_process(), show(key, value), get_to_be_shown()</td></tr>
 		</tbody>
 		</table>
 
@@ -2758,6 +2789,9 @@
 		has the view build its tree. <code>is_loading()</code>
 		says whether PF1 or PF2 goes, read in the file of the process the record names (RO5).
 		<code>relevant_actions()</code> gives the actions whose preconditions hold (3.15).
+		Before the view builds its tree, <code>populate_view()</code> puts in the record the
+		actions that are relevant, the languages SPPAS provides a dictionary for, and whether
+		the user asked to open a dictionary.
 		</p>
 
 		<h4>What is tied to what</h4>
@@ -2769,9 +2803,9 @@
 		<tbody>
 			<tr><td>holds</td><td>TailorphonResponseRecipe 1 — 1 TailorphonView, 1 TailorphonController</td><td>A composition: it builds them, and they go when it goes</td></tr>
 			<tr><td>holds</td><td>TailorphonController 1 — 1 TailorphonRecord</td><td>A composition: the record is rebuilt at each request, and held by nobody between two</td></tr>
-			<tr><td>uses</td><td>TailorphonController → TailorphonModel</td><td>A dependency, and the only tie of the controller to the model</td></tr>
+			<tr><td>holds</td><td>TailorphonController 1 — 1 TailorphonModel</td><td>A composition, and the only tie of the controller to the model: the controller makes it at each request, with the folder of the session the record gives, and it is held by nobody between two (RO1)</td></tr>
 			<tr><td>uses</td><td>TailorphonController → the view</td><td>A dependency: the controller has the view build its tree</td></tr>
-			<tr><td>uses</td><td>TailorphonResponseRecipe → the provision of files</td><td>A dependency: it builds the manager of that service, gives it to the model, and places its container in the page (RO2)</td></tr>
+			<tr><td>uses</td><td>TailorphonResponseRecipe → the provision of files</td><td>A dependency: it builds the manager of that service, gives it to the controller, which gives it to the model, and places its container in the page (RO2)</td></tr>
 		</tbody>
 		</table>
 
@@ -2780,8 +2814,8 @@
 <pre>
 [TailorphonResponseRecipe|create();_process_events();_bake()]++1-1&gt;[TailorphonController]
 [TailorphonResponseRecipe]++1-1&gt;[TailorphonView]
-[TailorphonController|handle();populate_view();is_loading();relevant_actions()]++1-1&gt;[TailorphonRecord|folder;task;process;to_be_shown|parse();serialize();get_task();get_folder();get_process()]
-[TailorphonController]-.-&gt;[TailorphonModel]
+[TailorphonController|handle();populate_view();is_loading();relevant_actions()]++1-1&gt;[TailorphonRecord|folder;task;process;to_be_shown|parse();serialize();get_task();get_folder();get_process();show();get_to_be_shown()]
+[TailorphonController]++1-1&gt;[TailorphonModel]
 [TailorphonController]-.-&gt;[TailorphonView]
 [TailorphonResponseRecipe]-.-&gt;[swappFilesManager]
 </pre>
@@ -2862,7 +2896,7 @@
 			the dictionary is read in the folder of the session, the treatment runs, what changed
 			is written there, and the page shows what the action found or changed, and that what
 			the user sees is not saved [1003].</li>
-			<li>The user saves the dictionary, locally, or downloads it, online: it is given back
+			<li>The user saves the dictionary in the file being edited, or downloads it, online: it is given back
 			to the provision of files, and the page shows the name of its file, and that what the
 			user sees is saved [905], [1002], [1003].</li>
 		</ol>
@@ -3029,7 +3063,7 @@
 						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Saving and exporting</button>
 						<ul class="submenu">
 							<li><button type="button" role="menuitem" tabindex="-1">Save the dictionary</button></li>
-							<li><button type="button" role="menuitem" tabindex="-1">Convert the dictionary to IPA</button></li>
+							<li><button type="button" role="menuitem" tabindex="-1">Export the dictionary</button></li>
 							<li><button type="button" role="menuitem" tabindex="-1">Create the lexicon</button></li>
 						</ul>
 					</li>
@@ -3062,7 +3096,6 @@
 		<!-- ============ BEGIN MOCKUP ============ -->
 
 		<section aria-hidden="true">
-			<h4>Tailorphon</h4>
 			<p>Tailorphon shows a pronunciation dictionary as tokens and their pronunciations,
 			and lets you tailor them: check those already listed, choose among suggested ones,
 			and adapt the dictionary to your corpus.</p>
@@ -4976,7 +5009,7 @@
 	<section class="subssection">
 	<h3>Saving the dictionary</h3>
 
-		<p>The user chooses whether the file has the variant numbers and the brackets (C24); locally, the dictionary is saved, and online, it is downloaded, with the same choices; the footer then shows the name of the file, and that what the user sees is saved (PF30) [901], [902], [905], [1002], [1003].</p>
+		<p>The dictionary is written in the file being edited, and online, it is downloaded; the user chooses whether the file has the variant numbers and the brackets (C24); the footer then shows the name of the file, and that what the user sees is saved (PF30) [901], [902], [905], [1002], [1003].</p>
 
 		<!-- ============ BEGIN MOCKUP ============ -->
 
@@ -5011,13 +5044,53 @@
 
 
 	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: exporting the dictionary -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Exporting the dictionary</h3>
+
+		<p>The user gives the path and the name of the file, and chooses the phoneme encoding, X-SAMPA or IPA; the dictionary is written there, in the HTK-ASCII format, with its tokens and their pronunciations. Online, the path is disabled, and the file is downloaded under its name. IPA is disabled when SPPAS does not provide the phonemes (C11) (PF31) [903], [905].</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Export the dictionary</legend>
+					<p>
+						<label for="mk-export-path">Path</label>
+						<input id="mk-export-path" type="text" value="dictionaries" tabindex="-1">
+					</p>
+					<p>
+						<label for="mk-export-name">Name</label>
+						<input id="mk-export-name" type="text" value="fra-ipa.dict" tabindex="-1">
+					</p>
+					<p>
+						<label for="mk-export-encoding">Phoneme encoding</label>
+						<select id="mk-export-encoding" tabindex="-1">
+							<option>X-SAMPA</option>
+							<option selected>IPA</option>
+						</select>
+					</p>
+					<button type="button" tabindex="-1">Export</button>
+				</fieldset>
+			</form>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
 	<!-- Mockup: the actions that leave the page the same -->
 	<!-- ----------------------------------------------------------- -->
 
 	<section class="subssection">
 	<h3>The actions that leave the page the same</h3>
 
-		<p>Exporting the extracted tokens to a dictionary (PF5) [303], exporting a distribution to CSV (PF8) [310], exporting the table of the pronunciations written in the representations and by the phonetic features to CSV (PF34) [317], converting the dictionary to IPA (PF31) [903] and creating the lexicon (PF32) [904] leave the page the same: the file they produce is given to the service of the files (C27). They are not drawn.</p>
+		<p>Exporting the extracted tokens to a dictionary (PF5) [303], exporting a distribution to CSV (PF8) [310], exporting the table of the pronunciations written in the representations and by the phonetic features to CSV (PF34) [317] and creating the lexicon (PF32) [904] leave the page the same: the file they produce is given to the service of the files (C27). They are not drawn.</p>
 
 	</section>
 

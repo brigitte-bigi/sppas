@@ -51,6 +51,8 @@ from ..nodes.feedback.hstatus_node import swappHTMLTreeError410
 
 from .tailorphon_view import swappTailorphonView
 from .tailorphon_controller import swappTailorphonController
+from .tailorphon_panels import ID_FILES
+from .tailorphon_panels import ID_FORM
 
 # ---------------------------------------------------------------------------
 
@@ -63,7 +65,9 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
     """The tailorphon.html HTTPD response bakery.
 
     It receives the events of a request, has the controller answer them,
-    and bakes the tree the view built.
+    and bakes the tree the view built. It holds the manager of the provision
+    of files, which that service requires an app to hold between two
+    requests, and gives it to the controller.
 
     """
 
@@ -77,6 +81,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         :param title: (str) Title of the page
 
         """
+        self.__manager = None
         self.__view = None
         self.__controller = None
         super(swappTailorphonResponseRecipe, self).__init__(name, tree, title)
@@ -87,6 +92,13 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
     def help_document(cls) -> str:
         """Override. Return the path of the document of this app, relative to swapp."""
         return "app_tailorphon/app_tailorphon.htm"
+
+    # -----------------------------------------------------------------------
+
+    @classmethod
+    def form_id(cls) -> str:
+        """Override. Return the identifier of the form carrying the record of the app."""
+        return ID_FORM
 
     # -----------------------------------------------------------------------
 
@@ -107,6 +119,9 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         super().create()
         self.__view = swappTailorphonView(self._htree)
 
+        # Its container is placed in the section of the files.
+        self.__manager = self._files_manager(ID_FILES)
+
     # -----------------------------------------------------------------------
     # Callbacks
     # -----------------------------------------------------------------------
@@ -123,10 +138,16 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
 
         # The controller is built at every request: it is dropped once the
         # request is answered, and nothing of what was decided is kept.
-        self.__controller = swappTailorphonController(self.__view)
+        self.__controller = swappTailorphonController(self.__manager, self.__view)
 
-        if "event_bake" in events:
-            self.__controller.handle(events)
+        # The page transmits the record of the provision of files at every
+        # request: the manager is rebuilt from it, before anything of
+        # Tailorphon is answered.
+        self.__manager.consumes(events)
+
+        # The record is rebuilt at every request from what was transmitted,
+        # and the controller does the task it carries.
+        self.__controller.handle(events)
 
         return True
 
@@ -148,9 +169,12 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
             self._htree = swappHTMLTreeError410()
 
         elif self._status.code == 200:
-            # Fills-in the body_main node
+            # Fills-in the body_main node, then places the container of the
+            # provision of files in the section of the files.
             self._htree.body_main.clear_children()
             self.__controller.populate_view()
+            self.__manager.populate_view()
+            self.__view.populate_files(self.__manager.container())
 
         else:
             msg = f"Unexpected status '{self._status.code}' while baking the page content."

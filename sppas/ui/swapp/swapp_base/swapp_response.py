@@ -49,6 +49,9 @@ from whakerpy.httpd import BaseResponseRecipe
 
 from ..swapp_core.swappsg import swapp_settings
 from ..swapp_core.swappsg import swapp_wxstate
+from ..swapp_core.swappsg import swapp_wkps
+from ..services.files import swappFilesManager
+from ..services.files import swappWorkspaceFiles
 from .swapp_head import swappHeadNode
 from .swapp_head import THEME_NAMES
 from .swapp_head import COLOR_NAMES
@@ -410,6 +413,49 @@ class swappBaseResponse(BaseResponseRecipe):
         """
         self._htree.head = swappHeadNode(self._htree.identifier, title=self._title)
         self._htree.body_main.set_attribute("id", "main-content")
+
+    # -----------------------------------------------------------------------
+
+    def _files_manager(self, parent: str) -> swappFilesManager:
+        """Return the manager of the provision of files, for the app to hold.
+
+        The case the service is entered in: files stand already where SPPAS
+        reads them when the server is the local one -- the person designates
+        them with the file chooser of the machine. The wsgi service has the
+        files brought to it, and the workspace it gives is a new one.
+
+        :param parent: (str) Identifier of the node the container is appended to
+        :return: (swappFilesManager)
+
+        """
+        _workspace = swappBaseResponse.__workspace()
+        _local = swapp_settings.served_locally is True
+
+        return swappFilesManager(parent,
+                                 _workspace,
+                                 reachable=_local,
+                                 has_workspace=len(_workspace.name()) > 0,
+                                 form_id=self.form_id())
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __workspace() -> swappWorkspaceFiles:
+        """Return the workspace of the moment, and the name it is known under.
+
+        The workspace a reader declared is on the machine of the local
+        server: the wsgi service exposes it to readers it knows nothing
+        about, and the files of one are not the files of another.
+
+        :return: (swappWorkspaceFiles) One with no file in it when none is to be used
+
+        """
+        if swapp_settings.served_locally is True:
+            _name = swapp_wxstate.workspace_name
+            if len(_name) > 0:
+                return swappWorkspaceFiles(swapp_wkps.data, _name)
+
+        return swappWorkspaceFiles()
 
     # -----------------------------------------------------------------------
     # Override WhakerPy private methods

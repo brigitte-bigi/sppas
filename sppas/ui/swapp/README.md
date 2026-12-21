@@ -25,7 +25,9 @@ package.
   and `swapp_help_button.py`, the view of the help of any app and the button
   of its nav, and `swapp_process.py` and `swapp_process_progress.py`, a long
   process of any app and the progress it is given, and `swapp_redirect.py`,
-  the page which leads to a secret name of an app online;
+  the page which leads to a secret name of an app online, and
+  `swapp_provision.py`, the base of the only class of an app which calls the
+  provision of files;
 - `panels/` is a leftover and holds no composite panel: `links_panel.py`
   defines `swappBaseLinksNode`, the base node of the link cards, still used by the
   Dashboard and the About page, and `annot_param.py` defines

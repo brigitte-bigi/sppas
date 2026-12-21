@@ -39,16 +39,31 @@
 """
 
 from __future__ import annotations
+from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import HTMLTree
+from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
 from sppas.ui import _
 
 from ..swapp_base.swapp_view import swappBaseView
+from ..services.files.files_view import MSG_ADD_FILES
+
+from .tailorphon_record import swappTailorphonRecord
+from .tailorphon_panels import ID_FILES
+from .tailorphon_panels import ID_FORM
+from .tailorphon_panels import swappTailorphonMenu
+from .tailorphon_panels import swappOpenDictionaryPanel
+from .tailorphon_panels import swappCriteriaSection
+from .tailorphon_panels import swappDictionaryFooter
 
 # ---------------------------------------------------------------------------
 
 MSG_HEADER = f"SPPAS {sg.__release__} » " + _("Tailorphon")
+MSG_TITLE = _("Tailorphon")
+MSG_INTRO = _("Tailorphon shows a pronunciation dictionary as tokens and their pronunciations, "
+              "and lets you tailor them: check those already listed, choose among suggested ones, "
+              "and adapt the dictionary to your corpus.")
 
 # ---------------------------------------------------------------------------
 
@@ -56,8 +71,11 @@ MSG_HEADER = f"SPPAS {sg.__release__} » " + _("Tailorphon")
 class swappTailorphonView(swappBaseView):
     """View class responsible for populating the page of Tailorphon.
 
-    It builds the header and the nav of the page. The main content shows
-    nothing yet.
+    It builds the page from a record: the menu, the section of the files,
+    the text that says what Tailorphon does with the action to open a
+    dictionary, the section of the criteria, and the footer of the
+    dictionary. It decides nothing: what it shows was decided before it was
+    called.
 
     """
 
@@ -71,6 +89,10 @@ class swappTailorphonView(swappBaseView):
         if isinstance(tree, HTMLTree) is False:
             raise TypeError("swappTailorphonView: tree must be an instance of HTMLTree. "
                             "Got {} instead.".format(type(tree)))
+        # The footer of the dictionary is created when the base view populates
+        # the footer of the page, and the section of the files with the main content.
+        self.__footer = None
+        self.__files = None
         super(swappTailorphonView, self).__init__(tree, MSG_HEADER)
 
     # -----------------------------------------------------------------------
@@ -83,6 +105,57 @@ class swappTailorphonView(swappBaseView):
 
     # -----------------------------------------------------------------------
 
-    def populate_tree_content(self) -> None:
-        """Populate the main content of the page: nothing is shown yet."""
-        pass
+    def _form_id(self) -> str:
+        """Override. Return the identifier of the form which carries the record of the app."""
+        return ID_FORM
+
+    # -----------------------------------------------------------------------
+
+    def _populate_body_footer(self, *args, **kwargs):
+        """Override. Append the footer of the dictionary to the one of swapp."""
+        super()._populate_body_footer(*args, **kwargs)
+        self.__footer = swappDictionaryFooter(self._htree.body_footer.identifier)
+        self._htree.body_footer.append_child(self.__footer)
+
+    # -----------------------------------------------------------------------
+    # Update the tree -- for baking the page
+    # -----------------------------------------------------------------------
+
+    def populate_tree_content(self, record: swappTailorphonRecord) -> None:
+        """Populate the main content of the page, as the record says it.
+
+        The menu stands at the top, with the action to open a dictionary right
+        under it; the section of the files follows, hidden, then the text that
+        says what Tailorphon does, and the section of the criteria, hidden. The container
+        of the provision of files is placed by populate_files().
+
+        :param record: (swappTailorphonRecord) What is to be shown
+        :raises: TypeError: The given record is not a swappTailorphonRecord
+
+        """
+        if isinstance(record, swappTailorphonRecord) is False:
+            raise TypeError("swappTailorphonView: record must be an instance of swappTailorphonRecord. "
+                            "Got {} instead.".format(type(record)))
+
+        _shown = record.get_to_be_shown()
+        _main = self._htree.body_main
+        _main.append_child(swappTailorphonMenu(_main.identifier, _shown.get("relevant", list())))
+        _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
+                                                    _shown.get("opening", False)))
+
+        self.__files = TagNode(_main.identifier, ID_FILES, "section", attributes={"id": ID_FILES, "hidden": None})
+        _main.append_child(self.__files)
+        self.__files.append_child(HTMLNode(self.__files.identifier, None, "h2", value=MSG_ADD_FILES))
+
+        _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
+        _main.append_child(swappCriteriaSection(_main.identifier))
+
+    # -----------------------------------------------------------------------
+
+    def populate_files(self, container: HTMLNode) -> None:
+        """Place the container of the provision of files in the section of the files.
+
+        :param container: (HTMLNode) The container the service of the files built
+
+        """
+        self.__files.append_child(container)

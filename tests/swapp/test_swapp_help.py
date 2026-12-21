@@ -78,7 +78,7 @@ APPS = ((swappDashboardResponseRecipe, HELP_FORM_ID, True),
         (swappConvertResponseRecipe, "convert_form", True),
         (swappAnnotateResponseRecipe, "annotate_form", True),
         (swappPluginsResponseRecipe, "plugins_form", True),
-        (swappTailorphonResponseRecipe, HELP_FORM_ID, True),
+        (swappTailorphonResponseRecipe, "tailorphon_form", True),
         (swappTestsResponseRecipe, HELP_FORM_ID, False))
 
 # ---------------------------------------------------------------------------

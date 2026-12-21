@@ -1,0 +1,55 @@
+"""
+:filename: sppas.ui.swapp.app_tailorphon.tailorphon_provision.py
+:author: Brigitte Bigi
+:contact: contact@sppas.org
+:summary: The access of the Tailorphon application to the provision of files.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
+          ##  ##         ##         #########        ##        analysis
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
+     ######   ##         ##         ##     ##   ######
+
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+    This banner notice must not be removed.
+
+    -------------------------------------------------------------------------
+
+"""
+
+from ..swapp_base.swapp_provision import swappBaseProvision
+
+# ---------------------------------------------------------------------------
+
+
+class swappModelProvision(swappBaseProvision):
+    """Call the provision of files: the files it hands, and what comes back.
+
+    It is given the manager of that service, which the response builds, and
+    it is the only class of this application which calls it. It reads the
+    files it hands, and gives back what Tailorphon produces.
+
+    """
+
+    pass
