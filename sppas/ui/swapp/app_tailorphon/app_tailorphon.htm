@@ -137,6 +137,8 @@
 
 			<ul>
 				<li>The user can tailor the dictionary of an existing language.</li>
+				<li>Locally, the user can import a dictionary, a file anywhere on their disk, and tailor
+				it.</li>
 				<li>The user can create a new dictionary:
 					<ul>
 						<li>empty;</li>
@@ -496,6 +498,8 @@
 			<h5>[100] Tailoring an existing dictionary</h5>
 			<ul class="req">
 			<li>[101] The user can tailor the dictionary of an existing language.</li>
+			<li>[102] Locally, the user can import a dictionary, a file anywhere on their disk,
+			and tailor it.</li>
 			</ul>
 
 			<h5>[200] Creating a dictionary</h5>
@@ -668,7 +672,7 @@
 			<h5>Functional domains</h5>
 
 			<ul>
-			<li><b>Tailoring</b> — [101]; [1001], [1002].</li>
+			<li><b>Tailoring</b> — [101], [102]; [1001], [1002].</li>
 			<li><b>Creation</b> — [201] to [209]; [1001], [1003].</li>
 			<li><b>Consultation</b> — [301] to [317]; [1003].</li>
 			<li><b>Modification</b> — [401] to [408]; [1003].</li>
@@ -683,8 +687,8 @@
 
 			<p>From the actors to the domains:</p>
 			<ul>
-			<li><b>F1. A1 &rarr; Tailoring</b> — the language whose dictionary is tailored
-			[101].</li>
+			<li><b>F1. A1 &rarr; Tailoring</b> — the language whose dictionary is tailored [101];
+			the file of the imported dictionary [102].</li>
 			<li><b>F2. A1 &rarr; Creation</b> — the language the dictionary is written for, which
 			can be a new language (D1); what the dictionary is created from: a language
 			[203], two languages [204], several dictionaries [205], a dictionary in IPA [206], a
@@ -942,7 +946,7 @@
 				<tr><th scope="col">No.</th><th scope="col">Event</th><th scope="col">Kind</th><th scope="col">Comes from</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>E1</td><td>The user asks to tailor the dictionary of a language</td><td>external</td><td>F1</td></tr>
+				<tr><td>E1</td><td>The user asks to tailor an existing dictionary: the dictionary of a language, or a dictionary they import</td><td>external</td><td>F1</td></tr>
 				<tr><td>E2</td><td>The user asks to create a dictionary</td><td>external</td><td>F2</td></tr>
 				<tr><td>E3</td><td>The user looks up a token</td><td>external</td><td>F3</td></tr>
 				<tr><td>E4</td><td>The user asks for the tokens that meet criteria</td><td>external</td><td>F3</td></tr>
@@ -990,20 +994,22 @@
 				adapt it (T27 to T29), and these treatments emit it, with F29.
 			</p>
 
-			<h5>T01 — Tailor the dictionary of a language</h5>
+			<h5>T01 — Tailor an existing dictionary</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E1.</li>
-			<li><strong>Purpose</strong>: tailor the dictionary of a language [101].</li>
-			<li><strong>Inputs</strong>: the language (F1), among the languages (F10); its
-			reference dictionary (F10).</li>
+			<li><strong>Purpose</strong>: tailor the dictionary of a language [101], or a
+			dictionary the user imports [102].</li>
+			<li><strong>Inputs</strong>: the language (F1), among the languages (F10), and its
+			reference dictionary (F10); or the file of the imported dictionary (F1).</li>
 			<li><strong>Outputs</strong>: none.</li>
-			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Preconditions</strong>: [102], locally only.</li>
 			<li><strong>Postconditions</strong>: the other treatments work on this dictionary
 			(F13).</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>the tailored dictionary is the reference dictionary of the language (R2,
-				F10).</li>
+				<li>[101]: the tailored dictionary is the reference dictionary of the language (R2,
+				F10);</li>
+				<li>[102]: the tailored dictionary is the imported dictionary.</li>
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F27, the progress of the loading [1001]; then F13,
@@ -1702,7 +1708,7 @@
 			<tr><th scope="col">PF</th><th scope="col">What it does</th><th scope="col">Triggered by</th><th scope="col">In charge</th><th scope="col">Where</th><th scope="col">When</th><th scope="col">Nature</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>PF1 (T01)</td><td>Tailors the dictionary of a language</td><td>E1</td><td>the user, among the languages of A2</td><td>the server, which reads the reference dictionary in A2</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF1 (T01)</td><td>Tailors an existing dictionary</td><td>E1</td><td>the user, among the languages of A2, or, locally, with the file they import</td><td>the server, which reads the reference dictionary in A2, or the imported file, which the provision of files hands (RO2)</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF2 (T02)</td><td>Creates a dictionary</td><td>E2</td><td>the user</td><td>the server; A2, for the languages, the reference dictionaries, the fillers and the phonemes</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF3 (T03)</td><td>Looks up a token</td><td>E3</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF4 (T04)</td><td>Extracts the tokens that meet criteria</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
@@ -1765,7 +1771,7 @@
 		<h4>Client-side triggers</h4>
 
 		<ul>
-		<li>Tailoring the dictionary of a language, creating a dictionary (PF1, PF2)</li>
+		<li>Tailoring an existing dictionary, creating a dictionary (PF1, PF2)</li>
 		<li>Looking up a token, extracting the tokens that meet criteria, exporting them (PF3,
 		PF4, PF5)</li>
 		<li>Syllabifying the dictionary, computing a distribution, exporting it (PF6, PF7,
@@ -1817,7 +1823,8 @@
 		there: what the user tailors is written in the folder of the session [101].</li>
 		<li><b>RO4</b> — Locally and online are one organization. What differs is where the
 		files the user gives come from, which the provision of files settles (RO2), the name of
-		the file shown [1002], and that, online, saving and exporting the dictionary are a download [905].</li>
+		the file shown [1002], and that, online, saving and exporting the dictionary are a download [905], and a
+		dictionary cannot be imported [102].</li>
 		<li><b>RO5</b> — Loading a dictionary is a long process of swapp: while it goes, the
 		page shows its progress, and nothing else of Tailorphon answers [1001].</li>
 		<li><b>RO6</b> — Every rule is decided on the server. The page shows what the server
@@ -2020,8 +2027,10 @@
 		Tailorphon has one page, which shows the dictionary open. Every procedure but PF1 and
 		PF2 works on that dictionary (C8): it is an action triggered from the page, and not a
 		page of its own. These actions are grouped in a menu, one group per functional domain;
-		PF1 and PF2 are the action to open a dictionary, which the page shows at first, and
-		which the menu holds as well, so that another dictionary can be opened once one is. The
+		PF1 is the action to import a dictionary and the action to open one, and PF2 the
+		action to create one: the page shows them at first, and the menu holds them as well, at its first
+		level, with the action to export the dictionary (PF31), so that another dictionary
+		can be imported, opened or created once one is. The
 		tables below give, for each action, where it starts from, what the page shows then, the
 		procedure it triggers and the requirements it serves. An action whose treatment
 		requires another one to have run starts from what that one shows (C16).
@@ -2034,6 +2043,7 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
+			<tr><td>the action to import a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary imported</td><td>Locally, import a dictionary, a file anywhere on the disk, and tailor it</td><td>PF1</td><td>[102], [1001], [1002], RO2, RO4</td></tr>
 			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary of the language</td><td>Tailor the dictionary of a language</td><td>PF1</td><td>[101], [1001], [1002]</td></tr>
 		</tbody>
 		</table>
@@ -2045,15 +2055,15 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create an empty dictionary</td><td>PF2</td><td>[201], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary containing only the fillers</td><td>PF2</td><td>[202], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from the dictionary of a language</td><td>PF2</td><td>[203], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging two languages</td><td>PF2</td><td>[204], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging several dictionaries</td><td>PF2</td><td>[205], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by importing a dictionary in IPA</td><td>PF2</td><td>[206], [1001], C11</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from a phonetized corpus</td><td>PF2</td><td>[207], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the words of a lexicon and their pronunciations from a dictionary</td><td>PF2</td><td>[208], [1001]</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [316], [1001], C11, C14</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create an empty dictionary</td><td>PF2</td><td>[201], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary containing only the fillers</td><td>PF2</td><td>[202], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from the dictionary of a language</td><td>PF2</td><td>[203], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging two languages</td><td>PF2</td><td>[204], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging several dictionaries</td><td>PF2</td><td>[205], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by importing a dictionary in IPA</td><td>PF2</td><td>[206], [1001], C11</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from a phonetized corpus</td><td>PF2</td><td>[207], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the words of a lexicon and their pronunciations from a dictionary</td><td>PF2</td><td>[208], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [316], [1001], C11, C14</td></tr>
 		</tbody>
 		</table>
 
@@ -2154,7 +2164,7 @@
 		</thead>
 		<tbody>
 			<tr><td>the Saving and exporting menu</td><td>the page, which shows the name of the file, and that what the user sees is saved</td><td>Save the dictionary in the file being edited, or download it, online, with or without the variant numbers and the brackets</td><td>PF30</td><td>[901], [902], [905], [1002], [1003], C24, C27</td></tr>
-			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Export the dictionary in the file whose path and name the user gives, with its phonemes in X-SAMPA or in IPA, or download it, online</td><td>PF31</td><td>[903], [905], C11, C27</td></tr>
+			<tr><td>the action to export the dictionary</td><td>the same page</td><td>Export the dictionary in the file whose path and name the user gives, with its phonemes in X-SAMPA or in IPA, or download it, online</td><td>PF31</td><td>[903], [905], C11, C27</td></tr>
 			<tr><td>the Saving and exporting menu</td><td>the same page</td><td>Create the lexicon</td><td>PF32</td><td>[904], C23, C27</td></tr>
 		</tbody>
 		</table>
@@ -2162,10 +2172,11 @@
 		<h4>Navigation</h4>
 
 		<p>
-		At first, the page shows the action to open a dictionary, and a text that says what
-		Tailorphon does. When a dictionary is opened (PF1, PF2), the progress of the loading
+		At first, the page shows the actions to import, to open and to create a dictionary, and a text
+		that says what Tailorphon does. When a dictionary is imported, opened or created (PF1, PF2), the progress of the loading
 		takes the place of this text, and the dictionary then takes the place of the progress.
-		Until then, the actions of the menu are disabled, but the one to open a dictionary: they
+		Until then, the actions of the menu are disabled, but the ones to import, to open and to create a dictionary, the one to import being
+		disabled online (RO4): they
 		have no dictionary to act on (C8).
 		</p>
 
@@ -2317,7 +2328,7 @@
 			<tr><th scope="col">PF</th><th scope="col">The tasks, in order</th><th scope="col">What cannot be half done</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>PF1</td><td>Read the reference dictionary of the language (RO3); write it in the folder of the session; follow the progress of the process; show the dictionary, and the name of its file [1001], [1002]</td><td>The dictionary of the session: written whole, or not written</td></tr>
+			<tr><td>PF1</td><td>Read the reference dictionary of the language (RO3), or the imported file, which the provision of files hands (RO2); write it in the folder of the session; follow the progress of the process; show the dictionary, and the name of its file [1001], [1002]</td><td>The dictionary of the session: written whole, or not written</td></tr>
 			<tr><td>PF2</td><td>Read what the dictionary is created from: the files the provision of files hands, the reference dictionaries, the fillers of <code>sppasSymbolSettings</code>, and, for [206], the phonemes of <code>sampa-ipa.txt</code>; build the dictionary; write it in the folder of the session, with its language when it is new; follow the progress of the process; show the dictionary, and that it is not saved [1001], [1003]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
 			<tr><td>PF3</td><td>Read the dictionary; find the token; show it with its pronunciations, or that the dictionary does not contain it</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF4</td><td>Read the dictionary, its syllables for a criterion on syllables, and the phonemes for a criterion on a representation or a phonetic feature; keep the tokens that meet the criteria; show them, and that what the user sees is not saved</td><td>Nothing: nothing is written</td></tr>
@@ -2527,7 +2538,7 @@
 			<tr><th scope="col">Procedure</th><th scope="col">Transmitted</th><th scope="col">Preconditions</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>PF1</td><td>The language</td><td>None</td></tr>
+			<tr><td>PF1</td><td>The language, for [101]; for [102], nothing: the file is handed by the provision of files</td><td>None; for [102], locally (RO4), a dictionary has been given (F1)</td></tr>
 			<tr><td>PF2</td><td>The language, what the dictionary is created from, and the criteria for [209]</td><td>For [206], the phonemes (C11); for a criterion on the frequency of a pronunciation, a corpus (C14)</td></tr>
 			<tr><td>PF3</td><td>A token</td><td>A dictionary is open (C8)</td></tr>
 			<tr><td>PF4</td><td>The criteria</td><td>C8; for a criterion on syllables, the dictionary is syllabified (C13); for a criterion on the frequency of a pronunciation, a corpus (C14); for a criterion on a representation or a phonetic feature, the phonemes (C11)</td></tr>
@@ -2576,10 +2587,10 @@
 			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model, and which bears the name the sub-model gives it, but one: <code>add_token(token, pronunciations)</code> is T13, delegated to <code>ModelModification</code>, and T24 is <code>add_token_with_kept_pronunciations(token, pronunciations)</code>, delegated to <code>ModelSuggestion</code>. T28 has two: <code>faked_spellings(corpus)</code> gives the faked spellings with their number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user chooses; the user chooses between the two, and nothing stands between two requests (RO1). The frequency of the pronunciations has none (D34). <code>languages()</code>, delegated to <code>ModelTailoring</code>, gives the languages SPPAS provides a dictionary for, which the action to open a dictionary lists</td></tr>
+			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model, and which bears the name the sub-model gives it, but one: <code>add_token(token, pronunciations)</code> is T13, delegated to <code>ModelModification</code>, and T24 is <code>add_token_with_kept_pronunciations(token, pronunciations)</code>, delegated to <code>ModelSuggestion</code>. T28 has two: <code>faked_spellings(corpus)</code> gives the faked spellings with their number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user chooses; the user chooses between the two, and nothing stands between two requests (RO1). The frequency of the pronunciations has none (D34). <code>languages()</code>, delegated to <code>ModelTailoring</code>, gives the languages SPPAS provides a dictionary for, which the actions to open and to create a dictionary list</td></tr>
 			<tr><td>ModelFolder</td><td>module folder</td><td>the folder of the session</td><td>read_dictionary(), write_dictionary(dictionary), read_syllables(), write_syllables(syllables), read_history(), write_removal(dictionary, history), read_rules(), write_rules(rules)</td></tr>
 			<tr><td>ModelProvision</td><td>module provision</td><td>the manager of the provision of files</td><td>files_for_app(), produced(workspace)</td></tr>
-			<tr><td>ModelTailoring</td><td>module tailoring</td><td>—</td><td>languages(), tailor(language, progress)</td></tr>
+			<tr><td>ModelTailoring</td><td>module tailoring</td><td>—</td><td>languages(), tailor(source, progress)</td></tr>
 			<tr><td>ModelCreation</td><td>module creation</td><td>—</td><td>create(language, source, progress, frequencies)</td></tr>
 			<tr><td>ModelConsultation</td><td>module consultation</td><td>—</td><td>look_up(token), extract(criteria, frequencies), export_tokens(tokens), syllabify(), distribution(n, unit), export_distribution(distribution), homophones(), minimal_pairs(), orthographic_neighbors(token), pronunciation_neighbors(token), rewrite(feature), export_table(table)</td></tr>
 			<tr><td>ModelModification</td><td>module modification</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria, frequencies), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria, frequencies), restore(token)</td></tr>
@@ -2684,8 +2695,7 @@
 	<h3>The classes of the view</h3>
 
 		<p>
-		The parts of the page are those of the mockup, and they bear its names: the menu, the
-		action to open a dictionary, the progress of the loading, the criteria, the dictionary
+		The parts of the page are those of the mockup, and they bear its names: the menu, the actions to import, to open and to create a dictionary, the progress of the loading, the criteria, the dictionary
 		or what an action found in it, and the footer.
 		</p>
 
@@ -2695,8 +2705,10 @@
 		</thead>
 		<tbody>
 			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container)</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
-			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The menu: the action to open a dictionary, which shows the form to know what to open, and the action to export the dictionary, which shows the box to know how to export it. An action that is not relevant is disabled (3.11)</td></tr>
-			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The action to open a dictionary: what to open, the reference dictionary of a language or a new dictionary and what it is created from, the language, and the button (PF1, PF2). It is hidden until the user asks for it with the menu</td></tr>
+			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The menu: Import, Open, Create and Export. The action to import a dictionary, which shows the section of the service of the files, where the user gives it (RO2), and which is disabled online (RO4); the action to open a dictionary, which shows the form to know which one; the action to create a dictionary, which shows the form to know what it is created from; and the action to export the dictionary, which shows the form to know how to export it; then one group per functional domain, with its actions. An action that is not relevant is disabled (3.11)</td></tr>
+			<tr><td>ImportDictionaryPanel</td><td>&mdash;</td><td>The action to import a dictionary: the button "Import", under the section of the service of the files, where the user gives the file of the dictionary (RO2) (PF1). It is hidden until the user asks for it with the menu</td></tr>
+			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The action to open a dictionary: the language whose reference dictionary is opened, and the button "Open" (PF1). It is hidden until the user asks for it with the menu</td></tr>
+			<tr><td>CreateDictionaryPanel</td><td>&mdash;</td><td>The action to create a dictionary: what it is created from, what that choice requires, and the button "Create" (PF2). It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td>LoadingPanel</td><td>&mdash;</td><td>The progress of the loading: the progress bar, named for a screen reader by what it measures, the loading of the file it names; the name of the process, which the page follows [1001]</td></tr>
 			<tr><td>CriteriaSection</td><td>&mdash;</td><td>The section of the criteria, hidden until the user asks for it: the criteria, one line each; the action to add a criterion; and the two buttons that apply them, "Apply all" and "Apply any", which give <code>logic_bool</code></td></tr>
 			<tr><td>CriterionLine</td><td>&mdash;</td><td>One criterion: what it bears on, named as the column of a table, a column that is not relevant being disabled (C11, C13, C14); the function, in words, "is exactly" by default; its negation, by a switch; and the value</td></tr>
@@ -2710,16 +2722,15 @@
 
 		<p>
 		The page holds, in this order: the menu; the section of the files, where the container
-		of the provision of files is placed (RO2); the text that says what Tailorphon does, with
-		the action to open a dictionary, then the progress of the loading, then the dictionary,
+		of the provision of files is placed (RO2); the text that says what Tailorphon does, with the actions to import, to open and to create a dictionary, then the progress of the loading, then the dictionary,
 		at the same place (3.11); the section of the criteria; the form of the action asked
 		for, above the table it acts on; and the footer.
 		</p>
 
 		<p>
 		What is not relevant at a given moment is hidden: the section of the files, until an
-		action needs a file; the section of the criteria, until the user asks for it; and the
-		action to open a dictionary, until the user asks for it with the menu. While
+		action needs a file; the section of the criteria, until the user asks for it; and the actions to import, to open and to create a dictionary, until the user asks for them with
+		the menu. While
 		a dictionary is loading, the page shows only its progress (RO5). An action that is not
 		relevant is disabled with the attribute <code>disabled</code>: a control which is
 		announced unavailable does nothing (3.11).
@@ -2790,8 +2801,7 @@
 		says whether PF1 or PF2 goes, read in the file of the process the record names (RO5).
 		<code>relevant_actions()</code> gives the actions whose preconditions hold (3.15).
 		Before the view builds its tree, <code>populate_view()</code> puts in the record the
-		actions that are relevant, the languages SPPAS provides a dictionary for, and whether
-		the user asked to open a dictionary.
+		actions that are relevant, the languages SPPAS provides a dictionary for, and whether the user asked to import, to open or to create a dictionary.
 		</p>
 
 		<h4>What is tied to what</h4>
@@ -2840,7 +2850,7 @@
 			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>none</td><td>No dictionary has been opened</td><td>The text that says what Tailorphon does, and the action to open a dictionary</td></tr>
+			<tr><td>none</td><td>No dictionary has been imported, opened or created</td><td>The text that says what Tailorphon does, and the actions to import, to open and to create a dictionary</td></tr>
 			<tr><td>loading</td><td>PF1 or PF2 goes</td><td>Its progress, and nothing else of Tailorphon answers (RO5) [1001]</td></tr>
 			<tr><td>open</td><td>The loading has ended</td><td>The dictionary, or what the last action found in it</td></tr>
 		</tbody>
@@ -2881,9 +2891,10 @@
 
 		<ol>
 			<li>The page is asked for. No dictionary is open: the page shows the text that says
-			what Tailorphon does, and the action to open a dictionary; the actions of the menu
-			are disabled, but the one to open a dictionary (C8).</li>
-			<li>The user tailors the dictionary of a language, or creates a dictionary. When the
+			what Tailorphon does, and the actions to import, to open and to create a dictionary; the actions
+			of the menu are disabled, but these three (C8).</li>
+			<li>The user imports a dictionary, opens the dictionary of a language, or creates a
+			dictionary. When the
 			action needs files, the section of the service of the files is shown, and the user
 			gives them there (RO2).</li>
 			<li>The dictionary is loaded in a process of swapp: its progress takes the place of
@@ -2983,8 +2994,7 @@
 	<section class="subssection">
 	<h3>The menu</h3>
 
-		<p>The menu of Tailorphon, which is not the nav of swapp: first, the action to open a
-		dictionary, which shows the form of 3.11 again; then one item per functional domain,
+		<p>The menu of Tailorphon, which is not the nav of swapp: first, Import, Open, Create and Export, each showing its form; then one item per functional domain,
 		each opening the submenu of its actions, each action disabled while it is not relevant
 		(3.11, 3.19). It is the menu of Whakerexa with inline submenus: a horizontal
 		<code>nav.nav-wexa</code>, the item of a domain carrying <code>aria-haspopup</code>, and
@@ -2999,7 +3009,10 @@
 		<section aria-hidden="true">
 			<div>
 				<ul>
-					<li><button type="button" class="menuitem" tabindex="-1">Open a dictionary</button></li>
+					<li><button type="button" class="menuitem" tabindex="-1">Import</button></li>
+					<li><button type="button" class="menuitem" tabindex="-1">Open</button></li>
+					<li><button type="button" class="menuitem" tabindex="-1">Create</button></li>
+					<li><button type="button" class="menuitem" tabindex="-1">Export</button></li>
 					<li>
 						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Consultation</button>
 						<ul class="submenu">
@@ -3063,7 +3076,6 @@
 						<button type="button" class="menuitem" aria-haspopup="true" tabindex="-1">Saving and exporting</button>
 						<ul class="submenu">
 							<li><button type="button" role="menuitem" tabindex="-1">Save the dictionary</button></li>
-							<li><button type="button" role="menuitem" tabindex="-1">Export the dictionary</button></li>
 							<li><button type="button" role="menuitem" tabindex="-1">Create the lexicon</button></li>
 						</ul>
 					</li>
@@ -3083,15 +3095,18 @@
 	<section class="subssection">
 	<h3>At first</h3>
 
-		<p>The text that says what Tailorphon does, and the action to open a dictionary: one
-		choice, between the dictionary of a language [101] and a new dictionary [201] to [209],
-		then what that choice requires, then one button (PF1, PF2). What a choice requires is
-		shown with it: the language, for [101]; for a new dictionary, the language it is written
-		for, one of SPPAS or a new one (D1), and the language it is created from, for [203], or
-		the two languages, for [204]; the section of the service of the files, for [205] to [209]
-		(RO2); the section of the criteria, for [209]. Here, the dictionary of a language is
-		chosen. The progress of the loading takes the place of the text, and the dictionary takes
-		the place of the progress (3.11).</p>
+		<p>The text that says what Tailorphon does, and the actions to import, to open and to
+		create a dictionary. Locally, to import a dictionary, a file anywhere on the disk, the user
+		gives it in the section of the service of the files (RO2), then the button "Import"
+		(PF1) [102]; online, Import is disabled (RO4). To open a dictionary, the user chooses the language whose dictionary
+		SPPAS provides, in its resources, then the button "Open" (PF1) [101]. To create a dictionary,
+		the user chooses what it is created from [201] to [209], then what that choice requires,
+		then the button "Create" (PF2). What a choice requires is shown with it: the language
+		the dictionary is written for, one of SPPAS or a new one (D1); the language it is
+		created from, for [203], or the two languages, for [204]; the section of the service of
+		the files, for [205] to [209] (RO2); the section of the criteria, for [209]. The
+		progress of the loading takes the place of the text, and the dictionary takes the place
+		of the progress (3.11).</p>
 
 		<!-- ============ BEGIN MOCKUP ============ -->
 
@@ -3101,22 +3116,13 @@
 			and adapt the dictionary to your corpus.</p>
 			<form>
 				<fieldset>
+					<legend>Import a dictionary</legend>
+					<button type="button" tabindex="-1">Import</button>
+				</fieldset>
+			</form>
+			<form>
+				<fieldset>
 					<legend>Open a dictionary</legend>
-					<label for="mk-open-choice">What to open</label>
-					<select id="mk-open-choice" tabindex="-1">
-						<option selected>The dictionary of a language</option>
-						<optgroup label="A new dictionary">
-							<option>empty</option>
-							<option>with the fillers only</option>
-							<option>from the dictionary of a language</option>
-							<option>by merging two languages</option>
-							<option>by merging several dictionaries</option>
-							<option>by importing a dictionary in IPA</option>
-							<option>from a phonetized corpus</option>
-							<option>with the words of a lexicon and their pronunciations from a dictionary</option>
-							<option>with the tokens of a dictionary that have at least one pronunciation meeting criteria</option>
-						</optgroup>
-					</select>
 					<label for="mk-open-language">Language</label>
 					<select id="mk-open-language" tabindex="-1">
 						<option>fra</option>
@@ -3124,6 +3130,30 @@
 						<option>ita</option>
 					</select>
 					<button type="button" tabindex="-1">Open</button>
+				</fieldset>
+			</form>
+			<form>
+				<fieldset>
+					<legend>Create a dictionary</legend>
+					<label for="mk-create-choice">The new dictionary</label>
+					<select id="mk-create-choice" tabindex="-1">
+						<option selected>empty</option>
+						<option>with the fillers only</option>
+						<option>from the dictionary of a language</option>
+						<option>by merging two languages</option>
+						<option>by merging several dictionaries</option>
+						<option>by importing a dictionary in IPA</option>
+						<option>from a phonetized corpus</option>
+						<option>with the words of a lexicon and their pronunciations from a dictionary</option>
+						<option>with the tokens of a dictionary that have at least one pronunciation meeting criteria</option>
+					</select>
+					<label for="mk-create-language">Language</label>
+					<select id="mk-create-language" tabindex="-1">
+						<option>fra</option>
+						<option>eng</option>
+						<option>ita</option>
+					</select>
+					<button type="button" tabindex="-1">Create</button>
 				</fieldset>
 			</form>
 		</section>
@@ -3140,7 +3170,7 @@
 	<section class="subssection">
 	<h3>The progress of the loading</h3>
 
-		<p>When a dictionary is opened (PF1, PF2), the progress of the loading takes the place of the text that says what Tailorphon does; while it goes, nothing else of Tailorphon answers (3.11, RO5, C28). Here, the dictionary of French is loading.</p>
+		<p>When a dictionary is imported, opened or created (PF1, PF2), the progress of the loading takes the place of the text that says what Tailorphon does; while it goes, nothing else of Tailorphon answers (3.11, RO5, C28). Here, the dictionary of French is loading.</p>
 
 		<!-- ============ BEGIN MOCKUP ============ -->
 
@@ -5103,7 +5133,7 @@
 	<h3>What the mockup settles, and what it does not</h3>
 
 		<p>It settles one page; the text, then the progress, then the dictionary, at the same
-		place; one action to open a dictionary, with one choice and one button; the actions grouped by functional domain, and disabled while they are not
+		place; one action to import a dictionary, with one button; one action to open a dictionary, with the language and one button; and one action to create a dictionary, with one choice and one button; with them, at the first level of the menu, the action to export the dictionary; the actions grouped by functional domain, and disabled while they are not
 		relevant; the section of the criteria, hidden until the user asks for it, and the
 		criteria written as the filters of SPPAS; the dictionary as a table, one row per
 		pronunciation; and, in the footer of the page, always, the name of the file and whether

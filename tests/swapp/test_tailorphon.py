@@ -75,6 +75,7 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_corpus import swappModelCorpus
 from sppas.ui.swapp.app_tailorphon.tailorphon_saving import swappModelSaving
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappTailorphonMenu
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappOpenDictionaryPanel
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappCreateDictionaryPanel
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappLoadingPanel
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappCriteriaSection
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappCriterionLine
@@ -86,9 +87,13 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_panels import swappDictionaryFoote
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_FORM
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_FILES
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CRITERIA
-from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_OPEN_CHOICE
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_OPEN_PANEL
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CREATE_PANEL
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_OPEN_LANGUAGE
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CREATE_CHOICE
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_IMPORT
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_OPEN
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_CREATE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_EXPORT
 
 from tests.swapp.page_requests import main_of
@@ -118,14 +123,23 @@ class TestTailorphonApp(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_the_page_at_first(self):
-        """The menu, the action to open a dictionary hidden, the files hidden, the text, the criteria hidden."""
+        """The menu, the actions to open, to create and to import hidden, the text, the criteria hidden."""
         recipe = swappTailorphonResponseRecipe()
-        for events, fieldset in ((dict(), "<fieldset hidden>"), ({"event_bake": TASK_OPEN}, "<fieldset>")):
+        self.assertIn(swapp_settings.css + "app_tailorphon.css", recipe.bake(dict()))
+        menu_start = '<form id="{}" method="post" class="wrap-panel" aria-label="Menu of Tailorphon">'.format(ID_FORM)
+        for events, opening, creating, importing in ((dict(), False, False, False),
+                                                     ({"event_bake": TASK_OPEN}, True, False, False),
+                                                     ({"event_bake": TASK_CREATE}, False, True, False),
+                                                     ({"event_bake": TASK_IMPORT}, False, False, True)):
             main = main_of(recipe.bake(events))
+            open_legend = main.find("Open a dictionary")
+            create_legend = main.find("Create a dictionary")
+            files = main.find('<section id="{}"'.format(ID_FILES))
             positions = (
-                main.find('<section aria-label="Menu of Tailorphon">'),
-                main.find(fieldset),
-                main.find('<section id="{}" hidden>'.format(ID_FILES)),
+                main.find(menu_start),
+                open_legend,
+                create_legend,
+                files,
                 main.find('<section id="files_deposit"'),
                 main.find("Tailorphon shows a pronunciation dictionary"),
                 main.find('<section id="{}" hidden>'.format(ID_CRITERIA))
@@ -133,6 +147,22 @@ class TestTailorphonApp(unittest.TestCase):
             for position in positions:
                 self.assertGreaterEqual(position, 0)
             self.assertEqual(sorted(positions), list(positions))
+
+            # Each action is shown only when the user asked for it with the menu.
+            open_fieldset = main.rfind("<fieldset", 0, open_legend)
+            create_fieldset = main.rfind("<fieldset", 0, create_legend)
+            hidden_open = '<fieldset id="{}" hidden>'.format(ID_OPEN_PANEL)
+            hidden_create = '<fieldset id="{}" hidden>'.format(ID_CREATE_PANEL)
+            hidden_files = '<section id="{}" hidden>'.format(ID_FILES)
+            self.assertEqual(opening is False, main.startswith(hidden_open, open_fieldset))
+            self.assertEqual(creating is False, main.startswith(hidden_create, create_fieldset))
+            self.assertEqual(importing is False, main.startswith(hidden_files, files))
+
+            # Only the button of the part shown says it is expanded.
+            expanded = 0
+            if len(events) > 0:
+                expanded = 1
+            self.assertEqual(expanded, main.count('aria-expanded="true"'))
 
 # ---------------------------------------------------------------------------
 
@@ -365,29 +395,40 @@ class TestTailorphonViewController(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_the_menu(self):
-        """A section with two actions, to open a dictionary and to export it; one not relevant is disabled."""
-        button = '<button class="menuitem" type="submit" name="event_bake" value="{}"{}>'
-        menu = swappTailorphonMenu(self.tree.body_main.identifier, [TASK_OPEN]).serialize()
-        self.assertTrue(menu.strip().startswith('<section aria-label="Menu of Tailorphon">'))
-        self.assertIn('<form id="{}" method="post">'.format(ID_FORM), menu)
-        self.assertEqual(2, menu.count("<button"))
-        self.assertIn(button.format(TASK_OPEN, ""), menu)
-        self.assertIn(button.format(TASK_EXPORT, " disabled"), menu)
+        """A row of four buttons with their icon: import, open, create and export; one not relevant is disabled."""
+        button = '<button class="action-button" type="submit" name="event_bake" value="{}" data-icon="{}"{}>'
+        disclosure = ' aria-controls="{}" aria-expanded="{}"'
+        relevant = [TASK_IMPORT, TASK_OPEN, TASK_CREATE]
+        menu = swappTailorphonMenu(self.tree.body_main.identifier, relevant, "").serialize()
+        menu_start = '<form id="{}" method="post" class="wrap-panel" aria-label="Menu of Tailorphon">'.format(ID_FORM)
+        self.assertTrue(menu.strip().startswith(menu_start))
+        self.assertEqual(4, menu.count("<button"))
+        positions = (
+            menu.find(button.format(TASK_IMPORT, "import", disclosure.format(ID_FILES, "false"))),
+            menu.find(button.format(TASK_OPEN, "open", disclosure.format(ID_OPEN_PANEL, "false"))),
+            menu.find(button.format(TASK_CREATE, "add", disclosure.format(ID_CREATE_PANEL, "false"))),
+            menu.find(button.format(TASK_EXPORT, "export", " disabled"))
+        )
+        for position in positions:
+            self.assertGreaterEqual(position, 0)
+        self.assertEqual(sorted(positions), list(positions))
 
-        menu = swappTailorphonMenu(self.tree.body_main.identifier, [TASK_OPEN, TASK_EXPORT]).serialize()
-        self.assertIn(button.format(TASK_EXPORT, ""), menu)
+        # The part the user asked for is shown: its button sends no task, which hides it.
+        menu = swappTailorphonMenu(self.tree.body_main.identifier, relevant, TASK_OPEN).serialize()
+        self.assertIn(button.format("", "open", disclosure.format(ID_OPEN_PANEL, "true")), menu)
+        self.assertEqual(1, menu.count('aria-expanded="true"'))
+
+        menu = swappTailorphonMenu(self.tree.body_main.identifier, [TASK_OPEN, TASK_EXPORT], "").serialize()
+        self.assertIn(button.format(TASK_EXPORT, "export", ""), menu)
 
     # -----------------------------------------------------------------------
 
     def test_the_action_to_open_a_dictionary(self):
-        """One choice, the languages given, and the button; every field belongs to the form."""
+        """The languages given, and the button; every field belongs to the form."""
         panel = swappOpenDictionaryPanel(self.tree.body_main.identifier, ["eng", "fra"], True).serialize()
-        self.assertTrue(panel.strip().startswith("<fieldset>"))
-        self.assertIn('<label for="{}">'.format(ID_OPEN_CHOICE), panel)
+        self.assertTrue(panel.strip().startswith('<fieldset id="{}">'.format(ID_OPEN_PANEL)))
         self.assertIn('<label for="{}">'.format(ID_OPEN_LANGUAGE), panel)
-        self.assertIn('<select id="{0}" name="{0}" form="{1}">'.format(ID_OPEN_CHOICE, ID_FORM), panel)
         self.assertIn('<select id="{0}" name="{0}" form="{1}">'.format(ID_OPEN_LANGUAGE, ID_FORM), panel)
-        self.assertIn('<optgroup label="A new dictionary">', panel)
         self.assertIn('<option value="eng">', panel)
         self.assertIn('<option value="fra">', panel)
         self.assertIn('<button type="submit" form="{}">'.format(ID_FORM), panel)
@@ -398,7 +439,25 @@ class TestTailorphonViewController(unittest.TestCase):
 
         # Hidden until the user asks for it with the menu.
         panel = swappOpenDictionaryPanel(self.tree.body_main.identifier, list(), False).serialize()
-        self.assertTrue(panel.strip().startswith("<fieldset hidden>"))
+        self.assertTrue(panel.strip().startswith('<fieldset id="{}" hidden>'.format(ID_OPEN_PANEL)))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_action_to_create_a_dictionary(self):
+        """What the new dictionary is created from, and the button; its field belongs to the form."""
+        panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, True).serialize()
+        self.assertTrue(panel.strip().startswith('<fieldset id="{}">'.format(ID_CREATE_PANEL)))
+        self.assertIn("Create a dictionary", panel)
+        self.assertIn('<label for="{}">'.format(ID_CREATE_CHOICE), panel)
+        self.assertIn('<select id="{0}" name="{0}" form="{1}">'.format(ID_CREATE_CHOICE, ID_FORM), panel)
+        self.assertEqual(7, panel.count("<option>"))
+        self.assertIn("empty", panel)
+        self.assertIn("from a phonetized corpus", panel)
+        self.assertIn('<button type="submit" form="{}">'.format(ID_FORM), panel)
+
+        # Hidden until the user asks for it with the menu.
+        panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, False).serialize()
+        self.assertTrue(panel.strip().startswith('<fieldset id="{}" hidden>'.format(ID_CREATE_PANEL)))
 
     # -----------------------------------------------------------------------
 
@@ -427,8 +486,12 @@ class TestTailorphonViewController(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             controller.is_loading()
 
-        # No folder of the session, so no dictionary: only the action to open one.
-        self.assertEqual([TASK_OPEN], controller.relevant_actions())
+        # No folder of the session, so no dictionary: only the actions to import one, to open one and to create one;
+        # the action to import one only when the server is the local one.
+        with mock.patch.object(swapp_settings, "served_locally", True):
+            self.assertEqual([TASK_IMPORT, TASK_OPEN, TASK_CREATE], controller.relevant_actions())
+        with mock.patch.object(swapp_settings, "served_locally", False):
+            self.assertEqual([TASK_OPEN, TASK_CREATE], controller.relevant_actions())
 
 
 if __name__ == "__main__":

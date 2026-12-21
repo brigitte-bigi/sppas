@@ -43,7 +43,9 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
+from .tailorphon_record import TASK_IMPORT
 from .tailorphon_record import TASK_OPEN
+from .tailorphon_record import TASK_CREATE
 from .tailorphon_record import TASK_EXPORT
 
 # ---------------------------------------------------------------------------
@@ -57,18 +59,26 @@ ID_FORM = "tailorphon_form"
 # The section of the criteria.
 ID_CRITERIA = "tailorphon_criteria"
 
-# The fields of the action to open a dictionary, by the name the page sends
-# them under, which is also the identifier of the field.
-ID_OPEN_CHOICE = "tailorphon_open_choice"
+# The actions to open a dictionary and to create one, which their button of the menu shows.
+ID_OPEN_PANEL = "tailorphon_open_panel"
+ID_CREATE_PANEL = "tailorphon_create_panel"
+
+# The field of the action to open a dictionary, by the name the page sends
+# it under, which is also the identifier of the field.
 ID_OPEN_LANGUAGE = "tailorphon_open_language"
+
+# The field of the action to create a dictionary, by the name the page sends
+# it under, which is also the identifier of the field.
+ID_CREATE_CHOICE = "tailorphon_create_choice"
 
 MSG_MENU = _("Menu of Tailorphon")
 MSG_OPEN_DICTIONARY = _("Open a dictionary")
-MSG_WHAT_TO_OPEN = _("What to open")
+MSG_CREATE_DICTIONARY = _("Create a dictionary")
 MSG_LANGUAGE = _("Language")
+MSG_IMPORT = _("Import")
 MSG_OPEN = _("Open")
+MSG_CREATE = _("Create")
 MSG_EXPORT = _("Export")
-MSG_DICTIONARY_OF_LANGUAGE = _("The dictionary of a language")
 MSG_NEW_DICTIONARY = _("A new dictionary")
 
 # What a new dictionary is created from, in the order of the choice.
@@ -79,60 +89,7 @@ MSG_NEW_DICTIONARIES = (
     _("by merging two languages"),
     _("by merging several dictionaries"),
     _("by importing a dictionary in IPA"),
-    _("from a phonetized corpus"),
-    _("with the words of a lexicon and their pronunciations from a dictionary"),
-    _("with the tokens of a dictionary that have at least one pronunciation meeting criteria")
-)
-
-# The actions of the menu, one group per functional domain: each action
-# with its task, and what the menu says of it.
-MENU = (
-    (_("Consultation"), (
-        ("look_up", _("Look up a token")),
-        ("extract", _("Extract the tokens that meet criteria")),
-        ("export_tokens", _("Export the extracted tokens")),
-        ("syllabify", _("Syllabify the dictionary")),
-        ("rewrite", _("See the pronunciations in a representation or by a phonetic feature")),
-        ("export_table", _("Export the table to CSV")),
-        ("distribution", _("Compute a distribution")),
-        ("export_distribution", _("Export the distribution to CSV")),
-        ("homophones", _("Find the homophones")),
-        ("minimal_pairs", _("Find the minimal pairs")),
-        ("orthographic_neighbors", _("Look up the orthographic neighbors of a token")),
-        ("pronunciation_neighbors", _("Look up the pronunciation neighbors of a token"))
-    )),
-    (_("Modification"), (
-        ("add_token", _("Add a token")),
-        ("remove_token", _("Remove a token")),
-        ("remove_tokens", _("Remove the tokens that meet criteria")),
-        ("add_pronunciation", _("Add a pronunciation to a token")),
-        ("change_pronunciation", _("Change a pronunciation of a token")),
-        ("remove_pronunciation", _("Remove a pronunciation of a token")),
-        ("remove_pronunciations", _("Remove the pronunciations that meet criteria")),
-        ("restore", _("Restore a token"))
-    )),
-    (_("Verification"), (
-        ("suspicious", _("Find the suspicious pronunciations")),
-        ("words_without_pronunciation", _("Find the words of the lexicon that have no pronunciation"))
-    )),
-    (_("Suggestion"), (
-        ("suggest", _("Obtain suggested pronunciations for a token")),
-        ("add_token_with_kept_pronunciations", _("Add the token with the pronunciations kept"))
-    )),
-    (_("Phonological rules"), (
-        ("write_rule", _("Write a phonological rule")),
-        ("apply_rules", _("Add the pronunciations the rules produce"))
-    )),
-    (_("Corpus"), (
-        ("missing_tokens", _("Find the tokens of the corpus that are not in the dictionary")),
-        ("add_faked_spellings", _("Add the faked spellings that occur often")),
-        ("chosen_variants", _("Find the variants the alignment chose"))
-    )),
-    (_("Saving and exporting"), (
-        ("save", _("Save the dictionary")),
-        ("to_ipa", _("Convert the dictionary to IPA")),
-        ("lexicon", _("Create the lexicon"))
-    ))
+    _("from a phonetized corpus")
 )
 
 # ---------------------------------------------------------------------------
@@ -141,41 +98,67 @@ MENU = (
 class swappTailorphonMenu(TagNode):
     """The menu of Tailorphon, which is not the nav of swapp.
 
-    Two actions: the one to open a dictionary, which shows the form to know
-    what to open, and the one to export it, which shows the box to know how
-    to export it. An action that is not relevant is disabled. The menu is a
-    section, which holds the form which carries the record of Tailorphon.
+    Four actions: the one to import a dictionary, which stands anywhere on
+    the disk; the one to open a dictionary of SPPAS, which shows the form to
+    know its language; the one to create a dictionary, which shows the form
+    to know what it is created from; and the one to export it, which shows
+    the box to know how to export it. An action that is not relevant is
+    disabled. The menu is the form which carries the record of Tailorphon,
+    named for a screen reader, and the row of the buttons, a wrap-panel of
+    Whakerexa. Each button says what it does and holds the icon of Whakerexa
+    it asks for by its name.
+
+    A button which shows a part of the page is a disclosure button: it names
+    that part, and says whether it is shown. A second click hides it.
 
     """
 
-    def __init__(self, parent: str, relevant: list):
+    def __init__(self, parent: str, relevant: list, asked: str):
         """Create the menu.
 
         :param parent: (str) Identifier of the node the menu is appended to
         :param relevant: (list of str) The tasks of the actions which are relevant
+        :param asked: (str) The task the user asked for, empty if none
 
         """
-        super(swappTailorphonMenu, self).__init__(parent, None, "section", attributes={"aria-label": MSG_MENU})
+        super(swappTailorphonMenu, self).__init__(parent, ID_FORM, "form",
+                                                  attributes={"id": ID_FORM, "method": "post",
+                                                              "class": "wrap-panel", "aria-label": MSG_MENU})
 
-        _form = TagNode(self.identifier, ID_FORM, "form", attributes={"id": ID_FORM, "method": "post"})
-        self.append_child(_form)
-        _form.append_child(swappTailorphonMenu.__action(_form.identifier, TASK_OPEN, MSG_OPEN, relevant))
-        _form.append_child(swappTailorphonMenu.__action(_form.identifier, TASK_EXPORT, MSG_EXPORT, relevant))
+        self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_IMPORT, "import", MSG_IMPORT,
+                                                       ID_FILES, relevant, asked))
+        self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_OPEN, "open", MSG_OPEN,
+                                                       ID_OPEN_PANEL, relevant, asked))
+        self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_CREATE, "add", MSG_CREATE,
+                                                       ID_CREATE_PANEL, relevant, asked))
+        self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_EXPORT, "export", MSG_EXPORT,
+                                                       "", relevant, asked))
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __action(parent: str, task: str, text: str, relevant: list) -> HTMLNode:
+    def __action(parent: str, task: str, icon: str, text: str, controls: str, relevant: list, asked: str) -> HTMLNode:
         """Return the button of an action, disabled when it is not relevant.
 
         :param parent: (str) Identifier of the node the button is appended to
         :param task: (str) The task the button sends
+        :param icon: (str) The name of the icon of Whakerexa the button holds
         :param text: (str) What the button says
+        :param controls: (str) Identifier of the part of the page the button shows, empty if none
         :param relevant: (list of str) The tasks of the actions which are relevant
+        :param asked: (str) The task the user asked for, empty if none
         :return: (HTMLNode)
 
         """
-        _attributes = {"class": "menuitem", "type": "submit", "name": "event_bake", "value": task}
+        _attributes = {"class": "action-button", "type": "submit", "name": "event_bake", "value": task,
+                       "data-icon": icon}
+        if len(controls) > 0:
+            _attributes["aria-controls"] = controls
+            _attributes["aria-expanded"] = "false"
+            if task == asked:
+                # The part is shown: the button sends no task, which hides it.
+                _attributes["value"] = ""
+                _attributes["aria-expanded"] = "true"
         if (task in relevant) is False:
             _attributes["disabled"] = None
         return HTMLNode(parent, None, "button", value=text, attributes=_attributes)
@@ -184,12 +167,11 @@ class swappTailorphonMenu(TagNode):
 
 
 class swappOpenDictionaryPanel(TagNode):
-    """The action to open a dictionary.
+    """The action to open a dictionary of SPPAS.
 
-    What to open, the reference dictionary of a language or a new dictionary
-    and what it is created from, the language, and the button. Its fields
-    belong to the form which carries the record of Tailorphon. It is hidden
-    until the user asks for it with the menu.
+    The language, to find its dictionary among the resources of SPPAS, and
+    the button. Its fields belong to the form which carries the record of
+    Tailorphon. It is hidden until the user asks for it with the menu.
 
     """
 
@@ -201,22 +183,11 @@ class swappOpenDictionaryPanel(TagNode):
         :param shown: (bool) The user asked for it with the menu
 
         """
-        super(swappOpenDictionaryPanel, self).__init__(parent, None, "fieldset")
+        super(swappOpenDictionaryPanel, self).__init__(parent, ID_OPEN_PANEL, "fieldset",
+                                                       attributes={"id": ID_OPEN_PANEL})
         if shown is False:
             self.add_attribute("hidden", None)
         self.append_child(HTMLNode(self.identifier, None, "legend", value=MSG_OPEN_DICTIONARY))
-
-        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_WHAT_TO_OPEN,
-                                   attributes={"for": ID_OPEN_CHOICE}))
-        _choice = TagNode(self.identifier, ID_OPEN_CHOICE, "select",
-                          attributes={"id": ID_OPEN_CHOICE, "name": ID_OPEN_CHOICE, "form": ID_FORM})
-        self.append_child(_choice)
-        _choice.append_child(HTMLNode(_choice.identifier, None, "option", value=MSG_DICTIONARY_OF_LANGUAGE,
-                                      attributes={"selected": None}))
-        _group = TagNode(_choice.identifier, None, "optgroup", attributes={"label": MSG_NEW_DICTIONARY})
-        _choice.append_child(_group)
-        for _text in MSG_NEW_DICTIONARIES:
-            _group.append_child(HTMLNode(_group.identifier, None, "option", value=_text))
 
         self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_LANGUAGE,
                                    attributes={"for": ID_OPEN_LANGUAGE}))
@@ -228,6 +199,42 @@ class swappOpenDictionaryPanel(TagNode):
                                             attributes={"value": _code}))
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_OPEN,
+                                   attributes={"type": "submit", "form": ID_FORM}))
+
+# ---------------------------------------------------------------------------
+
+
+class swappCreateDictionaryPanel(TagNode):
+    """The action to create a dictionary.
+
+    What the new dictionary is created from, and the button. Its field
+    belongs to the form which carries the record of Tailorphon. It is hidden
+    until the user asks for it with the menu.
+
+    """
+
+    def __init__(self, parent: str, shown: bool):
+        """Create the action to create a dictionary.
+
+        :param parent: (str) Identifier of the node the panel is appended to
+        :param shown: (bool) The user asked for it with the menu
+
+        """
+        super(swappCreateDictionaryPanel, self).__init__(parent, ID_CREATE_PANEL, "fieldset",
+                                                         attributes={"id": ID_CREATE_PANEL})
+        if shown is False:
+            self.add_attribute("hidden", None)
+        self.append_child(HTMLNode(self.identifier, None, "legend", value=MSG_CREATE_DICTIONARY))
+
+        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_NEW_DICTIONARY,
+                                   attributes={"for": ID_CREATE_CHOICE}))
+        _choice = TagNode(self.identifier, ID_CREATE_CHOICE, "select",
+                          attributes={"id": ID_CREATE_CHOICE, "name": ID_CREATE_CHOICE, "form": ID_FORM})
+        self.append_child(_choice)
+        for _text in MSG_NEW_DICTIONARIES:
+            _choice.append_child(HTMLNode(_choice.identifier, None, "option", value=_text))
+
+        self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_CREATE,
                                    attributes={"type": "submit", "form": ID_FORM}))
 
 # ---------------------------------------------------------------------------

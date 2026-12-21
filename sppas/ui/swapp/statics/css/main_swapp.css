@@ -231,8 +231,8 @@ button.action-button {
     width: -moz-fit-content;
     font-size: calc(var(--font-size) * 1.125);
     font-variant: small-caps;
-    font-weight: bold;
-    text-transform: uppercase;
+    font-weight: var(--font-weight-semibold);
+    /*text-transform: uppercase;*/
     border-radius: var(--border-radius);
     box-shadow: none;
 }

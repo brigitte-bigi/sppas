@@ -42,11 +42,14 @@ from __future__ import annotations
 
 from sppas.core.coreutils import sppasTypeError
 
+from ..swapp_core.swappsg import swapp_settings
 from ..services.files import swappFilesManager
 
 from .tailorphon_model import swappTailorphonModel
 from .tailorphon_record import swappTailorphonRecord
+from .tailorphon_record import TASK_IMPORT
 from .tailorphon_record import TASK_OPEN
+from .tailorphon_record import TASK_CREATE
 from .tailorphon_view import swappTailorphonView
 
 # ---------------------------------------------------------------------------
@@ -99,14 +102,17 @@ class swappTailorphonController:
     def populate_view(self) -> None:
         """Have the view build its tree from the record.
 
-        The actions which are relevant, the languages SPPAS provides, and
-        whether the user asked to open a dictionary, are put in the record
-        first.
+        The actions which are relevant, the task the user asked for, the
+        languages SPPAS provides, and whether the user asked to import a
+        dictionary, to open one or to create one, are put in the record first.
 
         """
         self.__record.show("relevant", self.relevant_actions())
+        self.__record.show("asked", self.__record.get_task())
         self.__record.show("languages", self.__model.languages())
+        self.__record.show("importing", self.__record.get_task() == TASK_IMPORT)
         self.__record.show("opening", self.__record.get_task() == TASK_OPEN)
+        self.__record.show("creating", self.__record.get_task() == TASK_CREATE)
         self.__view.populate_tree_content(self.__record)
 
     # -----------------------------------------------------------------------
@@ -128,13 +134,20 @@ class swappTailorphonController:
         """Return the actions whose preconditions hold.
 
         No dictionary is open while there is no folder of the session: the
-        action to open one is then the only relevant one.
+        actions to import one, to open one and to create one are then the
+        only relevant ones. The action to import one is relevant only when
+        the server is the local one.
 
         :raises: NotImplementedError: The record gives a folder of the session
         :return: (list of str) The tasks of the actions
 
         """
         if len(self.__record.get_folder()) == 0:
-            return [TASK_OPEN]
+            _relevant = list()
+            if swapp_settings.served_locally is True:
+                _relevant.append(TASK_IMPORT)
+            _relevant.append(TASK_OPEN)
+            _relevant.append(TASK_CREATE)
+            return _relevant
 
         raise NotImplementedError

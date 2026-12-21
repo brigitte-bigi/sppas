@@ -42,8 +42,14 @@ from sppas.core.coreutils import sppasTypeError
 
 # ---------------------------------------------------------------------------
 
+# The task of the action to import a dictionary, which the menu holds.
+TASK_IMPORT = "import"
+
 # The task of the action to open a dictionary, which the menu holds.
 TASK_OPEN = "open"
+
+# The task of the action to create a dictionary, which the menu holds.
+TASK_CREATE = "create"
 
 # The task of the action to export the dictionary, which the menu holds.
 TASK_EXPORT = "export"

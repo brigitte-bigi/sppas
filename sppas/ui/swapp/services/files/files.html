@@ -159,6 +159,17 @@
 	</ol>
 
 	<p>
+		<b>Asking for one file.</b> An app which needs one file asks for it with
+		<code>consumes()</code>, in the request it answers, as it says it has
+		finished. Locally, the file chooser opens at once, for one file, and the
+		app is handed the file in that same request by <code>files_for_app()</code>:
+		the container shows nothing, and <code>carried(parent)</code> is placed
+		instead. Online, the container shows one control, and the request which
+		brings the file is the one where the app is handed it. Choosing again
+		replaces the file given before.
+	</p>
+
+	<p>
 		<b>The events are handed over whole.</b> An app which filtered them would
 		take away the hidden fields the page carries back, and the person would see
 		her list vanish without having touched it.
@@ -338,6 +349,7 @@
 			<li><b>B15</b> — To know where one stands against what is accepted, while feeding.</li>
 			<li><b>B16</b> — To know what became of each file she sent, and why, when an app made nothing of it.</li>
 			<li><b>B17</b> — To see, on each file she gave, where it stands: added, deposited, refused, treated, or no longer reachable.</li>
+			<li><b>B18</b> — To give the one file an app asks for, in one gesture.</li>
 		</ul>
 
 		<p>
@@ -378,6 +390,15 @@
 			added may still be taken back and is what sending sends, what is deposited
 			has traveled and is what an app is given. A deposit holding nothing added has
 			nothing to send, and the control which sends says so by not answering.
+		</p>
+
+		<p>
+			B18 is the case where an app asks for one file, and for one only. It asks
+			for it at the moment it needs it (E2), and the person gives it in one
+			gesture: nothing is composed, so there is no list, no file to take back,
+			and nothing to send apart from choosing it. Choosing again replaces the
+			file which was given: an app which asks for one file would otherwise
+			receive two.
 		</p>
 
 	</section>
@@ -1316,6 +1337,49 @@
 	</section>
 
 	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>When one file is asked for</h3>
+
+		<p>
+			An app which needs one file asks for it in the request it answers, at the
+			moment it needs it, as it says it has finished: that is E2. Nothing is
+			shown before, and nothing is left to compose after.
+		</p>
+
+		<p>
+			<b>Where the files stand already</b>, the file chooser of the machine is
+			opened at once, for one file. The file chosen is made known and checked
+			(T08, T02), and the app is handed it in the same request (T03). This
+			domain shows nothing: the record is carried all the same, by the hidden
+			fields an app places in its page.
+		</p>
+
+		<p>
+			<b>Where the files have to be brought</b>, the container is one control,
+			which chooses one file or takes the drop of one. As soon as the person
+			chooses it, its name, its size and its content travel together, in one
+			request: the file is taken in (T08), made reachable (T01), made known and
+			checked (T02), and the app is handed it (T03). Choosing is sending, so RO8
+			holds: nothing traveled before she chose. That request is a navigation,
+			and the server answers the whole page: the app shows what it did with the
+			file, which a container replaced alone could not.
+		</p>
+
+		<p>
+			<b>Choosing again replaces.</b> The file given before is taken back
+			(T09), then the new one is given: what is handed holds one file, which is
+			what the app asked for.
+		</p>
+
+		<p>
+			A workspace which is declared is not of this case: an app given one never
+			asks for one file.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
 	<!-- 3.10 -->
 	<!-- ----------------------------------------------------------- -->
 
@@ -1708,6 +1772,15 @@
 			stands in, with what follows its name, as <code>pageAddress()</code> of
 			<code>statics/js/swapp_manager.js</code> gives it. Online, an app is reached
 			at a secret name, and what authorizes that name goes with each request.
+		</p>
+
+		<p>
+			When one file is asked for online, what the script sends is a navigation:
+			<code>submitFields()</code> of <code>SwappManager</code>, with the hidden
+			fields of the container, the task, and the name, the size and the content
+			of the file, the content encoded in base64 as a sending carries it
+			already. The server answers the whole page, and the app shows what it did
+			with the file.
 		</p>
 
 		<p>
@@ -2590,6 +2663,7 @@
 				<tr><td>Be built</td><td>pre: a model and a view are given to it. post: a record with its default values, nothing read and nothing called</td></tr>
 				<tr><td>Handle what the page sent</td><td>pre: none — what transmits no record gives the record back to its default values, and the copy back to the one the app was entered with. post: the record holds what the page transmitted, the façade has been called at most once, and nothing is held after it answered. An app which speaks in the request it answers, without sending anything of the page, is answered on the record that request transmitted</td></tr>
 				<tr><td>Rebuild what is fed</td><td>pre: none. post: the record holds exactly the names and the sizes the page transmitted, in the order they were fed; empty when it transmitted nothing. No content, ever</td></tr>
+				<tr><td>Take the one file an app asks for</td><td>pre: an app asked for one file. post: what she gave before is taken back, and the file chosen is known and checked. Where the files stand already, the file chooser was opened for one file; where they have to be brought, the file was taken in, written in a place and made known in the request which carried its content. Nothing is left fed which waits to be sent. B18</td></tr>
 				<tr><td>Populate the view</td><td>pre: what the page sent has been handled. post: the view has built its tree from the record, and the controller has changed nothing meanwhile</td></tr>
 			</tbody>
 		</table>
@@ -2643,6 +2717,7 @@
 				<tr><td>Show where each file stands</td><td>pre: the record comes from the controller. post: every card carries the state of its file &mdash; deposited, refused, treated, or no longer reachable &mdash; as an icon whose text alternative is the word; a treated file cannot be taken back, and once the batch was treated, Done is disabled. Beside the list, the control which takes every file back, disabled when no file can be. B17, T09</td></tr>
 				<tr><td>Give what was built</td><td>pre: the tree was populated. post: the HTML of its node and of what stands under it, and nothing of a page: no head, no header, no footer. It is the node of the view which is serialized, and WhakerPy which serializes it</td></tr>
 				<tr><td>Empty what was built before</td><td>pre: none. post: the container holds what this request says and nothing of the request before. The node is the same from one request to the next, and what it held is cleared before it is built again</td></tr>
+				<tr><td>Populate the tree when one file is asked for</td><td>pre: the record says an app asked for one file. post: where the files stand already, nothing but the record carried back; where they have to be brought, one control which chooses one file or takes the drop of one, said in the singular, and no list, no control which takes back, none which sends. B18</td></tr>
 				<tr><td>Carry the record back</td><td>pre: none. post: what is built holds the serialized record, so that the next request brings it back. A tree without it breaks the request which follows</td></tr>
 			</tbody>
 		</table>
@@ -2721,6 +2796,9 @@
 				<tr><td>TE27</td><td>Where the files stand already: the paths are listed, no bound is shown, no file carries a mark of validity, and the control is not the one which gives a content &mdash; before anything is designated as well as after</td><td>C5, C6</td></tr>
 				<tr><td>TE29</td><td>Where the files stand already, the service is built and answers every task with no deposit API: nothing of it is built, no place is asked for, nothing is announced</td><td>C15</td></tr>
 				<tr><td>TE30</td><td><code>ready</code> sends nothing and asks nothing of the deposit API; <code>is_ready()</code> answers true after it, and false after any other task</td><td>E7</td></tr>
+				<tr><td>TE47</td><td>Where the files stand already and one file is asked for, the file chooser is opened for one file, and what it answered is what is handed</td><td>B18</td></tr>
+				<tr><td>TE48</td><td>Choosing again when one file is asked for replaces the file given before: what is handed holds one file</td><td>B18, T09</td></tr>
+				<tr><td>TE49</td><td>When one file is asked for, the container holds one control which takes one file where the files have to be brought, and no list, no control which takes back, none which sends; where they stand already, it holds nothing but the record carried back</td><td>The contract of the view</td></tr>
 				<tr><td>TE31</td><td><code>start_over()</code> gives a container which shows the deposit again, and <code>files_for_app()</code> hands no file afterward</td><td>The contract of the manager</td></tr>
 			</tbody>
 		</table>
@@ -2768,6 +2846,7 @@
 				<tr><td>TE16</td><td>A place is asked of the deposit API and obtained; a copy is put there under the name it was given; an address leads to it</td><td>T01, T05</td></tr>
 				<tr><td>TE17</td><td>A refusal of that API is relayed as it was given, with its hour, and nothing of it is invented here</td><td>F13, D2</td></tr>
 				<tr><td>TE18</td><td>An address reaches its file, and nothing else of the machine</td><td>B13</td></tr>
+				<tr><td>TE50</td><td>When one file is asked for online, the request which carries its content takes it in, writes it in a place, makes it known and checks it, and the app is handed it in that request</td><td>B18, RO4</td></tr>
 				<tr><td>TE19</td><td>Nothing at all when the file is out of date, and when the address names none</td><td>B13</td></tr>
 			</tbody>
 		</table>
@@ -2964,6 +3043,9 @@
 
 		<ul>
 			<li>One word is not settled: the one for a file designated and not yet duplicated. What is sent at one time is written <i>deposit</i> throughout, and that one is settled.</li>
+			<li>The name of the task an app asks for one file with, and the name of the entry of the record which says one file is asked for: the table of the events it consumes gains a row then.</li>
+			<li>Locally, while the selection window is open, the page says it waits for the files in it. When one file is asked for, the container shows nothing: where that is said is not settled.</li>
+			<li>Online, the content of the one file travels in a form encoded as <code>application/x-www-form-urlencoded</code>: base64 makes it a third larger, and the encoding of <code>+</code>, <code>/</code> and <code>=</code> larger again. What size of body the servers accept is not checked.</li>
 			<li><b>Settled.</b> Where the files stand already, what the person designates is a path, and the record carries it inside the workspace the files are made known to: the two lists which would have said the same thing are one.</li>
 		</ul>
 

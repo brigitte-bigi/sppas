@@ -1308,17 +1308,11 @@ msgstr "Menu de Tailorphon"
 msgid "Open a dictionary"
 msgstr "Ouvrir un dictionnaire"
 
-msgid "What to open"
-msgstr "À ouvrir"
-
 msgid "Language"
 msgstr "Langue"
 
 msgid "Open"
 msgstr "Ouvrir"
-
-msgid "The dictionary of a language"
-msgstr "Le dictionnaire d'une langue"
 
 msgid "A new dictionary"
 msgstr "Un nouveau dictionnaire"
@@ -1344,125 +1338,11 @@ msgstr "en important un dictionnaire en API"
 msgid "from a phonetized corpus"
 msgstr "à partir d'un corpus phonétisé"
 
-msgid "with the words of a lexicon and their pronunciations from a dictionary"
-msgstr "avec les mots d'un lexique et leurs prononciations tirées d'un dictionnaire"
+msgid "Create a dictionary"
+msgstr "Créer un dictionnaire"
 
-msgid "with the tokens of a dictionary that have at least one pronunciation meeting criteria"
-msgstr "avec les tokens d'un dictionnaire qui ont au moins une prononciation répondant à des critères"
+msgid "Import"
+msgstr "Importer"
 
-msgid "Consultation"
-msgstr "Consultation"
-
-msgid "Look up a token"
-msgstr "Chercher un token"
-
-msgid "Extract the tokens that meet criteria"
-msgstr "Extraire les tokens qui répondent à des critères"
-
-msgid "Export the extracted tokens"
-msgstr "Exporter les tokens extraits"
-
-msgid "Syllabify the dictionary"
-msgstr "Syllaber le dictionnaire"
-
-msgid "See the pronunciations in a representation or by a phonetic feature"
-msgstr "Voir les prononciations dans une représentation ou par un trait phonétique"
-
-msgid "Export the table to CSV"
-msgstr "Exporter le tableau en CSV"
-
-msgid "Compute a distribution"
-msgstr "Calculer une distribution"
-
-msgid "Export the distribution to CSV"
-msgstr "Exporter la distribution en CSV"
-
-msgid "Find the homophones"
-msgstr "Trouver les homophones"
-
-msgid "Find the minimal pairs"
-msgstr "Trouver les paires minimales"
-
-msgid "Look up the orthographic neighbors of a token"
-msgstr "Chercher les voisins orthographiques d'un token"
-
-msgid "Look up the pronunciation neighbors of a token"
-msgstr "Chercher les voisins de prononciation d'un token"
-
-msgid "Modification"
-msgstr "Modification"
-
-msgid "Add a token"
-msgstr "Ajouter un token"
-
-msgid "Remove a token"
-msgstr "Retirer un token"
-
-msgid "Remove the tokens that meet criteria"
-msgstr "Retirer les tokens qui répondent à des critères"
-
-msgid "Add a pronunciation to a token"
-msgstr "Ajouter une prononciation à un token"
-
-msgid "Change a pronunciation of a token"
-msgstr "Changer une prononciation d'un token"
-
-msgid "Remove a pronunciation of a token"
-msgstr "Retirer une prononciation d'un token"
-
-msgid "Remove the pronunciations that meet criteria"
-msgstr "Retirer les prononciations qui répondent à des critères"
-
-msgid "Restore a token"
-msgstr "Restaurer un token"
-
-msgid "Verification"
-msgstr "Vérification"
-
-msgid "Find the suspicious pronunciations"
-msgstr "Trouver les prononciations suspectes"
-
-msgid "Find the words of the lexicon that have no pronunciation"
-msgstr "Trouver les mots du lexique qui n'ont pas de prononciation"
-
-msgid "Suggestion"
-msgstr "Suggestion"
-
-msgid "Obtain suggested pronunciations for a token"
-msgstr "Obtenir des prononciations suggérées pour un token"
-
-msgid "Add the token with the pronunciations kept"
-msgstr "Ajouter le token avec les prononciations retenues"
-
-msgid "Phonological rules"
-msgstr "Règles phonologiques"
-
-msgid "Write a phonological rule"
-msgstr "Écrire une règle phonologique"
-
-msgid "Add the pronunciations the rules produce"
-msgstr "Ajouter les prononciations que produisent les règles"
-
-msgid "Corpus"
-msgstr "Corpus"
-
-msgid "Find the tokens of the corpus that are not in the dictionary"
-msgstr "Trouver les tokens du corpus qui ne sont pas dans le dictionnaire"
-
-msgid "Add the faked spellings that occur often"
-msgstr "Ajouter les orthographes truquées fréquentes"
-
-msgid "Find the variants the alignment chose"
-msgstr "Trouver les variantes que l'alignement a choisies"
-
-msgid "Saving and exporting"
-msgstr "Enregistrement et export"
-
-msgid "Save the dictionary"
-msgstr "Enregistrer le dictionnaire"
-
-msgid "Convert the dictionary to IPA"
-msgstr "Convertir le dictionnaire en API"
-
-msgid "Create the lexicon"
-msgstr "Créer le lexique"
+msgid "Create"
+msgstr "Créer"

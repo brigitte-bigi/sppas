@@ -46,6 +46,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.ui import _
 
+from ..swapp_core.swappsg import swapp_settings
 from ..swapp_base.swapp_view import swappBaseView
 from ..services.files.files_view import MSG_ADD_FILES
 
@@ -54,13 +55,13 @@ from .tailorphon_panels import ID_FILES
 from .tailorphon_panels import ID_FORM
 from .tailorphon_panels import swappTailorphonMenu
 from .tailorphon_panels import swappOpenDictionaryPanel
+from .tailorphon_panels import swappCreateDictionaryPanel
 from .tailorphon_panels import swappCriteriaSection
 from .tailorphon_panels import swappDictionaryFooter
 
 # ---------------------------------------------------------------------------
 
 MSG_HEADER = f"SPPAS {sg.__release__} » " + _("Tailorphon")
-MSG_TITLE = _("Tailorphon")
 MSG_INTRO = _("Tailorphon shows a pronunciation dictionary as tokens and their pronunciations, "
               "and lets you tailor them: check those already listed, choose among suggested ones, "
               "and adapt the dictionary to your corpus.")
@@ -99,6 +100,13 @@ class swappTailorphonView(swappBaseView):
     # Populate the tree
     # -----------------------------------------------------------------------
 
+    def _populate_head_css(self, *args, **kwargs):
+        """Override. Add the sheet of Tailorphon."""
+        super()._populate_head_css(*args, **kwargs)
+        self._htree.head.link("stylesheet", swapp_settings.css + "app_tailorphon.css", link_type="text/css")
+
+    # -----------------------------------------------------------------------
+
     def _populate_body_header(self):
         """Override. Populate the header area of the page."""
         self.append_responsive_menu_button(self._htree.body_header)
@@ -124,10 +132,12 @@ class swappTailorphonView(swappBaseView):
     def populate_tree_content(self, record: swappTailorphonRecord) -> None:
         """Populate the main content of the page, as the record says it.
 
-        The menu stands at the top, with the action to open a dictionary right
-        under it; the section of the files follows, hidden, then the text that
-        says what Tailorphon does, and the section of the criteria, hidden. The container
-        of the provision of files is placed by populate_files().
+        The menu stands at the top, with the actions to open a dictionary and
+        to create one right under it, then the section of the files, which
+        the action to import a dictionary uses; each is hidden until the user
+        asks for it with the menu. The text that says what Tailorphon does
+        follows, and the section of the criteria, hidden. The container of
+        the provision of files is placed by populate_files().
 
         :param record: (swappTailorphonRecord) What is to be shown
         :raises: TypeError: The given record is not a swappTailorphonRecord
@@ -139,11 +149,15 @@ class swappTailorphonView(swappBaseView):
 
         _shown = record.get_to_be_shown()
         _main = self._htree.body_main
-        _main.append_child(swappTailorphonMenu(_main.identifier, _shown.get("relevant", list())))
+        _main.append_child(swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()),
+                                               _shown.get("asked", "")))
         _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
                                                     _shown.get("opening", False)))
+        _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))
 
-        self.__files = TagNode(_main.identifier, ID_FILES, "section", attributes={"id": ID_FILES, "hidden": None})
+        self.__files = TagNode(_main.identifier, ID_FILES, "section", attributes={"id": ID_FILES})
+        if _shown.get("importing", False) is False:
+            self.__files.add_attribute("hidden", None)
         _main.append_child(self.__files)
         self.__files.append_child(HTMLNode(self.__files.identifier, None, "h2", value=MSG_ADD_FILES))
 
