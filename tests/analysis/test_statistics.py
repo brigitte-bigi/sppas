@@ -109,3 +109,22 @@ class TestStatistics(unittest.TestCase):
 
         #coefvariation = ds.coefvariation()
         #self.assertEqual(56.773, round(coefvariation['toto'],3))
+
+    # -----------------------------------------------------------------------
+
+    def test_ngrams(self):
+        """A tier of as many labels as n has one n-gram, and a shorter one has none."""
+        self.assertEqual({'toto titi': 1, 'titi toto': 1, 'toto toto': 1}, sppasTierStats(self.tier, 2).ds().len())
+        self.assertEqual({'toto titi toto toto': 1}, sppasTierStats(self.tier, 4).ds().len())
+        self.assertEqual({'toto titi toto toto': 6.5}, sppasTierStats(self.tier, 4).ds().total())
+        self.assertEqual(dict(), sppasTierStats(self.tier, 5).ds().len())
+
+        # A tier of a single annotation.
+        tier = sppasTier()
+        tier.append(self.x)
+        self.assertEqual({'toto': 1}, sppasTierStats(tier).ds().len())
+        self.assertEqual(dict(), sppasTierStats(tier, 2).ds().len())
+        self.assertEqual({'toto': 4, 'titi': 1}, sppasTierStats([self.tier, tier]).ds().len())
+
+        # A tier without annotation.
+        self.assertEqual(dict(), sppasTierStats(sppasTier()).ds().len())

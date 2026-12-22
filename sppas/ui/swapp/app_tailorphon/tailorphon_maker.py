@@ -129,6 +129,9 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
     def _process_events(self, events: dict, **kwargs) -> bool:
         """Override. Process the given events coming from the POST of any form.
 
+        An action which leaves the page the same is the value of event_name:
+        it is answered with what it changed, and not with the page.
+
         :param events: (dict) key=event_name, value=event_value
         :return: (bool) True if the whole page must be re-created.
 
@@ -148,6 +151,11 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         # The record is rebuilt at every request from what was transmitted,
         # and the controller does the task it carries.
         self.__controller.handle(events)
+
+        if "event_name" in events:
+            self._data = self.__controller.get_changed()
+            self.__controller = None
+            return False
 
         return True
 

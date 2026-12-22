@@ -53,6 +53,10 @@ from ..swapp_core.swappsg import swapp_settings
 from ..swapp_base.swapp_process import PROCESS_FIELD
 from ..swapp_base.swapp_view import swappBaseView
 
+from .tailorphon_record import FIELD_ASKING_TASK
+from .tailorphon_record import FIELD_CARRIED_LANGUAGE
+from .tailorphon_record import TASK_CREATE
+from .tailorphon_record import TASK_OPEN
 from .tailorphon_record import swappTailorphonRecord
 from .tailorphon_panels import ID_FILES
 from .tailorphon_panels import ID_FORM
@@ -60,9 +64,14 @@ from .tailorphon_panels import MSG_PRONUNCIATION
 from .tailorphon_panels import MSG_PRONUNCIATIONS
 from .tailorphon_panels import MSG_TOKEN
 from .tailorphon_panels import swappTailorphonMenu
+from .tailorphon_panels import swappConfirmationDialog
+from .tailorphon_panels import swappImportDictionaryPanel
 from .tailorphon_panels import swappOpenDictionaryPanel
 from .tailorphon_panels import swappCreateDictionaryPanel
 from .tailorphon_panels import swappLoadingPanel
+from .tailorphon_panels import swappActionForm
+from .tailorphon_panels import swappActionBar
+from .tailorphon_panels import swappResultDialog
 from .tailorphon_panels import swappResultTable
 from .tailorphon_panels import swappCriteriaSection
 from .tailorphon_panels import swappDictionaryFooter
@@ -102,12 +111,13 @@ BODY_SCRIPT = """
 class swappTailorphonView(swappBaseView):
     """View class responsible for populating the page of Tailorphon.
 
-    It builds the page from a record: the menu, the actions to open a
-    dictionary and to create one, the section of the files, then, at the same
-    place, the text that says what Tailorphon does, the progress of the
-    loading or the dictionary, the section of the criteria, and the footer of
-    the dictionary. It decides nothing: what it shows was decided before it
-    was called.
+    It builds the page from a record: the menu, the section of the files, the
+    actions to import a dictionary, to open one and to create one, the section
+    of the criteria, the form of the action asked for, the actions on the
+    dictionary, then, at the same place, the text that says what Tailorphon
+    does, the progress of the loading or the dictionary, and the footer of
+    the dictionary. It decides nothing: what it shows was decided
+    before it was called.
 
     """
 
@@ -179,14 +189,17 @@ class swappTailorphonView(swappBaseView):
     def populate_tree_content(self, record: swappTailorphonRecord) -> None:
         """Populate the main content of the page, as the record says it.
 
-        The menu stands at the top, with the actions to open a dictionary and
-        to create one right under it, then the section of the files, which
-        the action to import a dictionary uses; each is hidden until the user
-        asks for it with the menu. The text that says what Tailorphon does
-        follows, or the progress of the loading, or the dictionary, and the
-        section of the criteria, hidden. What was refused or failed is said in
-        the dialog of the errors. The container of the provision of files is
-        placed by populate_files().
+        The menu stands at the top, then the section of the files, which the
+        action to import a dictionary uses, then the actions to import a
+        dictionary, to open one and to create one; each is hidden until the
+        user asks for it with the menu. The section of the criteria, hidden,
+        follows, then the form of the action asked for, if it has one, and the
+        actions on the dictionary, hidden while there is none. Then stands the
+        text that says what Tailorphon does, or the progress of the loading,
+        or the dictionary. What was refused or failed is said
+        in the dialog of the errors, and what is asked before something is
+        replaced, in a dialog of its own. The container of the provision of
+        files is placed by populate_files().
 
         :param record: (swappTailorphonRecord) What is to be shown
         :raises: TypeError: The given record is not a swappTailorphonRecord
@@ -208,19 +221,33 @@ class swappTailorphonView(swappBaseView):
         # The name of the process stands with the progress of the loading.
         _carried = record.serialize()
         _process = _carried.pop(PROCESS_FIELD, "")
+        # What the task which asks a question carried stands with the question.
+        _asking = _carried.pop(FIELD_ASKING_TASK, "")
+        _language = _carried.pop(FIELD_CARRIED_LANGUAGE, "")
         for _name in _carried:
             _menu.append_child(EmptyNode(_menu.identifier, None, "input",
                                          attributes={"type": "hidden", "name": _name,
                                                      "value": html.escape(_carried[_name], quote=True)}))
 
-        _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
-                                                    _shown.get("opening", False)))
-        _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))
+        if "question" in _shown:
+            _main.append_child(swappConfirmationDialog(_main.identifier, _shown["question"], _asking,
+                                                       {FIELD_CARRIED_LANGUAGE: _language}))
 
         self.__files = TagNode(_main.identifier, ID_FILES, "section", attributes={"id": ID_FILES})
         if _shown.get("importing", False) is False:
             self.__files.add_attribute("hidden", None)
         _main.append_child(self.__files)
+
+        _main.append_child(swappImportDictionaryPanel(_main.identifier, _shown.get("languages", list()),
+                                                      _shown.get("importing", False)))
+        _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
+                                                    _shown.get("opening", False)))
+        _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))
+        _main.append_child(swappCriteriaSection(_main.identifier))
+        if "proposed" in _shown:
+            _main.append_child(swappActionForm(_main.identifier, _shown["asked"], _shown["proposed"]))
+        _main.append_child(swappActionBar(_main.identifier, _shown.get("relevant", list()),
+                                          _shown.get("domain", ""), _shown.get("open", False)))
 
         if "loading" in _shown:
             _main.append_child(swappLoadingPanel(_main.identifier, _shown["loading"], _process))
@@ -229,9 +256,44 @@ class swappTailorphonView(swappBaseView):
                                                 _shown["pronunciations"]))
         else:
             _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
-        _main.append_child(swappCriteriaSection(_main.identifier))
 
         self.__footer.set_state(_shown.get("filename", ""), _shown.get("saved", False))
+
+    # -----------------------------------------------------------------------
+
+    def get_dialog(self, record: swappTailorphonRecord) -> HTMLNode:
+        """Return the dialog the record says to show, alone.
+
+        It is the one of what an action found, and the page stays the same.
+
+        :param record: (swappTailorphonRecord) What is to be shown, among it "result"
+        :return: (HTMLNode) The dialog, which is not appended to the page
+
+        """
+        _result = record.get_to_be_shown()["result"]
+        return swappResultDialog(self._htree.body_main.identifier, record.get_task(), _result["given"],
+                                 _result["columns"], _result["rows"], _result["found"])
+
+    # -----------------------------------------------------------------------
+
+    def get_form(self, record: swappTailorphonRecord) -> HTMLNode:
+        """Return the form the user asked for, alone.
+
+        It is the one to open a dictionary, the one to create a dictionary, or
+        the one of an action on the dictionary, and the page stays the same.
+
+        :param record: (swappTailorphonRecord) What is to be shown, among it "asked"
+        :return: (HTMLNode) The form, which is not appended to the page
+
+        """
+        _shown = record.get_to_be_shown()
+        _parent = self._htree.body_main.identifier
+        if _shown["asked"] == TASK_OPEN:
+            return swappOpenDictionaryPanel(_parent, _shown["languages"], True)
+        if _shown["asked"] == TASK_CREATE:
+            return swappCreateDictionaryPanel(_parent, True)
+
+        return swappActionForm(_parent, _shown["asked"], _shown["proposed"])
 
     # -----------------------------------------------------------------------
 

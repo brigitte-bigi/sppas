@@ -233,7 +233,7 @@ class sppasTierStats(object):
         """
         l = list()
         size = len(items)
-        if (size - self._ngram) > 0:
+        if size >= self._ngram:
             limit = size - self._ngram + 1
             for i in range(limit):
                 l.append(items[i:i + self._ngram])

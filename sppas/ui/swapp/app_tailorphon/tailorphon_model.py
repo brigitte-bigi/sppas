@@ -116,7 +116,7 @@ class swappTailorphonModel:
     # -----------------------------------------------------------------------
 
     def read_dictionary(self) -> sppasDictPron:
-        """Read the dictionary of the session.
+        """Read the dictionary of the page.
 
         :raises: IOError: The dictionary cannot be read
         :return: (sppasDictPron)
@@ -255,6 +255,17 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
+    def is_syllabified(self) -> bool:
+        """Return True if every pronunciation has its syllables.
+
+        :raises: IOError: The dictionary or its syllables cannot be read
+        :return: (bool)
+
+        """
+        return self.__consultation.is_syllabified()
+
+    # -----------------------------------------------------------------------
+
     def get_syll_langlist(self) -> list:
         """Return the languages SPPAS syllabifies.
 
@@ -277,13 +288,19 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
+    def get_units(self) -> list:
+        """Return the units of the n-grams of a distribution (list of str)."""
+        return self.__consultation.get_units()
+
+    # -----------------------------------------------------------------------
+
     def get_distribution(self, n: int, unit: str) -> list:
         """Compute a distribution.
 
         :param n: (int) The n of the n-grams
         :param unit: (str) The unit of the n-grams
         :raises: sppasValueError: n or the unit is wrong, or SPPAS has no more the rules which were applied
-        :raises: sppasKeyError: A visible pronunciation has not been syllabified
+        :raises: sppasKeyError: A pronunciation has not been syllabified
         :return: (list of tuple) An n-gram and its number of occurrences each
 
         """
@@ -367,15 +384,6 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def show_all(self) -> sppasDictPron:
-        """Make the whole dictionary visible again.
-
-        :return: (sppasDictPron) The whole dictionary
-
-        """
-        return self.__consultation.show_all()
-
-    # -----------------------------------------------------------------------
     # Modification
     # -----------------------------------------------------------------------
 
@@ -464,6 +472,16 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
     # Verification
+    # -----------------------------------------------------------------------
+
+    def get_default_thresholds(self) -> dict:
+        """Return the thresholds a pronunciation is suspicious with by default.
+
+        :return: (dict) The values of the three thresholds
+
+        """
+        return self.__verification.get_default_thresholds()
+
     # -----------------------------------------------------------------------
 
     def get_suspicious_pronunciations(self, thresholds: dict) -> list:

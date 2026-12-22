@@ -1335,6 +1335,9 @@ msgstr "Tailorphon montre un dictionnaire de prononciation sous la forme de toke
 msgid "Menu of Tailorphon"
 msgstr "Menu de Tailorphon"
 
+msgid "Import a dictionary"
+msgstr "Importer un dictionnaire"
+
 msgid "Open a dictionary"
 msgstr "Ouvrir un dictionnaire"
 
@@ -1401,6 +1404,9 @@ msgstr "Le dossier du dictionnaire n'a pas pu être créé."
 msgid "The dictionary can no longer be read. Open it again."
 msgstr "Le dictionnaire ne peut plus être lu. Ouvrez-le à nouveau."
 
+msgid "The dictionary that is open has changes that are not saved. Do you want to replace it?"
+msgstr "Le dictionnaire ouvert a des modifications qui ne sont pas enregistrées. Voulez-vous le remplacer ?"
+
 msgid "The tokens and their pronunciations"
 msgstr "Les tokens et leurs prononciations"
 
@@ -1415,3 +1421,213 @@ msgstr "{:s} — ce que vous voyez est enregistré"
 
 msgid "{:s} — what you see is not saved"
 msgstr "{:s} — ce que vous voyez n'est pas enregistré"
+
+msgid "Actions on the dictionary"
+msgstr "Actions sur le dictionnaire"
+
+msgid "Consultation"
+msgstr "Consultation"
+
+msgid "Modification"
+msgstr "Modification"
+
+msgid "Verification"
+msgstr "Vérification"
+
+msgid "Suggestion"
+msgstr "Suggestion"
+
+msgid "Phonological rules"
+msgstr "Règles phonologiques"
+
+msgid "Corpus"
+msgstr "Corpus"
+
+msgid "Look up a token"
+msgstr "Chercher un token"
+
+msgid "Extract the tokens that meet criteria"
+msgstr "Extraire les tokens qui répondent à des critères"
+
+msgid "Syllabify the dictionary"
+msgstr "Syllabifier le dictionnaire"
+
+msgid "See the pronunciations in a representation or by a phonetic feature"
+msgstr "Voir les prononciations dans une représentation ou par un trait phonétique"
+
+msgid "Compute a distribution"
+msgstr "Calculer une distribution"
+
+msgid "Find the homophones"
+msgstr "Chercher les homophones"
+
+msgid "Find the minimal pairs"
+msgstr "Chercher les paires minimales"
+
+msgid "Look up the orthographic neighbors of a token"
+msgstr "Chercher les voisins orthographiques d'un token"
+
+msgid "Look up the pronunciation neighbors of a token"
+msgstr "Chercher les voisins de prononciation d'un token"
+
+msgid "Add a token"
+msgstr "Ajouter un token"
+
+msgid "Remove a token"
+msgstr "Retirer un token"
+
+msgid "Remove the tokens that meet criteria"
+msgstr "Retirer les tokens qui répondent à des critères"
+
+msgid "Add a pronunciation to a token"
+msgstr "Ajouter une prononciation à un token"
+
+msgid "Change a pronunciation of a token"
+msgstr "Changer une prononciation d'un token"
+
+msgid "Remove a pronunciation of a token"
+msgstr "Retirer une prononciation d'un token"
+
+msgid "Remove the pronunciations that meet criteria"
+msgstr "Retirer les prononciations qui répondent à des critères"
+
+msgid "Restore a token"
+msgstr "Rétablir un token"
+
+msgid "Find the suspicious pronunciations"
+msgstr "Chercher les prononciations suspectes"
+
+msgid "Find the words of the lexicon that have no pronunciation"
+msgstr "Chercher les mots du lexique qui n'ont pas de prononciation"
+
+msgid "Obtain suggested pronunciations for a token"
+msgstr "Obtenir des suggestions de prononciations pour un token"
+
+msgid "Write a phonological rule"
+msgstr "Écrire une règle phonologique"
+
+msgid "Add the pronunciations the rules produce"
+msgstr "Ajouter les prononciations que les règles produisent"
+
+msgid "Find the tokens of the corpus that are not in the dictionary"
+msgstr "Chercher les tokens du corpus qui ne sont pas dans le dictionnaire"
+
+msgid "Add the faked spellings that occur often"
+msgstr "Ajouter les orthographes truquées fréquentes"
+
+msgid "Find the variants the alignment chose"
+msgstr "Chercher les variantes que l'alignement a choisies"
+
+msgid "n"
+msgstr "n"
+
+msgid "Unit"
+msgstr "Unité"
+
+msgid "phonemes"
+msgstr "phonèmes"
+
+msgid "syllables"
+msgstr "syllabes"
+
+msgid "syllable classes"
+msgstr "classes de syllabes"
+
+msgid "syllable structures"
+msgstr "structures de syllabes"
+
+msgid "Fewer phonemes than characters, times"
+msgstr "Moins de phonèmes que de caractères, facteur"
+
+msgid "More phonemes than characters, times"
+msgstr "Plus de phonèmes que de caractères, facteur"
+
+msgid "More phonemes than characters, second level, times"
+msgstr "Plus de phonèmes que de caractères, second niveau, facteur"
+
+msgid "Look up"
+msgstr "Chercher"
+
+msgid "Compute"
+msgstr "Calculer"
+
+msgid "Find"
+msgstr "Chercher"
+
+msgid "The token looked up"
+msgstr "Le token cherché"
+
+msgid "The distribution"
+msgstr "La distribution"
+
+msgid "The homophones"
+msgstr "Les homophones"
+
+msgid "The minimal pairs"
+msgstr "Les paires minimales"
+
+msgid "The orthographic neighbors of the token"
+msgstr "Les voisins orthographiques du token"
+
+msgid "The pronunciation neighbors of the token"
+msgstr "Les voisins de prononciation du token"
+
+msgid "The suspicious pronunciations"
+msgstr "Les prononciations suspectes"
+
+msgid "{:s}: {:s}"
+msgstr "{:s} : {:s}"
+
+msgid "Nothing was found."
+msgstr "Rien n'a été trouvé."
+
+msgid "The dictionary does not contain \"{:s}\"."
+msgstr "Le dictionnaire ne contient pas « {:s} »."
+
+msgid "{:d} minimal pairs were found. They are too many to be shown."
+msgstr "{:d} paires minimales ont été trouvées. Elles sont trop nombreuses pour être montrées."
+
+msgid "n has to be an integer, and at least 1."
+msgstr "n doit être un entier, et valoir au moins 1."
+
+msgid "Each threshold has to be a number."
+msgstr "Chaque seuil doit être un nombre."
+
+msgid "SPPAS no longer provides the rules the dictionary was syllabified with."
+msgstr "SPPAS ne fournit plus les règles avec lesquelles le dictionnaire a été syllabifié."
+
+msgid "1 phoneme"
+msgstr "1 phonème"
+
+msgid "{:d} phonemes"
+msgstr "{:d} phonèmes"
+
+msgid "1 character"
+msgstr "1 caractère"
+
+msgid "{:d} characters"
+msgstr "{:d} caractères"
+
+msgid "{:s} for {:s}: fewer than {:s} times as many"
+msgstr "{:s} pour {:s} : moins de {:s} fois autant"
+
+msgid "{:s} for {:s}: more than {:s} times as many"
+msgstr "{:s} pour {:s} : plus de {:s} fois autant"
+
+msgid "N-gram"
+msgstr "N-gramme"
+
+msgid "Occurrences"
+msgstr "Occurrences"
+
+msgid "First token"
+msgstr "Premier token"
+
+msgid "Its pronunciation"
+msgstr "Sa prononciation"
+
+msgid "Second token"
+msgstr "Second token"
+
+msgid "Why"
+msgstr "Pourquoi"

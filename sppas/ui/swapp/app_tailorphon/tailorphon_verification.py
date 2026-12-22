@@ -40,20 +40,9 @@
 
 from __future__ import annotations
 
-from sppas.core.config import separators
-from sppas.core.config import symbols
-from sppas.src.resources import sppasDictPron
+from sppas.src.analysis import sppasDictPronStats
 
 from .tailorphon_folder import swappModelFolder
-
-# ---------------------------------------------------------------------------
-
-# How many times as many phonemes as characters a suspicious pronunciation has.
-FEWER = "fewer"
-MORE = "more"
-FAR_MORE = "far_more"
-
-DEFAULT_THRESHOLDS = {FEWER: 0.5, MORE: 1.4, FAR_MORE: 1.8}
 
 # ---------------------------------------------------------------------------
 
@@ -61,7 +50,8 @@ DEFAULT_THRESHOLDS = {FEWER: 0.5, MORE: 1.4, FAR_MORE: 1.8}
 class swappModelVerification:
     """The domain Verification: the treatments T21 and T22.
 
-    The lexicon of a language is the one sppasVocabulary reads.
+    The suspicious pronunciations are those sppasDictPronStats finds, and the
+    lexicon of a language is the one sppasVocabulary reads.
 
     """
 
@@ -75,32 +65,28 @@ class swappModelVerification:
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def get_default_thresholds() -> dict:
+        """Return the thresholds a pronunciation is suspicious with by default.
+
+        :return: (dict) The values of FEWER, MORE and FAR_MORE
+
+        """
+        return sppasDictPronStats.get_default_thresholds()
+
+    # -----------------------------------------------------------------------
+
     def get_suspicious_pronunciations(self, thresholds: dict) -> list:
         """Find the suspicious pronunciations, according to the thresholds.
 
-        They become what is visible of the dictionary. The fillers are not
-        tokens: they are not verified.
+        The fillers are not tokens: they are not verified.
 
-        :param thresholds: (dict) The values of FEWER, MORE and FAR_MORE, as in DEFAULT_THRESHOLDS
+        :param thresholds: (dict) The values of FEWER, MORE and FAR_MORE, as get_default_thresholds() gives them
         :return: (list of tuple) A token, its pronunciation, its number of phonemes, the number of characters
             of the token, and the threshold which is exceeded each
 
         """
-        _dictionary = self.__folder.read_visible()
-        _suspicious = list()
-        _visible = sppasDictPron()
-        for _entry in _dictionary:
-            if _entry in symbols.ortho:
-                continue
-            for _pronunciation in _dictionary.get(_entry).split(separators.variants):
-                _phonemes = len(_pronunciation.split(separators.phonemes))
-                _exceeded = swappModelVerification.__get_exceeded(_phonemes / len(_entry), thresholds)
-                if len(_exceeded) > 0:
-                    _suspicious.append((_entry, _pronunciation, _phonemes, len(_entry), _exceeded))
-                    _visible.add_pron(_entry, _pronunciation)
-        self.__folder.write_visible(_visible)
-
-        return _suspicious
+        return sppasDictPronStats(self.__folder.read_dictionary()).get_suspicious_pronunciations(thresholds)
 
     # -----------------------------------------------------------------------
 
@@ -111,25 +97,3 @@ class swappModelVerification:
 
         """
         raise NotImplementedError
-
-    # -----------------------------------------------------------------------
-    # Private
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __get_exceeded(ratio: float, thresholds: dict) -> str:
-        """Return the threshold a ratio exceeds.
-
-        :param ratio: (float) The number of phonemes divided by the number of characters
-        :param thresholds: (dict) The values of FEWER, MORE and FAR_MORE
-        :return: (str) FEWER, MORE or FAR_MORE, empty if none is exceeded
-
-        """
-        if ratio < thresholds[FEWER]:
-            return FEWER
-        if ratio > thresholds[FAR_MORE]:
-            return FAR_MORE
-        if ratio > thresholds[MORE]:
-            return MORE
-
-        return ""

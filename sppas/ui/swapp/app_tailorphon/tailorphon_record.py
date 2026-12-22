@@ -39,6 +39,9 @@
 """
 
 from sppas.core.coreutils import sppasTypeError
+from sppas.src.analysis.dictpronstats import FAR_MORE
+from sppas.src.analysis.dictpronstats import FEWER
+from sppas.src.analysis.dictpronstats import MORE
 
 from ..swapp_base.swapp_process import PROCESS_FIELD
 
@@ -53,20 +56,96 @@ TASK_OPEN = "open"
 # The task of the action to create a dictionary, which the menu holds.
 TASK_CREATE = "create"
 
+# The task of the action to save the dictionary, which the menu holds.
+TASK_SAVE = "save"
+
 # The task of the action to export the dictionary, which the menu holds.
 TASK_EXPORT = "export"
 
 # The task of the button of the action to open a dictionary, once its language is chosen.
 TASK_TAILOR = "tailor"
 
-# The fields of the page: whether a dictionary is open, the folder of the session, and the language of
-# the dictionary to open.
+# The task of the button of the action to import a dictionary, once its file is given and its language is chosen.
+TASK_TAILOR_FILE = "tailor_file"
+
+# The tasks of the actions on the dictionary, which stand just above its table.
+TASK_LOOK_UP = "look_up"
+TASK_EXTRACT = "extract"
+TASK_SYLLABIFY = "syllabify"
+TASK_REWRITE = "rewrite"
+TASK_DISTRIBUTION = "distribution"
+TASK_HOMOPHONES = "homophones"
+TASK_MINIMAL_PAIRS = "minimal_pairs"
+TASK_ORTHOGRAPHIC_NEIGHBORS = "orthographic_neighbors"
+TASK_PRONUNCIATION_NEIGHBORS = "pronunciation_neighbors"
+TASK_ADD_TOKEN = "add_token"
+TASK_REMOVE_TOKEN = "remove_token"
+TASK_REMOVE_TOKENS = "remove_tokens"
+TASK_ADD_PRONUNCIATION = "add_pronunciation"
+TASK_CHANGE_PRONUNCIATION = "change_pronunciation"
+TASK_REMOVE_PRONUNCIATION = "remove_pronunciation"
+TASK_REMOVE_PRONUNCIATIONS = "remove_pronunciations"
+TASK_RESTORE = "restore"
+TASK_SUSPICIOUS = "suspicious_pronunciations"
+TASK_WITHOUT_PRONUNCIATION = "words_without_pronunciation"
+TASK_SUGGEST = "suggest"
+TASK_WRITE_RULE = "write_rule"
+TASK_APPLY_RULES = "apply_rules"
+TASK_MISSING_TOKENS = "missing_tokens"
+TASK_FAKED_SPELLINGS = "faked_spellings"
+TASK_CHOSEN_VARIANTS = "chosen_variants"
+
+# The functional domains, in the order they are shown, each with the tasks of its actions.
+DOMAINS = {
+    "consultation": (TASK_LOOK_UP, TASK_EXTRACT, TASK_SYLLABIFY, TASK_REWRITE, TASK_DISTRIBUTION, TASK_HOMOPHONES,
+                     TASK_MINIMAL_PAIRS, TASK_ORTHOGRAPHIC_NEIGHBORS, TASK_PRONUNCIATION_NEIGHBORS),
+    "modification": (TASK_ADD_TOKEN, TASK_REMOVE_TOKEN, TASK_REMOVE_TOKENS, TASK_ADD_PRONUNCIATION,
+                     TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATIONS,
+                     TASK_RESTORE),
+    "verification": (TASK_SUSPICIOUS, TASK_WITHOUT_PRONUNCIATION),
+    "suggestion": (TASK_SUGGEST,),
+    "rules": (TASK_WRITE_RULE, TASK_APPLY_RULES),
+    "corpus": (TASK_MISSING_TOKENS, TASK_FAKED_SPELLINGS, TASK_CHOSEN_VARIANTS)
+}
+
+# The tasks of the actions which are given something, each with the task which asks for its form.
+TASKS_WITH_FORM = {
+    TASK_LOOK_UP: "look_up_form",
+    TASK_DISTRIBUTION: "distribution_form",
+    TASK_ORTHOGRAPHIC_NEIGHBORS: "orthographic_neighbors_form",
+    TASK_PRONUNCIATION_NEIGHBORS: "pronunciation_neighbors_form",
+    TASK_SUSPICIOUS: "suspicious_pronunciations_form"
+}
+
+# The fields of the page: whether a dictionary is open, the folder of the session, the language of
+# the dictionary to open, and the one of the dictionary to import.
 FIELD_DICTIONARY = "tailorphon_dictionary"
 FIELD_DEPOSIT_FOLDER = "tailorphon_deposit_folder"
 FIELD_OPEN_LANGUAGE = "tailorphon_open_language"
+FIELD_IMPORT_LANGUAGE = "tailorphon_import_language"
+
+# The fields of the dialog which asks a question: the answer, the task which asks it, and the language
+# this task carried.
+FIELD_ANSWER = "tailorphon_answer"
+FIELD_ASKING_TASK = "tailorphon_asking_task"
+FIELD_CARRIED_LANGUAGE = "tailorphon_carried_language"
+
+# The fields of the form of an action: a token, the n and the unit of a distribution, and the thresholds.
+FIELD_TOKEN = "tailorphon_token"
+FIELD_N = "tailorphon_n"
+FIELD_UNIT = "tailorphon_unit"
+FIELD_THRESHOLDS = {
+    FEWER: "tailorphon_threshold_fewer",
+    MORE: "tailorphon_threshold_more",
+    FAR_MORE: "tailorphon_threshold_far_more"
+}
 
 # What the field of the dictionary holds when one is open.
 DICTIONARY_OPEN = "open"
+
+# What the user answers to a question.
+ANSWER_YES = "yes"
+ANSWER_NO = "no"
 
 # ---------------------------------------------------------------------------
 
@@ -74,12 +153,12 @@ DICTIONARY_OPEN = "open"
 class swappTailorphonRecord:
     """What one request holds, and what is to be shown.
 
-    It holds the task, what it carries, whether a dictionary is open, the
-    name of the folder of the session, the name of the process while a
-    dictionary is loading, and what is to be shown, among it the actions that
-    are relevant. It is rebuilt at each request from what the page
-    transmitted, and held by nobody between two. It is the only class which
-    knows what the page transmits.
+    It holds the task, what it carries, the answer to the question it asked,
+    whether a dictionary is open, the name of the folder of the session, the
+    name of the process while a dictionary is loading, and what is to be
+    shown, among it the actions that are relevant. It is rebuilt at each
+    request from what the page transmitted, and held by nobody between two.
+    It is the only class which knows what the page transmits.
 
     """
 
@@ -88,7 +167,12 @@ class swappTailorphonRecord:
         self.__open = False
         self.__deposit_folder = ""
         self.__task = ""
+        self.__answer = ""
         self.__language = ""
+        self.__token = ""
+        self.__n = ""
+        self.__unit = ""
+        self.__thresholds = dict()
         self.__process = ""
         self.__to_be_shown = dict()
 
@@ -97,7 +181,10 @@ class swappTailorphonRecord:
     def parse(self, data: dict) -> None:
         """Fill in the record with what a page sent.
 
-        The task is the value of event_bake; it is empty when there is none.
+        The task is the value of event_bake, or the one of event_name when
+        the action leaves the page the same; it is empty when there is none.
+        When the user answered a question, it is the task which asked it, with
+        what this task carried.
 
         :param data: (dict) What a page sent
         :raises: sppasTypeError: The given data is not a dictionary
@@ -106,16 +193,39 @@ class swappTailorphonRecord:
         if isinstance(data, dict) is False:
             raise sppasTypeError(data, "dict")
 
-        self.__task = swappTailorphonRecord.__get_entry(data, "event_bake")
         self.__open = swappTailorphonRecord.__get_entry(data, FIELD_DICTIONARY) == DICTIONARY_OPEN
         self.__deposit_folder = swappTailorphonRecord.__get_entry(data, FIELD_DEPOSIT_FOLDER)
-        self.__language = swappTailorphonRecord.__get_entry(data, FIELD_OPEN_LANGUAGE)
         self.__process = swappTailorphonRecord.__get_entry(data, PROCESS_FIELD)
+
+        self.__answer = swappTailorphonRecord.__get_entry(data, FIELD_ANSWER)
+        if self.__answer in (ANSWER_YES, ANSWER_NO):
+            self.__task = swappTailorphonRecord.__get_entry(data, FIELD_ASKING_TASK)
+            self.__language = swappTailorphonRecord.__get_entry(data, FIELD_CARRIED_LANGUAGE)
+            return
+
+        self.__answer = ""
+        self.__task = swappTailorphonRecord.__get_entry(data, "event_bake")
+        if len(self.__task) == 0:
+            self.__task = swappTailorphonRecord.__get_entry(data, "event_name")
+        _field = FIELD_OPEN_LANGUAGE
+        if self.__task == TASK_TAILOR_FILE:
+            _field = FIELD_IMPORT_LANGUAGE
+        self.__language = swappTailorphonRecord.__get_entry(data, _field)
+
+        self.__token = swappTailorphonRecord.__get_entry(data, FIELD_TOKEN)
+        self.__n = swappTailorphonRecord.__get_entry(data, FIELD_N)
+        self.__unit = swappTailorphonRecord.__get_entry(data, FIELD_UNIT)
+        self.__thresholds = dict()
+        for _threshold in FIELD_THRESHOLDS:
+            self.__thresholds[_threshold] = swappTailorphonRecord.__get_entry(data, FIELD_THRESHOLDS[_threshold])
 
     # -----------------------------------------------------------------------
 
     def serialize(self) -> dict:
         """Return what the page is to transmit at the next request.
+
+        When the page asks a question, the task which asks it and what this
+        task carried are given too.
 
         :return: (dict) One entry per name of field, each of them a string
 
@@ -127,6 +237,9 @@ class swappTailorphonRecord:
             _data[FIELD_DEPOSIT_FOLDER] = self.__deposit_folder
         if len(self.__process) > 0:
             _data[PROCESS_FIELD] = self.__process
+        if "question" in self.__to_be_shown:
+            _data[FIELD_ASKING_TASK] = self.__task
+            _data[FIELD_CARRIED_LANGUAGE] = self.__language
 
         return _data
 
@@ -152,6 +265,12 @@ class swappTailorphonRecord:
     def get_task(self) -> str:
         """Return the task the request asks for, empty if none (str)."""
         return self.__task
+
+    # -----------------------------------------------------------------------
+
+    def get_answer(self) -> str:
+        """Return yes or no, empty when no question was asked (str)."""
+        return self.__answer
 
     # -----------------------------------------------------------------------
 
@@ -188,8 +307,46 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def get_language(self) -> str:
-        """Return the language of the dictionary to open, empty if none (str)."""
+        """Return the language the task carries, empty if none (str)."""
         return self.__language
+
+    # -----------------------------------------------------------------------
+
+    def get_token(self) -> str:
+        """Return the token the task carries, empty if none (str)."""
+        return self.__token
+
+    # -----------------------------------------------------------------------
+
+    def get_n(self) -> int:
+        """Return the n of a distribution, 0 if the task carries no integer (int)."""
+        try:
+            return int(self.__n)
+        except ValueError:
+            return 0
+
+    # -----------------------------------------------------------------------
+
+    def get_unit(self) -> str:
+        """Return the unit of a distribution, empty if none (str)."""
+        return self.__unit
+
+    # -----------------------------------------------------------------------
+
+    def get_thresholds(self) -> dict:
+        """Return the thresholds of the suspicious pronunciations.
+
+        :return: (dict) The values of FEWER, MORE and FAR_MORE, empty if one of them is not a number
+
+        """
+        _thresholds = dict()
+        for _threshold in self.__thresholds:
+            try:
+                _thresholds[_threshold] = float(self.__thresholds[_threshold])
+            except ValueError:
+                return dict()
+
+        return _thresholds
 
     # -----------------------------------------------------------------------
 

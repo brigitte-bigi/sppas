@@ -54,10 +54,9 @@ from ..services.deposit import swappDepositSpace
 # ---------------------------------------------------------------------------
 
 # The files of the folder of a session: the dictionary; the name of its file, whether it is saved, its language
-# and its code; what is visible of it; its syllables, with the language whose rules were applied.
+# and its code; its syllables, with the language whose rules were applied.
 DICTIONARY_NAME = "dictionary.dict"
 STATE_NAME = "dictionary.json"
-VISIBLE_NAME = "visible.dict"
 SYLLABLES_NAME = "syllables.json"
 
 # The extension of a dictionary while it is written, before it is put in the folder of the session.
@@ -70,9 +69,9 @@ class swappModelFolder:
     """Read and write the files of the folder of the session.
 
     It is the only class of this application which reads and writes there:
-    the dictionary, with sppasDictPron, what is visible of it, its syllables,
-    its history and its rules. A removal writes the dictionary and the
-    history together, or neither.
+    the dictionary, with sppasDictPron, its syllables, its history and its
+    rules. There is one dictionary, and only one: the one of the page. A
+    removal writes the dictionary and the history together, or neither.
 
     The folder is a deposit folder, and it is the only class of this
     application which calls the deposit API. The page transmits the name of
@@ -123,41 +122,13 @@ class swappModelFolder:
     # -----------------------------------------------------------------------
 
     def read_dictionary(self) -> sppasDictPron:
-        """Read the whole dictionary.
+        """Read the dictionary of the page.
 
         :raises: IOError: The dictionary cannot be read
         :return: (sppasDictPron)
 
         """
         return sppasDictPron(self.__get_filename(DICTIONARY_NAME), nodump=True)
-
-    # -----------------------------------------------------------------------
-
-    def read_visible(self) -> sppasDictPron:
-        """Read what is visible of the dictionary.
-
-        The whole dictionary is visible until a part of it has been written
-        as what is visible.
-
-        :raises: IOError: The dictionary cannot be read
-        :return: (sppasDictPron)
-
-        """
-        if len(self.__space.path_of(self.__folder, VISIBLE_NAME)) == 0:
-            return self.read_dictionary()
-
-        return sppasDictPron(self.__get_filename(VISIBLE_NAME), nodump=True)
-
-    # -----------------------------------------------------------------------
-
-    def write_visible(self, dictionary: sppasDictPron) -> None:
-        """Write what is visible of the dictionary, whole, or not at all.
-
-        :param dictionary: (sppasDictPron) The visible entries, with the pronunciations the page shows
-        :raises: IOError: What is visible cannot be written
-
-        """
-        self.__put(VISIBLE_NAME, swappModelFolder.__get_content(dictionary))
 
     # -----------------------------------------------------------------------
 
@@ -208,6 +179,18 @@ class swappModelFolder:
 
     # -----------------------------------------------------------------------
 
+    def clear(self) -> None:
+        """Take out of the folder the syllables, which belong to the dictionary another one took the place of.
+
+        :raises: IOError: They cannot be taken out
+
+        """
+        self.__space.remove(self.__folder, SYLLABLES_NAME)
+        if len(self.__space.path_of(self.__folder, SYLLABLES_NAME)) > 0:
+            raise sppasIOError(SYLLABLES_NAME)
+
+    # -----------------------------------------------------------------------
+
     def read_syllables(self) -> tuple:
         """Read the syllables of the pronunciations, and the language whose rules were applied.
 
@@ -227,7 +210,7 @@ class swappModelFolder:
     # -----------------------------------------------------------------------
 
     def write_syllables(self, syllables: dict, language: str) -> None:
-        """Write the syllables, for all that is visible, or not at all.
+        """Write the syllables, for the whole dictionary, or not at all.
 
         :param syllables: (dict) The boundaries of the syllables of each pronunciation of each entry
         :param language: (str) The language whose rules were applied

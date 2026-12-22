@@ -134,7 +134,7 @@ class swappModelTailoring:
         The dictionary is read, and never written. When it cannot be loaded,
         the text of the progress says it, and the folder of the session is
         left as it was. Otherwise, it takes the place of the one which was
-        open: all of it is visible, and it is not syllabified.
+        open, whose syllables go with it.
 
         :param source: (str) Name of the file of the dictionary, with its path
         :param language: (str) The language the dictionary is written for, empty if it is not known
@@ -146,8 +146,7 @@ class swappModelTailoring:
             _dictionary = sppasDictPron(source)
             progress.update(READ_PERCENT)
             self.__folder.write_dictionary(_dictionary, source, True, language, "")
-            self.__folder.write_visible(_dictionary)
-            self.__folder.write_syllables(dict(), "")
+            self.__folder.clear()
         except Exception as e:
             logging.error("The dictionary {} could not be loaded: {}".format(source, e))
             progress.update(message=MSG_NOT_LOADED.format(os.path.basename(source)))

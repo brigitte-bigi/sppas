@@ -48,6 +48,7 @@ It requires the following other packages:
 * structs
 * anndata
 * calculus
+* resources
 
 """
 
@@ -55,10 +56,12 @@ from .tierstats import sppasTierStats
 from .tierfilters import sppasTierFilters
 from .tierfilters import SingleFilterTier
 from .tierfilters import RelationFilterTier
+from .dictpronstats import sppasDictPronStats
 
 __all__ = (
     "sppasTierStats",
     "sppasTierFilters",
     "SingleFilterTier",
-    "RelationFilterTier"
+    "RelationFilterTier",
+    "sppasDictPronStats"
 )
