@@ -81,12 +81,12 @@ class TestWhatWasDecided(unittest.TestCase):
         """TE14. An annotation when none is selected, the batch when it is empty, and nothing otherwise. C12"""
         _record = swappAnnotateRecord()
         _record.parse(dict())
-        self.assertEqual(["annotation", "batch"], _record.what_is_missing(self.batch(False)))
-        self.assertEqual(["annotation"], _record.what_is_missing(self.batch(True)))
+        self.assertEqual(["annotation", "batch"], _record.get_missing(self.batch(False)))
+        self.assertEqual(["annotation"], _record.get_missing(self.batch(True)))
 
         _record.parse({"annotate_ann_textnorm": "True"})
-        self.assertEqual(["batch"], _record.what_is_missing(self.batch(False)))
-        self.assertEqual([], _record.what_is_missing(self.batch(True)))
+        self.assertEqual(["batch"], _record.get_missing(self.batch(False)))
+        self.assertEqual([], _record.get_missing(self.batch(True)))
 
     # -----------------------------------------------------------------------
 

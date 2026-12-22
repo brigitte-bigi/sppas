@@ -103,13 +103,13 @@ class swappModelReports:
 
     """
 
-    def reports(self) -> list:
+    def get_reports(self) -> list:
         """Return the names of the reports which are kept, the last one written first.
 
         :return: (list of str) Empty when there are none
 
         """
-        return swappModelReports.__reports_in(paths.logs)
+        return swappModelReports.__get_reports(paths.logs)
 
     # -----------------------------------------------------------------------
 
@@ -125,7 +125,7 @@ class swappModelReports:
         :return: (list of swappReportLine) One per line, in the order of the file
 
         """
-        if (name in swappModelReports.__reports_in(folder)) is False:
+        if (name in swappModelReports.__get_reports(folder)) is False:
             raise ValueError("{:s} is not a report of {:s}.".format(name, folder))
 
         with open(os.path.join(folder, name), "r", encoding=sg.__encoding__, newline="") as fp:
@@ -133,7 +133,7 @@ class swappModelReports:
 
         _lines = list()
         for _text in _content.splitlines():
-            _lines.append(swappReportLine(_text, swappModelReports.__state_of(_text)))
+            _lines.append(swappReportLine(_text, swappModelReports.__get_state(_text)))
 
         return _lines
 
@@ -149,7 +149,7 @@ class swappModelReports:
         :return: (dict) key=name of a report which is left, value=the reason
 
         """
-        _reports = self.reports()
+        _reports = self.get_reports()
         _left = dict()
         for _name in names:
             if (_name in _reports) is True:
@@ -167,7 +167,7 @@ class swappModelReports:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __reports_in(folder: str) -> list:
+    def __get_reports(folder: str) -> list:
         """Return the names of the reports of a folder, the last one written first.
 
         :param folder: (str) The folder the reports stand in
@@ -190,7 +190,7 @@ class swappModelReports:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __state_of(text: str) -> str:
+    def __get_state(text: str) -> str:
         """Return the state a line of a result bears, empty if the line states no result.
 
         The word of a state is searched after the first "[ " of the line,

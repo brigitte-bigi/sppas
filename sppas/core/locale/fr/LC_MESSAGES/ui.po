@@ -1346,3 +1346,33 @@ msgstr "Importer"
 
 msgid "Create"
 msgstr "Créer"
+
+msgid "Loading {:s}"
+msgstr "Chargement de {:s}"
+
+msgid "The dictionary {:s} could not be loaded."
+msgstr "Le dictionnaire {:s} n'a pas pu être chargé."
+
+msgid "SPPAS provides no dictionary for this language."
+msgstr "SPPAS ne fournit pas de dictionnaire pour cette langue."
+
+msgid "The folder of the dictionary could not be created."
+msgstr "Le dossier du dictionnaire n'a pas pu être créé."
+
+msgid "The dictionary can no longer be read. Open it again."
+msgstr "Le dictionnaire ne peut plus être lu. Ouvrez-le à nouveau."
+
+msgid "The tokens and their pronunciations"
+msgstr "Les tokens et leurs prononciations"
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Pronunciation"
+msgstr "Prononciation"
+
+msgid "{:s} — what you see is saved"
+msgstr "{:s} — ce que vous voyez est enregistré"
+
+msgid "{:s} — what you see is not saved"
+msgstr "{:s} — ce que vous voyez n'est pas enregistré"

@@ -80,7 +80,20 @@ class swappBaseProvision:
 
     # -----------------------------------------------------------------------
 
-    def batch(self):
+    def ask_for_one_file(self) -> None:
+        """Ask the person for one file, in place of the one given before.
+
+        Where the files stand already, it is handed once this returns, if she
+        chose one. Where they have to be brought, the container of the service
+        is the control which chooses it, and it is handed in the request which
+        carries its content. Nothing is asked for in a declared workspace.
+
+        """
+        self.__manager.consumes({"task": "one_file"})
+
+    # -----------------------------------------------------------------------
+
+    def get_batch(self):
         """Return the workspace holding the files to be treated.
 
         :return: (sppasWorkspace) Can hold no file at all
@@ -123,7 +136,7 @@ class swappBaseProvision:
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, filename: str) -> str:
+    def get_address(self, filename: str) -> str:
         """Return the address a produced file is reached at.
 
         Empty where the person reads SPPAS on the machine the files stand
@@ -137,7 +150,7 @@ class swappBaseProvision:
 
     # -----------------------------------------------------------------------
 
-    def address_of_all(self, filenames: list) -> str:
+    def get_address_of_all(self, filenames: list) -> str:
         """Return the address of one archive holding the produced files.
 
         :param filenames: (list of str) Names of the files, with their path

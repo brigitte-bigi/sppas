@@ -154,8 +154,8 @@ class swappAnnotateController:
         # The annotations are performed with at least one selected and a
         # batch which is not empty; what is missing is said otherwise.
         elif self.__record.task == "annotate_perform":
-            _batch = self.__model.batch()
-            _missing = self.__record.what_is_missing(_batch)
+            _batch = self.__model.get_batch()
+            _missing = self.__record.get_missing(_batch)
             if len(_missing) > 0:
                 self.__record.show("missing", _missing)
             else:
@@ -186,7 +186,7 @@ class swappAnnotateController:
             if self.__record.task == "annotate_delete_checked" and len(self.__record.report) > 0:
                 _names.append(self.__record.report)
             elif self.__record.task == "annotate_delete_unchecked":
-                for _name in self.__model.reports():
+                for _name in self.__model.get_reports():
                     if _name != self.__record.report:
                         _names.append(_name)
             if len(_names) > 0:
@@ -197,12 +197,12 @@ class swappAnnotateController:
             # The checked report is one which is kept: a report which is no
             # longer there is no longer checked. Online, no report is kept:
             # the report is the one of the run which has ended.
-            if (self.__record.report in self.__model.reports()) is False:
+            if (self.__record.report in self.__model.get_reports()) is False:
                 self.__record.report = ""
 
     # -----------------------------------------------------------------------
 
-    def followed_report(self) -> list:
+    def get_followed_report(self) -> list:
         """Return the lines of the report of the run the page follows, as they are written.
 
         What is not written yet is not there to be read.
@@ -247,7 +247,7 @@ class swappAnnotateController:
             # The options of an annotation are shown in its dialog, on the
             # page of the annotations of its first type.
             _key = self.__record.task[len("annotate_options_"):]
-            for _annotation in self.__model.annotations():
+            for _annotation in self.__model.get_annotations():
                 if _annotation.get_key() == _key:
                     _type = _annotation.get_types()[0]
             self.__record.show("configured", _key)
@@ -257,26 +257,26 @@ class swappAnnotateController:
         # and the report under it as it fills: what is not written yet is
         # not there to be read.
         if self.__record.to_be_shown.get("running", False) is True:
-            self.__record.show("report", self.followed_report())
+            self.__record.show("report", self.get_followed_report())
         elif len(_type) > 0:
             _annotations = list()
             _disabled = list()
             _reasons = dict()
             _required = dict()
             _filetypes = dict()
-            for _annotation in self.__model.annotations():
+            for _annotation in self.__model.get_annotations():
                 if _type in _annotation.get_types():
                     _key = _annotation.get_key()
                     _annotations.append(_annotation)
                     # An annotation which can't be performed on that machine
                     # says why, and nothing of what it requires.
-                    _why = self.__model.why_not_installed(_key)
+                    _why = self.__model.get_why_not_installed(_key)
                     if len(_why) > 0:
                         _disabled.append(_key)
                         _reasons[_key] = _why
                     else:
-                        _required[_key] = self.__model.required_names(_key)
-                        _filetypes[_key] = self.__model.required_filetypes(_key)
+                        _required[_key] = self.__model.get_required_names(_key)
+                        _filetypes[_key] = self.__model.get_required_filetypes(_key)
             self.__record.show("type", _type)
             self.__record.show("annotations", _annotations)
             self.__record.show("disabled", _disabled)
@@ -290,9 +290,9 @@ class swappAnnotateController:
                 self.__record.show("report", list())
                 self.__record.show("unavailable", MSG_REPORT_UNAVAILABLE.format(str(e)))
         else:
-            self.__record.show("kinds", self.__model.kinds())
-            self.__record.show("languages", self.__model.languages())
-            self.__record.show("lang", self.__model.language_of_selected(self.__record.parameters))
+            self.__record.show("kinds", self.__model.get_kinds())
+            self.__record.show("languages", self.__model.get_langlist())
+            self.__record.show("lang", self.__model.get_selected_lang(self.__record.parameters))
             self.__record.show("types", annots.types)
             # Online, the annotations of some types cannot be performed: these
             # types are disabled.
@@ -302,15 +302,15 @@ class swappAnnotateController:
             self.__record.show("disabled_types", _disabled_types)
             # The types which hold a selected annotation.
             _holding = list()
-            for _annotation in self.__model.annotations():
+            for _annotation in self.__model.get_annotations():
                 if _annotation.get_key() in self.__record.selected:
                     for _type in _annotation.get_types():
                         if (_type in _holding) is False:
                             _holding.append(_type)
             self.__record.show("holding", _holding)
-            self.__record.show("files", len(self.__model.batch().get_filename_from_state(States().CHECKED)))
+            self.__record.show("files", len(self.__model.get_batch().get_filename_from_state(States().CHECKED)))
         if swapp_settings.served_locally is True:
-            self.__record.show("reports", self.__model.reports())
+            self.__record.show("reports", self.__model.get_reports())
 
         self.__view.populate_tree_content(self.__record)
 
@@ -320,7 +320,7 @@ class swappAnnotateController:
 
     def __show_results(self) -> None:
         """Show what came of every root of the batch, and where each produced file is reached."""
-        _results = self.__model.results(self.__record.results)
+        _results = self.__model.get_results(self.__record.results)
         self.__record.show("results", _results)
 
         # Where the person is not on the machine which wrote them, each
@@ -329,7 +329,7 @@ class swappAnnotateController:
         _all = list()
         for _result in _results:
             for _produced in _result.produced:
-                _address = self.__model.address_of(_produced)
+                _address = self.__model.get_address(_produced)
                 if len(_address) > 0:
                     _addresses[_produced] = _address
                 _all.append(_produced)
@@ -337,8 +337,8 @@ class swappAnnotateController:
 
         # Online, the report stands with the produced files: it is reached at
         # an address of its own, and the archive holds it with them.
-        _report = self.__model.report_path(self.__record.report)
-        _report_address = self.__model.address_of(_report)
+        _report = self.__model.get_report_path(self.__record.report)
+        _report_address = self.__model.get_address(_report)
         if len(_report_address) > 0:
             self.__record.show("report_address", _report_address)
             _all.append(_report)
@@ -346,4 +346,4 @@ class swappAnnotateController:
         # Ten files are got back in one gesture and not in ten: they are
         # gathered in one archive, which is reached like any of them.
         if len(_addresses) > 0:
-            self.__record.show("archive", self.__model.address_of_all(_all))
+            self.__record.show("archive", self.__model.get_address_of_all(_all))

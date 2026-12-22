@@ -38,15 +38,24 @@
 
 """
 
+from __future__ import annotations
+import html
+
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
+from ..nodes import swappProgressBar
+from ..swapp_base.swapp_process import PROCESS_FIELD
+
+from .tailorphon_record import FIELD_OPEN_LANGUAGE
 from .tailorphon_record import TASK_IMPORT
 from .tailorphon_record import TASK_OPEN
 from .tailorphon_record import TASK_CREATE
 from .tailorphon_record import TASK_EXPORT
+from .tailorphon_record import TASK_TAILOR
 
 # ---------------------------------------------------------------------------
 
@@ -65,7 +74,7 @@ ID_CREATE_PANEL = "tailorphon_create_panel"
 
 # The field of the action to open a dictionary, by the name the page sends
 # it under, which is also the identifier of the field.
-ID_OPEN_LANGUAGE = "tailorphon_open_language"
+ID_OPEN_LANGUAGE = FIELD_OPEN_LANGUAGE
 
 # The field of the action to create a dictionary, by the name the page sends
 # it under, which is also the identifier of the field.
@@ -80,6 +89,11 @@ MSG_OPEN = _("Open")
 MSG_CREATE = _("Create")
 MSG_EXPORT = _("Export")
 MSG_NEW_DICTIONARY = _("A new dictionary")
+MSG_PRONUNCIATIONS = _("The tokens and their pronunciations")
+MSG_TOKEN = _("Token")
+MSG_PRONUNCIATION = _("Pronunciation")
+MSG_SAVED = _("{:s} — what you see is saved")
+MSG_NOT_SAVED = _("{:s} — what you see is not saved")
 
 # What a new dictionary is created from, in the order of the choice.
 MSG_NEW_DICTIONARIES = (
@@ -99,7 +113,8 @@ class swappTailorphonMenu(TagNode):
     """The menu of Tailorphon, which is not the nav of swapp.
 
     Four actions: the one to import a dictionary, which stands anywhere on
-    the disk; the one to open a dictionary of SPPAS, which shows the form to
+    the disk, and which the user chooses in the file chooser of the machine;
+    the one to open a dictionary of SPPAS, which shows the form to
     know its language; the one to create a dictionary, which shows the form
     to know what it is created from; and the one to export it, which shows
     the box to know how to export it. An action that is not relevant is
@@ -126,7 +141,7 @@ class swappTailorphonMenu(TagNode):
                                                               "class": "wrap-panel", "aria-label": MSG_MENU})
 
         self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_IMPORT, "import", MSG_IMPORT,
-                                                       ID_FILES, relevant, asked))
+                                                       "", relevant, asked))
         self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_OPEN, "open", MSG_OPEN,
                                                        ID_OPEN_PANEL, relevant, asked))
         self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_CREATE, "add", MSG_CREATE,
@@ -199,7 +214,8 @@ class swappOpenDictionaryPanel(TagNode):
                                             attributes={"value": _code}))
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_OPEN,
-                                   attributes={"type": "submit", "form": ID_FORM}))
+                                   attributes={"type": "submit", "form": ID_FORM, "name": "event_bake",
+                                               "value": TASK_TAILOR}))
 
 # ---------------------------------------------------------------------------
 
@@ -249,14 +265,26 @@ class swappLoadingPanel(TagNode):
 
     """
 
-    def __init__(self, parent: str):
+    def __init__(self, parent: str, loading: str, process: str):
         """Create the progress of the loading.
 
         :param parent: (str) Identifier of the node the panel is appended to
-        :raises: NotImplementedError
+        :param loading: (str) What is loading
+        :param process: (str) The name of the process, which the page follows
 
         """
-        raise NotImplementedError
+        super(swappLoadingPanel, self).__init__(parent, None, "div")
+
+        _said = html.escape(loading, quote=True)
+        _progress = swappProgressBar(self.identifier)
+        _progress.set_header(_said)
+        _bar = _progress.get_node()
+        _bar.get_child("percent_progress").add_attribute("aria-label", _said)
+        self.append_child(_bar)
+
+        self.append_child(EmptyNode(self.identifier, None, "input",
+                                    attributes={"type": "hidden", "form": ID_FORM, "name": PROCESS_FIELD,
+                                                "value": html.escape(process, quote=True)}))
 
 # ---------------------------------------------------------------------------
 
@@ -350,18 +378,38 @@ class swappResultTable(TagNode):
     """The dictionary, or what the last action found in it.
 
     A table, with the rows and the columns the action gives; the dictionary
-    has one row per pronunciation.
+    has one row per pronunciation. The first cell of a row is its header.
 
     """
 
-    def __init__(self, parent: str):
+    def __init__(self, parent: str, caption: str, columns: tuple, rows: list):
         """Create the table.
 
         :param parent: (str) Identifier of the node the table is appended to
-        :raises: NotImplementedError
+        :param caption: (str) What the table shows
+        :param columns: (tuple of str) The names of the columns
+        :param rows: (list of tuple) One value per column each
 
         """
-        raise NotImplementedError
+        super(swappResultTable, self).__init__(parent, None, "table")
+        self.append_child(HTMLNode(self.identifier, None, "caption", value=caption))
+
+        _head = TagNode(self.identifier, None, "thead")
+        self.append_child(_head)
+        _names = TagNode(_head.identifier, None, "tr")
+        _head.append_child(_names)
+        for _column in columns:
+            _names.append_child(HTMLNode(_names.identifier, None, "th", value=_column, attributes={"scope": "col"}))
+
+        # A dictionary has hundreds of thousands of rows: they are written in
+        # the body of the table, and not as one node per cell.
+        _written = list()
+        for _row in rows:
+            _cells = '<th scope="row">' + html.escape(_row[0]) + "</th>"
+            for _value in _row[1:]:
+                _cells += "<td>" + html.escape(_value) + "</td>"
+            _written.append("<tr>" + _cells + "</tr>")
+        self.append_child(HTMLNode(self.identifier, None, "tbody", value="\n".join(_written)))
 
 # ---------------------------------------------------------------------------
 
@@ -387,7 +435,7 @@ class swappColumnChooser(TagNode):
 # ---------------------------------------------------------------------------
 
 
-class swappDictionaryFooter(TagNode):
+class swappDictionaryFooter(HTMLNode):
     """The footer of the page.
 
     The name of the file of the dictionary, once it has one, and whether
@@ -398,9 +446,26 @@ class swappDictionaryFooter(TagNode):
     def __init__(self, parent: str):
         """Create the footer of the dictionary, with nothing in it.
 
-        It says nothing while no dictionary is open.
-
         :param parent: (str) Identifier of the node the footer is appended to
 
         """
         super(swappDictionaryFooter, self).__init__(parent, None, "p")
+
+    # -----------------------------------------------------------------------
+
+    def set_state(self, filename: str, saved: bool) -> None:
+        """Set the name of the file, and whether what the user sees is saved.
+
+        The footer is empty while no dictionary is open: there is no name then.
+
+        :param filename: (str) The name of the file of the dictionary, empty if none is open
+        :param saved: (bool) True if what the user sees is saved
+
+        """
+        _message = ""
+        if len(filename) > 0:
+            _message = MSG_NOT_SAVED
+            if saved is True:
+                _message = MSG_SAVED
+            _message = _message.format(html.escape(filename))
+        self.set_value(_message)

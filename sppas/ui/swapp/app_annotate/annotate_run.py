@@ -282,7 +282,7 @@ class swappModelRun:
         # given back with what was produced.
         _given_back = ""
         if swapp_settings.served_locally is False:
-            _report = os.path.join(self.__provision.folder(), os.path.basename(_report))
+            _report = os.path.join(self.__provision.get_folder(), os.path.basename(_report))
             _given_back = _report
         parameters.set_report_filename(_report)
         parameters.set_workspace(batch)
@@ -338,7 +338,7 @@ class swappModelRun:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def results(name: str) -> list:
+    def get_results(name: str) -> list:
         """Return what came of every root of the batch of a run, as its results say it.
 
         :param name: (str) Name of the results, without its path

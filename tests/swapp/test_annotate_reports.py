@@ -98,7 +98,7 @@ class TestModelReports(unittest.TestCase):
         os.mkdir(os.path.join(self.logs, "report_folder.txt"))
 
         self.assertEqual(sorted(["sppas_report_0001.txt", "report_of_a_run.txt"]),
-                         sorted(self.reports.reports()))
+                         sorted(self.reports.get_reports()))
 
     # -----------------------------------------------------------------------
 

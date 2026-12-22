@@ -60,7 +60,7 @@ from .annotate_panels import swappFilesAnnotatePanel
 from .annotate_panels import swappLogAnnotatePanel
 from .annotate_panels import swappReportsPanel
 from .annotate_panels import swappResultsPanel
-from .annotate_panels import report_node
+from .annotate_panels import get_report_node
 
 # ---------------------------------------------------------------------------
 
@@ -315,14 +315,14 @@ class swappAnnotateView(swappBaseView):
 
     # -----------------------------------------------------------------------
 
-    def report(self, report: list) -> str:
+    def get_report(self, report: list) -> str:
         """Return the procedure outcome report alone, line for line, in HTML.
 
         :param report: (list of swappReportLine) The lines of the report
         :return: (str)
 
         """
-        return report_node(self._htree.body_main.identifier, report, "").serialize()
+        return get_report_node(self._htree.body_main.identifier, report, "").serialize()
 
     # -----------------------------------------------------------------------
 

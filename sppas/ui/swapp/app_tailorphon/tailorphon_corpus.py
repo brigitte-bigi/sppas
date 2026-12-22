@@ -48,7 +48,7 @@ class swappModelCorpus:
 
     """
 
-    def missing_tokens(self, corpus) -> None:
+    def get_missing_tokens(self, corpus) -> None:
         """Find the tokens of a corpus that are not in the dictionary.
 
         :param corpus: The corpus
@@ -59,7 +59,7 @@ class swappModelCorpus:
 
     # -----------------------------------------------------------------------
 
-    def faked_spellings(self, corpus) -> None:
+    def get_faked_spellings(self, corpus) -> None:
         """Find the faked spellings of a corpus, with their number of occurrences.
 
         :param corpus: The corpus
@@ -82,7 +82,7 @@ class swappModelCorpus:
 
     # -----------------------------------------------------------------------
 
-    def chosen_variants(self, corpus) -> None:
+    def get_chosen_variants(self, corpus) -> None:
         """Find the variants the alignment chose.
 
         :param corpus: The corpus, with its alignment
@@ -93,7 +93,7 @@ class swappModelCorpus:
 
     # -----------------------------------------------------------------------
 
-    def frequencies(self, corpus) -> None:
+    def get_frequencies(self, corpus) -> None:
         """Find the frequency of each pronunciation in a corpus.
 
         :param corpus: The corpus

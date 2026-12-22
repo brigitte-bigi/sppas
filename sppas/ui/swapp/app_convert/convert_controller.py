@@ -134,8 +134,8 @@ class swappConvertController:
         read where it stands, and it may have changed since the last one.
 
         """
-        self.__record.show("missing", self.__record.conversion.what_is_missing(self.__model.batch()))
-        self.__record.show("formats", self.__model.writable_formats())
+        self.__record.show("missing", self.__record.conversion.get_missing(self.__model.get_batch()))
+        self.__record.show("formats", self.__model.get_writable_formats())
 
         self.__view.populate_tree_content(self.__record)
 
@@ -149,7 +149,7 @@ class swappConvertController:
         :param record: (swappConvertRecord) The record of the request
 
         """
-        if self.__format_of(record.conversion.destination) is None:
+        if self.__get_format(record.conversion.destination) is None:
             record.conversion.destination = annots.annot_extension
 
     # -----------------------------------------------------------------------
@@ -160,8 +160,8 @@ class swappConvertController:
         :param record: (swappConvertRecord) The record of the request
 
         """
-        _batch = self.__model.batch()
-        if len(record.conversion.what_is_missing(_batch)) > 0:
+        _batch = self.__model.get_batch()
+        if len(record.conversion.get_missing(_batch)) > 0:
             return
 
         _report, _process = self.__model.start(_batch, record.conversion)
@@ -194,7 +194,7 @@ class swappConvertController:
         _all = list()
         for _result in _results:
             for _produced in _result.produced:
-                _address = self.__model.address_of(_produced)
+                _address = self.__model.get_address(_produced)
                 if len(_address) > 0:
                     _addresses[_produced] = _address
                 _all.append(_produced)
@@ -203,18 +203,18 @@ class swappConvertController:
         # Ten files are got back in one gesture and not in ten: they are
         # gathered in one archive, which is reached like any of them.
         if len(_addresses) > 0:
-            record.show("archive", self.__model.address_of_all(_all))
+            record.show("archive", self.__model.get_address_of_all(_all))
 
     # -----------------------------------------------------------------------
 
-    def __format_of(self, destination: str):
+    def __get_format(self, destination: str):
         """Return the writable format of the given extension.
 
         :param destination: (str) Extension of a format, its dot included
         :return: (swappFormat) None when no writable format has this extension
 
         """
-        for _format in self.__model.writable_formats():
+        for _format in self.__model.get_writable_formats():
             if _format.extension.lower() == destination.lower():
                 return _format
 

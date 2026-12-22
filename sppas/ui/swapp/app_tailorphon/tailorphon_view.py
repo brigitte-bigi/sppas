@@ -39,6 +39,9 @@
 """
 
 from __future__ import annotations
+import html
+
+from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import TagNode
@@ -47,15 +50,20 @@ from sppas.core.config import sg
 from sppas.ui import _
 
 from ..swapp_core.swappsg import swapp_settings
+from ..swapp_base.swapp_process import PROCESS_FIELD
 from ..swapp_base.swapp_view import swappBaseView
-from ..services.files.files_view import MSG_ADD_FILES
 
 from .tailorphon_record import swappTailorphonRecord
 from .tailorphon_panels import ID_FILES
 from .tailorphon_panels import ID_FORM
+from .tailorphon_panels import MSG_PRONUNCIATION
+from .tailorphon_panels import MSG_PRONUNCIATIONS
+from .tailorphon_panels import MSG_TOKEN
 from .tailorphon_panels import swappTailorphonMenu
 from .tailorphon_panels import swappOpenDictionaryPanel
 from .tailorphon_panels import swappCreateDictionaryPanel
+from .tailorphon_panels import swappLoadingPanel
+from .tailorphon_panels import swappResultTable
 from .tailorphon_panels import swappCriteriaSection
 from .tailorphon_panels import swappDictionaryFooter
 
@@ -66,17 +74,40 @@ MSG_INTRO = _("Tailorphon shows a pronunciation dictionary as tokens and their p
               "and lets you tailor them: check those already listed, choose among suggested ones, "
               "and adapt the dictionary to your corpus.")
 
+# How often the page asks where a loading stands, in milliseconds: the local
+# server answers at once, a distant one is asked less often.
+INTERVAL_LOCAL_MS = 200
+INTERVAL_DISTANT_MS = 1000
+
+# The script of the page, filled in with the folder of the scripts, the interval,
+# and the identifier of the section of the files.
+BODY_SCRIPT = """
+        import {{ TailorphonManager }} from '/{js}sppas.js';
+        import SwappFiles from '/{js}swapp_files.js';
+
+        // The two managers drive the page of Tailorphon and the container of
+        // the provision of files: they are started when the page shows them,
+        // and not while it shows the help.
+        if (document.getElementById('{section}') !== null) {{
+            const swappFiles = new SwappFiles();
+            swappFiles.handleSwappFilesOnLoad();
+            const tailorphonManager = new TailorphonManager({interval});
+            tailorphonManager.handleTailorphonManagerOnLoad();
+        }}
+"""
+
 # ---------------------------------------------------------------------------
 
 
 class swappTailorphonView(swappBaseView):
     """View class responsible for populating the page of Tailorphon.
 
-    It builds the page from a record: the menu, the section of the files,
-    the text that says what Tailorphon does with the action to open a
-    dictionary, the section of the criteria, and the footer of the
-    dictionary. It decides nothing: what it shows was decided before it was
-    called.
+    It builds the page from a record: the menu, the actions to open a
+    dictionary and to create one, the section of the files, then, at the same
+    place, the text that says what Tailorphon does, the progress of the
+    loading or the dictionary, the section of the criteria, and the footer of
+    the dictionary. It decides nothing: what it shows was decided before it
+    was called.
 
     """
 
@@ -126,6 +157,22 @@ class swappTailorphonView(swappBaseView):
         self._htree.body_footer.append_child(self.__footer)
 
     # -----------------------------------------------------------------------
+
+    def populate_body_script(self):
+        """Override. Populate the script body section.
+
+        The page asks where a loading stands at the interval of the server
+        which serves it.
+
+        """
+        _interval = INTERVAL_DISTANT_MS
+        if swapp_settings.served_locally is True:
+            _interval = INTERVAL_LOCAL_MS
+        self._htree.body_script.add_attribute("type", "module")
+        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, interval=_interval,
+                                                             section=ID_FILES))
+
+    # -----------------------------------------------------------------------
     # Update the tree -- for baking the page
     # -----------------------------------------------------------------------
 
@@ -136,8 +183,10 @@ class swappTailorphonView(swappBaseView):
         to create one right under it, then the section of the files, which
         the action to import a dictionary uses; each is hidden until the user
         asks for it with the menu. The text that says what Tailorphon does
-        follows, and the section of the criteria, hidden. The container of
-        the provision of files is placed by populate_files().
+        follows, or the progress of the loading, or the dictionary, and the
+        section of the criteria, hidden. What was refused or failed is said in
+        the dialog of the errors. The container of the provision of files is
+        placed by populate_files().
 
         :param record: (swappTailorphonRecord) What is to be shown
         :raises: TypeError: The given record is not a swappTailorphonRecord
@@ -149,8 +198,21 @@ class swappTailorphonView(swappBaseView):
 
         _shown = record.get_to_be_shown()
         _main = self._htree.body_main
-        _main.append_child(swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()),
-                                               _shown.get("asked", "")))
+        self.append_alert_dialogs(_main)
+        if "error" in _shown:
+            _dialog = _main.get_child("error_dialog")
+            _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_shown["error"])))
+
+        _menu = swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()), _shown.get("asked", ""))
+        _main.append_child(_menu)
+        # The name of the process stands with the progress of the loading.
+        _carried = record.serialize()
+        _process = _carried.pop(PROCESS_FIELD, "")
+        for _name in _carried:
+            _menu.append_child(EmptyNode(_menu.identifier, None, "input",
+                                         attributes={"type": "hidden", "name": _name,
+                                                     "value": html.escape(_carried[_name], quote=True)}))
+
         _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
                                                     _shown.get("opening", False)))
         _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))
@@ -159,17 +221,28 @@ class swappTailorphonView(swappBaseView):
         if _shown.get("importing", False) is False:
             self.__files.add_attribute("hidden", None)
         _main.append_child(self.__files)
-        self.__files.append_child(HTMLNode(self.__files.identifier, None, "h2", value=MSG_ADD_FILES))
 
-        _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
+        if "loading" in _shown:
+            _main.append_child(swappLoadingPanel(_main.identifier, _shown["loading"], _process))
+        elif "pronunciations" in _shown:
+            _main.append_child(swappResultTable(_main.identifier, MSG_PRONUNCIATIONS, (MSG_TOKEN, MSG_PRONUNCIATION),
+                                                _shown["pronunciations"]))
+        else:
+            _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
         _main.append_child(swappCriteriaSection(_main.identifier))
+
+        self.__footer.set_state(_shown.get("filename", ""), _shown.get("saved", False))
 
     # -----------------------------------------------------------------------
 
     def populate_files(self, container: HTMLNode) -> None:
         """Place the container of the provision of files in the section of the files.
 
+        The section is hidden when its container is: it has nothing to say.
+
         :param container: (HTMLNode) The container the service of the files built
 
         """
         self.__files.append_child(container)
+        if container.has_attribute("hidden") is True:
+            self.__files.set_attribute("hidden", None)

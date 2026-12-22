@@ -178,7 +178,7 @@ class swappAnnotateResponseRecipe(swappBaseResponse):
             # it is written, answered alone by its identifier ---
             if events["event_name"] == "annotate_report":
                 self.__controller.handle(events)
-                self._data["annotate_report"] = self.__view.report(self.__controller.followed_report())
+                self._data["annotate_report"] = self.__view.get_report(self.__controller.get_followed_report())
 
             # --- Unknown event_name ---
             else:

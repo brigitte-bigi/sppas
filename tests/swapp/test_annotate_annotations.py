@@ -114,13 +114,13 @@ class TestModelAnnotations(unittest.TestCase):
         _declared = list()
         for i in range(self.declared.get_step_numbers()):
             _declared.append(self.declared.get_step_key(i))
-        self.assertEqual(_declared, keys_of(self.model.annotations()))
+        self.assertEqual(_declared, keys_of(self.model.get_annotations()))
 
     # -----------------------------------------------------------------------
 
     def test_te8_what_is_given_is_what_is_declared(self):
         """TE8. Its name, description, types, languages, references and development. C8"""
-        _given = self.model.annotations()
+        _given = self.model.get_annotations()
         for i in range(self.declared.get_step_numbers()):
             _step = self.declared.get_step(i)
             self.assertEqual(_step.get_name(), _given[i].get_name())
@@ -139,7 +139,7 @@ class TestModelAnnotations(unittest.TestCase):
 
         for _type in ("STANDALONE", "SPEAKER"):
             _of_type = list()
-            for _annotation in self.model.annotations():
+            for _annotation in self.model.get_annotations():
                 if _type in _annotation.get_types():
                     _of_type.append(_annotation.get_key())
             self.assertIn("twotypes", _of_type)
@@ -148,7 +148,7 @@ class TestModelAnnotations(unittest.TestCase):
 
     def test_te10_the_kinds_of_output_file(self):
         """TE10. No kind without an extension; the default extension of a kind is one of its extensions. C1, C2"""
-        _kinds = self.model.kinds()
+        _kinds = self.model.get_kinds()
         self.assertGreater(len(_kinds), 0)
         for _kind in _kinds:
             _extensions, _default = _kinds[_kind]
@@ -164,7 +164,7 @@ class TestModelAnnotations(unittest.TestCase):
             for _lang in self.declared.get_step(i).get_langlist():
                 if (_lang in _expected) is False:
                     _expected.append(_lang)
-        _languages = self.model.languages()
+        _languages = self.model.get_langlist()
         self.assertEqual(sorted(_expected), sorted(_languages))
         self.assertEqual(len(set(_languages)), len(_languages))
 
@@ -183,7 +183,7 @@ class TestModelAnnotations(unittest.TestCase):
         """TE13. It is given all the same, and said so. C7"""
         _api = self.declared.get_step(self.declared.get_step_idx("textnorm")).get_api()
         with patch.object(sppas.src.annotations, _api, NotEnabledForTests):
-            self.assertIn("textnorm", keys_of(self.model.annotations()))
+            self.assertIn("textnorm", keys_of(self.model.get_annotations()))
             self.assertFalse(self.model.is_installed("textnorm"))
             self.assertTrue(self.model.is_installed("phonetize"))
 
@@ -193,10 +193,10 @@ class TestModelAnnotations(unittest.TestCase):
         """TE47. What the error of its instantiation says: the feature which is not enabled. C7"""
         _api = self.declared.get_step(self.declared.get_step_idx("textnorm")).get_api()
         with patch.object(sppas.src.annotations, _api, NotEnabledForTests):
-            self.assertIn("feature_for_tests", self.model.why_not_installed("textnorm"))
-            self.assertEqual("", self.model.why_not_installed("phonetize"))
+            self.assertIn("feature_for_tests", self.model.get_why_not_installed("textnorm"))
+            self.assertEqual("", self.model.get_why_not_installed("phonetize"))
         with self.assertRaises(KeyError):
-            self.model.why_not_installed("nothing_bears_this_key")
+            self.model.get_why_not_installed("nothing_bears_this_key")
 
     # -----------------------------------------------------------------------
 
@@ -206,29 +206,29 @@ class TestModelAnnotations(unittest.TestCase):
         for _key in self.declared.get_required_annotations(self.declared.get_step_idx("phonetize")):
             _expected.append(self.declared.get_step_name(self.declared.get_step_idx(_key)))
         self.assertGreater(len(_expected), 0)
-        self.assertEqual(_expected, self.model.required_names("phonetize"))
-        self.assertEqual([], self.model.required_names("textnorm"))
+        self.assertEqual(_expected, self.model.get_required_names("phonetize"))
+        self.assertEqual([], self.model.get_required_names("textnorm"))
         with self.assertRaises(KeyError):
-            self.model.required_names("nothing_bears_this_key")
+            self.model.get_required_names("nothing_bears_this_key")
 
         # A required annotation the API does not declare is given as it is written.
         _filename = make_annotation(self.folder, "orphan", ["STANDALONE"], ["nothing_declared"])
         self.model._swappModelAnnotations__parameters.annotations.append(annotationParam(_filename))
-        self.assertEqual(["nothing_declared"], self.model.required_names("orphan"))
+        self.assertEqual(["nothing_declared"], self.model.get_required_names("orphan"))
 
     # -----------------------------------------------------------------------
 
     def test_te45_the_types_of_file_an_annotation_reads(self):
         """TE45. Those of all its inputs, each once, in their order. [307]"""
-        self.assertEqual(["AUDIO", "ANNOT_ANNOT"], self.model.required_filetypes("alignment"))
-        self.assertEqual(["ANNOT_MEASURE"], self.model.required_filetypes("momel"))
+        self.assertEqual(["AUDIO", "ANNOT_ANNOT"], self.model.get_required_filetypes("alignment"))
+        self.assertEqual(["ANNOT_MEASURE"], self.model.get_required_filetypes("momel"))
         with self.assertRaises(KeyError):
-            self.model.required_filetypes("nothing_bears_this_key")
+            self.model.get_required_filetypes("nothing_bears_this_key")
 
         # An annotation whose class the API does not know is given none.
         _filename = make_annotation(self.folder, "unknown", ["STANDALONE"])
         self.model._swappModelAnnotations__parameters.annotations.append(annotationParam(_filename))
-        self.assertEqual([], self.model.required_filetypes("unknown"))
+        self.assertEqual([], self.model.get_required_filetypes("unknown"))
 
 
 if __name__ == "__main__":

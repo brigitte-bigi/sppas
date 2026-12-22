@@ -46,6 +46,7 @@ import TraceManager from './trace_manager.js';
 import ConvertManager from './convert_manager.js';
 import AnnotateManager from './annotate_manager.js';
 import PluginsManager from './plugins_manager.js';
+import TailorphonManager from './tailorphon_manager.js';
 
 const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
@@ -382,4 +383,5 @@ class SwappOptions extends SwappManager {
 
 }
 
-export { SetupManager, DashboardManager, FeedbackManager, TraceManager, ConvertManager, AnnotateManager, PluginsManager, SwappOptions };
+export { SetupManager, DashboardManager, FeedbackManager, TraceManager, ConvertManager, AnnotateManager,
+    PluginsManager, TailorphonManager, SwappOptions };

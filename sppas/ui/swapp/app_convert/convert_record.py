@@ -62,7 +62,7 @@ class swappConversion:
 
     # -----------------------------------------------------------------------
 
-    def what_is_missing(self, batch: sppasWorkspace) -> list:
+    def get_missing(self, batch: sppasWorkspace) -> list:
         """Return what is still missing before the conversion can run.
 
         The batch is given and not held: it belongs to the provision of files.

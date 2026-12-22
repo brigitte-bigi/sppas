@@ -46,6 +46,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from whakerpy.htmlmaker import HTMLTree
 
@@ -106,6 +107,22 @@ class TestBaseProvision(unittest.TestCase):
         self.provision.produced(workspace)
 
         self.assertEqual([produced], TestBaseProvision.names_of(self.manager.files_for_app()))
+
+    # -----------------------------------------------------------------------
+
+    def test_one_file_is_asked_for(self):
+        """The file the user chose in the window is handed."""
+        chosen = os.path.join(self.root, "chosen.dict")
+        with open(chosen, "w") as fd:
+            fd.write("a a\n")
+
+        with mock.patch("sppas.ui.swapp.services.files.files_chooser.FileChooserMixin") as window:
+            window.return_value.ask_file.return_value = [chosen]
+            manager = swappFilesManager(HTMLTree("test_swapp_provision").body_main.identifier)
+            provision = swappBaseProvision(manager)
+            provision.ask_for_one_file()
+            window.return_value.ask_file.assert_called_once()
+        self.assertEqual([chosen], TestBaseProvision.names_of(provision.files_for_app()))
 
 
 if __name__ == "__main__":

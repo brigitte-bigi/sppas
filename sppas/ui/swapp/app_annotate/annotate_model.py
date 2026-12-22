@@ -103,7 +103,7 @@ class swappAnnotateModel:
 
     # -----------------------------------------------------------------------
 
-    def results(self, name: str) -> list:
+    def get_results(self, name: str) -> list:
         """Return what came of every root of the batch of a run, as its results say it.
 
         :param name: (str) Name of the results, without its path
@@ -111,7 +111,7 @@ class swappAnnotateModel:
         :return: (list of swappRootResult) In the order of the batch; empty while the run goes
 
         """
-        return self.__run.results(name)
+        return self.__run.get_results(name)
 
     # -----------------------------------------------------------------------
 
@@ -126,45 +126,45 @@ class swappAnnotateModel:
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, filename: str) -> str:
+    def get_address(self, filename: str) -> str:
         """Return the address a produced file is reached at.
 
         :param filename: (str) Name of the produced file, with its path
         :return: (str) Empty when the file is reached at no address
 
         """
-        return self.__provision.address_of(filename)
+        return self.__provision.get_address(filename)
 
     # -----------------------------------------------------------------------
 
-    def address_of_all(self, filenames: list) -> str:
+    def get_address_of_all(self, filenames: list) -> str:
         """Return the address of one archive holding the produced files.
 
         :param filenames: (list of str) Names of the files, with their path
         :return: (str) Empty when no archive is to be made
 
         """
-        return self.__provision.address_of_all(filenames)
+        return self.__provision.get_address_of_all(filenames)
 
     # -----------------------------------------------------------------------
 
-    def batch(self):
+    def get_batch(self):
         """Return the batch: the workspace the provision of files hands.
 
         :return: (sppasWorkspace) Can hold no file at all
 
         """
-        return self.__provision.batch()
+        return self.__provision.get_batch()
 
     # -----------------------------------------------------------------------
 
-    def annotations(self) -> list:
+    def get_annotations(self) -> list:
         """Return every annotation the API declares, in the order of the API.
 
         :return: (list) What each step of the API answers
 
         """
-        return self.__annotations.annotations()
+        return self.__annotations.get_annotations()
 
     # -----------------------------------------------------------------------
 
@@ -179,7 +179,7 @@ class swappAnnotateModel:
 
     # -----------------------------------------------------------------------
 
-    def why_not_installed(self, key: str) -> str:
+    def get_why_not_installed(self, key: str) -> str:
         """Return why the annotation of that key is not installed on that machine.
 
         :param key: (str) Key of an annotation
@@ -187,11 +187,11 @@ class swappAnnotateModel:
         :return: (str) Empty when it is installed
 
         """
-        return self.__annotations.why_not_installed(key)
+        return self.__annotations.get_why_not_installed(key)
 
     # -----------------------------------------------------------------------
 
-    def required_names(self, key: str) -> list:
+    def get_required_names(self, key: str) -> list:
         """Return the names of the annotations the annotation of that key requires.
 
         :param key: (str) Key of an annotation
@@ -199,11 +199,11 @@ class swappAnnotateModel:
         :return: (list of str) Empty when it requires none
 
         """
-        return self.__annotations.required_names(key)
+        return self.__annotations.get_required_names(key)
 
     # -----------------------------------------------------------------------
 
-    def required_filetypes(self, key: str) -> list:
+    def get_required_filetypes(self, key: str) -> list:
         """Return the types of file the annotation of that key reads, each once.
 
         :param key: (str) Key of an annotation
@@ -211,28 +211,28 @@ class swappAnnotateModel:
         :return: (list of str)
 
         """
-        return self.__annotations.required_filetypes(key)
+        return self.__annotations.get_required_filetypes(key)
 
     # -----------------------------------------------------------------------
 
-    def kinds(self) -> dict:
+    def get_kinds(self) -> dict:
         """Return every kind of output file which has at least one extension.
 
         :return: (dict) key=kind, value=(list of extensions, default extension)
 
         """
-        return self.__annotations.kinds()
+        return self.__annotations.get_kinds()
 
     # -----------------------------------------------------------------------
 
-    def language_of_selected(self, parameters) -> str:
+    def get_selected_lang(self, parameters) -> str:
         """Return the language the selected annotations hold.
 
         :param parameters: (sppasParam) What was decided
         :return: (str) LANG_NONE when none has a language, LANG_MIX when they have several
 
         """
-        return self.__annotations.language_of_selected(parameters)
+        return self.__annotations.get_selected_lang(parameters)
 
     # -----------------------------------------------------------------------
 
@@ -247,17 +247,17 @@ class swappAnnotateModel:
 
     # -----------------------------------------------------------------------
 
-    def languages(self) -> list:
+    def get_langlist(self) -> list:
         """Return every language at least one annotation has resources for, each of them once.
 
         :return: (list of str)
 
         """
-        return self.__annotations.languages()
+        return self.__annotations.get_langlist()
 
     # -----------------------------------------------------------------------
 
-    def reports(self) -> list:
+    def get_reports(self) -> list:
         """Return the names of the reports which are kept, the last one written first.
 
         :return: (list of str) Empty when there are none, and empty online
@@ -266,7 +266,7 @@ class swappAnnotateModel:
         if swapp_settings.served_locally is False:
             return list()
 
-        return self.__reports.reports()
+        return self.__reports.get_reports()
 
     # -----------------------------------------------------------------------
 
@@ -279,18 +279,18 @@ class swappAnnotateModel:
         :return: (list of swappReportLine)
 
         """
-        return self.__reports.read(name, self.__folder_of_reports())
+        return self.__reports.read(name, self.__get_folder_of_reports())
 
     # -----------------------------------------------------------------------
 
-    def report_path(self, name: str) -> str:
+    def get_report_path(self, name: str) -> str:
         """Return the name of a report with its path.
 
         :param name: (str) Name of the report, without its path
         :return: (str) In the folder of the logs locally, beside the files of the batch online
 
         """
-        return os.path.join(self.__folder_of_reports(), name)
+        return os.path.join(self.__get_folder_of_reports(), name)
 
     # -----------------------------------------------------------------------
 
@@ -307,7 +307,7 @@ class swappAnnotateModel:
     # Private
     # -----------------------------------------------------------------------
 
-    def __folder_of_reports(self) -> str:
+    def __get_folder_of_reports(self) -> str:
         """Return the folder the reports stand in.
 
         :return: (str) The folder of the logs locally, the one of the files of the batch online
@@ -316,4 +316,4 @@ class swappAnnotateModel:
         if swapp_settings.served_locally is True:
             return paths.logs
 
-        return self.__provision.folder()
+        return self.__provision.get_folder()

@@ -38,6 +38,8 @@
 
 """
 
+from ..services.files import swappFilesManager
+from ..services.files import swappWorkspaceFiles
 from ..swapp_base.swapp_provision import swappBaseProvision
 
 # ---------------------------------------------------------------------------
@@ -47,9 +49,46 @@ class swappModelProvision(swappBaseProvision):
     """Call the provision of files: the files it hands, and what comes back.
 
     It is given the manager of that service, which the response builds, and
-    it is the only class of this application which calls it. It reads the
-    files it hands, and gives back what Tailorphon produces.
+    it is the only class of this application which calls it. It gives it the
+    folder of the session, reads the files it hands, and gives back what
+    Tailorphon produces.
 
     """
 
-    pass
+    def __init__(self, manager: swappFilesManager):
+        """Create the access to the provision of files.
+
+        :param manager: (swappFilesManager) What the response holds of that service
+        :raises: sppasTypeError: The given manager is not a swappFilesManager
+
+        """
+        super(swappModelProvision, self).__init__(manager)
+        self.__manager = manager
+
+    # -----------------------------------------------------------------------
+
+    def set_deposit_folder(self, folder: str) -> None:
+        """Give the folder of the session: what the user sends stands there too.
+
+        Locally, the files the user chooses stay where they are, and the
+        provision of files does not use it.
+
+        :param folder: (str) The name of the folder, without its path
+        :raises: sppasTypeError: The given folder is not a string
+
+        """
+        self.__manager.set_deposit_folder(folder)
+
+    # -----------------------------------------------------------------------
+
+    def get_given_files(self) -> list:
+        """Return the files the user gave.
+
+        :return: (list of str) Names of the files, with their path
+
+        """
+        _names = list()
+        for _file in swappWorkspaceFiles.known_files(self.files_for_app()):
+            _names.append(_file.get_id())
+
+        return _names

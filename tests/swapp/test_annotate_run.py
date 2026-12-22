@@ -260,17 +260,17 @@ class TestWithARun(unittest.TestCase):
         # Another process of the server has its own ModelRun, which started nothing.
         _other = swappModelRun(ProvisionForTests())
         self.assertTrue(_other.is_running(_process))
-        self.assertEqual([], _other.results(_results))
+        self.assertEqual([], _other.get_results(_results))
 
         self.wait(_process)
         self.assertFalse(_other.is_running(_process))
-        _read = _other.results(_results)
+        _read = _other.get_results(_results)
         self.assertEqual(1, len(_read))
         self.assertEqual(os.path.join(self.folder, "sample"), _read[0].root)
 
         self.assertFalse(_other.is_running(""))
         with self.assertRaises(ValueError):
-            _other.results(_report)
+            _other.get_results(_report)
 
     # -----------------------------------------------------------------------
 
@@ -400,10 +400,10 @@ class TestWithARun(unittest.TestCase):
 
         ManagerForTests.seconds = 0.1
         _report, _names, _process = self.run_model.start(_batch, self.parameters(["textnorm"]), False)
-        self.assertEqual([], self.run_model.results(_names))
+        self.assertEqual([], self.run_model.get_results(_names))
         self.wait(_process)
 
-        _results = self.run_model.results(_names)
+        _results = self.run_model.get_results(_names)
         _roots = list()
         _statuses = list()
         for _result in _results:

@@ -53,7 +53,7 @@ class swappModelProvision(swappBaseProvision):
 
     """
 
-    def folder(self) -> str:
+    def get_folder(self) -> str:
         """Return the folder the files of the batch stand in.
 
         Online, it is the place the provision of files made for what the

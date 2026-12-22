@@ -726,7 +726,7 @@ class swappLogAnnotatePanel(TagNode):
             self.append_child(HTMLNode(self.identifier, None, "p", value=MSG_REPORT_FILE + " " + html.escape(name),
                                        attributes={"id": "annotate_report_file"}))
 
-        _holder.append_child(report_node(_holder.identifier, report, unavailable))
+        _holder.append_child(get_report_node(_holder.identifier, report, unavailable))
 
 # ---------------------------------------------------------------------------
 
@@ -807,7 +807,7 @@ class swappResultsPanel(TagNode):
 # ---------------------------------------------------------------------------
 
 
-def report_node(parent: str, report: list, unavailable: str) -> HTMLNode:
+def get_report_node(parent: str, report: list, unavailable: str) -> HTMLNode:
     """Return the procedure outcome report, line for line, in a font of one width.
 
     The mark of the state a line bears is in a span of its class: the mark is

@@ -65,7 +65,7 @@ class TestModelProvision(unittest.TestCase):
         _manager = swappFilesManager("annotate_files_panel", _workspace, reachable=True, has_workspace=False)
         _provision = swappModelProvision(_manager)
 
-        _batch = _provision.batch()
+        _batch = _provision.get_batch()
         self.assertIsInstance(_batch, sppasWorkspace)
         self.assertEqual(0, len(_batch.get_filename_from_state(States().CHECKED)))
 

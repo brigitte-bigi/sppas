@@ -70,7 +70,7 @@ class swappModelSaving:
 
     # -----------------------------------------------------------------------
 
-    def lexicon(self) -> None:
+    def create_lexicon(self) -> None:
         """Create the lexicon.
 
         :raises: NotImplementedError

@@ -182,7 +182,7 @@ class swappModelFormats:
 
     # -----------------------------------------------------------------------
 
-    def writable_formats(self) -> list:
+    def get_writable_formats(self) -> list:
         """Return the formats which can be written.
 
         :return: (list of swappFormat)
@@ -192,14 +192,14 @@ class swappModelFormats:
 
     # -----------------------------------------------------------------------
 
-    def properties_of(self, extension: str) -> dict:
+    def get_properties(self, extension: str) -> dict:
         """Return what the format of the given extension holds.
 
         :param extension: (str) Extension of a writable format, its dot included
         :return: (dict) True or False for every property, empty when the format cannot be written
 
         """
-        _format = self.__format_of(extension)
+        _format = self.__get_format(extension)
         if _format is None:
             return dict()
 
@@ -209,7 +209,7 @@ class swappModelFormats:
     # Private
     # -----------------------------------------------------------------------
 
-    def __format_of(self, extension: str):
+    def __get_format(self, extension: str):
         """Return the writable format of the given extension.
 
         :param extension: (str) Extension of a format, its dot included

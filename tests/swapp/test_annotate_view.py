@@ -457,7 +457,7 @@ class TestAnnotateView(unittest.TestCase):
     def test_te42_a_run_which_cannot_be_started(self):
         """TE42. It is written in the log, and said in the dialog of the errors. The error policy, level 4"""
         _model = self.recipe._swappAnnotateResponseRecipe__model
-        with patch.object(swappAnnotateRecord, "what_is_missing", return_value=list()), \
+        with patch.object(swappAnnotateRecord, "get_missing", return_value=list()), \
                 patch.object(_model, "start", side_effect=OSError("The disk is full.")):
             with self.assertLogs(level="ERROR") as _logged:
                 _page = self.recipe.bake({"event_bake": "annotate_perform", "annotate_ann_textnorm": "True"})
@@ -535,7 +535,7 @@ class TestAnnotateOnline(unittest.TestCase):
         self.local.start()
         DepositSpaceForTests.settings = swappDepositSettings()
         DepositSpaceForTests.settings.space = tempfile.mkdtemp(prefix="test_annotate_view_")
-        self.space = patch("sppas.ui.swapp.services.files.files_place.swappDepositSpace", DepositSpaceForTests)
+        self.space = patch("sppas.ui.swapp.services.files.files_deposit.swappDepositSpace", DepositSpaceForTests)
         self.space.start()
         ManagerForTests.seconds = 0.
         ManagerForTests.fails = ""

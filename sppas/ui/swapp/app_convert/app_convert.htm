@@ -2600,7 +2600,7 @@
 			remediating a typed failure, and produces the result of that file: its status,
 			its remarks, the cause of a refusal. It never interrupts the batch, and one
 			file may produce several converted files. The batch it is given is the
-			workspace <code>ModelProvision.batch()</code> gives: it reads the files checked
+			workspace <code>ModelProvision.get_batch()</code> gives: it reads the files checked
 			in it, and adds there every file it wrote.</p>
 
 			<p><code>ModelProvision</code> is the only class which calls the provision of
@@ -2926,14 +2926,14 @@
 		<table>
 		<thead><tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
 		<tbody>
-		  <tr><td><code>ConvertModel</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>writable_formats(), options_of(destination), structural_loss_of(destination), batch(), start(batch, conversion), read_report(name), convert(batch, conversion, report)</td></tr>
-		  <tr><td><code>ModelFormats</code></td><td>module <i>formats</i></td><td>&mdash;</td><td>writable_formats(), properties_of(format), options_of(format), structural_loss_of(format)</td></tr>
-		  <tr><td><code>ModelRemediation</code></td><td>module <i>remediation</i></td><td>&mdash;</td><td>remediate(content, properties, answers), what_was_transformed()</td></tr>
+		  <tr><td><code>ConvertModel</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>get_writable_formats(), get_options(destination), get_structural_loss(destination), get_batch(), start(batch, conversion), read_report(name), convert(batch, conversion, report)</td></tr>
+		  <tr><td><code>ModelFormats</code></td><td>module <i>formats</i></td><td>&mdash;</td><td>get_writable_formats(), get_properties(format), get_options(format), get_structural_loss(format)</td></tr>
+		  <tr><td><code>ModelRemediation</code></td><td>module <i>remediation</i></td><td>&mdash;</td><td>remediate(content, properties, answers), get_transformed()</td></tr>
 		  <tr><td><code>ModelConversion</code></td><td>module <i>conversion</i></td><td>&mdash;</td><td>convert(batch, destination, answers, general_options), convert_one(file, &hellip;)</td></tr>
-		  <tr><td><code>ModelProvision</code></td><td>module <i>provision</i></td><td>&mdash;</td><td>batch(), lock(names), release(names), produced(workspace), finished()</td></tr>
+		  <tr><td><code>ModelProvision</code></td><td>module <i>provision</i></td><td>&mdash;</td><td>get_batch(), lock(names), release(names), produced(workspace), finished()</td></tr>
 		  <tr><td><code>Format</code></td><td>FORMAT, SUPPORTS</td><td>extension, software, properties</td><td>holds(property), can_be_written()</td></tr>
-		  <tr><td><code>Option</code></td><td>OPTION, ANSWER, PROPERTY</td><td>option, question, answers, default answer, alters</td><td>answers_allowed_by(format), default_for(settings)</td></tr>
-		  <tr><td><code>Conversion</code></td><td>CONVERSION, CHOICE</td><td>destination, override, heuristic, answers, /what is missing</td><td>answer_of(option), what_is_missing(batch)</td></tr>
+		  <tr><td><code>Option</code></td><td>OPTION, ANSWER, PROPERTY</td><td>option, question, answers, default answer, alters</td><td>get_allowed_answers(format), get_default(settings)</td></tr>
+		  <tr><td><code>Conversion</code></td><td>CONVERSION, CHOICE</td><td>destination, override, heuristic, answers, /what is missing</td><td>get_answer(option), get_missing(batch)</td></tr>
 		  <tr><td><code>FileResult</code></td><td>RESULT, REMARK</td><td>file, status, cause, remarks, produced</td><td>&mdash;</td></tr>
 		  <tr><td>none</td><td>BATCH</td><td colspan="2">The files are exposed by the provision of files, which names them already</td></tr>
 		</tbody>
@@ -2947,7 +2947,7 @@
 		fourth is <code>ModelProvision</code>: the batch is asked of a neighbor, what
 		was produced is given back to it, and one class is what does it.</p>
 
-		<p><code>Conversion.what_is_missing()</code> is given the batch and does not hold
+		<p><code>Conversion.get_missing()</code> is given the batch and does not hold
 		it: what is missing is a batch which is not empty [031], and
 		the batch belongs to a neighbor. A class which held it would hold what it is
 		forbidden to alter.</p>
@@ -2984,10 +2984,10 @@
 		<p>To be read at <a href="https://yuml.me" class="external-link">yuml.me</a>,
 		class diagram.</p>
 
-		<pre class="dark"><code>[ConvertModel|writable_formats();options_of();structural_loss_of();batch();start();read_report();convert()]++1-1&gt;[ModelFormats|writable_formats();properties_of();options_of();structural_loss_of()]
-[ConvertModel]++1-1&gt;[ModelRemediation|remediate();what_was_transformed()]
+		<pre class="dark"><code>[ConvertModel|get_writable_formats();get_options();get_structural_loss();get_batch();start();read_report();convert()]++1-1&gt;[ModelFormats|get_writable_formats();get_properties();get_options();get_structural_loss()]
+[ConvertModel]++1-1&gt;[ModelRemediation|remediate();get_transformed()]
 [ConvertModel]++1-1&gt;[ModelConversion|convert();convert_one()]
-[ConvertModel]++1-1&gt;[ModelProvision|batch();lock();release();produced();finished()]
+[ConvertModel]++1-1&gt;[ModelProvision|get_batch();lock();release();produced();finished()]
 
 [ModelFormats]-.-&gt;[Format|extension;software;properties|holds();can_be_written()]
 [ModelFormats]-.-&gt;[Option|option;question;answers;default;alters|answers_allowed_by();default_for()]
@@ -3053,7 +3053,7 @@
 		<table>
 		<thead><tr><th scope="col">Class</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
 		<tbody>
-		  <tr><td><code>ConvertController</code></td><td>record</td><td>handle(request_data), is_converting(), progress(), say_what_is_missing(), populate_view()</td></tr>
+		  <tr><td><code>ConvertController</code></td><td>record</td><td>handle(request_data), is_converting(), get_progress(), say_what_is_missing(), populate_view()</td></tr>
 		  <tr><td><code>ConvertRecord</code></td><td>task, conversion, to_be_shown</td><td>serialize(), parse(data), show(key, value)</td></tr>
 		  <tr><td><code>ConvertResponseRecipe</code></td><td>&mdash;</td><td>bake(), _process_events()</td></tr>
 		</tbody>
@@ -3104,10 +3104,10 @@
 
 		<h4>In yUML</h4>
 
-		<pre class="dark"><code>[ConvertResponseRecipe|bake();_process_events()]++1-1&gt;[ConvertController|record|handle();is_converting();progress();say_what_is_missing();populate_view()]
+		<pre class="dark"><code>[ConvertResponseRecipe|bake();_process_events()]++1-1&gt;[ConvertController|record|handle();is_converting();get_progress();say_what_is_missing();populate_view()]
 [ConvertResponseRecipe]++1-1&gt;[ConvertView]
 [ConvertController]++1-1&gt;[ConvertRecord|task;conversion;to_be_shown|serialize();parse();show()]
-[ConvertRecord]++1-1&gt;[Conversion|destination;override;heuristic;answers;/missing|answer_of();what_is_missing()]
+[ConvertRecord]++1-1&gt;[Conversion|destination;override;heuristic;answers;/missing|get_answer();get_missing()]
 
 [ConvertController]-.-&gt;[ConvertModel]
 [ConvertController]-.-&gt;[ConvertView]</code></pre>

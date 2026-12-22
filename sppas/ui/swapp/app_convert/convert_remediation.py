@@ -63,7 +63,7 @@ class swappModelRemediation:
 
     # -----------------------------------------------------------------------
 
-    def what_was_transformed(self) -> list:
+    def get_transformed(self) -> list:
         """Return the remediations which changed the last content.
 
         :raises: NotImplementedError

@@ -40,7 +40,10 @@
 
 from __future__ import annotations
 
+from sppas.src.resources import sppasDictPron
+
 from ..services.files import swappFilesManager
+from ..swapp_base.swapp_process_progress import swappProcessProgress
 
 from .tailorphon_folder import swappModelFolder
 from .tailorphon_provision import swappModelProvision
@@ -67,48 +70,135 @@ class swappTailorphonModel:
 
     """
 
-    def __init__(self, folder: str, manager: swappFilesManager):
+    def __init__(self, manager: swappFilesManager, folder: str):
         """Create the model of Tailorphon.
 
-        :param folder: (str) The folder of the session
         :param manager: (swappFilesManager) What the response holds of the provision of files
-        :raises: sppasTypeError: The given manager is not a swappFilesManager
+        :param folder: (str) The name of the folder of the session, without its path, empty when there is none yet
+        :raises: sppasTypeError: The given manager is not a swappFilesManager, or the folder is not a string
 
         """
-        self.__folder = swappModelFolder(folder)
         self.__provision = swappModelProvision(manager)
-        self.__tailoring = swappModelTailoring()
+        self.__provision.set_deposit_folder(folder)
+        self.__folder = swappModelFolder(folder)
+        self.__tailoring = swappModelTailoring(self.__folder)
         self.__creation = swappModelCreation()
-        self.__consultation = swappModelConsultation()
+        self.__consultation = swappModelConsultation(self.__folder)
         self.__modification = swappModelModification()
-        self.__verification = swappModelVerification()
+        self.__verification = swappModelVerification(self.__folder)
         self.__suggestion = swappModelSuggestion()
         self.__rules = swappModelRules()
         self.__corpus = swappModelCorpus()
         self.__saving = swappModelSaving()
 
     # -----------------------------------------------------------------------
+    # Folder of the session
+    # -----------------------------------------------------------------------
+
+    def make_folder(self) -> str:
+        """Ask for the folder of the session, when there is none yet, and give it to the provision of files.
+
+        :raises: OSError: The folder cannot be made
+        :return: (str) The name of the folder, without its path, empty when every deposit folder is taken
+
+        """
+        _folder = self.__folder.make()
+        self.__provision.set_deposit_folder(_folder)
+
+        return _folder
+
+    # -----------------------------------------------------------------------
+
+    def has_dictionary(self) -> bool:
+        """Return True if a dictionary stands in the folder of the session (bool)."""
+        return self.__folder.has_dictionary()
+
+    # -----------------------------------------------------------------------
+
+    def read_dictionary(self) -> sppasDictPron:
+        """Read the dictionary of the session.
+
+        :raises: IOError: The dictionary cannot be read
+        :return: (sppasDictPron)
+
+        """
+        return self.__folder.read_dictionary()
+
+    # -----------------------------------------------------------------------
+
+    def read_state(self) -> tuple:
+        """Read what is written with the dictionary.
+
+        :raises: IOError: It cannot be read
+        :return: (tuple) The name of its file, with its path, True if the dictionary is the one of that file,
+            the language it is written for, and its code
+
+        """
+        return self.__folder.read_state()
+
+    # -----------------------------------------------------------------------
+    # Provision of files
+    # -----------------------------------------------------------------------
+
+    def ask_for_one_file(self) -> None:
+        """Ask the user for one file."""
+        self.__provision.ask_for_one_file()
+
+    # -----------------------------------------------------------------------
+
+    def get_given_files(self) -> list:
+        """Return the files the user gave.
+
+        :return: (list of str) Names of the files, with their path
+
+        """
+        return self.__provision.get_given_files()
+
+    # -----------------------------------------------------------------------
     # Tailoring
     # -----------------------------------------------------------------------
 
-    def languages(self) -> list:
+    def get_langlist(self) -> list:
         """Return the languages SPPAS provides a dictionary for.
 
         :return: (list of str) The codes of the languages
 
         """
-        return self.__tailoring.languages()
+        return self.__tailoring.get_langlist()
 
     # -----------------------------------------------------------------------
 
-    def tailor(self, language, progress) -> None:
-        """Tailor the dictionary of a language.
+    def get_langresource(self, language: str) -> str:
+        """Return the file of the reference dictionary of a language.
 
-        :param language: The language, among those SPPAS provides
+        :param language: (str) The code of the language
+        :return: (str) Name of the file, with its path, empty if SPPAS provides none
+
+        """
+        return self.__tailoring.get_langresource(language)
+
+    # -----------------------------------------------------------------------
+
+    def get_loading_message(self, source: str) -> str:
+        """Return what is said while a file is loading.
+
+        :param source: (str) Name of the file, with its path
+        :return: (str)
+
+        """
+        return self.__tailoring.get_loading_message(source)
+
+    # -----------------------------------------------------------------------
+
+    def tailor(self, source: str, language: str, progress: swappProcessProgress) -> None:
+        """Tailor an existing dictionary.
+
+        :param source: (str) Name of the file of the dictionary, with its path
+        :param language: (str) The language the dictionary is written for, empty if it is not known
         :param progress: (swappProcessProgress) The progress of the process of the loading
 
         """
-        self.__tailoring.tailor(language, progress)
+        self.__tailoring.tailor(source, language, progress)
 
     # -----------------------------------------------------------------------
     # Creation
@@ -128,13 +218,14 @@ class swappTailorphonModel:
     # Consultation
     # -----------------------------------------------------------------------
 
-    def look_up(self, token) -> None:
+    def look_up(self, token: str) -> list:
         """Look up a token.
 
-        :param token: The token to look up
+        :param token: (str) The token to look up
+        :return: (list of tuple) The token and one of its pronunciations each, empty if it is not in the dictionary
 
         """
-        self.__consultation.look_up(token)
+        return self.__consultation.look_up(token)
 
     # -----------------------------------------------------------------------
 
@@ -158,20 +249,45 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def syllabify(self) -> None:
-        """Syllabify the dictionary."""
-        self.__consultation.syllabify()
+    def can_syllabify(self) -> bool:
+        """Return True if SPPAS syllabifies at least one language (bool)."""
+        return self.__consultation.can_syllabify()
 
     # -----------------------------------------------------------------------
 
-    def distribution(self, n, unit) -> None:
-        """Compute a distribution.
+    def get_syll_langlist(self) -> list:
+        """Return the languages SPPAS syllabifies.
 
-        :param n: The n of the n-grams
-        :param unit: The unit of the n-grams
+        :return: (list of str) The codes of the languages
 
         """
-        self.__consultation.distribution(n, unit)
+        return self.__consultation.get_syll_langlist()
+
+    # -----------------------------------------------------------------------
+
+    def syllabify(self, language: str) -> list:
+        """Syllabify the dictionary, with the rules of a language.
+
+        :param language: (str) The code of the language, which the user chooses
+        :raises: sppasValueError: SPPAS does not syllabify the language
+        :return: (list of tuple) A token, its pronunciation, its syllables, their classes and their structures each
+
+        """
+        return self.__consultation.syllabify(language)
+
+    # -----------------------------------------------------------------------
+
+    def get_distribution(self, n: int, unit: str) -> list:
+        """Compute a distribution.
+
+        :param n: (int) The n of the n-grams
+        :param unit: (str) The unit of the n-grams
+        :raises: sppasValueError: n or the unit is wrong, or SPPAS has no more the rules which were applied
+        :raises: sppasKeyError: A visible pronunciation has not been syllabified
+        :return: (list of tuple) An n-gram and its number of occurrences each
+
+        """
+        return self.__consultation.get_distribution(n, unit)
 
     # -----------------------------------------------------------------------
 
@@ -185,35 +301,46 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def homophones(self) -> None:
-        """Find the homophones."""
-        self.__consultation.homophones()
+    def get_homophones(self) -> list:
+        """Find the homophones.
+
+        :return: (list of tuple) A pronunciation and one of its tokens each, grouped by pronunciation
+
+        """
+        return self.__consultation.get_homophones()
 
     # -----------------------------------------------------------------------
 
-    def minimal_pairs(self) -> None:
-        """Find the minimal pairs."""
-        self.__consultation.minimal_pairs()
+    def get_minimal_pairs(self) -> list:
+        """Find the minimal pairs.
+
+        :return: (list of tuple) A token, its pronunciation, another token and its pronunciation each
+
+        """
+        return self.__consultation.get_minimal_pairs()
 
     # -----------------------------------------------------------------------
 
-    def orthographic_neighbors(self, token) -> None:
+    def get_orthographic_neighbors(self, token: str) -> list:
         """Find the orthographic neighbors of a token.
 
-        :param token: The token
+        :param token: (str) The token
+        :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
-        self.__consultation.orthographic_neighbors(token)
+        return self.__consultation.get_orthographic_neighbors(token)
 
     # -----------------------------------------------------------------------
 
-    def pronunciation_neighbors(self, token) -> None:
+    def get_pronunciation_neighbors(self, token: str) -> list:
         """Find the pronunciation neighbors of a token.
 
-        :param token: The token
+        :param token: (str) The token
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
-        self.__consultation.pronunciation_neighbors(token)
+        return self.__consultation.get_pronunciation_neighbors(token)
 
     # -----------------------------------------------------------------------
 
@@ -237,6 +364,16 @@ class swappTailorphonModel:
 
         """
         self.__consultation.export_table(table)
+
+    # -----------------------------------------------------------------------
+
+    def show_all(self) -> sppasDictPron:
+        """Make the whole dictionary visible again.
+
+        :return: (sppasDictPron) The whole dictionary
+
+        """
+        return self.__consultation.show_all()
 
     # -----------------------------------------------------------------------
     # Modification
@@ -329,19 +466,21 @@ class swappTailorphonModel:
     # Verification
     # -----------------------------------------------------------------------
 
-    def suspicious(self, thresholds) -> None:
+    def get_suspicious_pronunciations(self, thresholds: dict) -> list:
         """Find the suspicious pronunciations, according to the thresholds.
 
-        :param thresholds: The thresholds
+        :param thresholds: (dict) The values of the three thresholds
+        :return: (list of tuple) A token, its pronunciation, its number of phonemes, the number of characters
+            of the token, and the threshold which is exceeded each
 
         """
-        self.__verification.suspicious(thresholds)
+        return self.__verification.get_suspicious_pronunciations(thresholds)
 
     # -----------------------------------------------------------------------
 
-    def words_without_pronunciation(self) -> None:
+    def get_words_without_pronunciation(self) -> None:
         """Find the words of the lexicon that have no pronunciation."""
-        self.__verification.words_without_pronunciation()
+        self.__verification.get_words_without_pronunciation()
 
     # -----------------------------------------------------------------------
     # Suggestion
@@ -390,23 +529,23 @@ class swappTailorphonModel:
     # Corpus
     # -----------------------------------------------------------------------
 
-    def missing_tokens(self, corpus) -> None:
+    def get_missing_tokens(self, corpus) -> None:
         """Find the tokens of a corpus that are not in the dictionary.
 
         :param corpus: The corpus
 
         """
-        self.__corpus.missing_tokens(corpus)
+        self.__corpus.get_missing_tokens(corpus)
 
     # -----------------------------------------------------------------------
 
-    def faked_spellings(self, corpus) -> None:
+    def get_faked_spellings(self, corpus) -> None:
         """Find the faked spellings of a corpus, with their number of occurrences.
 
         :param corpus: The corpus
 
         """
-        self.__corpus.faked_spellings(corpus)
+        self.__corpus.get_faked_spellings(corpus)
 
     # -----------------------------------------------------------------------
 
@@ -421,23 +560,23 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def chosen_variants(self, corpus) -> None:
+    def get_chosen_variants(self, corpus) -> None:
         """Find the variants the alignment chose.
 
         :param corpus: The corpus, with its alignment
 
         """
-        self.__corpus.chosen_variants(corpus)
+        self.__corpus.get_chosen_variants(corpus)
 
     # -----------------------------------------------------------------------
 
-    def frequencies(self, corpus) -> None:
+    def get_frequencies(self, corpus) -> None:
         """Find the frequency of each pronunciation in a corpus.
 
         :param corpus: The corpus
 
         """
-        self.__corpus.frequencies(corpus)
+        self.__corpus.get_frequencies(corpus)
 
     # -----------------------------------------------------------------------
     # Saving and exporting
@@ -460,6 +599,6 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def lexicon(self) -> None:
+    def create_lexicon(self) -> None:
         """Create the lexicon."""
-        self.__saving.lexicon()
+        self.__saving.create_lexicon()

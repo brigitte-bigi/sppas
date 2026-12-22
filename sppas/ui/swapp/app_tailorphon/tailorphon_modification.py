@@ -38,6 +38,10 @@
 
 """
 
+from __future__ import annotations
+
+from sppas.core.coreutils import IndexRangeException
+
 # ---------------------------------------------------------------------------
 
 # The number of removed tokens the history keeps.
@@ -62,26 +66,46 @@ class swappHistory:
 
     # -----------------------------------------------------------------------
 
-    def put(self, token, pronunciations) -> None:
+    def put(self, token: str, pronunciations: list) -> None:
         """Add a removed token, with its pronunciations before the removal.
 
-        :param token: The removed token
-        :param pronunciations: Its pronunciations, as they were before the removal
-        :raises: NotImplementedError
+        The oldest removed token is forgotten when the history is full.
+
+        :param token: (str) The removed token
+        :param pronunciations: (list of str) Its pronunciations, as they were before the removal
 
         """
-        raise NotImplementedError
+        self.__removed.append((token, list(pronunciations)))
+        if len(self.__removed) > self.__size:
+            self.__removed.pop(0)
 
     # -----------------------------------------------------------------------
 
-    def take(self, token) -> None:
+    def take(self, rank: int) -> tuple:
         """Give a removed token back, and take it out of the history.
 
-        :param token: The removed token to give back
-        :raises: NotImplementedError
+        It is named by its rank, since the same token can be there twice. The
+        rank of the oldest one is 1.
+
+        :param rank: (int) The rank of the removed token to give back
+        :raises: IndexRangeException: No removed token is at this rank
+        :return: (tuple) The token, and the list of its pronunciations before the removal
 
         """
-        raise NotImplementedError
+        if rank < 1 or rank > len(self.__removed):
+            raise IndexRangeException(rank, 1, len(self.__removed))
+
+        return self.__removed.pop(rank - 1)
+
+    # -----------------------------------------------------------------------
+
+    def get_removed(self) -> list:
+        """Return the removed tokens, in their rank.
+
+        :return: (list of tuple) A token, and the list of its pronunciations before the removal, each
+
+        """
+        return list(self.__removed)
 
 # ---------------------------------------------------------------------------
 

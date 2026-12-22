@@ -115,7 +115,7 @@ ID_FORM = "convert_form"
 # ---------------------------------------------------------------------------
 
 
-def property_name(identifier: str) -> str:
+def get_property_name(identifier: str) -> str:
     """Return what is shown of a property: its text, or its identifier if it has none.
 
     :param identifier: (str) Identifier of a property
@@ -127,7 +127,7 @@ def property_name(identifier: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def support_icon(parent: str, supported: bool) -> HTMLNode:
+def get_support_icon(parent: str, supported: bool) -> HTMLNode:
     """Return the icon saying whether a property is supported, with its text.
 
     :param parent: (str) Identifier of the node the icon is appended to
@@ -146,19 +146,19 @@ def support_icon(parent: str, supported: bool) -> HTMLNode:
 # ---------------------------------------------------------------------------
 
 
-def holds_id(extension: str) -> str:
+def get_holds_id(extension: str) -> str:
     """Return the identifier of the block which says what reaching a format costs.
 
     :param extension: (str) Extension of the format, its dot included
     :return: (str)
 
     """
-    return "convert_holds_" + format_name(extension)
+    return "convert_holds_" + get_format_name(extension)
 
 # ---------------------------------------------------------------------------
 
 
-def unsupported_properties(destination) -> list:
+def get_unsupported_properties(destination) -> list:
     """Return the properties a format does not support, in their order.
 
     :param destination: (swappFormat) The format
@@ -174,7 +174,7 @@ def unsupported_properties(destination) -> list:
 # ---------------------------------------------------------------------------
 
 
-def format_name(extension: str) -> str:
+def get_format_name(extension: str) -> str:
     """Return the name of a format as the page shows it: its extension, no dot.
 
     :param extension: (str) Extension of the format, its dot included
@@ -240,15 +240,15 @@ class swappFormatsPanel(TagNode):
                     _first = False
                 _td = TagNode(_tr.identifier, None, "td")
                 _tr.append_child(_td)
-                _id = "convert_dest_" + format_name(_format.extension)
+                _id = "convert_dest_" + get_format_name(_format.extension)
                 _attributes = {"type": "radio", "form": ID_FORM, "name": "convert_destination", "id": _id,
                                "value": _format.extension}
-                if len(unsupported_properties(_format)) > 0:
-                    _attributes["aria-controls"] = holds_id(_format.extension)
+                if len(get_unsupported_properties(_format)) > 0:
+                    _attributes["aria-controls"] = get_holds_id(_format.extension)
                 if _format.extension.lower() == destination.lower():
                     _attributes["checked"] = None
                 _td.append_child(EmptyNode(_td.identifier, None, "input", attributes=_attributes))
-                _td.append_child(HTMLNode(_td.identifier, None, "label", value=format_name(_format.extension),
+                _td.append_child(HTMLNode(_td.identifier, None, "label", value=get_format_name(_format.extension),
                                           attributes={"for": _id}))
 
 # ---------------------------------------------------------------------------
@@ -277,10 +277,10 @@ class swappDestinationPanel(TagNode):
                                                                 "class": "flex-item width_50",
                                                                 "aria-live": "polite"})
         for _format in formats:
-            _unsupported = unsupported_properties(_format)
+            _unsupported = get_unsupported_properties(_format)
             if len(_unsupported) == 0:
                 continue
-            _attributes = {"id": holds_id(_format.extension)}
+            _attributes = {"id": get_holds_id(_format.extension)}
             if _format.extension.lower() != destination.lower():
                 _attributes["class"] = "hidden"
             _block = TagNode(self.identifier, None, "div", attributes=_attributes)
@@ -291,7 +291,7 @@ class swappDestinationPanel(TagNode):
             _block.append_child(_list)
             for _identifier in _unsupported:
                 _list.append_child(HTMLNode(_list.identifier, None, "li",
-                                            value=property_name(_identifier)))
+                                            value=get_property_name(_identifier)))
 
 # ---------------------------------------------------------------------------
 
@@ -369,7 +369,7 @@ class swappComparePanel(TagNode):
             _li.append_child(EmptyNode(_li.identifier, None, "input",
                                        attributes={"id": _id, "type": "checkbox", "aria-labelledby": _id + "_l",
                                                    "checked": None, "data-toggle": _identifier}))
-            _text = MSG_SHOW_HIDE.format(property_name(_identifier))
+            _text = MSG_SHOW_HIDE.format(get_property_name(_identifier))
             _li.append_child(HTMLNode(_li.identifier, None, "label", value=_text,
                                       attributes={"for": _id, "id": _id + "_l"}))
 
@@ -404,7 +404,7 @@ class swappComparePanel(TagNode):
         for _identifier in properties:
             _th = TagNode(_tr.identifier, None, "th", attributes={"scope": "col"})
             _tr.append_child(_th)
-            _th.append_child(HTMLNode(_th.identifier, None, "button", value=property_name(_identifier),
+            _th.append_child(HTMLNode(_th.identifier, None, "button", value=get_property_name(_identifier),
                                       attributes={"type": "button", "class": "sortatable",
                                                   "data-sort": _identifier}))
 
@@ -413,7 +413,7 @@ class swappComparePanel(TagNode):
         for _format in formats:
             _tr = TagNode(_body.identifier, None, "tr")
             _body.append_child(_tr)
-            _tr.append_child(HTMLNode(_tr.identifier, None, "th", value=format_name(_format.extension),
+            _tr.append_child(HTMLNode(_tr.identifier, None, "th", value=get_format_name(_format.extension),
                                       attributes={"scope": "row"}))
             for _identifier in properties:
                 _supported = _format.holds(_identifier)
@@ -422,7 +422,7 @@ class swappComparePanel(TagNode):
                     _value = "1"
                 _td = TagNode(_tr.identifier, None, "td", attributes={"data-sort-value": _value})
                 _tr.append_child(_td)
-                _td.append_child(support_icon(_td.identifier, _supported))
+                _td.append_child(get_support_icon(_td.identifier, _supported))
 
 # ---------------------------------------------------------------------------
 

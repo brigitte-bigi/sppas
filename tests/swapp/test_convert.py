@@ -74,8 +74,8 @@ from sppas.ui.swapp.app_convert.convert_conversion import swappModelConversion
 from sppas.ui.swapp.app_convert.convert_provision import swappModelProvision
 from sppas.ui.swapp.app_convert.convert_record import swappConversion
 from sppas.ui.swapp.app_convert.convert_panels import GENERAL_OPTIONS
-from sppas.ui.swapp.app_convert.convert_panels import holds_id
-from sppas.ui.swapp.app_convert.convert_panels import unsupported_properties
+from sppas.ui.swapp.app_convert.convert_panels import get_holds_id
+from sppas.ui.swapp.app_convert.convert_panels import get_unsupported_properties
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
 from sppas.ui.swapp.services.files import swappFilesManager
 from sppas.ui.swapp.services.files import swappWorkspaceFiles
@@ -193,7 +193,7 @@ class TestModelRemediation(unittest.TestCase):
 
         self.assertIsNone(refused)
         self.assertEqual(3, len(given))
-        self.assertEqual(list(), self.remediation.what_was_transformed())
+        self.assertEqual(list(), self.remediation.get_transformed())
 
     # -----------------------------------------------------------------------
 
@@ -209,7 +209,7 @@ class TestModelRemediation(unittest.TestCase):
             trs, properties, {"multi_tiers": "one file per tier"})
 
         self.assertIsNone(refused)
-        transformed = self.remediation.what_was_transformed()
+        transformed = self.remediation.get_transformed()
         self.assertEqual(1, len(transformed))
         self.assertIn("multi_tiers", transformed[0])
 
@@ -228,7 +228,7 @@ class TestModelRemediation(unittest.TestCase):
         given, refused = self.remediation.remediate(
             trs, properties, {"multi_tiers": "one file per tier"})
 
-        transformed = self.remediation.what_was_transformed()
+        transformed = self.remediation.get_transformed()
         self.assertIn("multi_tiers", " ".join(transformed))
         self.assertIn("empty_tier", " ".join(transformed))
 
@@ -246,7 +246,7 @@ class TestModelRemediation(unittest.TestCase):
         given, refused = self.remediation.remediate(
             trs, properties, {"multi_tiers": "one file per tier"})
 
-        transformed = self.remediation.what_was_transformed()
+        transformed = self.remediation.get_transformed()
         self.assertEqual(len(transformed), len(set(transformed)))
 
     # -----------------------------------------------------------------------
@@ -296,7 +296,7 @@ class TestModelFormats(unittest.TestCase):
 
     def test_te7_the_formats_which_can_be_written(self):
         """TE7. What the API says can be written, and nothing else. C2"""
-        offered = self.formats.writable_formats()
+        offered = self.formats.get_writable_formats()
         self.assertTrue(len(offered) > 0)
 
         for fmt in offered:
@@ -313,7 +313,7 @@ class TestModelFormats(unittest.TestCase):
     def test_te8_the_properties_of_a_format(self):
         """TE8. What the API answers, relayed and not decided here. D2"""
         extension = a_writable_format(True, "multi_tiers_support")
-        properties = self.formats.properties_of(extension)
+        properties = self.formats.get_properties(extension)
 
         instance = sppasTrsRW.TRANSCRIPTION_TYPES[extension.replace(".", "")]()
         self.assertEqual(instance.multi_tiers_support(),
@@ -330,14 +330,14 @@ class TestModelFormats(unittest.TestCase):
         """
         extension = a_writable_format(False, "radius_support")
 
-        before = [o.option for o in self.formats.options_of(extension)]
+        before = [o.option for o in self.formats.get_options(extension)]
         self.assertNotIn("radius", before)
 
         self.formats.correspondence.add(
             "radius", question="the vagueness of the points",
             answers=("keep it", "drop it"), default="keep it", alters=True)
 
-        after = [o.option for o in self.formats.options_of(extension)]
+        after = [o.option for o in self.formats.get_options(extension)]
         self.assertIn("radius", after)
 
     # -----------------------------------------------------------------------
@@ -350,7 +350,7 @@ class TestModelFormats(unittest.TestCase):
         extension = a_writable_format(False, "metadata_support")
         instance = sppasTrsRW.TRANSCRIPTION_TYPES[extension.replace(".", "")]()
 
-        options = {o.option: o for o in self.formats.options_of(extension)}
+        options = {o.option: o for o in self.formats.get_options(extension)}
 
         if instance.comments_support() is False:
             self.assertNotIn("preservation", options)
@@ -367,21 +367,21 @@ class TestModelFormats(unittest.TestCase):
         """
         extension = a_writable_format(False, "hierarchy_support")
 
-        lost = self.formats.structural_loss_of(extension)
+        lost = self.formats.get_structural_loss(extension)
         self.assertIn("hierarchy", lost)
 
-        covered = [o.option for o in self.formats.options_of(extension)]
+        covered = [o.option for o in self.formats.get_options(extension)]
         for one in lost:
             self.assertNotIn(one, covered)
 
-        self.assertEqual(lost, self.formats.structural_loss_of(extension))
+        self.assertEqual(lost, self.formats.get_structural_loss(extension))
 
     # -----------------------------------------------------------------------
 
     def test_te12_the_preservation_option_appears_once(self):
         """TE12. It covers three properties and is one question, not three. R2"""
         extension = a_writable_format(False, "metadata_support")
-        options = [o.option for o in self.formats.options_of(extension)]
+        options = [o.option for o in self.formats.get_options(extension)]
 
         self.assertEqual(1, options.count("preservation"))
         for covered in ("metadata", "ctrl_vocab", "media"):
@@ -394,10 +394,10 @@ class TestModelFormats(unittest.TestCase):
         extension = a_writable_format(False, "multi_tiers_support")
 
         with patch("builtins.open") as opened:
-            self.formats.writable_formats()
-            self.formats.properties_of(extension)
-            self.formats.options_of(extension)
-            self.formats.structural_loss_of(extension)
+            self.formats.get_writable_formats()
+            self.formats.get_properties(extension)
+            self.formats.get_options(extension)
+            self.formats.get_structural_loss(extension)
             for call in opened.call_args_list:
                 self.assertNotIn(".wav", str(call))
                 self.assertNotIn(".TextGrid", str(call))
@@ -650,11 +650,11 @@ class TestModelProvision(unittest.TestCase):
         person has not moved. C11
 
         """
-        batch = self.provision.batch()
+        batch = self.provision.get_batch()
         self.assertEqual(sorted(self.files), TestModelProvision.names_of(batch))
 
         nothing = swappModelProvision(swappFilesManager(self.parent))
-        self.assertEqual(list(), TestModelProvision.names_of(nothing.batch()))
+        self.assertEqual(list(), TestModelProvision.names_of(nothing.get_batch()))
 
         batch.remove_file(self.files[0])
         self.assertEqual(sorted(self.files),
@@ -667,7 +667,7 @@ class TestModelProvision(unittest.TestCase):
         afterward, and hands it as a file to be treated. C22
 
         """
-        batch = self.provision.batch()
+        batch = self.provision.get_batch()
         produced = os.path.join(self.root, "a.TextGrid")
         sppasTrsRW(produced).write(one_tier())
         batch.add_file(produced)
@@ -725,8 +725,8 @@ class TestConversion(unittest.TestCase):
 
         """
         conversion = swappConversion()
-        self.assertEqual(["batch"], conversion.what_is_missing(sppasWorkspace()))
-        self.assertEqual([], conversion.what_is_missing(a_batch([self.path])))
+        self.assertEqual(["batch"], conversion.get_missing(sppasWorkspace()))
+        self.assertEqual([], conversion.get_missing(a_batch([self.path])))
 
 # ---------------------------------------------------------------------------
 
@@ -752,14 +752,14 @@ class TestConvertModel(unittest.TestCase):
         structural loss depend on the destination alone. C6, C7
 
         """
-        options = self.model.options_of(self.destination)
-        lost = self.model.structural_loss_of(self.destination)
+        options = self.model.get_options(self.destination)
+        lost = self.model.get_structural_loss(self.destination)
 
         other = os.path.join(self.root, "other.xra")
         sppasTrsRW(other).write(several_tiers(4))
 
-        self.assertEqual(options, self.model.options_of(self.destination))
-        self.assertEqual(lost, self.model.structural_loss_of(self.destination))
+        self.assertEqual(options, self.model.get_options(self.destination))
+        self.assertEqual(lost, self.model.get_structural_loss(self.destination))
 
 # ---------------------------------------------------------------------------
 
@@ -807,7 +807,7 @@ class TestConvertProgress(unittest.TestCase):
 
     def test_the_progress_has_a_header(self):
         """The progress is given the node of its header, where the file which is converted is written."""
-        with patch.object(swappConversion, "what_is_missing", return_value=list()), \
+        with patch.object(swappConversion, "get_missing", return_value=list()), \
                 patch.object(swappConvertModel, "start", return_value=("a_report", "a_process")):
             page = swappConvertResponseRecipe().bake({"event_bake": "convert"})
         section = page[page.find('id="convert_section"'):]
@@ -822,7 +822,7 @@ class TestConvertView(unittest.TestCase):
     """TE28 to TE30. The page, as the server writes it at the first request."""
 
     def setUp(self):
-        self.formats = swappModelFormats().writable_formats()
+        self.formats = swappModelFormats().get_writable_formats()
         self.reader = PageReader()
         self.reader.feed(swappConvertResponseRecipe().bake(dict()))
 
@@ -846,21 +846,21 @@ class TestConvertView(unittest.TestCase):
         """
         losing = list()
         for one in self.formats:
-            if len(unsupported_properties(one)) > 0:
-                losing.append(holds_id(one.extension))
+            if len(get_unsupported_properties(one)) > 0:
+                losing.append(get_holds_id(one.extension))
 
         blocks = list()
         shown = list()
         for tag, attributes, enclosing in self.reader.elements:
-            if tag == "div" and attributes.get("id", "").startswith(holds_id("")):
+            if tag == "div" and attributes.get("id", "").startswith(get_holds_id("")):
                 blocks.append(attributes["id"])
                 if "hidden" not in attributes.get("class", "").split():
                     shown.append(attributes["id"])
         self.assertEqual(sorted(losing), sorted(blocks))
 
         expected = list()
-        if holds_id(annots.annot_extension) in losing:
-            expected.append(holds_id(annots.annot_extension))
+        if get_holds_id(annots.annot_extension) in losing:
+            expected.append(get_holds_id(annots.annot_extension))
         self.assertEqual(expected, shown)
 
     # -----------------------------------------------------------------------

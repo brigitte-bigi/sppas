@@ -38,12 +38,28 @@
 
 """
 
+from __future__ import annotations
+import logging
+import os
+
 from sppas.src.annotations import sppasParam
+from sppas.src.resources import sppasDictPron
+from sppas.ui import _
+
+from ..swapp_base.swapp_process_progress import swappProcessProgress
+
+from .tailorphon_folder import swappModelFolder
 
 # ---------------------------------------------------------------------------
 
 # The configuration of the annotation whose resources are the dictionaries of SPPAS.
 PHONETIZATION_CONFIG = "phonetize.json"
+
+# Where the loading stands once the dictionary is read: writing it is far shorter.
+READ_PERCENT = 90
+
+MSG_LOADING = _("Loading {:s}")
+MSG_NOT_LOADED = _("The dictionary {:s} could not be loaded.")
 
 # ---------------------------------------------------------------------------
 
@@ -51,14 +67,25 @@ PHONETIZATION_CONFIG = "phonetize.json"
 class swappModelTailoring:
     """The domain Tailoring: the treatment T01.
 
-    It reads the reference dictionary of a language, and has it written in
-    the folder of the session, in a process of swapp: it is given a
-    swappProcessProgress, which it sets as the loading goes.
+    It reads the reference dictionary of a language, or the file the user
+    imports, and has it written in the folder of the session, in a process of
+    swapp: it is given a swappProcessProgress, which it sets as the loading
+    goes.
 
     """
 
+    def __init__(self, folder: swappModelFolder):
+        """Create the domain Tailoring.
+
+        :param folder: (swappModelFolder) The access to the folder of the session
+
+        """
+        self.__folder = folder
+
+    # -----------------------------------------------------------------------
+
     @staticmethod
-    def languages() -> list:
+    def get_langlist() -> list:
         """Return the languages SPPAS provides a dictionary for.
 
         They are the languages the phonetization has resources for: none
@@ -72,12 +99,55 @@ class swappModelTailoring:
 
     # -----------------------------------------------------------------------
 
-    def tailor(self, language, progress) -> None:
-        """Tailor the dictionary of a language.
+    @staticmethod
+    def get_langresource(language: str) -> str:
+        """Return the file of the reference dictionary of a language.
 
-        :param language: The language, among those SPPAS provides
-        :param progress: (swappProcessProgress) The progress of the process of the loading
-        :raises: NotImplementedError
+        :param language: (str) The code of the language
+        :return: (str) Name of the file, with its path, empty if SPPAS provides none
 
         """
-        raise NotImplementedError
+        _parameters = sppasParam([PHONETIZATION_CONFIG])
+        if (language in _parameters.get_langlist(0)) is False:
+            return ""
+
+        _parameters.set_lang(language, 0)
+        return _parameters.get_langresource(0)[0]
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def get_loading_message(source: str) -> str:
+        """Return what is said while a file is loading.
+
+        :param source: (str) Name of the file, with its path
+        :return: (str)
+
+        """
+        return MSG_LOADING.format(os.path.basename(source))
+
+    # -----------------------------------------------------------------------
+
+    def tailor(self, source: str, language: str, progress: swappProcessProgress) -> None:
+        """Tailor an existing dictionary.
+
+        The dictionary is read, and never written. When it cannot be loaded,
+        the text of the progress says it, and the folder of the session is
+        left as it was. Otherwise, it takes the place of the one which was
+        open: all of it is visible, and it is not syllabified.
+
+        :param source: (str) Name of the file of the dictionary, with its path
+        :param language: (str) The language the dictionary is written for, empty if it is not known
+        :param progress: (swappProcessProgress) The progress of the process of the loading
+
+        """
+        progress.set_header(swappModelTailoring.get_loading_message(source))
+        try:
+            _dictionary = sppasDictPron(source)
+            progress.update(READ_PERCENT)
+            self.__folder.write_dictionary(_dictionary, source, True, language, "")
+            self.__folder.write_visible(_dictionary)
+            self.__folder.write_syllables(dict(), "")
+        except Exception as e:
+            logging.error("The dictionary {} could not be loaded: {}".format(source, e))
+            progress.update(message=MSG_NOT_LOADED.format(os.path.basename(source)))

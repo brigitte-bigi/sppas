@@ -68,7 +68,7 @@ class swappModelAnnotations:
 
     # -----------------------------------------------------------------------
 
-    def annotations(self) -> list:
+    def get_annotations(self) -> list:
         """Return one parameter per step of the API, in the order of the API.
 
         :return: (list) What each step of the API answers
@@ -92,11 +92,11 @@ class swappModelAnnotations:
         :return: (bool)
 
         """
-        return len(self.why_not_installed(key)) == 0
+        return len(self.get_why_not_installed(key)) == 0
 
     # -----------------------------------------------------------------------
 
-    def why_not_installed(self, key: str) -> str:
+    def get_why_not_installed(self, key: str) -> str:
         """Return why the annotation of that key is not installed on that machine.
 
         Its class is instantiated, as the API does to perform it: what the
@@ -120,7 +120,7 @@ class swappModelAnnotations:
 
     # -----------------------------------------------------------------------
 
-    def required_names(self, key: str) -> list:
+    def get_required_names(self, key: str) -> list:
         """Return the names of the annotations the annotation of that key requires.
 
         A required annotation which the API does not declare is given by
@@ -142,7 +142,7 @@ class swappModelAnnotations:
 
     # -----------------------------------------------------------------------
 
-    def required_filetypes(self, key: str) -> list:
+    def get_required_filetypes(self, key: str) -> list:
         """Return the types of file the annotation of that key reads, each once.
 
         They are in the order of its inputs. An annotation whose class the
@@ -171,7 +171,7 @@ class swappModelAnnotations:
 
     # -----------------------------------------------------------------------
 
-    def kinds(self) -> dict:
+    def get_kinds(self) -> dict:
         """Return the kinds of output file, with their extensions and their default one.
 
         A kind which has no extension is not given.
@@ -190,7 +190,7 @@ class swappModelAnnotations:
 
     # -----------------------------------------------------------------------
 
-    def language_of_selected(self, parameters: sppasParam) -> str:
+    def get_selected_lang(self, parameters: sppasParam) -> str:
         """Return the language the selected annotations hold.
 
         :param parameters: (sppasParam) What was decided
@@ -226,7 +226,7 @@ class swappModelAnnotations:
         :param lang: (str) The language of the page, LANG_NONE or LANG_MIX
 
         """
-        if lang == self.language_of_selected(parameters):
+        if lang == self.get_selected_lang(parameters):
             return
 
         for i in range(parameters.get_step_numbers()):
@@ -240,7 +240,7 @@ class swappModelAnnotations:
 
     # -----------------------------------------------------------------------
 
-    def languages(self) -> list:
+    def get_langlist(self) -> list:
         """Return the languages of every annotation put together, each of them once.
 
         :return: (list of str)

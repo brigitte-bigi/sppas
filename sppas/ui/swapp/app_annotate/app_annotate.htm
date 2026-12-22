@@ -3013,15 +3013,15 @@
 			<table>
 			<thead><tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
 			<tbody>
-			  <tr><td><code>AnnotateModel</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>annotations(), why_not_installed(key), required_names(key), required_filetypes(key), kinds(), languages(), batch(), start(batch, run), is_running(process), results(name), reports(), read_report(name), report_path(name), delete_reports(names), address_of(filename), address_of_all(filenames)</td></tr>
-			  <tr><td><code>ModelAnnotations</code></td><td>module <i>annotations</i></td><td>&mdash;</td><td>annotations(), why_not_installed(key), required_names(key), required_filetypes(key), kinds(), languages()</td></tr>
-			  <tr><td><code>ModelRun</code></td><td>module <i>run</i></td><td>&mdash;</td><td>start(batch, run), is_running(process), results(name)</td></tr>
+			  <tr><td><code>AnnotateModel</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>get_annotations(), get_why_not_installed(key), get_required_names(key), get_required_filetypes(key), get_kinds(), get_langlist(), get_batch(), start(batch, run), is_running(process), get_results(name), get_reports(), read_report(name), get_report_path(name), delete_reports(names), get_address(filename), get_address_of_all(filenames)</td></tr>
+			  <tr><td><code>ModelAnnotations</code></td><td>module <i>annotations</i></td><td>&mdash;</td><td>get_annotations(), get_why_not_installed(key), get_required_names(key), get_required_filetypes(key), get_kinds(), get_langlist()</td></tr>
+			  <tr><td><code>ModelRun</code></td><td>module <i>run</i></td><td>&mdash;</td><td>start(batch, run), is_running(process), get_results(name)</td></tr>
 			  <tr><td><code>RunResults</code></td><td>module <i>run</i></td><td>name</td><td>write(results, finished), read()</td></tr>
-			  <tr><td><code>ModelReports</code></td><td>module <i>reports</i></td><td>&mdash;</td><td>reports(), read(name, folder), delete(names)</td></tr>
-			  <tr><td><code>ModelProvision</code></td><td>module <i>provision</i></td><td>&mdash;</td><td>batch(), folder(), lock(names), release(names), produced(workspace), address_of(filename), address_of_all(filenames), finished()</td></tr>
+			  <tr><td><code>ModelReports</code></td><td>module <i>reports</i></td><td>&mdash;</td><td>get_reports(), read(name, folder), delete(names)</td></tr>
+			  <tr><td><code>ModelProvision</code></td><td>module <i>provision</i></td><td>&mdash;</td><td>get_batch(), get_folder(), lock(names), release(names), produced(workspace), get_address(filename), get_address_of_all(filenames), finished()</td></tr>
 			  <tr><td><code>Annotation</code></td><td>ANNOTATION, REQUIRES</td><td>key, name, description, types, languages, language, references, devel, requires, /is installed</td><td>&mdash;</td></tr>
 			  <tr><td><code>Kind</code></td><td>KIND</td><td>kind, extensions, default</td><td>&mdash;</td></tr>
-			  <tr><td><code>Run</code></td><td>RUN, SELECTION, EXTENSION, VALUE</td><td>extensions, selected, lang, options, merge, report, /what is missing</td><td>what_is_missing(batch)</td></tr>
+			  <tr><td><code>Run</code></td><td>RUN, SELECTION, EXTENSION, VALUE</td><td>extensions, selected, lang, options, merge, report, /what is missing</td><td>get_missing(batch)</td></tr>
 			  <tr><td><code>ReportLine</code></td><td>REPORT</td><td>text, state</td><td>&mdash;</td></tr>
 			  <tr><td>none</td><td>BATCH</td><td colspan="2">The files are exposed by the provision of files, which names them already</td></tr>
 			</tbody>
@@ -3048,7 +3048,7 @@
 			<code>Annotation</code> carries the answer, and <code>ModelAnnotations</code> is
 			the only class which reads it.</p>
 
-			<p><code>Run.what_is_missing()</code> is given the batch and does not
+			<p><code>Run.get_missing()</code> is given the batch and does not
 			hold it: what may be missing is an annotation selected and a batch which is not
 			empty [031].</p>
 
@@ -3074,10 +3074,10 @@
 			<p>To be read at <a href="https://yuml.me" class="external-link">yuml.me</a>,
 			class diagram.</p>
 
-			<pre class="dark"><code>[AnnotateModel|annotations();why_not_installed();required_names();required_filetypes();kinds();languages();batch();start();is_running();results();reports();read_report();report_path();delete_reports();address_of();address_of_all()]++1-1&gt;[ModelAnnotations|annotations();why_not_installed();required_names();required_filetypes();kinds();languages()]
-[AnnotateModel]++1-1&gt;[ModelRun|start();is_running();results()]
-[AnnotateModel]++1-1&gt;[ModelReports|reports();read();delete()]
-[AnnotateModel]++1-1&gt;[ModelProvision|batch();folder();lock();release();produced();address_of();address_of_all();finished()]
+			<pre class="dark"><code>[AnnotateModel|get_annotations();get_why_not_installed();get_required_names();get_required_filetypes();get_kinds();get_langlist();get_batch();start();is_running();get_results();get_reports();read_report();get_report_path();delete_reports();get_address();get_address_of_all()]++1-1&gt;[ModelAnnotations|get_annotations();get_why_not_installed();get_required_names();get_required_filetypes();get_kinds();get_langlist()]
+[AnnotateModel]++1-1&gt;[ModelRun|start();is_running();get_results()]
+[AnnotateModel]++1-1&gt;[ModelReports|get_reports();read();delete()]
+[AnnotateModel]++1-1&gt;[ModelProvision|get_batch();get_folder();lock();release();produced();get_address();get_address_of_all();finished()]
 
 [ModelAnnotations]-.-&gt;[Annotation|key;name;description;types;languages;language;references;devel;requires;/is installed]
 [ModelAnnotations]-.-&gt;[Kind|kind;extensions;default]
@@ -3162,7 +3162,7 @@
 			<table>
 			<thead><tr><th scope="col">Class</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
 			<tbody>
-			  <tr><td><code>AnnotateController</code></td><td>record</td><td>handle(request_data), followed_report(), starts_over(), say_what_is_missing(), say_not_performed(), populate_view()</td></tr>
+			  <tr><td><code>AnnotateController</code></td><td>record</td><td>handle(request_data), get_followed_report(), starts_over(), say_what_is_missing(), say_not_performed(), populate_view()</td></tr>
 			  <tr><td><code>AnnotateRecord</code></td><td>task, parameters, run, checked report, to_be_shown</td><td>serialize(), parse(data), show(key, value)</td></tr>
 			  <tr><td><code>AnnotateResponseRecipe</code></td><td>&mdash;</td><td>bake(), _process_events()</td></tr>
 			</tbody>
@@ -3211,11 +3211,11 @@
 
 			<h4>In yUML</h4>
 
-			<pre class="dark"><code>[AnnotateResponseRecipe|bake();_process_events()]++1-1&gt;[AnnotateController|record|handle();followed_report();starts_over();say_what_is_missing();say_not_performed();populate_view()]
+			<pre class="dark"><code>[AnnotateResponseRecipe|bake();_process_events()]++1-1&gt;[AnnotateController|record|handle();get_followed_report();starts_over();say_what_is_missing();say_not_performed();populate_view()]
 [AnnotateResponseRecipe]++1-1&gt;[AnnotateView]
 [AnnotateController]++1-1&gt;[AnnotateRecord|task;parameters;run;checked report;to_be_shown|serialize();parse();show()]
 [AnnotateRecord]++1-1&gt;[sppasParam]
-[AnnotateRecord]++1-1&gt;[Run|extensions;selected;lang;options;merge;report;/missing|what_is_missing()]
+[AnnotateRecord]++1-1&gt;[Run|extensions;selected;lang;options;merge;report;/missing|get_missing()]
 
 [AnnotateController]-.-&gt;[AnnotateModel]
 [AnnotateController]-.-&gt;[AnnotateView]</code></pre>
