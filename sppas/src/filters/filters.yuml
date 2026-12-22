@@ -1,0 +1,53 @@
+// :filename: sppas.src.filters.filters.yuml
+// :author: Brigitte Bigi
+// :contact: contact@sppas.org
+// :summary: UML class diagram for filters package of SPPAS.
+//
+// .. _This file is part of SPPAS: https://sppas.org/
+// ..
+//     -------------------------------------------------------------------------
+//
+//      ######   ########   ########      ###      ######
+//     ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+//     ##        ##     ##  ##     ##   ##   ##   ##            annotation
+//      ######   ########   ########   ##     ##   ######        and
+//           ##  ##         ##         #########        ##        analysis
+//     ##    ##  ##         ##         ##     ##  ##    ##         of speech
+//      ######   ##         ##         ##     ##   ######
+//
+//     Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+//     Laboratoire Parole et Langage, Aix-en-Provence, France
+//
+//     This program is free software: you can redistribute it and/or modify
+//     it under the terms of the GNU Affero General Public License as published by
+//     the Free Software Foundation, either version 3 of the License, or
+//     (at your option) any later version.
+//
+//     This program is distributed in the hope that it will be useful,
+//     but WITHOUT ANY WARRANTY; without even the implied warranty of
+//     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//     GNU Affero General Public License for more details.
+//
+//     You should have received a copy of the GNU Affero General Public License
+//     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+//     This banner notice must not be removed.
+//
+//     -------------------------------------------------------------------------
+//
+// Copy/paste the following at:
+//   https://yuml.me/diagram/scruffy/class/draw
+// Or try with: https://github.com/jaime-olivares/yuml-diagram
+
+// Definitions
+[sppasBaseComparator|-methods: dict|get();get_function_names(); match()]
+[sppasDatetimeComparator|equal();lt();le();gt();ge();after();before();]
+[sppasStringComparator|exact();contains();startswith();endswith();regexp()]
+[sppasNumericComparator|equal();lt();le();gt();ge();]
+[sppasFilteredSet|-data_set: list]
+[sppasBaseFilters|-obj|test_args();fix_logic_bool();fix_functions();]
+
+// Inheritance
+[sppasBaseComparator]^[sppasDatetimeComparator]
+[sppasBaseComparator]^[sppasStringComparator]
+[sppasBaseComparator]^[sppasNumericComparator]

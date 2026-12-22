@@ -223,6 +223,26 @@ class TestMakeUnicode(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_remove_diacritics(self):
+        # latin letters
+        self.assertEqual(sppasUnicode("éèàç ÉÈÀÇ").remove_diacritics(), u("eeac EEAC"))
+        self.assertEqual(sppasUnicode("Ỹ ỏ ậ").remove_diacritics(), u("Y o a"))
+        self.assertEqual(sppasUnicode("").remove_diacritics(), u(""))
+
+        # latin letters that Unicode does not decompose
+        self.assertEqual(sppasUnicode("œ æ ø ß").remove_diacritics(), u("oe ae o ss"))
+        self.assertEqual(sppasUnicode("Œ Æ Ø").remove_diacritics(), u("OE AE O"))
+        self.assertEqual(sppasUnicode("ǿ ǽ").remove_diacritics(), u("o ae"))
+
+        # the diacritic is already separated from its letter
+        self.assertEqual(sppasUnicode("e\u0301").remove_diacritics(), u("e"))
+
+        # the characters of the other scripts are kept
+        for s in ("日本語", "が", "한국어", "हिन्दी", "ภาษาไทย", "العربية"):
+            self.assertEqual(sppasUnicode(s).remove_diacritics(), u(s))
+
+    # -----------------------------------------------------------------------
+
     def test_lower(self):
         for key, value in LowerDict.items():
             self.assertEqual(value, sppasUnicode(key).to_lower())

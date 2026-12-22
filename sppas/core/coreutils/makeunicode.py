@@ -51,6 +51,7 @@ Python 2.7 and Python > 3.2.
 from __future__ import unicode_literals
 import sys
 import re
+import unicodedata
 
 from sppas.core.config.settings import sg
 from sppas.core.coreutils import sppasTypeError
@@ -127,6 +128,16 @@ class sppasUnicode(object):
     """Make a string as unicode and operates on it.
 
     """
+
+    # The latin letters that Unicode does not decompose, and their replacement.
+    __LATIN_LETTERS = {
+        "œ": "oe", "Œ": "OE",
+        "æ": "ae", "Æ": "AE",
+        "ø": "o", "Ø": "O",
+        "ß": "ss"
+    }
+
+    # -----------------------------------------------------------------------
 
     def __init__(self, entry):
         """Create a sppasUnicode instance.
@@ -213,6 +224,37 @@ class sppasUnicode(object):
         e = self.unicode()
         e = re.sub(r'[^\x00-\x7F]', "_", e)
         self._entry = e
+
+        return self._entry
+
+    # ------------------------------------------------------------------------
+
+    def remove_diacritics(self):
+        """Remove the diacritics and replace the letters œ, æ, ø and ß.
+
+        These letters are replaced by "oe", "ae", "o" and "ss". All the other
+        characters are kept.
+
+        The diacritics are the characters of the Unicode block "Combining
+        Diacritical Marks". The vowel signs of the scripts which have some,
+        like Devanagari or Thai, are not in this block: they are kept.
+
+        :example:
+        >>> sppasUnicode("São Tomé 日本語").remove_diacritics()
+        "Sao Tome 日本語"
+        >>> sppasUnicode("cœur").remove_diacritics()
+        "coeur"
+
+        :returns: unicode
+
+        """
+        # Separate each letter from its diacritics
+        e = unicodedata.normalize("NFD", self.unicode())
+        e = re.sub("[\u0300-\u036F]", "", e)
+        for letter in self.__LATIN_LETTERS:
+            e = e.replace(letter, self.__LATIN_LETTERS[letter])
+        # Compose again the characters which were separated and have no diacritic
+        self._entry = unicodedata.normalize("NFC", e)
 
         return self._entry
 
