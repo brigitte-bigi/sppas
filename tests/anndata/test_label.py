@@ -276,6 +276,20 @@ class TestTag(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_bool_strings(self):
+        """The strings representing a boolean are accepted in lower case."""
+        for content in (True, "True", "true", "TRUE", 1, "1", "abc"):
+            tag = sppasTag(content, tag_type="bool")
+            self.assertEqual("True", tag.get_content())
+            self.assertIs(True, tag.get_typed_content())
+        for content in (False, "False", "false", "FALSE", 0, "", None):
+            tag = sppasTag(content, tag_type="bool")
+            self.assertEqual("False", tag.get_content())
+            self.assertIs(False, tag.get_typed_content())
+            self.assertEqual(tag, tag.copy())
+
+    # -----------------------------------------------------------------------
+
     def test_bool_content(self):
         """Test the tag if the content is a boolean."""
 

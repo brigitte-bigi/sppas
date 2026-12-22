@@ -397,6 +397,8 @@ class TestRefAttributeCompare(unittest.TestCase):
         size = sppasRefAttribute("size", "1.8", "float")
         self.assertTrue(self.cmp.fequals(size, 1.75, precision=0.1))
         self.assertFalse(self.cmp.fequals(size, 1.6, precision=0.1))
+        self.assertTrue(self.cmp.fequals(size, 1.8))
+        self.assertFalse(self.cmp.fequals(size, 1.81))
         self.assertTrue(self.cmp.equals(size, 1.8))
         with self.assertRaises(TypeError):
             self.cmp.iequals(size, 1.8)

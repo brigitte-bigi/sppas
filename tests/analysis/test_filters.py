@@ -548,6 +548,23 @@ class TestFiltersResults(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_bool(self):
+        """The annotations with the given boolean are selected."""
+        tier = sppasTier("Booleans")
+        for i, content in enumerate((True, False, True)):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))),
+                                   sppasLabel(sppasTag(content, tag_type="bool")))
+        for value in ("True", "true", True):
+            self.assertIs(True, sppasTierFilters.cast_data(tier, "tag", value))
+            res = SingleFilterTier([("tag", "bool", [value])]).filter_tier(tier)
+            self.assertEqual([0, 2], self.__begins(res))
+        for value in ("False", "false", False):
+            self.assertIs(False, sppasTierFilters.cast_data(tier, "tag", value))
+            res = SingleFilterTier([("tag", "bool", [value])]).filter_tier(tier)
+            self.assertEqual([1], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
     def __begins(self, tier):
         """Return the time value at which each annotation of a tier starts."""
         return [ann.get_lowest_localization().get_midpoint() for ann in tier]
@@ -584,6 +601,12 @@ class TestFiltersResults(unittest.TestCase):
         res = SingleFilterTier(filters, annot_format=True).filter_tier(self.tier)
         self.assertEqual({"exact = pata", "eq = 2.0"},
                          set([label.get_best().get_content() for label in res[0].get_labels()]))
+
+        # a function which is prefixed with not_ is also a value
+        res = SingleFilterTier([("tag", "not_startswith", ["p"])], annot_format=True).filter_tier(self.tier)
+        self.assertEqual([3, 6], self.__begins(res))
+        for ann in res:
+            self.assertEqual("not_startswith = p", ann.get_best_tag().get_content())
 
     # -----------------------------------------------------------------------
 
@@ -858,6 +881,66 @@ class TestFilterRelationTier(unittest.TestCase):
         self.assertEqual(0, len(f.rel(self.rtier, "before", max_delay=1)))
         self.assertEqual(5, len(f.rel(self.rtier, "after", max_delay=3)))
         self.assertEqual([self.tier[1], self.tier[4]], list(f.rel(self.rtier, "after", max_delay=2)))
+
+    # -----------------------------------------------------------------------
+
+    def test_not_relation(self):
+        """The annotations without the relation with any of the other tier."""
+        f = sppasTierFilters(self.tier)
+        self.assertEqual([self.tier[1]], list(f.rel(self.rtier, "equals")))
+        res = f.rel(self.rtier, "not_equals")
+        self.assertEqual([self.tier[i] for i in (0, 2, 3, 4, 5)], list(res))
+        self.assertEqual(["not_equals"], res.get_value(self.tier[0]))
+
+        # any of the relations
+        res = f.rel(self.rtier, "equals", "not_equals")
+        self.assertEqual(len(self.tier), len(res))
+        self.assertEqual(["equals"], res.get_value(self.tier[1]))
+
+        # nothing is in relation with an empty tier
+        self.assertEqual(0, len(f.rel(sppasTier("Empty"), "equals")))
+        self.assertEqual(len(self.tier), len(f.rel(sppasTier("Empty"), "not_equals")))
+        with self.assertRaises(KeyError):
+            f.rel(self.rtier, "not_unknown")
+
+        res = RelationFilterTier((["not_equals"], []), annot_format=True).filter_tier(self.tier, self.rtier)
+        self.assertEqual(5, len(res))
+        self.assertEqual("not_equals", res[0].get_best_tag().get_content())
+
+    # -----------------------------------------------------------------------
+
+    def test_relations_order(self):
+        """The names of the relations are in the order they were asked."""
+        f = sppasTierFilters(self.tier)
+        names = ["before", "contains", "finishedby", "meets", "startedby", "not_equals"]
+        for asked in (names, names[::-1]):
+            res = f.rel(self.rtier, *asked)
+            self.assertEqual(asked, res.get_value(self.tier[0]))
+            res = RelationFilterTier((asked, []), annot_format=True).filter_tier(self.tier, self.rtier)
+            self.assertEqual(asked, [label.get_best().get_content() for label in res[0].get_labels()])
+
+        # a relation which is asked twice is given once
+        res = f.rel(self.rtier, "before", "before")
+        self.assertEqual(["before"], res.get_value(self.tier[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_max_delay(self):
+        """The delay is an option of all the relations before and after."""
+        f = sppasTierFilters(self.tier)
+        for name, delay, expected in (
+                ("before_equal", 3, [0]), ("before_equal", 2, []),
+                ("before_lower", 2, [2]), ("before_lower", 4, [1, 2]),
+                ("before_greater", 9, []),
+                ("after_equal", 3, [3]), ("after_equal", 2, []),
+                ("after_greater", 2, [1]), ("after_greater", 3, [1, 2]),
+                ("after_lower", 2, [4]), ("after_lower", 3, [4, 5])):
+            res = f.rel(self.rtier, name, max_delay=delay)
+            self.assertEqual([self.tier[i] for i in expected], list(res), (name, delay))
+
+        # with the option of another relation
+        res = f.rel(self.rtier, "before_equal", "overlaps", max_delay=3, overlap_min=1)
+        self.assertEqual([self.tier[0], self.tier[3]], list(res))
 
     # -----------------------------------------------------------------------
 

@@ -197,7 +197,7 @@ class sppasIntervalCompare(sppasBaseComparator):
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def before_equal(i1, i2, *args):
+    def before_equal(i1, i2, max_delay=None, **kwargs):
         """Return True if i1 precedes i2 and the durations are equals.
 
         This is part of the INDU algebra.
@@ -208,13 +208,13 @@ class sppasIntervalCompare(sppasBaseComparator):
             end of i1 and the beginning of i2.
 
         """
-        return sppasIntervalCompare.before(i1, i2, *args) and \
+        return sppasIntervalCompare.before(i1, i2, max_delay=max_delay) and \
                i1.duration() == i2.duration()
 
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def before_greater(i1, i2, *args):
+    def before_greater(i1, i2, max_delay=None, **kwargs):
         """Return True if i1 precedes i2 and the duration of i1 is greater.
 
         This is part of the INDU algebra.
@@ -225,13 +225,13 @@ class sppasIntervalCompare(sppasBaseComparator):
             end of i1 and the beginning of i2.
 
         """
-        return sppasIntervalCompare.before(i1, i2, *args) and \
+        return sppasIntervalCompare.before(i1, i2, max_delay=max_delay) and \
                i1.duration() > i2.duration()
 
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def before_lower(i1, i2, *args):
+    def before_lower(i1, i2, max_delay=None, **kwargs):
         """Return True if i1 precedes i2 and the duration of i1 is lower.
 
         This is part of the INDU algebra.
@@ -242,7 +242,7 @@ class sppasIntervalCompare(sppasBaseComparator):
             end of i1 and the beginning of i2.
 
         """
-        return sppasIntervalCompare.before(i1, i2, *args) and \
+        return sppasIntervalCompare.before(i1, i2, max_delay=max_delay) and \
                i1.duration() < i2.duration()
 
     # ---------------------------------------------------------------------------
@@ -272,22 +272,22 @@ class sppasIntervalCompare(sppasBaseComparator):
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def after_equal(i1, i2, *args):
-        return sppasIntervalCompare.after(i1, i2, *args) and \
+    def after_equal(i1, i2, max_delay=None, **kwargs):
+        return sppasIntervalCompare.after(i1, i2, max_delay=max_delay) and \
                i1.duration() == i2.duration()
 
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def after_greater(i1, i2, *args):
-        return sppasIntervalCompare.after(i1, i2, *args) and \
+    def after_greater(i1, i2, max_delay=None, **kwargs):
+        return sppasIntervalCompare.after(i1, i2, max_delay=max_delay) and \
                i1.duration() > i2.duration()
 
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def after_lower(i1, i2, *args):
-        return sppasIntervalCompare.after(i1, i2, *args) and \
+    def after_lower(i1, i2, max_delay=None, **kwargs):
+        return sppasIntervalCompare.after(i1, i2, max_delay=max_delay) and \
                i1.duration() < i2.duration()
 
     # ---------------------------------------------------------------------------

@@ -74,7 +74,7 @@ class ReOccurences(object):
 
         An annotation in anns2 is matching ann1 if all labels of ann1 are
         in ann2. It is not one-to-one: some labels of ann2 could not match
-        those of ann1.
+        those of ann1. The re-occurrences are in the order of anns2.
 
         :param ann1: (sppasAnnotation)
         :param anns2: (list of sppasAnnotation)
@@ -104,4 +104,4 @@ class ReOccurences(object):
             if match is True:
                 reocc.append(ann2)
 
-        return list(set(reocc))
+        return list(dict.fromkeys(reocc))

@@ -72,15 +72,20 @@ class sppasBaseValueFilters(sppasBaseFilters):
     def fix_function_values(comparator: sppasBaseComparator, **kwargs) -> list:
         """Return the list of strings with a function name and its value.
 
-        The functions which are prefixed with "not_" are ignored.
+        The name of a function can be prefixed with "not_".
 
         :param comparator: (sppasBaseComparator)
         :return: (list) List of strings "name = value"
 
         """
+        names = list()
+        for name in comparator.get_function_names():
+            names.append(name)
+            names.append("not_" + name)
+
         fct_values = list()
         for func_name, value in kwargs.items():
-            if func_name in comparator.get_function_names():
+            if func_name in names:
                 fct_values.append("{:s} = {!s:s}".format(func_name, value))
 
         return fct_values

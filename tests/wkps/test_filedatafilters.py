@@ -332,6 +332,13 @@ class TestFileDataFiltersResults(unittest.TestCase):
         self.assertEqual([2], self.__indexes(self.filters.att(exact=("noise", "low"))))
         self.assertEqual(list(), self.__indexes(self.filters.att(exact=("unknown", "low"))))
 
+        # a float attribute, without any precision
+        for ref in self.__root(2).get_references():
+            if ref.get_id() == "room":
+                ref.append(sppasRefAttribute("size", "1.8", "float"))
+        self.assertEqual([2], self.__indexes(self.filters.att(fequal=("size", "1.8"))))
+        self.assertEqual(list(), self.__indexes(self.filters.att(fequal=("size", "1.7"))))
+
         # each function can be satisfied by a different reference
         self.assertEqual([2], self.__indexes(self.filters.att(exact=("noise", "low"), gt=("age", "20"))))
         self.assertEqual(list(), self.__indexes(self.filters.att(exact=("name", "Toto"), gt=("age", "20"))))

@@ -68,5 +68,8 @@ class TestBaseValueFilters(unittest.TestCase):
         self.assertEqual(["exact = \xea"], sppasBaseValueFilters.fix_function_values(sc, exact="\xea"))
         self.assertEqual(["startswith = a", "endswith = b"],
                          sppasBaseValueFilters.fix_function_values(sc, startswith="a", logic_bool="or", endswith="b"))
+        self.assertEqual(["not_exact = a", "endswith = b"],
+                         sppasBaseValueFilters.fix_function_values(sc, not_exact="a", endswith="b"))
+        self.assertEqual(list(), sppasBaseValueFilters.fix_function_values(sc, not_logic_bool="and", unknown="a"))
         nc = sppasNumericComparator()
         self.assertEqual(["ge = 1", "le = 4.0"], sppasBaseValueFilters.fix_function_values(nc, ge=1, le=4.))

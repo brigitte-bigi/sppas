@@ -197,7 +197,9 @@ class sppasTag(object):
                 raise AnnDataTypeError(tag_content, "int")
 
         elif tag_type == "bool":
-            if tag_content not in ('False', 'True'):
+            if str(tag_content).lower() == "false":
+                tag_content = False
+            else:
                 # always works. Never raises ValueError!
                 tag_content = bool(tag_content)
 

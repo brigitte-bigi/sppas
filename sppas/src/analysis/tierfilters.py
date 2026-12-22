@@ -48,6 +48,7 @@ from sppas.src.filters import sppasListComparator
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata.anndataexc import AnnDataTypeError
 from sppas.src.anndata.ann.annset import sppasAnnSet
+from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlabel import sppasTagCompare
 from sppas.src.anndata.ann.annlocation import sppasDurationCompare
 from sppas.src.anndata.ann.annlocation import sppasLocalizationCompare
@@ -454,6 +455,10 @@ class sppasTierFilters(sppasBaseValueFilters):
     def rel(self, other_tier, *args, **kwargs):
         """Apply functions of relations between localizations of annotations.
 
+        An annotation is selected if it has at least one of the relations.
+        Each function can be prefixed with 'not_': it means that the
+        annotation has this relation with none of the ones of the other tier.
+
         :param other_tier: the tier to be in relation with.
         :param args: any sppasIntervalCompare() method.
         :param kwargs: any option of the methods.
@@ -487,7 +492,7 @@ class sppasTierFilters(sppasBaseValueFilters):
                                                       rel_functions,
                                                       **kwargs)
             if len(match_values) > 0:
-                data.append(annotation, list(set(match_values)))
+                data.append(annotation, list(dict.fromkeys(match_values)))
 
         return data
 
@@ -511,7 +516,7 @@ class sppasTierFilters(sppasBaseValueFilters):
             elif tier.is_int():
                 return int(entry)
             elif tier.is_bool():
-                return bool(entry)
+                return sppasTag(entry, tag_type="bool").get_typed_content()
 
         elif sfilter == "loc":
             p = tier.get_first_point()
@@ -574,14 +579,24 @@ class sppasTierFilters(sppasBaseValueFilters):
     def __connect(location, other_tier, rel_functions, **kwargs):
         """Find connections between location and the other tier."""
         values = list()
+        for func, complement in rel_functions:
+            is_connected = sppasTierFilters.__is_connected(location, other_tier, func, **kwargs)
+            if complement is True and is_connected is False:
+                values.append("not_" + func.__name__)
+            elif complement is False and is_connected is True:
+                values.append(func.__name__)
+
+        return values
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __is_connected(location, other_tier, func, **kwargs):
+        """Return True if location is in relation with the other tier."""
         for other_ann in other_tier:
             for localization, score in location:
                 for other_loc, other_score in other_ann.get_location():
-                    for func_name, complement in rel_functions:
-                        is_connected = func_name(localization,
-                                                 other_loc,
-                                                 **kwargs)
-                        if is_connected:
-                            values.append(func_name.__name__)
+                    if func(localization, other_loc, **kwargs):
+                        return True
 
-        return values
+        return False

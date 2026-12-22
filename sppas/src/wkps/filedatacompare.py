@@ -1226,7 +1226,7 @@ class sppasRefAttributeCompare(sppasBaseComparator):
         if isinstance(value, float) is False:
             raise sppasTypeError(value, "float")
 
-        return value - precision < att.get_typed_value() < value + precision
+        return value - precision <= att.get_typed_value() <= value + precision
 
     # -----------------------------------------------------------------------
 

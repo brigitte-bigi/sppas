@@ -391,6 +391,15 @@ class TestSPPASOcc(unittest.TestCase):
         r = sppasReOcc()
         self.assertEqual(20, r.max_span)
 
+    def test_eval_order(self):
+        """The re-occurrences are in the order of the given annotations."""
+        anns = [sppasAnnotation(sppasLocation(sppasPoint(i)), sppasLabel(sppasTag("1"))) for i in range(50)]
+        self.assertEqual(anns, ReOccurences.eval(anns[0], anns))
+        self.assertEqual(anns[::-1], ReOccurences.eval(anns[0], anns[::-1]))
+        self.assertEqual(anns, ReOccurences.eval(anns[0], anns + anns))
+
+    # -----------------------------------------------------------------------
+
     def test_detection(self):
         one = sppasLabel(sppasTag("1"))
         two = sppasLabel(sppasTag("2"))
