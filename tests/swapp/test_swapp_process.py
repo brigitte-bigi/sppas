@@ -418,7 +418,7 @@ class TestConvertOnline(unittest.TestCase):
         self.local.start()
         DepositSpaceForTests.settings = swappDepositSettings()
         DepositSpaceForTests.settings.space = tempfile.mkdtemp(prefix="test_swapp_process_")
-        self.space = mock.patch("sppas.ui.swapp.services.files.files_place.swappDepositSpace", DepositSpaceForTests)
+        self.space = mock.patch("sppas.ui.swapp.services.files.files_deposit.swappDepositSpace", DepositSpaceForTests)
         self.space.start()
         self.recipe = swappConvertResponseRecipe()
 

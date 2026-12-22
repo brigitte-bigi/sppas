@@ -41,18 +41,22 @@
 
 from .deposit_settings import swappDepositSettings
 from .deposit_acceptance import swappSpaceAcceptance
-from .deposit_place import swappPlace
-from .deposit_place import swappSpaceFolder
+from .deposit_folder import swappDepositFolder
+from .deposit_folder import swappSpaceFolder
 from .deposit_address import swappFileAddress
 from .deposit_space import swappDepositSpace
+from .deposit_view import swappDurationView
+from .deposit_manager import swappDepositManager
 
 # -----------------------------------------------------------------------
 
 __all__ = (
     "swappDepositSettings",
     "swappSpaceAcceptance",
-    "swappPlace",
+    "swappDepositFolder",
     "swappSpaceFolder",
     "swappFileAddress",
-    "swappDepositSpace"
+    "swappDepositSpace",
+    "swappDurationView",
+    "swappDepositManager"
 )

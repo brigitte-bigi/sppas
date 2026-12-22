@@ -976,20 +976,41 @@ msgstr "Convert écrit des fichiers annotés dans un autre format. Choisissez le
 msgid "No file is checked to be converted."
 msgstr "Aucun fichier n'est coché pour être converti."
 
-msgid "Every place is taken."
-msgstr "Toutes les places sont prises."
+msgid "Every deposit folder is taken."
+msgstr "Tous les dossiers de dépôt sont pris."
 
-msgid "This place is out of date."
-msgstr "Cette place est périmée."
+msgid "This deposit folder is out of date."
+msgstr "Ce dossier de dépôt est périmé."
+
+msgid "A file whose name begins with a dot is a hidden file: it is not accepted."
+msgstr "Un fichier dont le nom commence par un point est un fichier caché : il n'est pas accepté."
 
 msgid "This file is beyond the size one file may be."
 msgstr "Ce fichier dépasse la taille permise pour un fichier."
 
-msgid "This file is beyond the volume one place may hold."
-msgstr "Ce fichier dépasse le volume qu'une place peut contenir."
+msgid "This file is beyond the volume one deposit folder may hold."
+msgstr "Ce fichier dépasse le volume qu'un dossier de dépôt peut contenir."
 
-msgid "A file of this name already stands in this place."
-msgstr "Un fichier de ce nom se trouve déjà à cette place."
+msgid "A file of this name already stands in this deposit folder."
+msgstr "Un fichier de ce nom se trouve déjà dans ce dossier de dépôt."
+
+msgid "Files stay on the server for {:d} minutes after their last use."
+msgstr "Les fichiers restent sur le serveur {:d} minutes après leur dernière utilisation."
+
+msgid "Your files stay on the server until {:s}."
+msgstr "Vos fichiers restent sur le serveur jusqu'à cette heure : {:s}."
+
+msgid "Your files are no longer on the server."
+msgstr "Vos fichiers ne sont plus sur le serveur."
+
+msgid "They were deleted at {:s}."
+msgstr "Heure de leur suppression : {:s}."
+
+msgid "Your files will be deleted from the server at {:s}."
+msgstr "Vos fichiers seront supprimés du serveur à cette heure : {:s}."
+
+msgid "Keep my files"
+msgstr "Garder mes fichiers"
 
 msgid "This name is already taken."
 msgstr "Ce nom est déjà pris."
@@ -1012,8 +1033,17 @@ msgstr "{:d} octets sur {:d} acceptés ici. Jusqu'à {:d} octets par fichier."
 msgid "Files on the server: {:d}."
 msgstr "Fichiers sur le serveur : {:d}."
 
-msgid "No place can be given now."
-msgstr "Aucune place ne peut être donnée pour l'instant."
+msgid "No deposit folder can be given now."
+msgstr "Aucun dossier de dépôt ne peut être donné pour l'instant."
+
+msgid "There will be room in {:d} minutes."
+msgstr "Il y aura de la place dans {:d} minutes."
+
+msgid "No longer reachable"
+msgstr "N'est plus accessible"
+
+msgid "This file is no longer on the server. Give it again."
+msgstr "Ce fichier n'est plus sur le serveur. Donnez-le à nouveau."
 
 msgid "This file is not one SPPAS reads."
 msgstr "Ce fichier n'est pas un fichier que SPPAS lit."
@@ -1346,6 +1376,15 @@ msgstr "Importer"
 
 msgid "Create"
 msgstr "Créer"
+
+msgid "Choose the file to be treated"
+msgstr "Choisir le fichier à traiter"
+
+msgid "Select a file, or drag and drop it here."
+msgstr "Sélectionner un fichier, ou le glisser-déposer ici."
+
+msgid "One file is expected."
+msgstr "Un seul fichier est attendu."
 
 msgid "Loading {:s}"
 msgstr "Chargement de {:s}"

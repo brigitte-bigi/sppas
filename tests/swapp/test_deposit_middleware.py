@@ -42,12 +42,15 @@
 import json
 import os
 import tempfile
+import time
 import unittest
 from unittest import mock
 
 from whakerpy.httpd.hsignedurl import SignedURL
 
-from sppas.ui.swapp.services.files.files_place import swappFilePlace
+from sppas.ui.swapp.services.deposit.deposit_folder import swappSpaceFolder
+from sppas.ui.swapp.services.deposit.deposit_settings import swappDepositSettings
+from sppas.ui.swapp.services.files.files_deposit import swappFilesDeposit
 from sppas.ui.swapp.swapp_core.swapp_deposit_middleware import swappDepositMiddleware
 
 # ---------------------------------------------------------------------------
@@ -55,6 +58,7 @@ from sppas.ui.swapp.swapp_core.swapp_deposit_middleware import swappDepositMiddl
 # What a server protects the addresses of the deposit with.
 SIGNED_URL = {"secret": "a secret for the tests only",
               "ttl": 1800,
+              "pagettl": 86400,
               "protect": [{"prefix": "/deposit/", "suffix": ""}],
               "querykeys": {"ts": "ts", "sig": "sig"}}
 
@@ -66,8 +70,8 @@ class TestDepositMiddleware(unittest.TestCase):
 
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
-        # The places of the test stand in a space of its own, and not in the
-        # one of the machine, which holds a few places only.
+        # The deposit folders of the test stand in a space of its own, and not in the
+        # one of the machine, which holds a few deposit folders only.
         self.space = mock.patch("sppas.ui.swapp.services.deposit.deposit_settings.tempfile.gettempdir",
                                 return_value=self.folder.name)
         self.space.start()
@@ -78,10 +82,10 @@ class TestDepositMiddleware(unittest.TestCase):
         self.passed = list()
         self.middleware = swappDepositMiddleware(self.application, _json)
 
-        place = swappFilePlace()
-        name = place.ask_for_a_place()
-        place.put(name, "a-phon.TextGrid", b"produced")
-        self.address = place.address_of(name, "a-phon.TextGrid")
+        deposit = swappFilesDeposit()
+        self.name = deposit.ask_for_deposit_folder()
+        deposit.put(self.name, "a-phon.TextGrid", b"produced")
+        self.address = deposit.address_of(self.name, "a-phon.TextGrid")
         self.signer = SignedURL()
         self.signer.configure({"signedurl": SIGNED_URL})
 
@@ -107,6 +111,12 @@ class TestDepositMiddleware(unittest.TestCase):
         content = b"".join(self.middleware({"PATH_INFO": path, "QUERY_STRING": query}, start_response))
         return answered["status"], content
 
+    def signed(self, seconds: int) -> list:
+        """Return the address of the file and what signed it the given seconds ago."""
+        moment = time.time() - seconds
+        with mock.patch("whakerpy.httpd.hsignedurl.time.time", return_value=moment):
+            return self.signer.sign(self.address, 1800).split("?", 1)
+
     # -----------------------------------------------------------------------
 
     def test_a_signed_address_is_served(self):
@@ -123,6 +133,36 @@ class TestDepositMiddleware(unittest.TestCase):
         """With a signature which is not the one of the address, nothing is served either."""
         path, query = self.signer.sign(self.address, 1800).split("?", 1)
         self.assertEqual(("404 Not Found", b""), self.request(path, query.replace("sig=", "sig=0")))
+
+    def test_a_file_of_a_page_which_stays_open(self):
+        """TE9. The address a page shows is followed longer than an address opens a page."""
+        path, query = self.signed(1800 + 60)
+        self.assertEqual(("200 OK", b"produced"), self.request(path, query))
+
+        path, query = self.signed(86400 + 60)
+        self.assertEqual(("404 Not Found", b""), self.request(path, query))
+
+    def test_a_file_which_is_out_of_date(self):
+        """TE9. The last use of the folder says whether the file is there, and not the signature."""
+        settings = swappDepositSettings()
+        path, query = self.signed(60)
+        swappSpaceFolder(settings).set_last_use(self.name, time.time() - settings.duration - 60.)
+        self.assertEqual(("404 Not Found", b""), self.request(path, query))
+
+    def test_a_server_which_gives_one_lifetime(self):
+        """Without a lifetime for a page which is open, the one of an address is applied."""
+        given = dict(SIGNED_URL)
+        given.pop("pagettl")
+        _json = os.path.join(self.folder.name, "one.json")
+        with open(_json, "w") as fd:
+            json.dump({"WhakerPy": {"blacklist": [], "signedurl": given,
+                                    "pagespath": "html", "pages": {}}}, fd)
+        self.middleware = swappDepositMiddleware(self.application, _json)
+
+        path, query = self.signed(60)
+        self.assertEqual(("200 OK", b"produced"), self.request(path, query))
+        path, query = self.signed(1800 + 60)
+        self.assertEqual(("404 Not Found", b""), self.request(path, query))
 
     def test_another_address_is_the_application(self):
         """Any other request is answered by the application it wraps."""

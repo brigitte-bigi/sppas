@@ -1,6 +1,8 @@
 const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 import SwappManager from './swapp_manager.js';
+import SwappDeposit from './swapp_deposit.js';
+import { EVENT_OUT_OF_DATE } from './swapp_deposit.js';
 
 /**
  * :filename: sppas.ui.swapp.statics.js.swapp_files.js
@@ -51,16 +53,23 @@ const DEPOSIT_CONTAINER_ID = 'files_deposit';
 const FILES_INPUT_ID = 'files_input';
 const FILES_BROWSE_ID = 'files_browse_button';
 const FILES_WAITING_ID = 'files_waiting';
+const FILES_ONE_EXPECTED_ID = 'files_one_expected';
 const DROPZONE_CLASS = 'dropzone';
 const TASK_DESIGNATE = 'designate';
 const TASK_SEND = 'send';
 const TASK_TAKE_BACK = 'take_back';
 const TASK_TAKE_BACK_ALL = 'take_back_all';
+const TASK_ONE_FILE = 'one_file';
+const TASK_GIVE_UP = 'give_up';
 const FIELD_TASK = 'task';
 const FIELD_NAME = 'name';
 const FIELD_SIZE = 'size';
-const FIELD_CONTENT = 'content';
+const FIELD_FILE = 'upload_file';
 const FIELD_CONTAINER = 'container';
+const FIELD_FOLDER = 'deposit_folder';
+const FIELD_FED = 'fed';
+const FIELD_DEPOSITED = 'deposited';
+const FIELD_LOST = 'lost';
 const DRAGGED_OVER_CLASS = 'dragged-over';
 
 /**
@@ -77,6 +86,15 @@ const DRAGGED_OVER_CLASS = 'dragged-over';
  * the server answers the container it built, and that container replaces
  * the one which was shown.
  *
+ * What shows until when the files stay on the server is started here. When
+ * they were deleted, the container is asked for again, and each lost file the
+ * page still holds is designated again: she presses the control which sends,
+ * and nothing else.
+ *
+ * When the app asked for one file, choosing it is sending it: its name, its
+ * size and its content travel together, as a navigation, and the server
+ * answers the whole page.
+ *
  * No text is written here: what is displayed comes from the server, which
  * is the only one knowing what is accepted and what was refused.
  *
@@ -91,6 +109,15 @@ export default class SwappFiles extends SwappManager {
     /** The files a person designated, by name, held until she sends. */
     #designated;
 
+    /** The files which were sent, by name, held to be designated again if they are lost. */
+    #sent;
+
+    /** What shows until when the files stay on the server. */
+    #deposit;
+
+    /** The last gesture, fulfilled once the server answered it. */
+    #gesture;
+
     // ------------------------------------------------------------------------
     // Constructor
     // ------------------------------------------------------------------------
@@ -99,6 +126,9 @@ export default class SwappFiles extends SwappManager {
         super();
         this.#container = null;
         this.#designated = new Map();
+        this.#sent = new Map();
+        this.#deposit = new SwappDeposit();
+        this.#gesture = Promise.resolve();
     }
 
     // ------------------------------------------------------------------------
@@ -114,10 +144,24 @@ export default class SwappFiles extends SwappManager {
         WexaLogger.debug('Attach the listeners of the provision of files');
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded',
-                () => this.#attachListeners());
+                () => this.#onLoaded());
         } else {
-            this.#attachListeners();
+            this.#onLoaded();
         }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Attach what a person does, and follow the end of the deposit folder.
+     *
+     * @returns {void}
+     */
+    #onLoaded() {
+        this.#attachListeners();
+        document.addEventListener(EVENT_OUT_OF_DATE,
+            (event) => this.#inTurn(() => this.#onOutOfDate(event.detail.folder)));
+        this.#deposit.handleSwappDepositOnLoad();
     }
 
     // ------------------------------------------------------------------------
@@ -142,7 +186,10 @@ export default class SwappFiles extends SwappManager {
             console.error('SwappFiles: the container holds no form.');
             return;
         }
-        form.addEventListener('submit', (event) => this.#onFormSubmitted(event));
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.#inTurn(() => this.#onFormSubmitted(event));
+        });
 
         // A file dropped on a page is opened by the browser, which replaces
         // what the person was composing. It is refused on the whole
@@ -158,7 +205,7 @@ export default class SwappFiles extends SwappManager {
         if (input === null) {
             return;
         }
-        input.addEventListener('change', () => this.#onFilesDesignated(input.files));
+        input.addEventListener('change', () => this.#onFilesGiven(input.files));
 
         // The field is not drawn: the button is what opens the window of
         // the files, and a page without this script still has the label,
@@ -181,19 +228,80 @@ export default class SwappFiles extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
+     * Do one thing once the server answered the one before.
+     *
+     * A request transmits the record of the page, and its answer replaces it:
+     * two of them at the same time would each lose what the other did. Any
+     * answer may say that files were lost: they are designated again.
+     *
+     * @param {function(): Promise<void>} action - What has to be done.
+     * @returns {Promise<void>}
+     */
+    #inTurn(action) {
+        this.#gesture = this.#gesture
+            .then(action)
+            .then(() => this.#designateLostFiles())
+            .catch((error) => console.error('SwappFiles:', error));
+        return this.#gesture;
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Have the deposit folder given up, and the list say what was lost.
+     *
+     * @param {string} folder - The deposit folder whose files were deleted.
+     * @returns {Promise<void>}
+     */
+    async #onOutOfDate(folder) {
+        if (this.#container === null || this.#transmittedFields()[FIELD_FOLDER] !== folder) {
+            return;
+        }
+
+        const posted = this.#transmittedFields();
+        posted[FIELD_TASK] = TASK_GIVE_UP;
+        await this.#post(posted);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Designate again each file which was lost and which the page still holds.
+     *
+     * What the page does not hold any more stays in the list, which says that
+     * it has to be given again. Nothing is sent: the person sends.
+     *
+     * @returns {Promise<void>}
+     */
+    async #designateLostFiles() {
+        if (this.#container === null) {
+            return;
+        }
+
+        const held = [];
+        for (const name of JSON.parse(this.#transmittedFields()[FIELD_LOST])) {
+            if (this.#sent.has(name) === true) {
+                held.push(this.#sent.get(name));
+                this.#sent.delete(name);
+            }
+        }
+        await this.#onFilesDesignated(held);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
      * Answer what a person pressed in the container, and never reload.
      *
      * A button of the container carries its task by its name: it is posted
      * as it is, with what the page transmits, and the answer replaces the
-     * container. The default is prevented because a reload would lose the
+     * container. The default was prevented because a reload would lose the
      * files which were designated.
      *
      * @param {SubmitEvent} event - The submission of the form of the container.
      * @returns {Promise<void>}
      */
     async #onFormSubmitted(event) {
-        event.preventDefault();
-
         const pressed = event.submitter;
         if (pressed === null || pressed === undefined) {
             console.error('SwappFiles: the form was submitted by no control.');
@@ -206,9 +314,11 @@ export default class SwappFiles extends SwappManager {
         }
 
         // A file taken back is no longer held to be sent: its bytes do not
-        // travel when the person sends the others.
+        // travel when the person sends the others. When all of them are taken
+        // back, what was sent is still held: a file an app treated stays.
         if (pressed.name === TASK_TAKE_BACK) {
             this.#designated.delete(pressed.value);
+            this.#sent.delete(pressed.value);
         } else if (pressed.name === TASK_TAKE_BACK_ALL) {
             this.#designated.clear();
         }
@@ -239,13 +349,68 @@ export default class SwappFiles extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
+     * Take in what a person gave: the one file the app asked for, or the files she composes.
+     *
+     * The field of files takes one file when the app asked for one.
+     *
+     * @param {FileList} files - What the person chose or dropped.
+     * @returns {Promise<void>}
+     */
+    async #onFilesGiven(files) {
+        const input = document.getElementById(FILES_INPUT_ID);
+        if (input.multiple === true) {
+            const given = Array.from(files);
+            await this.#inTurn(() => this.#onFilesDesignated(given));
+        } else {
+            this.#sendOneFile(files);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Send the one file the app asked for, as a navigation.
+     *
+     * Several files dropped together are refused: nothing travels, and the
+     * page says that one file is expected.
+     *
+     * @param {FileList} files - What the person chose or dropped.
+     * @returns {void}
+     */
+    #sendOneFile(files) {
+        if (files.length === 0) {
+            return;
+        }
+
+        const expected = document.getElementById(FILES_ONE_EXPECTED_ID);
+        if (expected === null) {
+            console.error('SwappFiles: what says that one file is expected was not found.');
+            return;
+        }
+        expected.hidden = (files.length === 1);
+        if (files.length > 1) {
+            return;
+        }
+
+        const file = files[0];
+        const posted = this.#transmittedFields();
+        posted[FIELD_TASK] = TASK_ONE_FILE;
+        posted[FIELD_NAME] = file.name;
+        posted[FIELD_SIZE] = file.size.toString();
+        posted[FIELD_FILE] = file;
+        this.submitFields(posted);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
      * Hold the files a person designated, and have each of them answered.
      *
      * A name and a size travel, and nothing else: the bytes stay in the
-     * browser until she sends. The files are held here by name, so what the
-     * server refuses is shown beside what it took in.
+     * browser until she sends. The files which were taken in are held here by
+     * name, and what the server refuses is shown beside them.
      *
-     * @param {FileList} files - What the person designated.
+     * @param {File[]} files - What the person designated.
      * @returns {Promise<void>}
      */
     async #onFilesDesignated(files) {
@@ -254,13 +419,32 @@ export default class SwappFiles extends SwappManager {
         }
 
         for (const file of files) {
-            this.#designated.set(file.name, file);
             const posted = this.#transmittedFields();
             posted[FIELD_TASK] = TASK_DESIGNATE;
             posted[FIELD_NAME] = file.name;
             posted[FIELD_SIZE] = file.size.toString();
             await this.#post(posted);
+
+            // What was refused is not held, and does not take the place of
+            // the file which bears its name.
+            if (this.#waitsToBeSent(file.name) === true && this.#designated.has(file.name) === false) {
+                this.#designated.set(file.name, file);
+            }
         }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Return true if the record says that a file was taken in, and is not deposited.
+     *
+     * @param {string} name - Name of the file.
+     * @returns {boolean}
+     */
+    #waitsToBeSent(name) {
+        const transmitted = this.#transmittedFields();
+        const isFed = JSON.parse(transmitted[FIELD_FED]).some((one) => one[0] === name);
+        return isFed === true && JSON.parse(transmitted[FIELD_DEPOSITED]).includes(name) === false;
     }
 
     // ------------------------------------------------------------------------
@@ -270,28 +454,24 @@ export default class SwappFiles extends SwappManager {
      *
      * One file per request, because the record travels with it and a request
      * carries one state: the server answers the container it built, which
-     * says what was written and what was refused.
+     * says what was written and what was refused. A file which was not
+     * deposited still waits to be sent.
      *
      * @returns {Promise<void>}
      */
     async #sendDesignatedFiles() {
         for (const [name, file] of this.#designated) {
-            let content = '';
-            try {
-                content = await SwappFiles.#readAsBase64(file);
-            } catch (error) {
-                console.error('SwappFiles: the file ' + name + ' could not be read.', error);
-                continue;
-            }
-
             const posted = this.#transmittedFields();
             posted[FIELD_TASK] = TASK_SEND;
             posted[FIELD_NAME] = name;
-            posted[FIELD_CONTENT] = content;
+            posted[FIELD_FILE] = file;
             await this.#post(posted);
-        }
 
-        this.#designated.clear();
+            if (this.#waitsToBeSent(name) === false) {
+                this.#designated.delete(name);
+                this.#sent.set(name, file);
+            }
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -311,7 +491,7 @@ export default class SwappFiles extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Take in the files which were dropped, as if they had been designated.
+     * Take in the files which were dropped, as if they had been chosen.
      *
      * @param {DragEvent} event - The drop on the dropzone.
      * @param {HTMLElement} dropzone - The zone which was marked.
@@ -325,7 +505,7 @@ export default class SwappFiles extends SwappManager {
             console.error('SwappFiles: the drop carried no file.');
             return;
         }
-        await this.#onFilesDesignated(event.dataTransfer.files);
+        await this.#onFilesGiven(event.dataTransfer.files);
     }
 
     // ------------------------------------------------------------------------
@@ -362,6 +542,7 @@ export default class SwappFiles extends SwappManager {
     async #post(posted) {
         // What the server said is said by postEvents() of SwappManager, in
         // its dialog, and the container it wrote is put in the page all the same.
+        const since = Date.now();
         const answered = await this.postEvents(posted);
         if (answered === null || answered === undefined) {
             console.error('SwappFiles: the server answered nothing.');
@@ -381,6 +562,7 @@ export default class SwappFiles extends SwappManager {
         if (place !== null && window.Wexa && window.Wexa.icons) {
             window.Wexa.icons.run(place);
         }
+        this.#deposit.showInPage(since);
     }
 
     // ------------------------------------------------------------------------

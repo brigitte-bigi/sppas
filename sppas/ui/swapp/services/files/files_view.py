@@ -67,6 +67,8 @@ MSG_WORKSPACE = _("Workspace:")
 MSG_SELECT_FILES = _("Select files")
 MSG_BROWSE = _("Browse")
 MSG_OR_DROP = _(", or drag and drop files here.")
+MSG_SELECT_ONE = _("Select a file, or drag and drop it here.")
+MSG_ONE_EXPECTED = _("One file is expected.")
 MSG_TAKE_BACK = _("Take back")
 MSG_TAKE_BACK_ALL = _("Take back all")
 MSG_SEND = _("Send")
@@ -76,6 +78,8 @@ MSG_ADDED = _("Added")
 MSG_DEPOSITED = _("Deposited")
 MSG_TREATED = _("Treated")
 MSG_WAITING = _("Waiting for the files in the selection window...")
+MSG_NOT_REACHABLE = _("No longer reachable")
+MSG_GIVE_AGAIN = _("This file is no longer on the server. Give it again.")
 
 
 # ---------------------------------------------------------------------------
@@ -229,6 +233,7 @@ class swappFilesBaseView:
             raise sppasTypeError(record, "swappFilesRecord")
 
         self._node.clear_children()
+        self._node.remove_attribute("hidden")
 
     # -----------------------------------------------------------------------
 
@@ -242,7 +247,7 @@ class swappDepositView(swappFilesBaseView):
 
     Nothing is counted, judged or refused here: a file is marked refused when
     the record says so, and the control which sends is left out when the
-    record says there is no place.
+    record says there is no deposit folder.
 
     """
 
@@ -259,6 +264,10 @@ class swappDepositView(swappFilesBaseView):
 
         """
         self._validate_record(record)
+        if record.single_file is True and record.has_workspace is False:
+            self.__populate_one_file(record)
+            return
+
         if record.reachable is True:
             if record.has_workspace is True:
                 self.__populate_in_use(record)
@@ -302,6 +311,11 @@ class swappDepositView(swappFilesBaseView):
         _deposited = record.deposited
         _to_send = 0
         _takeable = 0
+        for _name in record.lost:
+            if (_name in _refused) is False:
+                swappDepositView.__append_lost_file(_panel, _name)
+            _takeable += 1
+
         for _name, _size in record.fed:
             self.__append_fed_file(_panel, _name, _size, _refused, _treated, _deposited)
             _listed.append(_name)
@@ -320,7 +334,7 @@ class swappDepositView(swappFilesBaseView):
             _zone.append_child(HTMLNode(_zone.identifier, None, "p",
                                         value=_shown["failed"]))
 
-        if "accepted" in _shown:
+        if len(_shown.get("accepted", "")) > 0:
             _zone.append_child(HTMLNode(_zone.identifier, None, "p",
                                             value=_shown["accepted"]))
 
@@ -330,7 +344,7 @@ class swappDepositView(swappFilesBaseView):
             _form.append_child(HTMLNode(_form.identifier, None, "p", value=_shown["on_server"],
                                         attributes={"role": "status"}))
 
-        if "no_place" in _shown:
+        if "no_deposit_folder" in _shown:
             return
 
         # Nothing added, nothing to send: the control is shown and it does
@@ -342,6 +356,59 @@ class swappDepositView(swappFilesBaseView):
         _button = HTMLNode(_form.identifier, None, "button", value=MSG_SEND,
                            attributes=_attributes)
         _form.append_child(_button)
+
+    # -----------------------------------------------------------------------
+
+    def __populate_one_file(self, record: swappFilesRecord) -> None:
+        """Build the container when an app asked for one file.
+
+        Where the files stand already, the file chooser of the machine was
+        opened: nothing but the record is carried back, and the container is
+        hidden, unless why no file came has to be said. Where they have to be brought,
+        one control chooses one file or takes the drop of one. Choosing is
+        sending: there is no list, no control which takes back, none which
+        sends.
+
+        :param record: (swappFilesRecord) What is to be shown
+
+        """
+        _shown = record.to_be_shown
+        _form = self._append_form(self._node)
+        self._append_record(_form, record)
+
+        _parent = _form
+        if record.reachable is False:
+            _parent = TagNode(_form.identifier, None, "div", attributes={"class": "dropzone"})
+            _form.append_child(_parent)
+            _parent.append_child(HTMLNode(_parent.identifier, None, "label", value=MSG_SELECT_ONE,
+                                          attributes={"for": "files_input"}))
+            _parent.append_child(EmptyNode(_parent.identifier, "files_input", "input",
+                                           attributes={"id": "files_input", "type": "file"}))
+            _parent.append_child(HTMLNode(_parent.identifier, "files_browse_button", "button", value=MSG_BROWSE,
+                                          attributes={"id": "files_browse_button", "type": "button",
+                                                      "class": "action-button"}))
+
+            # It is hidden until several files are dropped together.
+            _expected = TagNode(_parent.identifier, None, "div", attributes={"role": "status"})
+            _parent.append_child(_expected)
+            _expected.append_child(HTMLNode(_expected.identifier, None, "p", value=MSG_ONE_EXPECTED,
+                                            attributes={"id": "files_one_expected", "hidden": None}))
+
+        elif len(_shown.get("failed", "")) == 0:
+            self._node.add_attribute("hidden", None)
+
+        _refused = dict()
+        for _name in record.lost:
+            _refused[_name] = MSG_GIVE_AGAIN
+        _refused.update(_shown.get("refused", dict()))
+        for _name in _refused:
+            _said = html.escape(_name) + " — " + _refused[_name]
+            _parent.append_child(HTMLNode(_parent.identifier, None, "p", value=_said,
+                                          attributes={"class": "file-status file-status-error"}))
+
+        for _key in ("failed", "no_deposit_folder", "accepted"):
+            if len(_shown.get(_key, "")) > 0:
+                _parent.append_child(HTMLNode(_parent.identifier, None, "p", value=_shown[_key]))
 
     # -----------------------------------------------------------------------
 
@@ -498,6 +565,28 @@ class swappDepositView(swappFilesBaseView):
         if name in treated:
             _button["disabled"] = None
         _footer.append_child(HTMLNode(_footer.identifier, None, "button", value=MSG_TAKE_BACK, attributes=_button))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_lost_file(parent: TagNode, name: str) -> None:
+        """Append the card of a file which is no longer reachable: its name, and what to do.
+
+        :param parent: (TagNode) The panel of cards the card is appended to
+        :param name: (str) Name of the file
+
+        """
+        _card, _header, _body, _footer = swappDepositView.__append_card(parent)
+        _header.append_child(HTMLNode(_header.identifier, None, "span", value="",
+                                      attributes={"class": "file-status file-status-error", "data-icon": "no",
+                                                  "role": "img", "aria-label": MSG_NOT_REACHABLE}))
+        _name = html.escape(name, quote=True)
+        _body.append_child(HTMLNode(_body.identifier, None, "span", value=_name,
+                                    attributes={"class": "dropzone-name"}))
+        _body.append_child(HTMLNode(_body.identifier, None, "p", value=MSG_GIVE_AGAIN,
+                                    attributes={"class": "file-status file-status-error"}))
+        _footer.append_child(HTMLNode(_footer.identifier, None, "button", value=MSG_TAKE_BACK,
+                                      attributes={"type": "submit", "name": TASK_TAKE_BACK, "value": _name}))
 
     # -----------------------------------------------------------------------
 

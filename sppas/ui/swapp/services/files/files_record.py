@@ -56,8 +56,11 @@ TASK_SEND = "send"
 TASK_READY = "ready"
 TASK_PRODUCED = "produced"
 TASK_FINISHED = "finished"
+TASK_ONE_FILE = "one_file"
+TASK_GIVE_UP = "give_up"
 
-TASKS = (TASK_DESIGNATE, TASK_TAKE_BACK, TASK_TAKE_BACK_ALL, TASK_SEND, TASK_READY, TASK_PRODUCED, TASK_FINISHED)
+TASKS = (TASK_DESIGNATE, TASK_TAKE_BACK, TASK_TAKE_BACK_ALL, TASK_SEND, TASK_READY, TASK_PRODUCED, TASK_FINISHED,
+         TASK_ONE_FILE, TASK_GIVE_UP)
 
 # ---------------------------------------------------------------------------
 
@@ -81,10 +84,12 @@ class swappFilesRecord:
         self.__workspace = None
         self.__reachable = True
         self.__has_workspace = False
-        self.__place = ""
+        self.__single_file = False
+        self.__deposit_folder = ""
         self.__deposited = list()
         self.__treated = list()
         self.__produced = list()
+        self.__lost = list()
         self.__to_be_shown = dict()
 
     # -----------------------------------------------------------------------
@@ -96,10 +101,12 @@ class swappFilesRecord:
         self.__workspace = None
         self.__reachable = True
         self.__has_workspace = False
-        self.__place = ""
+        self.__single_file = False
+        self.__deposit_folder = ""
         self.__deposited = list()
         self.__treated = list()
         self.__produced = list()
+        self.__lost = list()
         self.__to_be_shown = dict()
 
     # -----------------------------------------------------------------------
@@ -121,13 +128,15 @@ class swappFilesRecord:
         _data = dict()
         _data["reachable"] = str(self.__reachable)
         _data["has_workspace"] = str(self.__has_workspace)
-        _data["place"] = self.__place
+        _data["single_file"] = str(self.__single_file)
+        _data["deposit_folder"] = self.__deposit_folder
         _data["fed"] = json.dumps(_fed)
         _data["deposited"] = json.dumps(self.__deposited)
         _data["treated"] = json.dumps(self.__treated)
         # Not under the name of the task "produced": a page carrying it would
         # be taken for asking that task.
         _data["produced_files"] = json.dumps(self.__produced)
+        _data["lost"] = json.dumps(self.__lost)
         if self.__workspace is not None:
             _wjson = sppasWJSON()
             _wjson.set(self.__workspace)
@@ -157,8 +166,10 @@ class swappFilesRecord:
             self.set_reachable(str(data["reachable"]) == "True")
         if "has_workspace" in data:
             self.set_has_workspace(str(data["has_workspace"]) == "True")
-        if "place" in data:
-            self.set_place(data["place"])
+        if "single_file" in data:
+            self.set_single_file(str(data["single_file"]) == "True")
+        if "deposit_folder" in data:
+            self.set_deposit_folder(data["deposit_folder"])
 
         for _one in swappFilesRecord.__fed_entry(data):
             try:
@@ -170,6 +181,7 @@ class swappFilesRecord:
         self.__deposited = swappFilesRecord.__names_entry(data, "deposited")
         self.__treated = swappFilesRecord.__treated_entry(data)
         self.__produced = swappFilesRecord.__names_entry(data, "produced_files")
+        self.__lost = swappFilesRecord.__names_entry(data, "lost")
 
     # -----------------------------------------------------------------------
 
@@ -267,31 +279,55 @@ class swappFilesRecord:
 
     # -----------------------------------------------------------------------
 
-    def get_place(self) -> str:
-        """Return the place the deposit API gave for what is sent.
+    def get_single_file(self) -> bool:
+        """Return whether an app asked for one file.
 
-        The contents travel in as many requests as there are files, so the
-        place a deposit stands in is asked for once and carried from one
-        request to the next: a second place would be a second deposit.
-
-        :return: (str) Empty as long as no place was asked for
+        :return: (bool) False when files are composed, then sent
 
         """
-        return self.__place
+        return self.__single_file
 
     # -----------------------------------------------------------------------
 
-    def set_place(self, place: str) -> None:
-        """Set the place the deposit API gave for what is sent.
+    def set_single_file(self, single_file: bool) -> None:
+        """Set whether an app asked for one file.
 
-        :param place: (str) Place of the deposit, as that API gave it
-        :raises: sppasTypeError: The given place is not a string
+        :param single_file: (bool) True when an app asked for one file
+        :raises: sppasTypeError: The given value is not a boolean
 
         """
-        if isinstance(place, str) is False:
-            raise sppasTypeError(place, "str")
+        if isinstance(single_file, bool) is False:
+            raise sppasTypeError(single_file, "bool")
 
-        self.__place = place.strip()
+        self.__single_file = single_file
+
+    # -----------------------------------------------------------------------
+
+    def get_deposit_folder(self) -> str:
+        """Return the deposit folder the deposit API gave for what is sent.
+
+        The contents travel in as many requests as there are files, so the
+        deposit folder a deposit stands in is asked for once and carried from one
+        request to the next: a second deposit folder would be a second deposit.
+
+        :return: (str) Empty as long as no deposit folder was asked for
+
+        """
+        return self.__deposit_folder
+
+    # -----------------------------------------------------------------------
+
+    def set_deposit_folder(self, folder: str) -> None:
+        """Set the deposit folder the deposit API gave for what is sent.
+
+        :param folder: (str) Deposit folder of the deposit, as that API gave it
+        :raises: sppasTypeError: The given deposit folder is not a string
+
+        """
+        if isinstance(folder, str) is False:
+            raise sppasTypeError(folder, "str")
+
+        self.__deposit_folder = folder.strip()
 
     # -----------------------------------------------------------------------
 
@@ -419,6 +455,32 @@ class swappFilesRecord:
 
     # -----------------------------------------------------------------------
 
+    def get_lost(self) -> list:
+        """Return the names of the files which are no longer reachable (list of str).
+
+        They were deposited, and their deposit folder has run out. They are not
+        in the fed ones: they are not to be sent, and count in no volume.
+
+        """
+        return self.__lost
+
+    # -----------------------------------------------------------------------
+
+    def set_lost(self, names: list) -> None:
+        """Set the names of the files which are no longer reachable.
+
+        :param names: (list of str) Names of the files, without any path
+        :raises: sppasTypeError: The given names are not a list
+
+        """
+        if isinstance(names, list) is False:
+            raise sppasTypeError(names, "list")
+        self.__lost = list()
+        for _name in names:
+            self.__lost.append(str(_name))
+
+    # -----------------------------------------------------------------------
+
     def get_to_be_shown(self) -> dict:
         """Return what is to be shown.
 
@@ -540,10 +602,12 @@ class swappFilesRecord:
     task = property(get_task, set_task)
     reachable = property(get_reachable, set_reachable)
     has_workspace = property(get_has_workspace, set_has_workspace)
-    place = property(get_place, set_place)
+    single_file = property(get_single_file, set_single_file)
+    deposit_folder = property(get_deposit_folder, set_deposit_folder)
     fed = property(get_fed, set_fed)
     workspace = property(get_workspace, set_workspace)
     deposited = property(get_deposited, set_deposited)
     treated = property(get_treated, set_treated)
     produced = property(get_produced, set_produced)
+    lost = property(get_lost, set_lost)
     to_be_shown = property(get_to_be_shown, set_to_be_shown)

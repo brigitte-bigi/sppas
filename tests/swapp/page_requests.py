@@ -47,17 +47,24 @@
       a disabled field and the other buttons are not sent. The button sends
       its name and its value.
     - swapp_files.js sends the hidden fields of the container of the
-      provision of files, then the task and what it carries.
+      provision of files, then the task and what it carries. A file goes
+      with them as it is, in a form.
 
 """
 
 from __future__ import annotations
+import io
 from html.parser import HTMLParser
+
+from whakerpy.httpd import HTTPDHandlerUtils
 
 # ---------------------------------------------------------------------------
 
 # The types of input a browser never sends as a field of a form.
 NOT_SENT = ("submit", "button", "reset", "image", "file")
+
+# What separates the parts of a form which carries a file.
+BOUNDARY = "----WebKitFormBoundaryswappTests"
 
 # ---------------------------------------------------------------------------
 
@@ -262,6 +269,42 @@ def files_request(container: str, task: str, carried: dict) -> dict:
         _posted[_name] = carried[_name]
 
     return _posted
+
+# ---------------------------------------------------------------------------
+
+
+def file_request(container: str, task: str, carried: dict, content: bytes) -> dict:
+    """Return the events of the request swapp_files.js brings a file with.
+
+    The fields are the ones files_request() returns, and the file follows
+    them as it is, in the form a browser writes. The events are what WhakerPy
+    reads in it, as it reads any request.
+
+    :param container: (str) The HTML of the container, as the server answered it
+    :param task: (str) The task, under the field "task"
+    :param carried: (dict) What the task carries, the name of the file included
+    :param content: (bytes) The bytes of the file
+    :return: (dict)
+
+    """
+    _fields = files_request(container, task, carried)
+    _delimiter = "--" + BOUNDARY
+    _written = ""
+    for _name in _fields:
+        _written += _delimiter + "\r\n"
+        _written += 'Content-Disposition: form-data; name="{:s}"\r\n\r\n'.format(_name)
+        _written += _fields[_name] + "\r\n"
+    _written += _delimiter + "\r\n"
+    _written += 'Content-Disposition: form-data; name="upload_file"; filename="{:s}"\r\n'.format(carried["name"])
+    _written += "Content-Type: application/octet-stream\r\n\r\n"
+
+    _body = _written.encode("utf-8") + content + ("\r\n" + _delimiter + "--\r\n").encode("utf-8")
+    _headers = {"Content-Type": "multipart/form-data; boundary=" + BOUNDARY,
+                "Content-Length": str(len(_body)),
+                "Accept": "application/json"}
+    _events, _accept = HTTPDHandlerUtils(_headers, "/page.html").process_post(io.BytesIO(_body))
+
+    return _events
 
 # ---------------------------------------------------------------------------
 

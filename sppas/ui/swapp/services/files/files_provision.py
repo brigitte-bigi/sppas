@@ -40,6 +40,7 @@
 
 from __future__ import annotations
 import io
+import math
 import os
 import zipfile
 
@@ -51,12 +52,13 @@ from .files_chooser import swappFileChooser
 from .files_delivery import swappResultDelivery
 from .files_feeding import swappDataFiles
 from .files_handing import swappAppExchange
-from .files_place import swappFilePlace
+from .files_deposit import swappFilesDeposit
 from .files_workspace import swappWorkspaceFiles
 
 # ---------------------------------------------------------------------------
 
-MSG_NO_PLACE = _("No place can be given now.")
+MSG_NO_DEPOSIT_FOLDER = _("No deposit folder can be given now.")
+MSG_ROOM = _("There will be room in {:d} minutes.")
 
 # The name the archive of the produced files stands under, in the deposit.
 # It is not translated: it is the name of a file, which travels.
@@ -72,20 +74,20 @@ class swappFileProvision:
     """Give an app the files it has to treat, and give back what it produced.
 
     It puts the tasks of a request in order and calls what does them: judging
-    a name is the acceptance's, writing a copy is the place's, and what says
+    a name is the acceptance's, writing a copy is the deposit's, and what says
     which comes first is here. It is the only object of this service an app
     ever reaches, through the manager which holds it.
 
     """
 
     def __init__(self, workspace: swappWorkspaceFiles | None = None,
-                 place: swappFilePlace | None = None,
+                 deposit: swappFilesDeposit | None = None,
                  chooser: swappFileChooser | None = None,
                  reachable: bool = True):
         """Create the provision of files.
 
         :param workspace: (swappWorkspaceFiles) The files of the workspace, None for a new one
-        :param place: (swappFilePlace) The places of the deposit API, None for a new one where files are brought
+        :param deposit: (swappFilesDeposit) The access to the deposit API, None for a new one where files are brought
         :param chooser: (swappFileChooser) What asks the person for files, None for a new one
         :param reachable: (bool) True when the person designates files which stand already
         :raises: sppasTypeError: One of the given objects is of a wrong type
@@ -108,17 +110,17 @@ class swappFileProvision:
         self.__handing = swappAppExchange(workspace)
 
         # Nothing of the deposit API is built where the files stand already.
-        self.__place = None
+        self.__deposit = None
         self.__acceptance = None
         self.__delivery = None
         if reachable is False:
-            if place is None:
-                place = swappFilePlace()
-            if isinstance(place, swappFilePlace) is False:
-                raise sppasTypeError(place, "swappFilePlace")
-            self.__place = place
-            self.__acceptance = swappDepositAcceptance(place)
-            self.__delivery = swappResultDelivery(place)
+            if deposit is None:
+                deposit = swappFilesDeposit()
+            if isinstance(deposit, swappFilesDeposit) is False:
+                raise sppasTypeError(deposit, "swappFilesDeposit")
+            self.__deposit = deposit
+            self.__acceptance = swappDepositAcceptance(deposit)
+            self.__delivery = swappResultDelivery(deposit)
 
     # -----------------------------------------------------------------------
 
@@ -129,6 +131,72 @@ class swappFileProvision:
 
         """
         return self.__acceptance.what_is_accepted()
+
+    # -----------------------------------------------------------------------
+
+    def accepts_deposit_folder(self, folder: str) -> bool:
+        """Return True if the files can be put in a deposit folder an app gives.
+
+        Where the files stand already, nothing is brought: no deposit folder
+        is of any use, and the deposit API is not asked.
+
+        :param folder: (str) Deposit folder the deposit API gave to the app
+        :return: (bool) False when it is out of date, or when nothing is to be brought
+
+        """
+        if self.__deposit is None:
+            return False
+
+        return self.__deposit.is_in_duration(folder)
+
+    # -----------------------------------------------------------------------
+
+    def time_left(self, folder: str) -> float:
+        """Return how long the files of a deposit folder stay, in seconds.
+
+        Asking does not make them stay longer.
+
+        :param folder: (str) Deposit folder the files stand in, empty if there is none
+        :return: (float) Zero when there is no such folder, or when it has run out
+
+        """
+        if self.__deposit is None:
+            return 0.
+
+        return self.__deposit.time_left(folder)
+
+    # -----------------------------------------------------------------------
+
+    def container(self, parent: str, folder: str):
+        """Return what the deposit API shows of the end of a deposit folder.
+
+        :param parent: (str) Identifier of the node it is appended to
+        :param folder: (str) Deposit folder the files stand in, empty if there is none
+        :return: (TagNode)
+
+        """
+        return self.__deposit.container(parent, folder)
+
+    # -----------------------------------------------------------------------
+
+    def give_up(self, folder: str) -> list:
+        """Take out of the workspace every file which stood in a deposit folder.
+
+        The folder has run out: what it held was deleted, what an app produced
+        there included.
+
+        :param folder: (str) Deposit folder which has run out
+        :return: (list of str) Names of the files, with their path
+
+        """
+        _gone = list()
+        for _one in swappWorkspaceFiles.known_files(self.__workspace.workspace()):
+            _filename = _one.get_id()
+            if os.path.basename(os.path.dirname(_filename)) == folder:
+                _gone.append(_filename)
+        self.__workspace.remove(_gone)
+
+        return _gone
 
     # -----------------------------------------------------------------------
 
@@ -179,21 +247,21 @@ class swappFileProvision:
     # -----------------------------------------------------------------------
 
     def send(self, feeding: swappDataFiles, contents: dict) -> dict:
-        """Write the files in a place, and make them known and checked.
+        """Write the files in a deposit folder, and make them known and checked.
 
-        A place is asked for, the type of every file is read on its bytes,
+        A deposit folder is asked for, the type of every file is read on its bytes,
         and what is refused is said with its reason. Nothing is written when
-        no place is given.
+        no deposit folder is given.
 
         The contents travel in as many requests as there are files, so only
-        the files whose bytes came with this one are written, and the place
+        the files whose bytes came with this one are written, and the deposit folder
         the deposit stands in is asked for once: the one the deposit already
-        holds is kept, a second place being a second deposit.
+        holds is kept, a second deposit folder being a second deposit.
 
         :param feeding: (swappDataFiles) The files fed so far
         :param contents: (dict) The bytes of the files which came, by name
         :raises: sppasTypeError: The given files are not a swappDataFiles
-        :raises: OSError: The place cannot be written
+        :raises: OSError: The deposit folder cannot be written
         :return: (dict) The reason of every refused file, by name
 
         """
@@ -201,14 +269,15 @@ class swappFileProvision:
             raise sppasTypeError(feeding, "swappDataFiles")
 
         _refused = dict()
-        _place = feeding.place
-        if len(_place) == 0:
-            _place = self.__place.ask_for_a_place()
-        if len(_place) == 0:
-            _refused[""] = MSG_NO_PLACE
+        _folder = feeding.deposit_folder
+        if len(_folder) == 0:
+            _folder = self.__deposit.ask_for_deposit_folder()
+        if len(_folder) == 0:
+            _wait, _when = self.__deposit.when_there_will_be_room()
+            _refused[""] = MSG_NO_DEPOSIT_FOLDER + " " + MSG_ROOM.format(math.ceil(_when / 60.))
             return _refused
 
-        feeding.place = _place
+        feeding.deposit_folder = _folder
         _written = list()
         for _one in feeding.files:
             if _one.name not in contents:
@@ -216,10 +285,10 @@ class swappFileProvision:
             _content = contents[_one.name]
             if self.__acceptance.accepts_content(_content) is False:
                 _refused[_one.name] = MSG_CONTENT
-            elif self.__place.put(_place, _one.name, _content) is False:
-                _refused[_one.name] = self.__place.why_not(_place, _one.name, _content)
+            elif self.__deposit.put(_folder, _one.name, _content) is False:
+                _refused[_one.name] = self.__deposit.why_not(_folder, _one.name, _content)
             else:
-                _written.append(self.__place.path_of(_place, _one.name))
+                _written.append(self.__deposit.path_of(_folder, _one.name))
 
         self.__workspace.make_known(_written)
         self.__workspace.check(_written)
@@ -240,6 +309,23 @@ class swappFileProvision:
 
         """
         _chosen = self.__chooser.ask_for_files()
+        if len(_chosen) > 0:
+            self.make_known(_chosen)
+
+        return _chosen
+
+    # -----------------------------------------------------------------------
+
+    def ask_for_one_file(self) -> list:
+        """Ask the person for one file of the machine, and make it known.
+
+        It is asked for as ask_for_files() asks for several.
+
+        :raises: OSError: The chosen name cannot be read
+        :return: (list of str) The file which was chosen, with its path, empty if none
+
+        """
+        _chosen = self.__chooser.ask_for_one_file()
         if len(_chosen) > 0:
             self.make_known(_chosen)
 
@@ -276,31 +362,31 @@ class swappFileProvision:
 
     # -----------------------------------------------------------------------
 
-    def take_out(self, filenames: list, place: str = "") -> int:
-        """Take files out of the workspace, and out of the place they stand in.
+    def take_out(self, filenames: list, folder: str = "") -> int:
+        """Take files out of the workspace, and out of the deposit folder they stand in.
 
         A file which was deposited has traveled: taking it back erases the
         copy which was made of it, so that what she takes back is gone from
-        the place as it is gone from the list. A file which was only added
-        has nothing in a place, and the place is left alone.
+        the deposit folder as it is gone from the list. A file which was only added
+        has nothing in a deposit folder, and the deposit folder is left alone.
 
         :param filenames: (list of str) Names of the files, with their path
-        :param place: (str) Place the deposit stands in, empty if none
+        :param folder: (str) Deposit folder the deposit stands in, empty if none
         :return: (int) Number of removed files, roots and paths
 
         """
-        if len(place) == 0:
+        if len(folder) == 0:
             return self.__workspace.remove(filenames)
 
         _removed = 0
         for _name in filenames:
-            _path = self.__place.path_of(place, _name)
+            _path = self.__deposit.path_of(folder, _name)
             if len(_path) == 0:
                 # Nothing of it was deposited: it is only in the list.
                 _removed += self.__workspace.remove([_name])
                 continue
             _removed += self.__workspace.remove([_path])
-            self.__place.remove(place, _name)
+            self.__deposit.remove(folder, _name)
 
         return _removed
 
@@ -451,19 +537,19 @@ class swappFileProvision:
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, place: str, name: str) -> str:
+    def address_of(self, folder: str, name: str) -> str:
         """Return the address a produced file is reached at.
 
-        :param place: (str) Place the file stands in
+        :param folder: (str) Deposit folder the file stands in
         :param name: (str) Name of the file
         :return: (str) Empty when the file is reached at no address
 
         """
-        return self.__delivery.address_of(place, name)
+        return self.__delivery.address_of(folder, name)
 
     # -----------------------------------------------------------------------
 
-    def address_of_all(self, place: str, filenames: list) -> str:
+    def address_of_all(self, folder: str, filenames: list) -> str:
         """Return the address of one archive holding the given files.
 
         A batch of ten files is got back in one gesture and not in ten. The
@@ -471,12 +557,12 @@ class swappFileProvision:
         deposit like any other: it is reached by an address of the same kind
         and it perishes with the deposit which holds it.
 
-        :param place: (str) Place the files stand in
+        :param folder: (str) Deposit folder the files stand in
         :param filenames: (list of str) Names of the files, with their path
         :return: (str) Empty when no archive could be made
 
         """
-        if self.__place is None or len(place) == 0 or len(filenames) == 0:
+        if self.__deposit is None or len(folder) == 0 or len(filenames) == 0:
             return ""
 
         _archive = io.BytesIO()
@@ -492,11 +578,11 @@ class swappFileProvision:
             return ""
 
         _name = MSG_ARCHIVE_NAME
-        self.__place.remove(place, _name)
-        if self.__place.put(place, _name, _archive.getvalue()) is False:
+        self.__deposit.remove(folder, _name)
+        if self.__deposit.put(folder, _name, _archive.getvalue()) is False:
             return ""
 
-        return self.__delivery.address_of(place, _name)
+        return self.__delivery.address_of(folder, _name)
 
     # -----------------------------------------------------------------------
 

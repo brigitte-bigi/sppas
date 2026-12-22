@@ -41,7 +41,7 @@
 from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
 
-from .files_place import swappFilePlace
+from .files_deposit import swappFilesDeposit
 
 # ---------------------------------------------------------------------------
 
@@ -50,7 +50,7 @@ class swappResultDelivery:
     """Give the address of a produced file, and serve what it names.
 
     An address leads to the file it names and to nothing else of the machine,
-    and it lives as long as the file does: both are answered by the place the
+    and it lives as long as the file does: both are answered by the deposit folder the
     file stands in.
 
     The provision of files creates it where the files have to be brought,
@@ -65,31 +65,31 @@ class swappResultDelivery:
 
     """
 
-    def __init__(self, place: swappFilePlace | None = None):
+    def __init__(self, deposit: swappFilesDeposit | None = None):
         """Create the delivery of the produced files.
 
-        :param place: (swappFilePlace) The places of the deposit API, None for a new one
-        :raises: sppasTypeError: The given place is not a swappFilePlace
+        :param deposit: (swappFilesDeposit) The access to the deposit API, None for a new one
+        :raises: sppasTypeError: The given access is not a swappFilesDeposit
 
         """
-        if place is None:
-            place = swappFilePlace()
-        if isinstance(place, swappFilePlace) is False:
-            raise sppasTypeError(place, "swappFilePlace")
+        if deposit is None:
+            deposit = swappFilesDeposit()
+        if isinstance(deposit, swappFilesDeposit) is False:
+            raise sppasTypeError(deposit, "swappFilesDeposit")
 
-        self.__place = place
+        self.__deposit = deposit
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, place: str, name: str) -> str:
+    def address_of(self, folder: str, name: str) -> str:
         """Return the address a produced file is reached at.
 
-        :param place: (str) Place the file stands in
+        :param folder: (str) Deposit folder the file stands in
         :param name: (str) Name of the file
         :return: (str) Empty when the file is not reached at any address
 
         """
-        return self.__place.address_of(place, name)
+        return self.__deposit.address_of(folder, name)
 
     # -----------------------------------------------------------------------
 
@@ -103,4 +103,4 @@ class swappResultDelivery:
         :return: (bytes) Empty when there is nothing to give
 
         """
-        return self.__place.serve(address)
+        return self.__deposit.serve(address)

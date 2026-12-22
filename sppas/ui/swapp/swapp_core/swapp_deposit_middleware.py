@@ -59,6 +59,11 @@ class swappDepositMiddleware:
     JSON of the server: an address whose signature is missing, wrong or out
     of date is answered as one which names no file -- nothing at all.
 
+    An address of the deposit is followed from a page which is open: its
+    signature is accepted as long as such a page is answered, which is
+    "pagettl" of "signedurl". Whether the file is still there is said by the
+    last use of its deposit folder, and never by the signature.
+
     """
 
     def __init__(self, application, json_filename: str):
@@ -115,10 +120,9 @@ class swappDepositMiddleware:
         :return: (bool)
 
         """
-        _ttl = self.__signed_cfg.get("ttl", None)
-        if _ttl is None:
+        if self.__signed_cfg["ttl"] is None:
             return True
         if self.__signed_url.match_protect(path, self.__signed_cfg.get("protect", [])) is False:
             return True
 
-        return self.__signed_url.verify(path, query_string, _ttl)
+        return self.__signed_url.verify(path, query_string, self.__signed_cfg["pagettl"])

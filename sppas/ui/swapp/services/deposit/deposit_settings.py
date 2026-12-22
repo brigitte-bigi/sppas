@@ -39,12 +39,15 @@
 """
 
 from __future__ import annotations
+import math
 import os
 import tempfile
 
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import NegativeValueError
+
+from ...swapp_core.swappsg import swapp_settings
 
 # ---------------------------------------------------------------------------
 
@@ -58,24 +61,36 @@ class swappDepositSettings:
     """Convenient class to hold the values of the deposit space.
 
     Each value is said here and read from here: a value written twice is a
-    value which will differ from itself. Three of them are decided by SPPAS;
-    the size of one file is not, the front server refusing beyond it.
+    value which will differ from itself. Four of them are decided by SPPAS;
+    the size of one file is not: the front server refuses a request beyond
+    10 MB, and a request carries the fields of the page with the file.
+
+    When SPPAS is served locally, there is no front server, and the disk is
+    the one of the person: neither the size of a file nor the volume of a
+    folder is limited.
 
     """
+
+    # A person is given twenty seconds at least to keep her files (WCAG 2.2.1).
+    SHORTEST_WARNING = 20.
 
     def __init__(self):
         """Create the settings with the value of each entry."""
         self.__space = os.path.join(tempfile.gettempdir(), "sppas_deposit")
         self.__duration = 30. * MINUTE
-        self.__signature_life = 30. * MINUTE
-        self.__file_size = 10 * MEGABYTE
-        self.__place_volume = 100 * MEGABYTE
-        self.__places = 10
+        self.__signature_life = self.__duration
+        self.__warned_before = 5. * MINUTE
+        self.__file_size = 9800000
+        self.__folder_volume = 100 * MEGABYTE
+        self.__max_folders = 10
+        if swapp_settings.served_locally is True:
+            self.__file_size = math.inf
+            self.__folder_volume = math.inf
 
     # -----------------------------------------------------------------------
 
     def get_space(self) -> str:
-        """Return the folder the places stand in.
+        """Return the folder of the space, in which the deposit folders stand.
 
         :return: (str)
 
@@ -85,7 +100,7 @@ class swappDepositSettings:
     # -----------------------------------------------------------------------
 
     def set_space(self, space: str) -> None:
-        """Set the folder the places stand in.
+        """Set the folder of the space, in which the deposit folders stand.
 
         :param space: (str) Name of the folder, with its path
         :raises: sppasTypeError: The given folder is not a string
@@ -99,7 +114,7 @@ class swappDepositSettings:
     # -----------------------------------------------------------------------
 
     def get_duration(self) -> float:
-        """Return how long a place lasts, in seconds.
+        """Return how long a deposit folder lasts after its last use, in seconds.
 
         :return: (float)
 
@@ -109,21 +124,56 @@ class swappDepositSettings:
     # -----------------------------------------------------------------------
 
     def set_duration(self, duration: int | float) -> None:
-        """Set how long a place lasts, in seconds.
+        """Set how long a deposit folder lasts after its last use, in seconds.
 
-        :param duration: (int|float) Duration of a place
+        What authorizes an address never lasts longer than the folder: its
+        life is brought down to the given duration when it is above it. How
+        long before the end a person is warned is brought down to half of it.
+
+        :param duration: (int|float) Duration of a deposit folder
         :raises: sppasTypeError: The given duration is not a number
         :raises: NegativeValueError: The given duration is negative
 
         """
         self.__duration = swappDepositSettings.validate_number(duration)
+        if self.__signature_life > self.__duration:
+            self.__signature_life = self.__duration
+        if self.__warned_before > self.__duration / 2.:
+            self.__warned_before = self.__duration / 2.
+
+    # -----------------------------------------------------------------------
+
+    def get_warned_before(self) -> float:
+        """Return how long before the end of a deposit folder a person is warned, in seconds.
+
+        :return: (float) Never more than half the duration of a deposit folder
+
+        """
+        return self.__warned_before
+
+    # -----------------------------------------------------------------------
+
+    def set_warned_before(self, before: int | float) -> None:
+        """Set how long before the end of a deposit folder a person is warned, in seconds.
+
+        :param before: (int|float) Time a person is given to keep her files
+        :raises: sppasTypeError: The given time is not a number
+        :raises: NegativeValueError: The given time is negative
+        :raises: sppasValueError: The given time is under twenty seconds, or over half the duration
+
+        """
+        _before = swappDepositSettings.validate_number(before)
+        if _before < swappDepositSettings.SHORTEST_WARNING or _before > self.__duration / 2.:
+            raise sppasValueError("warned_before", before)
+
+        self.__warned_before = _before
 
     # -----------------------------------------------------------------------
 
     def get_signature_life(self) -> float:
         """Return how long what authorizes an address lasts, in seconds.
 
-        :return: (float) Never less than the duration of a place
+        :return: (float) Never more than the duration of a deposit folder
 
         """
         return self.__signature_life
@@ -136,21 +186,21 @@ class swappDepositSettings:
         :param life: (int|float) Life of a signature
         :raises: sppasTypeError: The given life is not a number
         :raises: NegativeValueError: The given life is negative
-        :raises: sppasValueError: The given life is shorter than a place lasts
+        :raises: sppasValueError: The given life is longer than a deposit folder lasts
 
         """
         _life = swappDepositSettings.validate_number(life)
-        if _life < self.__duration:
+        if _life > self.__duration:
             raise sppasValueError("signature_life", life)
 
         self.__signature_life = _life
 
     # -----------------------------------------------------------------------
 
-    def get_file_size(self) -> int:
+    def get_file_size(self) -> int | float:
         """Return the size one file does not exceed, in bytes.
 
-        :return: (int)
+        :return: (int|float) math.inf when it is not limited
 
         """
         return self.__file_size
@@ -169,47 +219,47 @@ class swappDepositSettings:
 
     # -----------------------------------------------------------------------
 
-    def get_place_volume(self) -> int:
-        """Return the volume one place does not exceed, in bytes.
+    def get_folder_volume(self) -> int | float:
+        """Return the volume one deposit folder does not exceed, in bytes.
 
-        :return: (int)
+        :return: (int|float) math.inf when it is not limited
 
         """
-        return self.__place_volume
+        return self.__folder_volume
 
     # -----------------------------------------------------------------------
 
-    def set_place_volume(self, volume: int | float) -> None:
-        """Set the volume one place does not exceed, in bytes.
+    def set_folder_volume(self, volume: int | float) -> None:
+        """Set the volume one deposit folder does not exceed, in bytes.
 
-        :param volume: (int|float) Volume of one place
+        :param volume: (int|float) Volume of one folder
         :raises: sppasTypeError: The given volume is not a number
         :raises: NegativeValueError: The given volume is negative
 
         """
-        self.__place_volume = int(swappDepositSettings.validate_number(volume))
+        self.__folder_volume = int(swappDepositSettings.validate_number(volume))
 
     # -----------------------------------------------------------------------
 
-    def get_places(self) -> int:
-        """Return how many places the space holds at a time.
+    def get_max_folders(self) -> int:
+        """Return how many deposit folders the space holds at a time, at most.
 
         :return: (int)
 
         """
-        return self.__places
+        return self.__max_folders
 
     # -----------------------------------------------------------------------
 
-    def set_places(self, places: int | float) -> None:
-        """Set how many places the space holds at a time.
+    def set_max_folders(self, folders: int | float) -> None:
+        """Set how many deposit folders the space holds at a time, at most.
 
-        :param places: (int|float) Number of places
+        :param folders: (int|float) Number of folders
         :raises: sppasTypeError: The given number is not a number
         :raises: NegativeValueError: The given number is negative
 
         """
-        self.__places = int(swappDepositSettings.validate_number(places))
+        self.__max_folders = int(swappDepositSettings.validate_number(folders))
 
     # -----------------------------------------------------------------------
 
@@ -237,6 +287,7 @@ class swappDepositSettings:
     space = property(get_space, set_space)
     duration = property(get_duration, set_duration)
     signature_life = property(get_signature_life, set_signature_life)
+    warned_before = property(get_warned_before, set_warned_before)
     file_size = property(get_file_size, set_file_size)
-    place_volume = property(get_place_volume, set_place_volume)
-    places = property(get_places, set_places)
+    folder_volume = property(get_folder_volume, set_folder_volume)
+    max_folders = property(get_max_folders, set_max_folders)

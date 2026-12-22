@@ -47,10 +47,10 @@ from .deposit_settings import swappDepositSettings
 
 
 class swappSpaceAcceptance:
-    """Answer whether a size, a volume or a number of places is accepted.
+    """Answer whether a size, a volume or a number of folders is accepted.
 
     It reads no disk and writes nothing: it is given a number and answers on
-    the values of the settings. The number of places it answers on is counted
+    the values of the settings. The number of folders it answers on is counted
     by whoever asks, after the forgetting.
 
     """
@@ -72,14 +72,14 @@ class swappSpaceAcceptance:
     # -----------------------------------------------------------------------
 
     def what_is_accepted(self) -> tuple:
-        """Return the size of one file, the volume of one place, the places.
+        """Return the size of one file, the volume of one folder, the number of folders.
 
-        :return: (tuple) Three values, as the settings hold them
+        :return: (tuple) Three values, as the settings hold them: math.inf for what is not limited
 
         """
         return (self.__settings.file_size,
-                self.__settings.place_volume,
-                self.__settings.places)
+                self.__settings.folder_volume,
+                self.__settings.max_folders)
 
     # -----------------------------------------------------------------------
 
@@ -99,29 +99,29 @@ class swappSpaceAcceptance:
     # -----------------------------------------------------------------------
 
     def accepts_volume(self, volume: int | float) -> bool:
-        """Return True if a place holding the given volume is accepted.
+        """Return True if a deposit folder holding the given volume is accepted.
 
-        :param volume: (int|float) Volume of one place, in bytes
+        :param volume: (int|float) Volume of one folder, in bytes
         :raises: sppasTypeError: The given volume is not a number
-        :return: (bool) False beyond the volume one place may hold
+        :return: (bool) False beyond the volume one folder may hold
 
         """
         if isinstance(volume, (int, float)) is False:
             raise sppasTypeError(volume, "int")
 
-        return volume <= self.__settings.place_volume
+        return volume <= self.__settings.folder_volume
 
     # -----------------------------------------------------------------------
 
-    def accepts_one_more_place(self, places: int) -> bool:
-        """Return True if a place can be made while the space holds the given ones.
+    def accepts_one_more_folder(self, folders: int) -> bool:
+        """Return True if a deposit folder can be made while the space holds the given ones.
 
-        :param places: (int) Number of places standing, counted after the forgetting
+        :param folders: (int) Number of folders standing, counted after the forgetting
         :raises: sppasTypeError: The given number is not a number
-        :return: (bool) False when the space already holds as many places as it may
+        :return: (bool) False when the space already holds as many folders as it may
 
         """
-        if isinstance(places, (int, float)) is False:
-            raise sppasTypeError(places, "int")
+        if isinstance(folders, (int, float)) is False:
+            raise sppasTypeError(folders, "int")
 
-        return places < self.__settings.places
+        return folders < self.__settings.max_folders

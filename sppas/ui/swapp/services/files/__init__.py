@@ -46,7 +46,7 @@ from .files_handing import swappAppExchange
 from .files_record import swappFilesRecord
 from .files_view import swappDepositView
 from .files_acceptance import swappDepositAcceptance
-from .files_place import swappFilePlace
+from .files_deposit import swappFilesDeposit
 from .files_delivery import swappResultDelivery
 from .files_chooser import swappFileChooser
 from .files_provision import swappFileProvision
@@ -63,7 +63,7 @@ __all__ = (
     "swappFilesRecord",
     "swappDepositView",
     "swappDepositAcceptance",
-    "swappFilePlace",
+    "swappFilesDeposit",
     "swappResultDelivery",
     "swappFileChooser",
     "swappFileProvision",

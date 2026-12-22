@@ -2,7 +2,7 @@
 :filename: sppas.ui.swapp.services.deposit.deposit_address.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The address a file of a place is reached at.
+:summary: The address a file of a deposit folder is reached at.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -42,16 +42,16 @@ from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
 
 from .deposit_settings import swappDepositSettings
-from .deposit_place import swappSpaceFolder
+from .deposit_folder import swappSpaceFolder
 
 # ---------------------------------------------------------------------------
 
 
 class swappFileAddress:
-    """Make the address of a file of a place, and read what one names.
+    """Make the address of a file of a deposit folder, and read what one names.
 
-    An address leads to a file of a place and to nothing else of the machine:
-    it is made of a place and of a name, and both are read again when it is
+    An address leads to a file of a deposit folder and to nothing else of the machine:
+    it is made of a deposit folder and of a name, and both are read again when it is
     followed. What authorizes it is verified by the front of the machine,
     which holds the secret; this class neither holds it nor reads it.
 
@@ -75,28 +75,28 @@ class swappFileAddress:
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, place: str, name: str) -> str:
-        """Return the address a file of a place is reached at.
+    def address_of(self, folder: str, name: str) -> str:
+        """Return the address a file of a deposit folder is reached at.
 
         It does not verify that the file stands there: that is asked of the
         folder of the space before.
 
-        :param place: (str) Name of the place
+        :param folder: (str) Name of the folder
         :param name: (str) Name of the file
-        :return: (str) Empty if the place or the name names nothing of the space
+        :return: (str) Empty if the folder or the name names nothing of the space
 
         """
-        _place = swappSpaceFolder.validate_entry(place)
+        _folder = swappSpaceFolder.validate_entry(folder)
         _name = swappSpaceFolder.validate_entry(name)
-        if len(_place) == 0 or len(_name) == 0:
+        if len(_folder) == 0 or len(_name) == 0:
             return ""
 
-        return swappFileAddress.PREFIX + _place + "/" + _name
+        return swappFileAddress.PREFIX + _folder + "/" + _name
 
     # -----------------------------------------------------------------------
 
     def what_it_names(self, address: str) -> tuple:
-        """Return the place and the name an address names.
+        """Return the folder and the name an address names.
 
         :param address: (str) Address to be read
         :return: (tuple) Two empty names if it names nothing of the space
@@ -111,19 +111,19 @@ class swappFileAddress:
         if len(_parts) != 2:
             return ("", "")
 
-        _place = swappSpaceFolder.validate_entry(_parts[0])
+        _folder = swappSpaceFolder.validate_entry(_parts[0])
         _name = swappSpaceFolder.validate_entry(_parts[1])
-        if len(_place) == 0 or len(_name) == 0:
+        if len(_folder) == 0 or len(_name) == 0:
             return ("", "")
 
-        return (_place, _name)
+        return (_folder, _name)
 
     # -----------------------------------------------------------------------
 
     def signature_life(self) -> float:
         """Return how long what authorizes an address lasts, in seconds.
 
-        :return: (float) Never less than the duration of a place
+        :return: (float) Never more than the duration of a deposit folder
 
         """
         return self.__settings.signature_life

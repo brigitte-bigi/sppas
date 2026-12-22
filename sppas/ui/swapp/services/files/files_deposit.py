@@ -1,8 +1,8 @@
 """
-:filename: sppas.ui.swapp.services.files.files_place.py
+:filename: sppas.ui.swapp.services.files.files_deposit.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The place the deposit API gives, and what is written in it.
+:summary: The access to the deposit API: a deposit folder, and what is written in it.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -41,13 +41,14 @@
 from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
 
+from ..deposit.deposit_manager import swappDepositManager
 from ..deposit.deposit_space import swappDepositSpace
 
 # ---------------------------------------------------------------------------
 
 
-class swappFilePlace:
-    """Ask the deposit API for a place, and write the files in it.
+class swappFilesDeposit:
+    """Ask the deposit API for a deposit folder, and write the files in it.
 
     It is the only class of this service which calls that API, so it is the
     only one to be read again the day it changes. Nothing is decided here: a
@@ -75,7 +76,8 @@ class swappFilePlace:
     def what_is_accepted(self) -> dict:
         """Return what the deposit API accepts.
 
-        :return: (dict) The size of one file, the volume and the number of places
+        :return: (dict) The size of one file, the volume and the number of deposit folders;
+            math.inf for what is not limited
 
         """
         _size, _volume, _deposits = self.__api.what_is_accepted()
@@ -89,96 +91,132 @@ class swappFilePlace:
 
     # -----------------------------------------------------------------------
 
-    def ask_for_a_place(self) -> str:
-        """Return the place the deposit API gives.
+    def ask_for_deposit_folder(self) -> str:
+        """Return the deposit folder the deposit API gives.
 
         When it is refused, the hour at which there will be room is kept, to
         be said by when_there_will_be_room().
 
         :raises: OSError: The folder of the space cannot be made
-        :return: (str) Empty when no place is given
+        :return: (str) Empty when no deposit folder is given
 
         """
-        _place, self.__when = self.__api.ask_for_a_place()
+        _folder, self.__when = self.__api.ask_for_deposit_folder()
 
-        return _place
+        return _folder
+
+    # -----------------------------------------------------------------------
+
+    def is_in_duration(self, folder: str) -> bool:
+        """Return True if a deposit folder stands, and is not out of date.
+
+        :param folder: (str) Deposit folder the deposit API gave
+        :return: (bool) False when the deposit folder is not one, or is out of date
+
+        """
+        return self.__api.is_in_duration(folder)
+
+    # -----------------------------------------------------------------------
+
+    def time_left(self, folder: str) -> float:
+        """Return how long a deposit folder has left, in seconds.
+
+        :param folder: (str) Deposit folder the deposit API gave
+        :return: (float) Zero when the deposit folder is not one, or is out of date
+
+        """
+        return self.__api.time_left(folder)
+
+    # -----------------------------------------------------------------------
+
+    def container(self, parent: str, folder: str):
+        """Return what shows a person until when the files of a deposit folder stay.
+
+        The deposit API builds it: it is given as it is.
+
+        :param parent: (str) Identifier of the node it is appended to
+        :param folder: (str) Deposit folder the deposit API gave, empty if there is none
+        :return: (TagNode)
+
+        """
+        return swappDepositManager(parent, self.__api).container(folder)
 
     # -----------------------------------------------------------------------
 
     def when_there_will_be_room(self) -> tuple:
-        """Return whether a place was refused, and when to come back.
+        """Return whether a deposit folder was refused, and when to come back.
 
-        :return: (tuple) Whether the last place asked for was refused, and in how many seconds
+        :return: (tuple) Whether the last deposit folder asked for was refused, and in how many seconds
 
         """
         return (self.__when > 0., self.__when)
 
     # -----------------------------------------------------------------------
 
-    def put(self, place: str, name: str, content: bytes) -> bool:
-        """Write a file in a place, under the name it is given.
+    def put(self, folder: str, name: str, content: bytes) -> bool:
+        """Write a file in a deposit folder, under the name it is given.
 
-        :param place: (str) Place the deposit API gave
+        :param folder: (str) Deposit folder the deposit API gave
         :param name: (str) Name the file stands under
         :param content: (bytes) Bytes of the file
         :raises: OSError: The file cannot be written
         :return: (bool) False when the deposit API refused it
 
         """
-        _given, _reason = self.__api.put(place, name, content)
+        _given, _reason = self.__api.put(folder, name, content)
 
         return _given
 
     # -----------------------------------------------------------------------
 
-    def remove(self, place: str, name: str) -> bool:
-        """Take a file out of a place.
+    def remove(self, folder: str, name: str) -> bool:
+        """Take a file out of a deposit folder.
 
-        :param place: (str) Place the deposit API gave
+        :param folder: (str) Deposit folder the deposit API gave
         :param name: (str) Name the file stands under
         :return: (bool) False when nothing of that name was there
 
         """
-        return self.__api.remove(place, name)
+        return self.__api.remove(folder, name)
 
     # -----------------------------------------------------------------------
 
-    def why_not(self, place: str, name: str, content: bytes) -> str:
+    def why_not(self, folder: str, name: str, content: bytes) -> str:
         """Return why the deposit API refuses a file, and write nothing.
 
-        :param place: (str) Place the deposit API gave
+        :param folder: (str) Deposit folder the deposit API gave
         :param name: (str) Name the file would stand under
         :param content: (bytes) Bytes of the file
         :return: (str) Empty when the deposit API accepts it
 
         """
-        _given, _reason = self.__api.put(place, name, content)
+        _given, _reason = self.__api.put(folder, name, content)
 
         return _reason
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, place: str, name: str) -> str:
-        """Return the address a file of a place is reached at.
+    def address_of(self, folder: str, name: str) -> str:
+        """Return the address a file of a deposit folder is reached at.
 
-        :param place: (str) Place the deposit API gave
+        :param folder: (str) Deposit folder the deposit API gave
         :param name: (str) Name of the file
-        :return: (str) Empty when the place is out of date or holds no such file
+        :return: (str) Empty when the deposit folder is out of date or holds no such file
 
         """
-        return self.__api.address_of(place, name)
+        return self.__api.address_of(folder, name)
 
     # -----------------------------------------------------------------------
 
-    def path_of(self, place: str, name: str) -> str:
-        """Return where a file of a place stands, with its path.
+    def path_of(self, folder: str, name: str) -> str:
+        """Return where a file of a deposit folder stands, with its path.
 
-        :param place: (str) Place the deposit API gave
+        :param folder: (str) Deposit folder the deposit API gave
         :param name: (str) Name of the file
-        :return: (str) Empty when the place is out of date or holds no such file
+        :return: (str) Empty when the deposit folder is out of date or holds no such file
 
         """
-        return self.__api.path_of(place, name)
+        return self.__api.path_of(folder, name)
 
     # -----------------------------------------------------------------------
 

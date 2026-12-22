@@ -40,6 +40,7 @@
 
 import base64
 import logging
+import math
 import os
 
 from sppas.core.coreutils import sppasTypeError
@@ -49,11 +50,13 @@ from .files_provision import swappFileProvision
 from .files_record import swappFilesRecord
 from .files_record import TASK_DESIGNATE
 from .files_record import TASK_FINISHED
+from .files_record import TASK_ONE_FILE
 from .files_record import TASK_SEND
 from .files_record import TASK_TAKE_BACK
 from .files_record import TASK_TAKE_BACK_ALL
 from .files_record import TASKS
 from .files_feeding import swappDataFiles
+from .files_view import MSG_ONE_EXPECTED
 from .files_view import swappDepositView
 from .files_workspace import swappWorkspaceFiles
 
@@ -206,12 +209,19 @@ class swappFilesController:
                 _entered.parse({"workspace": self.__entered})
                 self.__record.workspace = _entered.workspace
             self.__model.works_on(self.__record.workspace)
+            try:
+                self.__give_up_when_out_of_date()
+            except OSError as e:
+                logging.error(e)
+                self.__to_be_shown("failed", MSG_FAILED)
         else:
-            self.__record.place = _transmitted.place
+            self.__record.single_file = _transmitted.single_file
+            self.__record.deposit_folder = _transmitted.deposit_folder
             self.__record.fed = list(_transmitted.fed)
             self.__record.deposited = list(_transmitted.deposited)
             self.__record.treated = list(_transmitted.treated)
             self.__record.produced = list(_transmitted.produced)
+            self.__record.lost = list(_transmitted.lost)
 
         _task = swappFilesController.task_of(data)
         if _task not in TASKS:
@@ -246,6 +256,33 @@ class swappFilesController:
             self.__to_be_shown("on_server", MSG_ON_SERVER.format(len(self.__record.deposited)))
 
         self.__deposit_view.populate_tree_content(self.__record)
+        self.__append_end_of_deposit(self.__deposit_view.node)
+
+    # -----------------------------------------------------------------------
+
+    def carried(self, parent: str):
+        """Return the hidden fields which carry the record, for a page which does not show the container.
+
+        What shows the end of the deposit folder stands with them.
+
+        :param parent: (str) Identifier of the node they are appended to
+        :return: (TagNode)
+
+        """
+        _node = self.__deposit_view.carried(parent, self.__record)
+        self.__append_end_of_deposit(_node)
+
+        return _node
+
+    # -----------------------------------------------------------------------
+
+    def time_left(self) -> float:
+        """Return how long the files of the person stay on the server, in seconds.
+
+        :return: (float) Zero when there is no deposit folder, or when it has run out
+
+        """
+        return self.__model.time_left(self.__record.deposit_folder)
 
     # -----------------------------------------------------------------------
 
@@ -261,6 +298,24 @@ class swappFilesController:
         self.__record.reachable = self.__reachable
         self.__record.has_workspace = self.__has_workspace
         self.__record.workspace = self.__model.workspace()
+
+    # -----------------------------------------------------------------------
+
+    def set_deposit_folder(self, folder: str) -> None:
+        """Set the deposit folder what the person sends is put in.
+
+        The record carries it, as it carries one which was asked for when the
+        files were sent. One which is out of date is not set.
+
+        :param folder: (str) Deposit folder the deposit API gave to the app
+        :raises: sppasTypeError: The given deposit folder is not a string
+
+        """
+        if isinstance(folder, str) is False:
+            raise sppasTypeError(folder, "str")
+
+        if self.__model.accepts_deposit_folder(folder) is True:
+            self.__record.deposit_folder = folder
 
     # -----------------------------------------------------------------------
 
@@ -304,6 +359,68 @@ class swappFilesController:
     # Private
     # -----------------------------------------------------------------------
 
+    def __append_end_of_deposit(self, node) -> None:
+        """Append to a node what the deposit API shows of the end of the deposit folder.
+
+        Where the files stand already there is no deposit, and nothing is
+        appended.
+
+        :param node: (TagNode)
+
+        """
+        if self.__reachable is False:
+            node.append_child(self.__model.container(node.identifier, self.__record.deposit_folder))
+
+    # -----------------------------------------------------------------------
+
+    def __give_up_when_out_of_date(self) -> None:
+        """Give up the deposit folder the page transmitted, when it has run out.
+
+        What was deposited is lost: it is no longer in what is fed, nor in the
+        workspace, and neither is what an app produced with it. What was only
+        added is left as it was. The next sending asks for another folder.
+
+        """
+        _folder = self.__record.deposit_folder
+        if self.__reachable is True or len(_folder) == 0 or self.__model.time_left(_folder) > 0.:
+            return
+
+        _gone = self.__model.give_up(_folder)
+        _lost = list(self.__record.lost)
+        _fed = list()
+        for _name, _size in self.__record.fed:
+            if _name in self.__record.deposited:
+                _lost.append(_name)
+            else:
+                _fed.append((_name, _size))
+
+        self.__record.fed = _fed
+        self.__record.lost = _lost
+        self.__record.deposited = list()
+        self.__record.treated = swappFilesController.__without(self.__record.treated, _gone)
+        self.__record.produced = swappFilesController.__without(self.__record.produced, _gone)
+        self.__record.deposit_folder = ""
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __without(names: list, removed: list) -> list:
+        """Return the given names, but the removed ones.
+
+        :param names: (list of str)
+        :param removed: (list of str)
+        :return: (list of str) In the order they were given
+
+        """
+        _names = list()
+        for _name in names:
+            if (_name in removed) is False:
+                _names.append(_name)
+
+        return _names
+
+    # -----------------------------------------------------------------------
+
     def __do(self, task: str, data: dict) -> None:
         """Do the given task, and put in the record what is to be shown.
 
@@ -325,6 +442,9 @@ class swappFilesController:
 
         elif task == TASK_FINISHED:
             self.__model.finished()
+
+        elif task == TASK_ONE_FILE:
+            self.__take_one_file(data)
 
         if self.__reachable is False:
             self.__to_be_shown("accepted", self.__accepted())
@@ -361,7 +481,75 @@ class swappFilesController:
             self.__refused(_name, _reason)
             return
 
+        # A file which was lost is given again: it is added, as the first time.
         self.__record.feed(_name, int(_size))
+        self.__record.lost = swappFilesController.__without(self.__record.lost, [_name])
+
+    # -----------------------------------------------------------------------
+
+    def __take_one_file(self, data: dict) -> None:
+        """Take the one file an app asks for, in place of the one given before.
+
+        Where the files stand already, the file chooser is opened at once, for
+        one file. Where they have to be brought, the app asks, and the page
+        shows the control which chooses the file; the request which carries
+        its content takes it in, writes it in a deposit folder, and makes it known and
+        checked. A file which is refused is not left in what is to be sent.
+        An app given a declared workspace never asks for one file.
+
+        :param data: (dict) What a page sent, or what an app says
+
+        """
+        if self.__record.has_workspace is True:
+            return
+
+        self.__record.single_file = True
+        for _given in self.__given_names():
+            self.__take_back({TASK_TAKE_BACK: _given})
+
+        if self.__reachable is True:
+            if len(self.__model.ask_for_one_file()) == 0:
+                self.__to_be_shown("failed", self.__model.why_no_file())
+            return
+
+        # An app which asks says the task, and nothing of the record.
+        if ("reachable" in data) is False:
+            return
+
+        _contents = swappFilesController.__contents_of(data)
+        if len(_contents) != 1:
+            self.__to_be_shown("failed", MSG_ONE_EXPECTED)
+            return
+
+        self.__record.lost = list()
+        self.__designate(data)
+        self.__send(data)
+        if len(self.__record.deposited) == 0:
+            self.__record.fed = list()
+
+    # -----------------------------------------------------------------------
+
+    def __given_names(self) -> list:
+        """Return the names of the files she gave, those an app treated included.
+
+        Where the files stand already, what she gave is read in the workspace,
+        but what an app produced; where they have to be brought, it is what
+        was fed.
+
+        :return: (list of str) With their path where the files stand already
+
+        """
+        _names = list()
+        if self.__reachable is True:
+            for _one in swappWorkspaceFiles.known_files(self.__model.workspace()):
+                _name = _one.get_id()
+                if (_name in self.__record.produced) is False:
+                    _names.append(_name)
+        else:
+            for _name, _size in self.__record.fed:
+                _names.append(_name)
+
+        return _names
 
     # -----------------------------------------------------------------------
 
@@ -377,7 +565,7 @@ class swappFilesController:
         if len(_name) == 0:
             return
 
-        self.__model.take_out([_name], self.__record.place)
+        self.__model.take_out([_name], self.__record.deposit_folder)
 
         _fed = list()
         for _one_name, _one_size in self.__record.fed:
@@ -394,41 +582,36 @@ class swappFilesController:
                 _deposited.append(_one_name)
 
         self.__record.deposited = _deposited
+        self.__record.lost = swappFilesController.__without(self.__record.lost, [_name])
 
     # -----------------------------------------------------------------------
 
     def __take_back_all(self) -> None:
         """Take back every file she gave which can be, each one as one at a time.
 
-        A file an app treated cannot be taken back: it stays. Where the files
-        stand already, what she gave is read in the workspace, but what an app
-        produced; where they have to be brought, it is what was fed.
+        A file an app treated cannot be taken back: it stays. One which was
+        lost can be, whether an app had treated it or not.
 
         """
-        _names = list()
-        if self.__reachable is True:
-            for _one in swappWorkspaceFiles.known_files(self.__model.workspace()):
-                _name = _one.get_id()
-                if (_name in self.__record.produced) is False and (_name in self.__record.treated) is False:
-                    _names.append(_name)
-        else:
-            _treated = list()
-            for _filename in self.__record.treated:
+        self.__record.lost = list()
+        _treated = list()
+        for _filename in self.__record.treated:
+            if self.__reachable is True:
+                _treated.append(_filename)
+            else:
                 _treated.append(os.path.basename(_filename))
-            for _name, _size in self.__record.fed:
-                if (_name in _treated) is False:
-                    _names.append(_name)
 
-        for _name in _names:
-            self.__take_back({TASK_TAKE_BACK: _name})
+        for _name in self.__given_names():
+            if (_name in _treated) is False:
+                self.__take_back({TASK_TAKE_BACK: _name})
 
     # -----------------------------------------------------------------------
 
     def __send(self, data: dict) -> None:
-        """Write what came in a place, and make it known and checked.
+        """Write what came in a deposit folder, and make it known and checked.
 
         The contents travel one file per request, each of them carrying the
-        record: what is written is what came with this request, and the place
+        record: what is written is what came with this request, and the deposit folder
         the deposit stands in is carried back for the next one.
 
         :param data: (dict) What a page sent, holding the bytes of one file
@@ -436,15 +619,19 @@ class swappFilesController:
         """
         _contents = swappFilesController.__contents_of(data)
         _feeding = self.__feeding()
-        _feeding.place = self.__record.place
+        _feeding.deposit_folder = self.__record.deposit_folder
 
         _refused = self.__model.send(_feeding, _contents)
-        self.__record.place = _feeding.place
+        self.__record.deposit_folder = _feeding.deposit_folder
         for _name in _refused:
             if len(_name) == 0:
-                self.__to_be_shown("no_place", _refused[_name])
+                self.__to_be_shown("no_deposit_folder", _refused[_name])
             else:
                 self.__refused(_name, _refused[_name])
+
+        # With no deposit folder, nothing was written: nothing is deposited.
+        if "" in _refused:
+            return
 
         # What traveled is deposited, and is no longer what sending sends.
         # What was refused stays as it was: it is said, and the person takes
@@ -467,8 +654,9 @@ class swappFilesController:
     def __contents_of(data: dict) -> dict:
         """Return the bytes a page sent, by name of file.
 
-        A page sends one file and its content, encoded, the bytes of a file
-        not being text. A caller which is no page gives them as they are.
+        A page sends one file, as it is, in the form which carries its name:
+        WhakerPy gives its content under "upload_file", as text when its bytes
+        are UTF-8. A content can also be given encoded in base64, or as bytes.
 
         :param data: (dict) What a page sent
         :return: (dict) Empty when no content came
@@ -482,6 +670,16 @@ class swappFilesController:
         _content = data.get("content", "")
         if isinstance(_name, str) is False or len(_name) == 0:
             return dict()
+
+        _uploaded = data.get("upload_file", None)
+        if isinstance(_uploaded, dict) is True:
+            _content = _uploaded.get("file_content", None)
+            if isinstance(_content, str) is True:
+                _content = _content.encode("utf-8")
+            if isinstance(_content, bytes) is False:
+                logging.error("The content of {} could not be read.".format(_name))
+                return dict()
+
         if isinstance(_content, bytes) is True:
             return {_name: _content}
         if isinstance(_content, str) is False or len(_content) == 0:
@@ -512,12 +710,14 @@ class swappFilesController:
     def __accepted(self) -> str:
         """Return what is accepted, said in a few words.
 
-        :return: (str) Empty when the deposit API answers nothing
+        :return: (str) Empty when the deposit API answers nothing, or limits nothing
 
         """
         try:
             _accepted = self.__model.what_is_accepted()
         except NotImplementedError:
+            return ""
+        if math.inf in (_accepted["volume"], _accepted["size"]):
             return ""
 
         return MSG_ACCEPTED_HERE.format(self.__record_volume(), _accepted["volume"], _accepted["size"])

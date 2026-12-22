@@ -46,43 +46,73 @@
 
 from __future__ import annotations
 import unittest
+import html
 import io
 import os
 import shutil
 import tempfile
+import time
 from unittest import mock
 
 from whakerpy.htmlmaker import HTMLTree
 
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
+from sppas.ui.swapp.services.deposit.deposit_folder import swappSpaceFolder
 from sppas.ui.swapp.services.deposit.deposit_settings import swappDepositSettings
 from sppas.ui.swapp.services.deposit.deposit_space import swappDepositSpace
 
 from sppas.ui.swapp.services.files.files_acceptance import swappDepositAcceptance
+from sppas.ui.swapp.services.files.files_acceptance import MSG_HIDDEN_FILE
 from sppas.ui.swapp.services.files.files_feeding import swappDataFiles
-from sppas.ui.swapp.services.files.files_place import swappFilePlace
+from sppas.ui.swapp.services.files.files_deposit import swappFilesDeposit
 from sppas.ui.swapp.services.files.files_workspace import swappWorkspaceFiles
 from sppas.ui.swapp.services.files.files_handing import swappAppExchange
 from sppas.ui.swapp.services.files.files_chooser import swappFileChooser
+from sppas.ui.swapp.services.files.files_chooser import MSG_NO_CHOOSER
 from sppas.ui.swapp.services.files.files_provision import swappFileProvision
+from sppas.ui.swapp.services.files.files_provision import MSG_NO_DEPOSIT_FOLDER
 from sppas.ui.swapp.services.files.files_delivery import swappResultDelivery
 from sppas.ui.swapp.services.files.files_record import swappFilesRecord
 from sppas.ui.swapp.services.files.files_view import swappDepositView
+from sppas.ui.swapp.services.files.files_controller import MSG_ACCEPTED_HERE
 from sppas.ui.swapp.services.files.files_controller import MSG_FAILED
 from sppas.ui.swapp.services.files.files_view import MSG_TREATED
+from sppas.ui.swapp.services.files.files_view import MSG_ONE_EXPECTED
 from sppas.ui.swapp.services.files.files_manager import swappFilesManager
 from sppas.ui.swapp.services.files.files_manager import MSG_NO_WINDOW
 from sppas.ui.swapp.services.files.files_view import MSG_ADDED
 from sppas.ui.swapp.services.files.files_view import MSG_REFUSED
 from sppas.ui.swapp.services.files.files_view import MSG_DEPOSITED
+from sppas.ui.swapp.services.files.files_view import MSG_GIVE_AGAIN
 from sppas.ui.swapp.services.files.files_manager import swappFilesManager
 from sppas.ui.swapp.services.files.files_record import TASKS
+from sppas.ui.swapp.services.files.files_record import TASK_ONE_FILE
 from sppas.ui.swapp.services.files.files_controller import swappFilesController
 
 from tests.swapp.page_requests import swappPageFields
 from tests.swapp.page_requests import files_request
+from tests.swapp.page_requests import file_request
+
+# ---------------------------------------------------------------------------
+
+# What is deposited is limited online: the tests are the ones of a server.
+ONLINE = mock.patch.object(swapp_settings, "served_locally", False)
+
+# ---------------------------------------------------------------------------
+
+
+def setUpModule():
+    """Have SPPAS served by a server, as long as a test does not say otherwise."""
+    ONLINE.start()
+
+
+def tearDownModule():
+    """Give the settings of swapp back as they were."""
+    ONLINE.stop()
 
 # ---------------------------------------------------------------------------
 
@@ -127,7 +157,7 @@ def sending_control(view):
 
 
 class TestDepositAcceptance(unittest.TestCase):
-    """TE1 to TE7. It reads nothing: no place, no API, no workspace."""
+    """TE1 to TE7. It reads nothing: no deposit folder, no API, no workspace."""
 
     def setUp(self):
         self.acceptance = swappDepositAcceptance()
@@ -163,6 +193,14 @@ class TestDepositAcceptance(unittest.TestCase):
         accepted, reason = self.acceptance.accepts("b.wav", deposit)
         self.assertTrue(accepted)
         self.assertEqual("", reason)
+
+    # -----------------------------------------------------------------------
+
+    def test_te60_a_name_which_begins_with_a_dot(self):
+        """TE60. It is refused when the file is added, with its reason. C16"""
+        for name in (".session", ".a.wav", " .a.wav"):
+            self.assertEqual((False, MSG_HIDDEN_FILE), self.acceptance.accepts(name, swappDataFiles()))
+        self.assertEqual((True, ""), self.acceptance.accepts("a.b.wav", swappDataFiles()))
 
     # -----------------------------------------------------------------------
 
@@ -269,8 +307,8 @@ class TestDeposit(unittest.TestCase):
         """
         self.deposit.feed("a.wav", 1024)
 
-        for placed in self.deposit.files:
-            self.assertEqual("", placed.content)
+        for fed in self.deposit.files:
+            self.assertEqual("", fed.content)
 
 # ---------------------------------------------------------------------------
 
@@ -366,7 +404,7 @@ class TestViews(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_te25_no_place_no_control_which_sends(self):
+    def test_te25_no_folder_no_control_which_sends(self):
         """TE25. Not one which is built and disabled: one which is not there.
         And what she fed stands as it was.
 
@@ -379,7 +417,7 @@ class TestViews(unittest.TestCase):
         view.populate_tree_content(record)
         self.assertIn("cta-button", text_of(view))
 
-        record.to_be_shown = {"no_place": "4 min 32 s"}
+        record.to_be_shown = {"no_deposit_folder": "4 min 32 s"}
         refused = swappDepositView(self.parent)
         refused.populate_tree_content(record)
         shown = text_of(refused)
@@ -390,7 +428,7 @@ class TestViews(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_te26_a_view_never_writes_what_it_was_not_given(self):
-        """TE26. No path, no place, no name of a folder, nothing of the
+        """TE26. No path, no deposit folder, no name of a folder, nothing of the
         machine: what the person may see was chosen before the view was
         called. B6
 
@@ -538,7 +576,7 @@ class TestInternalCall(unittest.TestCase):
         self.parent = HTMLTree("test_files").body_main.identifier
         self.settings = swappDepositSettings()
         self.settings.space = tempfile.mkdtemp(prefix="test_files_")
-        self.place = swappFilePlace(swappDepositSpace(self.settings))
+        self.files_deposit = swappFilesDeposit(swappDepositSpace(self.settings))
 
     def tearDown(self):
         shutil.rmtree(self.settings.space, ignore_errors=True)
@@ -551,26 +589,25 @@ class TestInternalCall(unittest.TestCase):
         the page last transmitted, and not nothing. T12
 
         """
-        manager = swappFilesManager(self.parent, place=self.place, reachable=False)
+        manager = swappFilesManager(self.parent, deposit=self.files_deposit, reachable=False)
         # What the page sent before: the file designated, then sent.
         manager.populate_view()
         manager.consumes(files_request(manager.container().serialize(), "designate",
                                        {"name": "a.wav", "size": "5"}))
         manager.populate_view()
-        manager.consumes(files_request(manager.container().serialize(), "send",
-                                       {"name": "a.wav", "content": "MTIzNDU="}))
+        manager.consumes(file_request(manager.container().serialize(), "send", {"name": "a.wav"}, b"12345"))
 
         record = manager.files_for_app() and None
         before = manager._swappFilesManager__controller.record
-        place, fed, deposited = before.place, list(before.fed), list(before.deposited)
-        self.assertTrue(len(place) > 0)
+        folder, fed, deposited = before.deposit_folder, list(before.fed), list(before.deposited)
+        self.assertTrue(len(folder) > 0)
         self.assertEqual(["a.wav"], deposited)
 
         # What an app says when it has finished: no field of the page.
         manager.consumes({"task": "finished"})
 
         after = manager._swappFilesManager__controller.record
-        self.assertEqual(place, after.place)
+        self.assertEqual(folder, after.deposit_folder)
         self.assertEqual(fed, after.fed)
         self.assertEqual(deposited, after.deposited)
 
@@ -728,6 +765,18 @@ class TestFileChooser(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_te28ter_a_closed_dialog_is_not_an_error(self):
+        """TE28. Nothing is said of a dialog which was closed, whatever it answers then."""
+        for answer in (None, "", list()):
+            chooser = TestFileChooser.a_chooser(answer)
+            self.assertEqual(list(), chooser.ask_for_files())
+            self.assertEqual("", chooser.why_nothing())
+        chooser = TestFileChooser.a_chooser("Error: no window")
+        self.assertEqual(list(), chooser.ask_for_files())
+        self.assertEqual(MSG_NO_CHOOSER, chooser.why_nothing())
+
+    # -----------------------------------------------------------------------
+
     def test_te28bis_what_she_chose_is_known_and_checked(self):
         """TE28. The files join the workspace as they stand: nothing is
         copied and nothing is asked of the deposit API. A person who chose
@@ -761,7 +810,7 @@ class TestLocalUse(unittest.TestCase):
 
         # The deposit API is absent: an error is raised as soon as it is built.
         self.absent = mock.patch(
-            "sppas.ui.swapp.services.files.files_place.swappDepositSpace",
+            "sppas.ui.swapp.services.files.files_deposit.swappDepositSpace",
             side_effect=RuntimeError("The deposit API is absent."))
         self.absent.start()
 
@@ -877,44 +926,44 @@ class TestLocalUse(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestFilePlace(unittest.TestCase):
+class TestFilesDeposit(unittest.TestCase):
     """TE16 and TE17. The only class which calls the deposit API."""
 
     def setUp(self):
         self.settings = swappDepositSettings()
         self.settings.space = tempfile.mkdtemp(prefix="test_files_")
         self.api = swappDepositSpace(self.settings)
-        self.place = swappFilePlace(self.api)
+        self.files_deposit = swappFilesDeposit(self.api)
 
     def tearDown(self):
         shutil.rmtree(self.settings.space, ignore_errors=True)
 
     # -----------------------------------------------------------------------
 
-    def test_te16_a_place_a_copy_and_an_address(self):
-        """TE16. A place asked for and obtained, a copy put there under the
+    def test_te16_a_folder_a_copy_and_an_address(self):
+        """TE16. A deposit folder asked for and obtained, a copy put there under the
         name it was given, an address which leads to it. T01, T05
 
         """
-        given = self.place.ask_for_a_place()
+        given = self.files_deposit.ask_for_deposit_folder()
         self.assertTrue(len(given) > 0)
 
-        self.assertTrue(self.place.put(given, "a.wav", b"12345"))
+        self.assertTrue(self.files_deposit.put(given, "a.wav", b"12345"))
 
-        address = self.place.address_of(given, "a.wav")
+        address = self.files_deposit.address_of(given, "a.wav")
         self.assertTrue(len(address) > 0)
         self.assertEqual(b"12345", self.api.serve(address))
 
     # -----------------------------------------------------------------------
 
-    def test_te35_a_file_taken_back_is_gone_from_the_place(self):
+    def test_te35_a_file_taken_back_is_gone_from_the_folder(self):
         """TE35. Taking back a deposited file erases the copy which was made
-        of it: the list and the place lose it together, and giving the same
+        of it: the list and the deposit folder lose it together, and giving the same
         file again gives it added. T09
 
         """
         workspace = swappWorkspaceFiles(sppasWorkspace())
-        provision = swappFileProvision(workspace, reachable=False, place=self.place)
+        provision = swappFileProvision(workspace, reachable=False, deposit=self.files_deposit)
 
         feeding = swappDataFiles()
         feeding.feed("a.wav", 5)
@@ -922,14 +971,14 @@ class TestFilePlace(unittest.TestCase):
         refused = provision.send(feeding, {"a.wav": b"12345", "b.wav": b"67890"})
         self.assertEqual(dict(), refused)
 
-        place = feeding.place
-        self.assertTrue(len(self.place.path_of(place, "a.wav")) > 0)
+        folder = feeding.deposit_folder
+        self.assertTrue(len(self.files_deposit.path_of(folder, "a.wav")) > 0)
 
-        provision.take_out(["a.wav"], place)
+        provision.take_out(["a.wav"], folder)
 
-        # The copy is gone, the other one stays, and so does the place.
-        self.assertEqual("", self.place.path_of(place, "a.wav"))
-        self.assertTrue(len(self.place.path_of(place, "b.wav")) > 0)
+        # The copy is gone, the other one stays, and so does the deposit folder.
+        self.assertEqual("", self.files_deposit.path_of(folder, "a.wav"))
+        self.assertTrue(len(self.files_deposit.path_of(folder, "b.wav")) > 0)
         self.assertEqual(["b.wav"],
                          [os.path.basename(f.get_id())
                           for f in files_of(provision.files_for_app())])
@@ -937,48 +986,48 @@ class TestFilePlace(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_te35bis_taking_back_what_was_only_added(self):
-        """TE35. A file which was never sent has nothing in a place: taking
-        it back leaves the place alone, and does nothing wrong. T09
+        """TE35. A file which was never sent has nothing in a deposit folder: taking
+        it back leaves the deposit folder alone, and does nothing wrong. T09
 
         """
         workspace = swappWorkspaceFiles(sppasWorkspace())
-        provision = swappFileProvision(workspace, reachable=False, place=self.place)
+        provision = swappFileProvision(workspace, reachable=False, deposit=self.files_deposit)
 
         feeding = swappDataFiles()
         feeding.feed("a.wav", 5)
         provision.send(feeding, {"a.wav": b"12345"})
-        place = feeding.place
+        folder = feeding.deposit_folder
 
-        # "c.wav" was added and never sent: nothing of it is in the place.
-        provision.take_out(["c.wav"], place)
+        # "c.wav" was added and never sent: nothing of it is in the deposit folder.
+        provision.take_out(["c.wav"], folder)
 
-        self.assertTrue(len(self.place.path_of(place, "a.wav")) > 0)
+        self.assertTrue(len(self.files_deposit.path_of(folder, "a.wav")) > 0)
 
     # -----------------------------------------------------------------------
 
     def test_te36_one_archive_for_every_produced_file(self):
         """TE36. Ten files are got back in one gesture: the archive is written
-        in the place, holds the produced files under their own names, and is
+        in the deposit folder, holds the produced files under their own names, and is
         reached by an address of the same kind as theirs. T05
 
         """
         import zipfile
 
         workspace = swappWorkspaceFiles(sppasWorkspace())
-        provision = swappFileProvision(workspace, reachable=False, place=self.place)
+        provision = swappFileProvision(workspace, reachable=False, deposit=self.files_deposit)
 
         feeding = swappDataFiles()
         feeding.feed("a.wav", 5)
         feeding.feed("b.wav", 5)
         provision.send(feeding, {"a.wav": b"12345", "b.wav": b"67890"})
-        place = feeding.place
+        folder = feeding.deposit_folder
 
-        produced = [self.place.path_of(place, "a.wav"),
-                    self.place.path_of(place, "b.wav")]
-        address = provision.address_of_all(place, produced)
+        produced = [self.files_deposit.path_of(folder, "a.wav"),
+                    self.files_deposit.path_of(folder, "b.wav")]
+        address = provision.address_of_all(folder, produced)
 
         self.assertTrue(len(address) > 0)
-        self.assertEqual(address, provision.address_of(place, "sppas-results.zip"))
+        self.assertEqual(address, provision.address_of(folder, "sppas-results.zip"))
 
         kept = provision.serve(address)
         with zipfile.ZipFile(io.BytesIO(kept)) as archive:
@@ -988,21 +1037,21 @@ class TestFilePlace(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_te36bis_nothing_produced_nothing_archived(self):
-        """TE36. No produced file, no place, or names which stand nowhere:
+        """TE36. No produced file, no deposit folder, or names which stand nowhere:
         no archive is made and no address is given. T05
 
         """
         workspace = swappWorkspaceFiles(sppasWorkspace())
-        provision = swappFileProvision(workspace, reachable=False, place=self.place)
+        provision = swappFileProvision(workspace, reachable=False, deposit=self.files_deposit)
 
         feeding = swappDataFiles()
         feeding.feed("a.wav", 5)
         provision.send(feeding, {"a.wav": b"12345"})
-        place = feeding.place
+        folder = feeding.deposit_folder
 
-        self.assertEqual("", provision.address_of_all(place, list()))
+        self.assertEqual("", provision.address_of_all(folder, list()))
         self.assertEqual("", provision.address_of_all("", ["/nowhere/a.wav"]))
-        self.assertEqual("", provision.address_of_all(place, ["/nowhere/a.wav"]))
+        self.assertEqual("", provision.address_of_all(folder, ["/nowhere/a.wav"]))
 
     # -----------------------------------------------------------------------
 
@@ -1011,16 +1060,16 @@ class TestFilePlace(unittest.TestCase):
         the API's, and this class says what that API said. F13, D2
 
         """
-        said = self.place.what_is_accepted()
+        said = self.files_deposit.what_is_accepted()
         self.assertEqual(self.api.what_is_accepted(),
                          (said["size"], said["volume"], said["deposits"]))
 
         while True:
-            given = self.place.ask_for_a_place()
+            given = self.files_deposit.ask_for_deposit_folder()
             if len(given) == 0:
                 break
 
-        refused, when = self.place.when_there_will_be_room()
+        refused, when = self.files_deposit.when_there_will_be_room()
         self.assertTrue(refused)
         self.assertGreater(when, 0.)
 
@@ -1034,11 +1083,11 @@ class TestResultDelivery(unittest.TestCase):
         self.settings = swappDepositSettings()
         self.settings.space = tempfile.mkdtemp(prefix="test_files_")
         self.api = swappDepositSpace(self.settings)
-        self.place = swappFilePlace(self.api)
-        self.delivery = swappResultDelivery(self.place)
+        self.files_deposit = swappFilesDeposit(self.api)
+        self.delivery = swappResultDelivery(self.files_deposit)
 
-        self.given = self.place.ask_for_a_place()
-        self.place.put(self.given, "a-phon.TextGrid", b"produced")
+        self.given = self.files_deposit.ask_for_deposit_folder()
+        self.files_deposit.put(self.given, "a-phon.TextGrid", b"produced")
 
     def tearDown(self):
         shutil.rmtree(self.settings.space, ignore_errors=True)
@@ -1059,7 +1108,7 @@ class TestResultDelivery(unittest.TestCase):
         """
         for address in (
                 self.delivery.address_of(self.given, "never_produced.TextGrid"),
-                self.delivery.address_of("no_such_place", "a-phon.TextGrid"),
+                self.delivery.address_of("no_such_folder", "a-phon.TextGrid"),
                 self.delivery.address_of(self.given, "../../etc/passwd"),
                 ""):
             self.assertEqual(b"", self.delivery.serve(address))
@@ -1142,12 +1191,12 @@ class TestWorkspaceFiles(unittest.TestCase):
 
 
 class TestPageRequests(unittest.TestCase):
-    """TE39 to TE45. The tasks, sent as the page sends them.
+    """TE39 to TE54. The tasks, sent as the page sends them.
 
     Every request is built as swapp_files.js builds it: the hidden fields of
     the container the server answered, then the task under "task", then what
     the task carries -- the name and the value of the button which was
-    pressed, or the name, the size or the content of a file.
+    pressed, or the name and the size of a file, and the file itself.
 
     """
 
@@ -1171,7 +1220,7 @@ class TestPageRequests(unittest.TestCase):
 
     def online(self) -> swappFilesManager:
         """Return the service where the files have to be brought."""
-        return swappFilesManager(self.parent, place=swappFilePlace(swappDepositSpace(self.settings)),
+        return swappFilesManager(self.parent, deposit=swappFilesDeposit(swappDepositSpace(self.settings)),
                                  reachable=False)
 
     # -----------------------------------------------------------------------
@@ -1258,13 +1307,12 @@ class TestPageRequests(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_te41_sending_as_the_page_sends_it(self):
-        """TE41. The task alone, and the name and the content: each file is deposited. T01, T02"""
+        """TE41. The task alone, the name, and the file as it is: each file is deposited. T01, T02"""
         manager = self.online()
         TestPageRequests.designate(manager, "a.wav", 5)
         TestPageRequests.designate(manager, "b.wav", 5)
         for name in ("a.wav", "b.wav"):
-            manager.consumes(files_request(TestPageRequests.container(manager), "send",
-                                           {"name": name, "content": "MTIzNDU="}))
+            manager.consumes(file_request(TestPageRequests.container(manager), "send", {"name": name}, b"12345"))
         record = manager._swappFilesManager__controller.record
         self.assertEqual(["a.wav", "b.wav"], record.deposited)
         self.assertEqual(2, len(files_of(manager.files_for_app())))
@@ -1298,13 +1346,17 @@ class TestPageRequests(unittest.TestCase):
         TestPageRequests.designate(manager, "a.wav", 5)
         container = TestPageRequests.container(manager)
         requests = (("designate", {"name": "b.wav", "size": "5"}),
-                    ("send", {"name": "a.wav", "content": "MTIzNDU="}),
+                    ("send", {"name": "a.wav"}),
                     ("take_back", {"take_back": "a.wav"}),
                     ("take_back_all", {"take_back_all": ""}),
-                    ("ready", {"ready": ""}))
+                    ("ready", {"ready": ""}),
+                    ("give_up", dict()))
         for task, carried in requests:
             with self.subTest(task=task):
                 self.assertEqual(task, swappFilesController.task_of(files_request(container, task, carried)))
+        for task, carried in (("send", {"name": "a.wav"}), (TASK_ONE_FILE, {"name": "a.wav", "size": "5"})):
+            with self.subTest(task=task, file="a.wav"):
+                self.assertEqual(task, swappFilesController.task_of(file_request(container, task, carried, b"12345")))
 
     # -----------------------------------------------------------------------
 
@@ -1357,11 +1409,528 @@ class TestPageRequests(unittest.TestCase):
             TestPageRequests.designate(manager, name, 5)
         TestPageRequests.press(manager, "take_back", "b.wav")
         for name in ("a.wav", "b.wav", "c.wav", "d.wav"):
-            manager.consumes(files_request(TestPageRequests.container(manager), "send",
-                                           {"name": name, "content": "MTIzNDU="}))
+            manager.consumes(file_request(TestPageRequests.container(manager), "send", {"name": name}, b"12345"))
         record = manager._swappFilesManager__controller.record
         self.assertEqual(["a.wav", "c.wav", "d.wav"], record.deposited)
         self.assertEqual(3, len(files_of(manager.files_for_app())))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def handed(manager) -> list:
+        """Return the names of the checked files of what an app is handed."""
+        return [f.get_id() for f in manager.files_for_app().get_filename_from_state(States().CHECKED)]
+
+    # -----------------------------------------------------------------------
+
+    def test_te47_te48_one_file_where_the_files_stand_already(self):
+        """TE47, TE48. The window is opened for one file; choosing again replaces what was given before. B18, T09"""
+        asked = list()
+
+        class _Window(object):
+            answered = ""
+
+            def ask_file(self, **kwargs):
+                asked.append(kwargs)
+                return _Window.answered
+
+        with mock.patch("sppas.ui.swapp.services.files.files_chooser.FileChooserMixin", _Window):
+            manager = swappFilesManager(self.parent, swappWorkspaceFiles(), reachable=True)
+            _Window.answered = self.paths[0]
+            manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual(1, len(asked))
+            self.assertFalse(asked[0]["multiple"])
+            self.assertEqual([self.paths[0]], TestPageRequests.handed(manager))
+
+            # The record is carried back by the page, then she chooses again, the file being treated.
+            manager.release([self.paths[0]])
+            manager.consumes(swappPageFields(TestPageRequests.container(manager)).hidden())
+            _Window.answered = self.paths[1]
+            manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual([self.paths[1]], [f.get_id() for f in files_of(manager.files_for_app())])
+
+            # The window is closed: there is no file any longer, and nothing to say.
+            _Window.answered = ""
+            manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual(list(), files_of(manager.files_for_app()))
+            self.assertNotIn("<p", TestPageRequests.container(manager))
+
+    # -----------------------------------------------------------------------
+
+    def test_te47bis_a_declared_workspace_is_not_asked_for_one_file(self):
+        """TE47. The window is not opened, and the workspace does not move. B18"""
+        workspace = swappWorkspaceFiles(swappWorkspaceFiles.make_workspace(list(self.paths)), "declared")
+        manager = swappFilesManager(self.parent, workspace, reachable=True, has_workspace=True)
+        with mock.patch("sppas.ui.swapp.services.files.files_chooser.FileChooserMixin") as window:
+            manager.consumes({"task": TASK_ONE_FILE})
+            window.return_value.ask_file.assert_not_called()
+        self.assertEqual(2, len(files_of(manager.files_for_app())))
+
+    # -----------------------------------------------------------------------
+
+    def test_te49_the_container_when_one_file_is_asked_for(self):
+        """TE49. One control for one file where it has to be brought; nothing but the record where it stands."""
+        manager = self.online()
+        manager.consumes({"task": TASK_ONE_FILE})
+        container = TestPageRequests.container(manager)
+        self.assertEqual(1, container.count('type="file"'))
+        self.assertNotIn("multiple", container)
+        self.assertIn('<p id="files_one_expected" hidden>', container)
+        for absent in ("dropzone-name", 'name="take_back"', 'name="take_back_all"', 'name="send"'):
+            self.assertNotIn(absent, container)
+
+        class _Closed(object):
+            def ask_file(self, **kwargs):
+                return list()
+
+        with mock.patch("sppas.ui.swapp.services.files.files_chooser.FileChooserMixin", _Closed):
+            manager = swappFilesManager(self.parent, swappWorkspaceFiles(), reachable=True)
+            manager.consumes({"task": TASK_ONE_FILE})
+            container = TestPageRequests.container(manager)
+        self.assertIn(" hidden>", container.strip().split("\n")[0])
+        self.assertNotIn("<button", container)
+        self.assertNotIn("dropzone", container)
+        self.assertEqual("True", swappPageFields(container).hidden()["single_file"])
+
+        # The window which could not be opened is said, in a container which is not hidden.
+        class _Broken(object):
+            def ask_file(self, **kwargs):
+                raise OSError("no window")
+
+        with mock.patch("sppas.ui.swapp.services.files.files_chooser.FileChooserMixin", _Broken):
+            manager = swappFilesManager(self.parent, swappWorkspaceFiles(), reachable=True)
+            manager.consumes({"task": TASK_ONE_FILE})
+            container = TestPageRequests.container(manager)
+        self.assertNotIn(" hidden>", container.strip().split("\n")[0])
+        self.assertIn(MSG_NO_CHOOSER, container)
+
+    # -----------------------------------------------------------------------
+
+    def test_te50_one_file_which_has_to_be_brought(self):
+        """TE50. The request which carries its content is the one in which the app is handed it. B18, RO4"""
+        manager = self.online()
+        manager.consumes({"task": TASK_ONE_FILE})
+        self.assertEqual(list(), TestPageRequests.handed(manager))
+
+        for name in ("a.wav", "b.wav"):
+            manager.consumes(file_request(TestPageRequests.container(manager), TASK_ONE_FILE,
+                                          {"name": name, "size": "5"}, b"12345"))
+            given = TestPageRequests.handed(manager)
+            self.assertEqual([name], [os.path.basename(one) for one in given])
+            with open(given[0], "r") as fp:
+                self.assertEqual("12345", fp.read())
+            # Nothing is left which waits to be sent.
+            record = manager._swappFilesManager__controller.record
+            self.assertEqual([name], record.deposited)
+
+        # A file which is refused is not left either.
+        manager.consumes(file_request(TestPageRequests.container(manager), TASK_ONE_FILE,
+                                      {"name": "c.exe", "size": "5"}, b"MZ\x90\x00\x03"))
+        self.assertEqual(list(), TestPageRequests.handed(manager))
+        self.assertEqual(list(), manager._swappFilesManager__controller.record.fed)
+
+    # -----------------------------------------------------------------------
+
+    def test_te51_several_files_when_one_is_asked_for(self):
+        """TE51. Nothing is deposited, none is handed, and the page says that one file is expected. B18"""
+        manager = self.online()
+        manager.consumes({"task": TASK_ONE_FILE})
+        posted = files_request(TestPageRequests.container(manager), TASK_ONE_FILE, dict())
+        manager.consumes(posted)
+        self.assertEqual(list(), TestPageRequests.handed(manager))
+        self.assertEqual(list(), manager._swappFilesManager__controller.record.deposited)
+        self.assertEqual(2, TestPageRequests.container(manager).count(MSG_ONE_EXPECTED))
+
+    # -----------------------------------------------------------------------
+
+    def bring(self, task: str, name: str, content: bytes) -> swappFilesManager:
+        """Return the service online, once the page brought the given file with the given task."""
+        manager = self.online()
+        if task == TASK_ONE_FILE:
+            manager.consumes({"task": TASK_ONE_FILE})
+        else:
+            TestPageRequests.designate(manager, name, len(content))
+        manager.consumes(file_request(TestPageRequests.container(manager), task,
+                                      {"name": name, "size": str(len(content))}, content))
+        return manager
+
+    # -----------------------------------------------------------------------
+
+    def test_te52_a_file_is_written_as_it_is(self):
+        """TE52. What is deposited is the file, byte for byte, an empty one included. T01"""
+        contents = (b"RIFF\x00\xff\xfe\r\n\r\n\x80\n", "\u00e9t\u00e9\r\n\r\nfin\n".encode("utf-8"),
+                    "\u00e9t\u00e9".encode("utf-16"), b"MTIzNDU=", b"")
+        for task in ("send", TASK_ONE_FILE):
+            for content in contents:
+                with self.subTest(task=task, content=content):
+                    manager = self.bring(task, "a.txt", content)
+                    given = TestPageRequests.handed(manager)
+                    self.assertEqual(["a.txt"], [os.path.basename(one) for one in given])
+                    with open(given[0], "rb") as fp:
+                        self.assertEqual(content, fp.read())
+                    self.assertNotIn("failed", manager._swappFilesManager__controller.record.to_be_shown)
+
+    # -----------------------------------------------------------------------
+
+    def test_te53_the_content_is_not_carried_back(self):
+        """TE53. No hidden field of the container holds the content of a file which was brought. RO8"""
+        for task in ("send", TASK_ONE_FILE):
+            with self.subTest(task=task):
+                manager = self.bring(task, "a.txt", b"a content which is not carried back")
+                fields = swappPageFields(TestPageRequests.container(manager)).hidden()
+                self.assertNotIn("upload_file", fields)
+                for name in fields:
+                    self.assertNotIn("a content which", fields[name])
+
+    # -----------------------------------------------------------------------
+
+    def test_te54_a_file_which_cannot_be_read(self):
+        """TE54. What is said to be a file and holds no content deposits nothing, and nothing is raised. T01"""
+        for uploaded in ("a.wav", dict(), {"file_content": 5}, {"file_content": None}):
+            with self.subTest(uploaded=uploaded):
+                manager = self.online()
+                TestPageRequests.designate(manager, "a.wav", 5)
+                manager.consumes(files_request(TestPageRequests.container(manager), "send",
+                                               {"name": "a.wav", "upload_file": uploaded}))
+                self.assertEqual(list(), manager._swappFilesManager__controller.record.deposited)
+                self.assertEqual(list(), TestPageRequests.handed(manager))
+
+    # -----------------------------------------------------------------------
+
+    def test_te60_bis_a_name_which_begins_with_a_dot(self):
+        """TE60. The page says why, and nothing travels: no deposit folder is asked for. C16"""
+        manager = self.online()
+        TestPageRequests.designate(manager, ".a.wav", 5)
+        self.assertEqual({".a.wav": MSG_HIDDEN_FILE},
+                         manager._swappFilesManager__controller.record.to_be_shown["refused"])
+        self.assertEqual(list(), manager._swappFilesManager__controller.record.fed)
+        self.assertIn(MSG_HIDDEN_FILE, html.unescape(TestPageRequests.container(manager)))
+        self.assertEqual(list(), os.listdir(self.settings.space))
+
+    # -----------------------------------------------------------------------
+
+    def test_te61_the_deposit_folder_of_an_app(self):
+        """TE61. What the person sends stands beside what the app wrote, and the space holds one folder."""
+        api = swappDepositSpace(self.settings)
+        folder, _ = api.ask_for_deposit_folder()
+        self.assertEqual((True, ""), api.put(folder, "app.txt", b"of the app"))
+
+        manager = self.online()
+        manager.consumes(dict())
+        manager.set_deposit_folder(folder)
+        page = TestPageRequests.container(manager)
+
+        # Each request is answered by a new service: the record alone carries the folder.
+        for name in ("a.wav", "b.wav"):
+            manager = self.online()
+            manager.consumes(files_request(page, "designate", {"name": name, "size": "5"}))
+            page = TestPageRequests.container(manager)
+            manager = self.online()
+            manager.consumes(file_request(page, "send", {"name": name, "size": "5"}, b"12345"))
+            page = TestPageRequests.container(manager)
+
+        self.assertEqual([folder], os.listdir(self.settings.space))
+        for name in ("app.txt", "a.wav", "b.wav"):
+            self.assertTrue(len(api.path_of(folder, name)) > 0)
+        given = TestPageRequests.handed(manager)
+        self.assertEqual(["a.wav", "b.wav"], sorted(os.path.basename(one) for one in given))
+
+    # -----------------------------------------------------------------------
+
+    def test_te61_bis_a_deposit_folder_which_is_not_set(self):
+        """TE61. One which is out of date is as none: another one is asked for. Locally none is of any use."""
+        old = "deposit_1_0123abcd"
+        manager = self.online()
+        manager.consumes(dict())
+        manager.set_deposit_folder(old)
+        self.assertEqual("", manager._swappFilesManager__controller.record.deposit_folder)
+        TestPageRequests.designate(manager, "a.wav", 5)
+        manager.consumes(file_request(TestPageRequests.container(manager), "send",
+                                      {"name": "a.wav", "size": "5"}, b"12345"))
+        self.assertEqual(["a.wav"], manager._swappFilesManager__controller.record.deposited)
+        self.assertNotIn(old, os.listdir(self.settings.space))
+
+        folder, _ = swappDepositSpace(self.settings).ask_for_deposit_folder()
+        manager = self.local()
+        manager.consumes(dict())
+        manager.set_deposit_folder(folder)
+        self.assertEqual("", manager._swappFilesManager__controller.record.deposit_folder)
+        with self.assertRaises(sppasTypeError):
+            manager.set_deposit_folder(5)
+
+    # -----------------------------------------------------------------------
+
+    def record_of(self, manager) -> swappFilesRecord:
+        """Return the record the given service holds."""
+        return manager._swappFilesManager__controller.record
+
+    # -----------------------------------------------------------------------
+
+    def runs_out(self, page: str) -> str:
+        """Have the deposit folder the page carries run out, and return its name."""
+        folder = swappPageFields(page).hidden()["deposit_folder"]
+        self.assertTrue(len(folder) > 0)
+        swappSpaceFolder(self.settings).set_last_use(folder, time.time() - self.settings.duration - 1.)
+        return folder
+
+    # -----------------------------------------------------------------------
+
+    def a_page(self) -> str:
+        """Return the container once a.wav and b.wav were sent, and c.wav was added.
+
+        The app treated a.wav, and produced a.xra with it.
+
+        """
+        manager = self.online()
+        for name in ("a.wav", "b.wav", "c.wav"):
+            TestPageRequests.designate(manager, name, 5)
+        for name in ("a.wav", "b.wav"):
+            manager.consumes(file_request(TestPageRequests.container(manager), "send", {"name": name}, b"12345"))
+        given = [one for one in TestPageRequests.handed(manager) if one.endswith("a.wav")]
+        workspace = manager.files_for_app()
+        produced = os.path.join(os.path.dirname(given[0]), "a.xra")
+        with open(produced, "w") as fp:
+            fp.write("produced")
+        workspace.add_file(produced)
+        manager.lock(given)
+        manager.produced(workspace)
+        manager.release(given)
+        page = TestPageRequests.container(manager)
+        self.assertEqual(3, len(self.record_of(manager).fed))
+        self.assertEqual(1, len(self.record_of(manager).treated))
+        self.assertEqual([produced], self.record_of(manager).produced)
+        return page
+
+    # -----------------------------------------------------------------------
+
+    def test_te62_the_deposit_folder_has_run_out(self):
+        """TE62. What was deposited is lost, what was only added still is, and the app is handed none. T13, C17"""
+        for task in ("give_up", ""):
+            with self.subTest(task=task):
+                page = self.a_page()
+                self.runs_out(page)
+                manager = self.online()
+                events = files_request(page, task, dict())
+                if len(task) == 0:
+                    events.pop("task")
+                self.assertEqual(len(task) > 0, manager.consumes(events))
+
+                record = self.record_of(manager)
+                self.assertEqual(["a.wav", "b.wav"], record.lost)
+                self.assertEqual([("c.wav", 5)], record.fed)
+                for names in (record.deposited, record.treated, record.produced, TestPageRequests.handed(manager)):
+                    self.assertEqual(list(), names)
+                self.assertEqual("", record.deposit_folder)
+                self.assertEqual(0., manager.time_left())
+
+                # The page says it, and carries it to the next request.
+                page = TestPageRequests.container(manager)
+                self.assertEqual(2, page.count(MSG_GIVE_AGAIN))
+                self.assertEqual(3, len(TestPageRequests.listed(manager)))
+                self.assertEqual(4, len([line for line in page.split("\n")
+                                         if 'name="take_back' in line and "disabled" not in line]))
+                manager = self.online()
+                manager.consumes(files_request(page, "give_up", dict()))
+                self.assertEqual(["a.wav", "b.wav"], self.record_of(manager).lost)
+
+        # Nothing changes when the folder is in its duration.
+        page = self.a_page()
+        manager = self.online()
+        self.assertTrue(manager.consumes(files_request(page, "give_up", dict())))
+        self.assertEqual(list(), self.record_of(manager).lost)
+        self.assertEqual(["a.wav", "b.wav"], self.record_of(manager).deposited)
+        self.assertEqual(1, len(self.record_of(manager).treated))
+        self.assertGreater(manager.time_left(), 0.)
+
+    # -----------------------------------------------------------------------
+
+    def test_te63_sending_when_the_deposit_folder_has_run_out(self):
+        """TE63. What is sent stands in another folder, and nothing is refused. T01, B20"""
+        page = self.a_page()
+        old = self.runs_out(page)
+        manager = self.online()
+        manager.consumes(file_request(page, "send", {"name": "c.wav"}, b"12345"))
+        record = self.record_of(manager)
+        self.assertNotIn("refused", record.to_be_shown)
+        self.assertEqual(["c.wav"], record.deposited)
+        self.assertEqual(["c.wav"], [os.path.basename(one) for one in TestPageRequests.handed(manager)])
+        self.assertNotEqual(old, record.deposit_folder)
+        self.assertEqual([record.deposit_folder], os.listdir(self.settings.space))
+        self.assertEqual(record.deposit_folder,
+                         swappPageFields(TestPageRequests.container(manager)).hidden()["deposit_folder"])
+
+        # With no room, the refusal says when to come back.
+        page = TestPageRequests.container(manager)
+        self.runs_out(page)
+        self.settings.max_folders = 1
+        swappDepositSpace(self.settings).ask_for_deposit_folder()
+        manager = self.online()
+        manager.consumes(files_request(page, "designate", {"name": "d.wav", "size": "5"}))
+        manager.consumes(file_request(TestPageRequests.container(manager), "send", {"name": "d.wav"}, b"12345"))
+        said = self.record_of(manager).to_be_shown["no_deposit_folder"]
+        self.assertTrue(said.startswith(MSG_NO_DEPOSIT_FOLDER))
+        self.assertIn(str(int(self.settings.duration // 60)), said)
+        self.assertEqual(list(), self.record_of(manager).deposited)
+
+    # -----------------------------------------------------------------------
+
+    def test_te64_a_lost_file_is_given_again(self):
+        """TE64. It is added, once in the list, then deposited; or it is taken back, treated or not. B20, C12"""
+        page = self.a_page()
+        self.runs_out(page)
+        manager = self.online()
+        manager.consumes(files_request(page, "give_up", dict()))
+        page_after = TestPageRequests.container(manager)
+        manager.consumes(files_request(page_after, "designate", {"name": "a.wav", "size": "5"}))
+        record = self.record_of(manager)
+        self.assertNotIn("refused", record.to_be_shown)
+        self.assertEqual(["b.wav"], record.lost)
+        self.assertEqual([("c.wav", 5), ("a.wav", 5)], record.fed)
+        self.assertEqual(3, len(TestPageRequests.listed(manager)))
+        manager.consumes(file_request(TestPageRequests.container(manager), "send", {"name": "a.wav"}, b"12345"))
+        self.assertEqual(["a.wav"], self.record_of(manager).deposited)
+        self.assertNotIn(MSG_TREATED, TestPageRequests.container(manager))
+
+        TestPageRequests.press(manager, "take_back", "b.wav")
+        self.assertEqual(list(), self.record_of(manager).lost)
+        self.assertEqual(2, len(TestPageRequests.listed(manager)))
+
+        manager = self.online()
+        manager.consumes(files_request(page, "take_back", {"take_back": "a.wav"}))
+        self.assertEqual(["b.wav"], self.record_of(manager).lost)
+        TestPageRequests.press(manager, "take_back_all", "")
+        self.assertEqual(list(), TestPageRequests.listed(manager))
+
+        # A file which is refused is still lost, and the page says why it is refused.
+        manager = self.online()
+        manager.consumes(files_request(page, "designate", {"name": "a.wav", "size": str(self.settings.file_size + 1)}))
+        self.assertEqual(["a.wav", "b.wav"], self.record_of(manager).lost)
+        self.assertEqual(3, len(TestPageRequests.listed(manager)))
+        self.assertEqual(1, TestPageRequests.container(manager).count(MSG_GIVE_AGAIN))
+
+    # -----------------------------------------------------------------------
+
+    def test_te65_a_lost_file_counts_in_no_volume(self):
+        """TE65. What may still be sent is what a new deposit folder takes. C4"""
+        self.settings.folder_volume = 15
+        page = self.a_page()
+        manager = self.online()
+        manager.consumes(files_request(page, "designate", {"name": "d.wav", "size": "10"}))
+        self.assertIn("d.wav", self.record_of(manager).to_be_shown["refused"])
+
+        self.runs_out(page)
+        manager = self.online()
+        manager.consumes(files_request(page, "designate", {"name": "d.wav", "size": "10"}))
+        self.assertNotIn("refused", self.record_of(manager).to_be_shown)
+        self.assertEqual([("c.wav", 5), ("d.wav", 10)], self.record_of(manager).fed)
+
+    # -----------------------------------------------------------------------
+
+    def test_te69_served_locally_no_file_is_too_big(self):
+        """TE69. Without the selection window, the files are brought on the machine of the person: none is
+        refused for its size or for the volume, and no limit is said. C4
+
+        """
+        sizes = (str(self.settings.file_size + 1), str(self.settings.folder_volume + 1))
+        for local in (True, False):
+            with self.subTest(served_locally=local), \
+                    mock.patch.object(swapp_settings, "served_locally", local):
+                settings = swappDepositSettings()
+                settings.space = self.settings.space
+                manager = swappFilesManager(self.parent, deposit=swappFilesDeposit(swappDepositSpace(settings)),
+                                            reachable=False)
+                page = TestPageRequests.container(manager)
+                for name, size in zip(("a.wav", "b.wav"), sizes):
+                    manager.consumes(files_request(page, "designate", {"name": name, "size": size}))
+                    page = TestPageRequests.container(manager)
+                self.assertEqual(local is False, "refused" in self.record_of(manager).to_be_shown)
+                self.assertEqual(local is False, MSG_ACCEPTED_HERE.split("{:d}")[-1] in page)
+                self.assertEqual(local is False, str(self.settings.file_size) in page)
+                if local is True:
+                    self.assertEqual(2, len(self.record_of(manager).fed))
+                    content = b"x" * int(sizes[0])
+                    manager.consumes(file_request(page, "send", {"name": "a.wav"}, content))
+                    self.assertEqual(["a.wav"], self.record_of(manager).deposited)
+                    self.assertEqual(["a.wav"], [os.path.basename(one) for one in TestPageRequests.handed(manager)])
+
+    # -----------------------------------------------------------------------
+
+    def test_te66_until_when_the_files_stay(self):
+        """TE66. What the deposit API shows stands in the page, and showing it is not a use. The contracts"""
+        manager = self.online()
+        self.assertEqual(0., manager.time_left())
+        for shown in (TestPageRequests.container(manager), manager.carried(self.parent).serialize()):
+            self.assertEqual(1, shown.count("data-deposit-folder"))
+            self.assertIn('data-deposit-folder=""', shown)
+
+        manager = self.online()
+        manager.consumes(files_request(self.a_page(), "give_up", dict()))
+        folder = self.record_of(manager).deposit_folder
+        used = time.time() - 60.
+        swappSpaceFolder(self.settings).set_last_use(folder, used)
+        for shown in (TestPageRequests.container(manager), manager.carried(self.parent).serialize()):
+            self.assertEqual(1, shown.count('data-deposit-folder="' + folder + '"'))
+            self.assertEqual(folder, swappPageFields(shown).hidden()["deposit_folder"])
+        self.assertAlmostEqual(self.settings.duration - 60., manager.time_left(), delta=2.)
+        self.assertEqual(used, swappSpaceFolder(self.settings).last_use(folder))
+
+        manager = self.local()
+        self.assertEqual(0., manager.time_left())
+        for shown in (TestPageRequests.container(manager), manager.carried(self.parent).serialize()):
+            self.assertNotIn("data-deposit-folder", shown)
+
+    # -----------------------------------------------------------------------
+
+    def test_te67_the_deposit_folder_of_an_app_has_run_out(self):
+        """TE67. What the person sends stands in another one, or in the new one the app gives."""
+        api = swappDepositSpace(self.settings)
+        for given_again in (False, True):
+            with self.subTest(given_again=given_again):
+                old, _ = api.ask_for_deposit_folder()
+                manager = self.online()
+                manager.consumes(dict())
+                manager.set_deposit_folder(old)
+                TestPageRequests.designate(manager, "a.wav", 5)
+                page = TestPageRequests.container(manager)
+                self.assertEqual(old, self.runs_out(page))
+
+                manager = self.online()
+                manager.consumes(files_request(page, "designate", {"name": "b.wav", "size": "5"}))
+                new = ""
+                if given_again is True:
+                    new, _ = api.ask_for_deposit_folder()
+                    manager.set_deposit_folder(new)
+                page = TestPageRequests.container(manager)
+                manager.consumes(file_request(page, "send", {"name": "a.wav"}, b"12345"))
+                folder = self.record_of(manager).deposit_folder
+                self.assertEqual(["a.wav"], self.record_of(manager).deposited)
+                self.assertNotIn(folder, ("", old))
+                if given_again is True:
+                    self.assertEqual(new, folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_te68_the_one_file_which_was_asked_for_is_lost(self):
+        """TE68. The app is handed none, and the container says it and chooses one again. B18, B20"""
+        manager = self.bring(TASK_ONE_FILE, "a.wav", b"12345")
+        self.assertEqual(1, len(TestPageRequests.handed(manager)))
+        page = TestPageRequests.container(manager)
+        self.runs_out(page)
+
+        manager = self.online()
+        manager.consumes(files_request(page, "give_up", dict()))
+        self.assertEqual(list(), TestPageRequests.handed(manager))
+        for asked_again in (False, True):
+            if asked_again is True:
+                manager.consumes({"task": TASK_ONE_FILE})
+            page = TestPageRequests.container(manager)
+            self.assertIn("a.wav \u2014 " + MSG_GIVE_AGAIN, page)
+            self.assertIn('id="files_input"', page)
+
+        manager.consumes(file_request(page, TASK_ONE_FILE, {"name": "b.wav", "size": "5"}, b"12345"))
+        self.assertEqual(["b.wav"], [os.path.basename(one) for one in TestPageRequests.handed(manager)])
+        self.assertEqual(list(), self.record_of(manager).lost)
+        self.assertNotIn(MSG_GIVE_AGAIN, TestPageRequests.container(manager))
 
 # ---------------------------------------------------------------------------
 

@@ -47,7 +47,7 @@ from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
 
 from .files_controller import swappFilesController
-from .files_place import swappFilePlace
+from .files_deposit import swappFilesDeposit
 from .files_provision import swappFileProvision
 from .files_record import TASK_READY
 from .files_view import swappDepositView
@@ -72,7 +72,7 @@ class swappFilesManager:
     """
 
     def __init__(self, parent: str, workspace: swappWorkspaceFiles | None = None,
-                 place: swappFilePlace | None = None, reachable: bool = True,
+                 deposit: swappFilesDeposit | None = None, reachable: bool = True,
                  has_workspace: bool = False, form_id: str = ""):
         """Create what an app holds of this service.
 
@@ -84,7 +84,7 @@ class swappFilesManager:
 
         :param parent: (str) Identifier of the node the container is appended to
         :param workspace: (swappWorkspaceFiles) The files of the workspace, None for a new one
-        :param place: (swappFilePlace) The places of the deposit API, None for a new one where files are brought
+        :param deposit: (swappFilesDeposit) The access to the deposit API, None for a new one where files are brought
         :param reachable: (bool) True when the person designates files which stand already
         :param has_workspace: (bool) True when the given workspace is one which is declared
         :param form_id: (str) Identifier of the form of the app: its requests carry the record
@@ -105,7 +105,7 @@ class swappFilesManager:
             reachable = False
             _switched = True
 
-        self.__model = swappFileProvision(workspace, place, reachable=reachable)
+        self.__model = swappFileProvision(workspace, deposit, reachable=reachable)
         self.__deposit_view = swappDepositView(parent, form_id)
         self.__controller = swappFilesController(self.__model, self.__deposit_view, reachable, has_workspace)
         if _switched is True:
@@ -156,6 +156,40 @@ class swappFilesManager:
 
     # -----------------------------------------------------------------------
 
+    def set_deposit_folder(self, folder: str) -> None:
+        """Set the deposit folder what the person sends is put in.
+
+        An app which asked the deposit API for a folder of its own gives it
+        here, and no other one is asked for. It is given after consumes(),
+        before the person sends anything: the page carries it from then on.
+        The record being new after start_over(), the app gives it again.
+
+        A folder which is out of date is not set. Where the files stand
+        already nothing is brought, and none is set either. When the folder
+        runs out later, this service asks for another one, unless the app
+        gives it a new one.
+
+        :param folder: (str) Deposit folder the deposit API gave to the app
+        :raises: sppasTypeError: The given deposit folder is not a string
+
+        """
+        self.__controller.set_deposit_folder(folder)
+
+    # -----------------------------------------------------------------------
+
+    def time_left(self) -> float:
+        """Return how long the files of the person stay on the server, in seconds.
+
+        The page shows it already: it is asked by an app which says it itself.
+        Asking does not make the files stay longer.
+
+        :return: (float) Zero when there is no deposit folder, or when it has run out
+
+        """
+        return self.__controller.time_left()
+
+    # -----------------------------------------------------------------------
+
     def files_for_app(self):
         """Return a workspace with the files an app has to treat in it.
 
@@ -202,11 +236,11 @@ class swappFilesManager:
         :return: (str) Empty when the file is reached at no address
 
         """
-        _place = self.__controller.record.place
-        if len(_place) == 0:
+        _folder = self.__controller.record.deposit_folder
+        if len(_folder) == 0:
             return ""
 
-        return self.__model.address_of(_place, os.path.basename(filename))
+        return self.__model.address_of(_folder, os.path.basename(filename))
 
     # -----------------------------------------------------------------------
 
@@ -221,11 +255,11 @@ class swappFilesManager:
         :return: (str) Empty when no archive is to be made
 
         """
-        _place = self.__controller.record.place
-        if len(_place) == 0:
+        _folder = self.__controller.record.deposit_folder
+        if len(_folder) == 0:
             return ""
 
-        return self.__model.address_of_all(_place, filenames)
+        return self.__model.address_of_all(_folder, filenames)
 
     # -----------------------------------------------------------------------
 
@@ -276,13 +310,14 @@ class swappFilesManager:
         """Return the hidden fields which carry the record, for an app which does not show the container.
 
         The requests of the form of the app carry them, wherever they stand
-        in the page.
+        in the page. Where the files have to be brought, what shows the person
+        until when they stay on the server stands with them.
 
         :param parent: (str) Identifier of the node an app appends them to
         :return: (TagNode)
 
         """
-        return self.__deposit_view.carried(parent, self.__controller.record)
+        return self.__controller.carried(parent)
 
     # -----------------------------------------------------------------------
 

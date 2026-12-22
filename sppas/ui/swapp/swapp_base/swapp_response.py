@@ -50,6 +50,7 @@ from whakerpy.httpd import BaseResponseRecipe
 from ..swapp_core.swappsg import swapp_settings
 from ..swapp_core.swappsg import swapp_wxstate
 from ..swapp_core.swappsg import swapp_wkps
+from ..services.deposit import swappDepositManager
 from ..services.files import swappFilesManager
 from ..services.files import swappWorkspaceFiles
 from .swapp_head import swappHeadNode
@@ -286,7 +287,8 @@ class swappBaseResponse(BaseResponseRecipe):
 
         The help of an app is answered here too, whatever the app: it is a
         view the app is not asked for -- see swapp_help.py. So is where a long
-        process stands -- see swapp_process.py.
+        process stands -- see swapp_process.py --, and how long the files of a
+        person stay on the server -- see services/deposit.
 
         :param events: (dict) The requested events to be processed
         :param headers: (dict) The headers of the http request received
@@ -318,6 +320,14 @@ class swappBaseResponse(BaseResponseRecipe):
             self._status.code = 202
             if _finished is True:
                 self._status.code = 200
+            return self._htree.serialize()
+
+        # How long the files of a person stay on the server, asked for by what
+        # shows it in the page, whatever the app: the deposit space answers,
+        # and the app is asked nothing.
+        if swappDepositManager.is_a_task(events) is True:
+            self._data = swappDepositManager(self._htree.body_main.identifier).answer(events)
+            self._status.code = 200
             return self._htree.serialize()
 
         # The exit was granted: whoever asks for a page gets the last one.

@@ -237,9 +237,14 @@ a secret name. A welcome page is optional: an app without one answers its
 default page with `swappRedirectResponse`, which leads at once to a secret
 name drawn for that request, and carries the parameters of the reader whose
 name starts with `wexa_`. It holds a link to the secret name and a script
-which follows it: where the secret names are protected by `signed_url` in
+which follows it: where the secret names are protected by `signedurl` in
 the JSON of the server, WhakerPy signs the address of a link (`href` and
-`action`, and nothing else), and the script goes where it was signed. What
+`action`, and nothing else), and the script goes where it was signed. Two
+lifetimes are given in `signedurl`, in seconds: `ttl` is how long such an
+address opens the page, and `pagettl` is how long the page, once it is open,
+is answered. The addresses of the deposit it shows are followed during
+`pagettl` too. A day (86400) lets the files be kept as long as they are of
+use; without `pagettl`, it is `ttl`. What
 the signature adds to the address, `ts` and `sig`, is no event of the app:
 `bake()` of `swappBaseResponse` removes it, as it removes the parameters
 whose name starts with `wexa_`. Locally, nothing changes: the default page is the
@@ -257,8 +262,8 @@ The scripts of an app send their requests to the address of the page, with
 what follows its name, so that what authorizes a secret name goes with them:
 `pageAddress()` of `statics/js/swapp_manager.js` gives it, `SwappManager`
 is the manager of Whakerexa which sends there, and the managers of the apps,
-the progress of a process, the windows of the options and the provision of
-files all send there. The manager of every app derives from it, whether the
+the progress of a process, the windows of the options, the provision of
+files and the end of a deposit folder all send there. The manager of every app derives from it, whether the
 site protects the pages of that app or not: its `postEvents()` says what the
 server said in the dialog of the errors or in the one of the information, and
 never reloads the page, a reload being a request which transmits nothing. `sppas.js` gives the same address to the manager of the
@@ -400,6 +405,17 @@ the name of the process in the field `swapp_process`. It is answered by
 the process goes, 200 and the hundred once it has ended. The client is one
 module, `statics/js/swapp_process.js`: an app gives it the name and what it
 does once the process has ended.
+
+Until when the files of a person stay on the server is shown the same way for
+every app. `swappDepositManager` (`services/deposit/deposit_manager.py`) gives
+the node which says it, and `bake()` of `swappBaseResponse` answers its two
+tasks, `deposit_time_left` and `deposit_keep`, before the app is asked
+anything. The client is `statics/js/swapp_deposit.js`: it warns the person
+before the end, and keeps her files when she asks it. The provision of files
+puts the node in its container, or beside the fields which carry its record,
+and its script starts the other one: an app which uses it has nothing to do.
+An app which holds a deposit folder without it asks `swappDepositManager` for
+the node, and starts `SwappDeposit` in its page.
 
 What an app shows of the result is not the process's: the results of a
 conversion stay in the report of Convert, and those of a run of Annotate in

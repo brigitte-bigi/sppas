@@ -47,6 +47,7 @@ from sppas.ui import _
 # ---------------------------------------------------------------------------
 
 MSG_CHOOSE = _("Choose the files to be treated")
+MSG_CHOOSE_ONE = _("Choose the file to be treated")
 MSG_NO_CHOOSER = _("The file chooser could not be opened on this machine.")
 
 # ---------------------------------------------------------------------------
@@ -91,26 +92,19 @@ class swappFileChooser:
         :return: (list of str) Empty when no file was chosen
 
         """
-        self.__why_nothing = ""
-        try:
-            _chosen = self.__chooser.ask_file(
-                mode="openfile",
-                title=MSG_CHOOSE,
-                multiple=True,
-                filetypes=None,
-                defaultextension=None)
-        except Exception as e:
-            logging.error("No file could be asked for: {}".format(e))
-            self.__why_nothing = MSG_NO_CHOOSER
-            return list()
+        return self.__ask(MSG_CHOOSE, True)
 
-        _files = swappFileChooser.validate_chosen(_chosen)
-        if len(_files) == 0 and len(str(_chosen)) > 0:
-            logging.error("No file was obtained. What was answered instead: "
-                          "{}".format(_chosen))
-            self.__why_nothing = MSG_NO_CHOOSER
+    # -----------------------------------------------------------------------
 
-        return _files
+    def ask_for_one_file(self) -> list:
+        """Return the one file a person chose, with its path.
+
+        The dialog is asked as ask_for_files() asks it, for one file.
+
+        :return: (list of str) Empty when no file was chosen
+
+        """
+        return self.__ask(MSG_CHOOSE_ONE, False)
 
     # -----------------------------------------------------------------------
 
@@ -154,5 +148,38 @@ class swappFileChooser:
                 continue
             if os.path.isfile(_one.strip()) is True:
                 _files.append(_one.strip())
+
+        return _files
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    def __ask(self, title: str, multiple: bool) -> list:
+        """Open the dialog, and return what was chosen in it.
+
+        :param title: (str) Title of the dialog
+        :param multiple: (bool) True when several files can be chosen
+        :return: (list of str) Empty when no file was chosen
+
+        """
+        self.__why_nothing = ""
+        try:
+            _chosen = self.__chooser.ask_file(
+                mode="openfile",
+                title=title,
+                multiple=multiple,
+                filetypes=None,
+                defaultextension=None)
+        except Exception as e:
+            logging.error("No file could be asked for: {}".format(e))
+            self.__why_nothing = MSG_NO_CHOOSER
+            return list()
+
+        _files = swappFileChooser.validate_chosen(_chosen)
+        if len(_files) == 0 and _chosen is not None and len(_chosen) > 0:
+            logging.error("No file was obtained. What was answered instead: "
+                          "{}".format(_chosen))
+            self.__why_nothing = MSG_NO_CHOOSER
 
         return _files

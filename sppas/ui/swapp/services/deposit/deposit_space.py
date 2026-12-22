@@ -2,7 +2,7 @@
 :filename: sppas.ui.swapp.services.deposit.deposit_space.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: A place for the files which have to travel.
+:summary: A deposit folder for the files which have to travel.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -46,28 +46,33 @@ from sppas.ui import _
 
 from .deposit_settings import swappDepositSettings
 from .deposit_acceptance import swappSpaceAcceptance
-from .deposit_place import swappPlace
-from .deposit_place import swappSpaceFolder
+from .deposit_folder import swappDepositFolder
+from .deposit_folder import swappSpaceFolder
 from .deposit_address import swappFileAddress
 
 # ---------------------------------------------------------------------------
 
-MSG_NO_ROOM = _("Every place is taken.")
-MSG_OUT_OF_DATE = _("This place is out of date.")
+MSG_NO_ROOM = _("Every deposit folder is taken.")
+MSG_OUT_OF_DATE = _("This deposit folder is out of date.")
+MSG_HIDDEN_FILE = _("A file whose name begins with a dot is a hidden file: it is not accepted.")
 MSG_SIZE = _("This file is beyond the size one file may be.")
-MSG_VOLUME = _("This file is beyond the volume one place may hold.")
-MSG_NAME_TAKEN = _("A file of this name already stands in this place.")
+MSG_VOLUME = _("This file is beyond the volume one deposit folder may hold.")
+MSG_NAME_TAKEN = _("A file of this name already stands in this deposit folder.")
 
 # ---------------------------------------------------------------------------
 
 
 class swappDepositSpace:
-    """Give a place where files may stand, and forget what is out of date.
+    """Give a deposit folder where files may stand, and forget what is out of date.
 
     It holds nothing between two calls: the space is read again at every one
     of them, so two callers in two processes see one space without knowing of
-    each other. Every operation begins by forgetting the places which have
+    each other. Every operation begins by forgetting the folders which have
     outlived their duration, which no caller asks for and none is told of.
+
+    The duration of a folder runs from its last use. Every operation which does
+    something with a file of a folder, and is not refused, is a use of it. A
+    question on the folder is not: asking does not make it last longer.
 
     """
 
@@ -85,15 +90,15 @@ class swappDepositSpace:
 
         self.__settings = settings
         self.__acceptance = swappSpaceAcceptance(settings)
-        self.__folder = swappSpaceFolder(settings)
+        self.__space = swappSpaceFolder(settings)
         self.__address = swappFileAddress(settings)
 
     # -----------------------------------------------------------------------
 
     def what_is_accepted(self) -> tuple:
-        """Return the size of one file, the volume of one place, the places.
+        """Return the size of one file, the volume of one folder, the number of folders.
 
-        :return: (tuple) Three values, which depend on no place and on no file
+        :return: (tuple) Three values, which depend on no folder and on no file: math.inf for what is not limited
 
         """
         self.forget()
@@ -102,126 +107,244 @@ class swappDepositSpace:
 
     # -----------------------------------------------------------------------
 
-    def ask_for_a_place(self) -> tuple:
-        """Return a place of its own, or when there will be room.
+    def duration(self) -> float:
+        """Return how long a deposit folder lasts after its last use, in seconds.
+
+        :return: (float) The same for every folder
+
+        """
+        return self.__settings.duration
+
+    # -----------------------------------------------------------------------
+
+    def warned_before(self) -> float:
+        """Return how long before the end of a deposit folder a person is warned, in seconds.
+
+        :return: (float) The same for every folder
+
+        """
+        return self.__settings.warned_before
+
+    # -----------------------------------------------------------------------
+
+    def ask_for_deposit_folder(self) -> tuple:
+        """Return a deposit folder of its own, or when there will be room.
 
         :raises: OSError: The folder of the space cannot be made
-        :return: (tuple) The name of an empty place and zero, or an empty name and an hour
+        :return: (tuple) The name of an empty folder and zero, or an empty name and an hour
 
         """
         self.forget()
 
-        _places = self.__folder.places()
-        if self.__acceptance.accepts_one_more_place(len(_places)) is False:
-            return ("", self.__when_there_will_be_room(_places))
+        _folders = self.__space.folders()
+        if self.__acceptance.accepts_one_more_folder(len(_folders)) is False:
+            return ("", self.__when_there_will_be_room(_folders))
 
         _name = ""
         while len(_name) == 0:
-            _name = self.__folder.make_a_place(swappPlace.a_name_for(time.time()))
+            _name = self.__space.make_deposit_folder(swappDepositFolder.a_name_for(time.time()))
+        self.__used(_name)
 
         return (_name, 0.)
 
     # -----------------------------------------------------------------------
 
-    def put(self, place: str, name: str, content: bytes) -> tuple:
-        """Write a file in a place, under the name it is given.
+    def time_left(self, folder: str) -> float:
+        """Return how long a deposit folder has left, in seconds.
+
+        It is read at each call: the folder may have been used since the last
+        one. Asking is not a use.
+
+        :param folder: (str) Name of the folder
+        :return: (float) Zero if the folder is not one, or is out of date
+
+        """
+        self.forget()
+
+        return self.__time_left(folder)
+
+    # -----------------------------------------------------------------------
+
+    def is_in_duration(self, folder: str) -> bool:
+        """Return True if a deposit folder stands, and is not out of date.
+
+        A caller which is given a folder by another one asks it before it
+        puts anything there. Asking is not a use.
+
+        :param folder: (str) Name of the folder
+        :return: (bool) False if the folder is not one, or is out of date
+
+        """
+        return self.time_left(folder) > 0.
+
+    # -----------------------------------------------------------------------
+
+    def keep(self, folder: str) -> bool:
+        """Have a deposit folder last its whole duration from now on.
+
+        It is a use of the folder, and nothing else is done. A folder which is
+        out of date is not kept: what ran out does not come back.
+
+        :param folder: (str) Name of the folder
+        :raises: OSError: The last use cannot be written
+        :return: (bool) False if the folder is not one, or is out of date
+
+        """
+        self.forget()
+
+        if self.__lives(folder) is False:
+            return False
+        self.__used(folder)
+
+        return True
+
+    # -----------------------------------------------------------------------
+
+    def put(self, folder: str, name: str, content: bytes, overwrite: bool = False) -> tuple:
+        """Write a file in a deposit folder, under the name it is given.
 
         The size and the volume are judged before anything is written, so a
-        file which is refused leaves nothing in the place.
+        file which is refused leaves nothing in the folder.
 
-        :param place: (str) Name of the place
+        A name which is taken is refused, unless the caller asks to write over
+        the file which bears it. That file is then kept as the backup of the
+        new one, in place of the backup there was: backup_of() gives its name.
+
+        :param folder: (str) Name of the folder
         :param name: (str) Name the file stands under
         :param content: (bytes) Bytes of the file
+        :param overwrite: (bool) True to write over the file which bears that name
         :raises: OSError: The file cannot be written
         :return: (tuple) Whether it stands there, and why it does not
 
         """
         self.forget()
 
-        if swappPlace(place, self.__settings).is_of_this_hour() is False:
+        if self.__lives(folder) is False:
             return (False, MSG_OUT_OF_DATE)
+        if swappSpaceFolder.is_hidden(name) is True:
+            return (False, MSG_HIDDEN_FILE)
         if self.__acceptance.accepts_size(len(content)) is False:
             return (False, MSG_SIZE)
-        if self.__acceptance.accepts_volume(self.__folder.volume(place) + len(content)) is False:
+
+        # The backup which goes is not counted: the file takes its place.
+        _backup = ""
+        if overwrite is True:
+            _backup = self.__space.backup_of(folder, name)
+        if self.__acceptance.accepts_volume(self.__space.volume(folder, _backup) + len(content)) is False:
             return (False, MSG_VOLUME)
-        if self.__folder.make_a_file(place, name, content) is False:
+
+        _stands = False
+        if overwrite is True:
+            _stands = self.__space.write_over_a_file(folder, name, content)
+        if _stands is False:
+            _stands = self.__space.make_a_file(folder, name, content)
+        if _stands is False:
             return (False, MSG_NAME_TAKEN)
+        self.__used(folder)
 
         return (True, "")
 
     # -----------------------------------------------------------------------
 
-    def remove(self, place: str, name: str) -> bool:
-        """Take a file out of a place, before the duration runs out.
+    def backup_of(self, folder: str, name: str) -> str:
+        """Return the name of what a file was before it was last written over.
+
+        The backup is a file of the folder like any other: it is read, taken
+        out and given an address by its name. Asking is not a use.
+
+        :param folder: (str) Name of the folder
+        :param name: (str) Name of the file
+        :return: (str) Empty if the folder is out of date, or if the file has no backup
+
+        """
+        self.forget()
+
+        if self.__lives(folder) is False:
+            return ""
+
+        return self.__space.backup_of(folder, name)
+
+    # -----------------------------------------------------------------------
+
+    def remove(self, folder: str, name: str) -> bool:
+        """Take a file out of a deposit folder, before the duration runs out.
 
         A caller which put a file is the one which takes it out: this domain
         knows nothing of whose file it is, and asks nothing. Taking out what
-        is not there does nothing wrong, and says so. The place itself stays,
+        is not there does nothing wrong, and says so. The folder itself stays,
         empty or not: it goes with its duration (T06) and with nothing else.
 
-        :param place: (str) Name of the place
+        :param folder: (str) Name of the folder
         :param name: (str) Name of the file
-        :return: (bool) False if the place is out of date, or holds no such file
+        :return: (bool) False if the folder is out of date, or holds no such file
 
         """
         self.forget()
 
-        if swappPlace(place, self.__settings).is_of_this_hour() is False:
+        if self.__lives(folder) is False:
             return False
-        if name not in self.__folder.files(place):
+        if name not in self.__space.files(folder):
             return False
+        if self.__space.delete_a_file(folder, name) is False:
+            return False
+        self.__used(folder)
 
-        return self.__folder.delete_a_file(place, name)
+        return True
 
     # -----------------------------------------------------------------------
 
-    def address_of(self, place: str, name: str) -> str:
-        """Return the address a file of a place is reached at.
+    def address_of(self, folder: str, name: str) -> str:
+        """Return the address a file of a deposit folder is reached at.
 
-        :param place: (str) Name of the place
+        :param folder: (str) Name of the folder
         :param name: (str) Name of the file
-        :return: (str) Empty if the place is out of date, or holds no such file
+        :return: (str) Empty if the folder is out of date, or holds no such file
 
         """
         self.forget()
 
-        if swappPlace(place, self.__settings).is_of_this_hour() is False:
+        if self.__lives(folder) is False:
             return ""
-        if name not in self.__folder.files(place):
+        if name not in self.__space.files(folder):
             return ""
 
-        return self.__address.address_of(place, name)
+        _address = self.__address.address_of(folder, name)
+        self.__used(folder)
+
+        return _address
 
     # -----------------------------------------------------------------------
 
-    def path_of(self, place: str, name: str) -> str:
-        """Return where a file of a place stands, with its path.
+    def path_of(self, folder: str, name: str) -> str:
+        """Return where a file of a deposit folder stands, with its path.
 
         A caller which has to read a file where it was written is given it,
         and no other name of the machine is ever answered.
 
-        :param place: (str) Name of the place
+        :param folder: (str) Name of the folder
         :param name: (str) Name of the file
-        :return: (str) Empty if the place is out of date, or holds no such file
+        :return: (str) Empty if the folder is out of date, or holds no such file
 
         """
         self.forget()
 
-        if swappPlace(place, self.__settings).is_of_this_hour() is False:
+        if self.__lives(folder) is False:
             return ""
-        if name not in self.__folder.files(place):
+        if name not in self.__space.files(folder):
             return ""
+        self.__used(folder)
 
-        return self.__folder.filename_of(place, name)
+        return self.__space.filename_of(folder, name)
 
     # -----------------------------------------------------------------------
 
     def serve(self, address: str) -> bytes:
         """Return the bytes an address names.
 
-        Nothing at all is answered when the place is out of date, when the
+        Nothing at all is answered when the folder is out of date, when the
         address names no file, and when it names something of the machine
-        which is not a file of a place: the three are one answer.
+        which is not a file of a deposit folder: the three are one answer.
 
         :param address: (str) Address to be served
         :return: (bytes) Empty when there is nothing to give
@@ -229,41 +352,82 @@ class swappDepositSpace:
         """
         self.forget()
 
-        _place, _name = self.__address.what_it_names(address)
-        if len(_place) == 0:
+        _folder, _name = self.__address.what_it_names(address)
+        if len(_folder) == 0:
             return b""
-        if swappPlace(_place, self.__settings).is_of_this_hour() is False:
+        if self.__lives(_folder) is False:
             return b""
 
-        return self.__folder.read(_place, _name)
+        _content = self.__space.read(_folder, _name)
+        if len(_content) > 0:
+            self.__used(_folder)
+
+        return _content
 
     # -----------------------------------------------------------------------
 
     def forget(self) -> None:
-        """Delete every place which has outlived its duration.
+        """Delete every folder which has outlived its duration.
 
-        It answers nobody: no caller asks for it, and a caller whose place
+        It answers nobody: no caller asks for it, and a caller whose folder
         went is not told.
 
         """
-        for _name in self.__folder.places():
-            if swappPlace(_name, self.__settings).is_of_this_hour() is False:
-                self.__folder.delete(_name)
+        for _name in self.__space.folders():
+            if self.__lives(_name) is False:
+                self.__space.delete(_name)
 
     # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 
-    def __when_there_will_be_room(self, places: list) -> float:
-        """Return in how many seconds the oldest place will have run out.
+    def __lives(self, folder: str) -> bool:
+        """Return True if the folder stands and its duration has not run out.
 
-        :param places: (list of str) Names of the places standing in the space
-        :return: (float) More than zero, no place outliving its duration
+        :param folder: (str) Name of the folder
+        :return: (bool) False if no deposit folder of that name stands in the space
+
+        """
+        return self.__time_left(folder) > 0.
+
+    # -----------------------------------------------------------------------
+
+    def __time_left(self, folder: str) -> float:
+        """Return how long the folder has left, in seconds.
+
+        :param folder: (str) Name of the folder
+        :return: (float) Zero if no deposit folder of that name stands in the space
+
+        """
+        if folder not in self.__space.folders():
+            return 0.
+
+        return swappDepositFolder(folder, self.__settings).time_left(self.__space.last_use(folder))
+
+    # -----------------------------------------------------------------------
+
+    def __used(self, folder: str) -> None:
+        """Write that the folder is used now.
+
+        :param folder: (str) Name of the folder
+
+        """
+        self.__space.set_last_use(folder, time.time())
+
+    # -----------------------------------------------------------------------
+
+    def __when_there_will_be_room(self, folders: list) -> float:
+        """Return in how many seconds the folder used the longest ago will have run out.
+
+        :param folders: (list of str) Names of the folders standing in the space
+        :return: (float) More than zero, no folder outliving its duration
 
         """
         _oldest = time.time()
-        for _name in places:
-            _moment = swappPlace(_name, self.__settings).moment()
+        for _name in folders:
+            _moment = self.__space.last_use(_name)
+            if _moment == 0.:
+                _moment = swappDepositFolder(_name, self.__settings).moment()
             if _moment > 0. and _moment < _oldest:
                 _oldest = _moment
 

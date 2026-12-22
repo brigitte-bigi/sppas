@@ -7,6 +7,7 @@ const ID_INFO_DIALOG = 'info_dialog';
 const DATA_ERROR = 'error';
 const DATA_INFO = 'info';
 const JSON_TYPE = 'application/json';
+const FORM_WITH_FILE_TYPE = 'multipart/form-data';
 
 /**
  * :filename: sppas.ui.swapp.statics.js.swapp_manager.js
@@ -96,13 +97,23 @@ export default class SwappManager extends BaseManager {
      * dialog of the errors, as the base manager says it, and nothing is given
      * back.
      *
-     * @param {Object} events - What is sent, by name.
+     * A file is sent as it is: events which hold one are sent as a form.
+     *
+     * @param {Object} events - What is sent, by name. A value can be a File.
      * @returns {Promise<Object|undefined>} The answer, undefined when there is none or when the request failed.
      */
     async postEvents(events) {
         let answered;
+        let status;
         try {
-            answered = await this._requestManager.sendPostRequest(events, JSON_TYPE, this._uri);
+            if (Object.values(events).some((value) => value instanceof File) === true) {
+                const response = await this.#postForm(events);
+                status = response.status;
+                answered = await response.json();
+            } else {
+                answered = await this._requestManager.sendPostRequest(events, JSON_TYPE, this._uri);
+                status = this._requestManager.status;
+            }
         } catch (error) {
             WexaLogger.error(`SwappManager: no answer from the server. ${error}`);
             return;
@@ -113,7 +124,7 @@ export default class SwappManager extends BaseManager {
 
         const error = answered[DATA_ERROR] || '';
         const info = answered[DATA_INFO] || '';
-        if (this._requestManager.status !== 200) {
+        if (status !== 200) {
             if (error.length > 0 || info.length > 0) {
                 this._showActionResult(error, info, false);
                 return;
@@ -127,6 +138,29 @@ export default class SwappManager extends BaseManager {
         }
 
         return answered;
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Send events as a form, the only request which carries a file as it is.
+     *
+     * The type of the request is written by the browser, with what separates
+     * the parts of the form.
+     *
+     * @param {Object} events - What is sent, by name.
+     * @returns {Promise<Response>} What the server answered.
+     */
+    #postForm(events) {
+        const form = new FormData();
+        for (const [name, value] of Object.entries(events)) {
+            form.append(name, value);
+        }
+        return fetch(this._requestManager.requestUrl + this._uri, {
+            method: 'POST',
+            headers: {'Accept': JSON_TYPE},
+            body: form
+        });
     }
 
     // ------------------------------------------------------------------------
@@ -161,7 +195,9 @@ export default class SwappManager extends BaseManager {
      * of the page, and stays in the document: a form removed once submitted
      * leaves the browser abandoning the navigation it was starting.
      *
-     * @param {Object} fields - What is sent, by name.
+     * A file is sent as it is, by a field of files.
+     *
+     * @param {Object} fields - What is sent, by name. A value can be a File.
      * @returns {void}
      */
     submitFields(fields) {
@@ -171,9 +207,17 @@ export default class SwappManager extends BaseManager {
         form.hidden = true;
         for (const [name, value] of Object.entries(fields)) {
             const input = document.createElement('input');
-            input.type = 'hidden';
             input.name = name;
-            input.value = String(value);
+            if (value instanceof File) {
+                const given = new DataTransfer();
+                given.items.add(value);
+                input.type = 'file';
+                input.files = given.files;
+                form.enctype = FORM_WITH_FILE_TYPE;
+            } else {
+                input.type = 'hidden';
+                input.value = String(value);
+            }
             form.appendChild(input);
         }
         document.body.appendChild(form);

@@ -2,7 +2,7 @@
 :filename: sppas.ui.swapp.services.files.files_feeding.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The data of the files a person feeds, and their place.
+:summary: The data of the files a person feeds, and their deposit folder.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -171,7 +171,7 @@ class swappDataFeeding:
 
 
 class swappDataFiles:
-    """Represent the data of the fed files, and the place for them.
+    """Represent the data of the fed files, and the deposit folder for them.
 
     The files are held in the order they were added, and their volume is
     summed on demand. A file is added or removed, and nothing else is done
@@ -179,15 +179,15 @@ class swappDataFiles:
 
     """
 
-    def __init__(self, place: str = ""):
+    def __init__(self, folder: str = ""):
         """Create the data of the fed files, with no file in it.
 
-        :param place: (str) Place given for the files, empty if there is none
+        :param folder: (str) Deposit folder given for the files, empty if there is none
 
         """
-        self.__place = ""
+        self.__deposit_folder = ""
         self.__files = list()
-        self.set_place(place)
+        self.set_deposit_folder(folder)
 
     # -----------------------------------------------------------------------
 
@@ -242,27 +242,27 @@ class swappDataFiles:
 
     # -----------------------------------------------------------------------
 
-    def get_place(self) -> str:
-        """Return the place of the files.
+    def get_deposit_folder(self) -> str:
+        """Return the deposit folder of the files.
 
-        :return: (str) Empty if no place was given
+        :return: (str) Empty if no deposit folder was given
 
         """
-        return self.__place
+        return self.__deposit_folder
 
     # -----------------------------------------------------------------------
 
-    def set_place(self, place: str) -> None:
-        """Set the place of the files.
+    def set_deposit_folder(self, folder: str) -> None:
+        """Set the deposit folder of the files.
 
-        :param place: (str) Place given for the files
-        :raises: sppasTypeError: The given place is not a string
+        :param folder: (str) Deposit folder given for the files
+        :raises: sppasTypeError: The given deposit folder is not a string
 
         """
-        if isinstance(place, str) is False:
-            raise sppasTypeError(place, "str")
+        if isinstance(folder, str) is False:
+            raise sppasTypeError(folder, "str")
 
-        self.__place = place.strip()
+        self.__deposit_folder = folder.strip()
 
     # -----------------------------------------------------------------------
 
@@ -278,5 +278,5 @@ class swappDataFiles:
     # Properties
     # -----------------------------------------------------------------------
 
-    place = property(get_place, set_place)
+    deposit_folder = property(get_deposit_folder, set_deposit_folder)
     files = property(get_files, None)
