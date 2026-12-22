@@ -306,6 +306,79 @@ class TestOccAnnSet(unittest.TestCase):
         self.assertEqual("R1", tiers[2][1].get_best_tag().get_content())
         self.assertEqual("R1", tiers[2][2].get_best_tag().get_content())
 
+    # -----------------------------------------------------------------------
+
+    def test_copy(self):
+        """The copy is a set of re-occurrences with the same annotations."""
+        a1 = sppasAnnotation(sppasLocation(sppasPoint(1)), sppasLabel(sppasTag("1")))
+        a2 = sppasAnnotation(sppasLocation(sppasPoint(10)), sppasLabel(sppasTag("1")))
+        annset = sppasAnnReOccSet()
+        annset.append(a1, [a2])
+
+        copied = annset.copy()
+        self.assertIsInstance(copied, sppasAnnReOccSet)
+        self.assertEqual(annset, copied)
+        self.assertIs(a2, copied.get_value(a1)[0])
+        copied.remove(a1)
+        self.assertEqual(1, len(annset))
+
+    # -----------------------------------------------------------------------
+
+    def test_operators(self):
+        """The re-occurrences of an annotation which is in both sets are merged."""
+        a1 = sppasAnnotation(sppasLocation(sppasPoint(1)), sppasLabel(sppasTag("1")))
+        a2 = sppasAnnotation(sppasLocation(sppasPoint(2)), sppasLabel(sppasTag("2")))
+        r1 = sppasAnnotation(sppasLocation(sppasPoint(10)), sppasLabel(sppasTag("1")))
+        r2 = sppasAnnotation(sppasLocation(sppasPoint(20)), sppasLabel(sppasTag("1")))
+        set1 = sppasAnnReOccSet()
+        set1.append(a1, [r1])
+        set1.append(a2, [r2])
+        set2 = sppasAnnReOccSet()
+        set2.append(a1, [r2])
+
+        res = set1 & set2
+        self.assertIsInstance(res, sppasAnnReOccSet)
+        self.assertEqual([a1], list(res))
+        self.assertEqual({r1, r2}, set(res.get_value(a1)))
+        tiers = res.to_tier()
+        self.assertEqual("2", tiers[1][0].get_best_tag().get_content())
+        self.assertEqual(2, len(tiers[2]))
+
+        res = set1 | set2
+        self.assertIsInstance(res, sppasAnnReOccSet)
+        self.assertEqual([a1, a2], list(res))
+        self.assertEqual({r1, r2}, set(res.get_value(a1)))
+        self.assertEqual([r2], res.get_value(a2))
+
+    # -----------------------------------------------------------------------
+
+    def test_same_reoccurrence(self):
+        """An annotation which is the re-occurrence of two others has two labels."""
+        a1 = sppasAnnotation(sppasLocation(sppasPoint(1)), sppasLabel(sppasTag("1")))
+        a2 = sppasAnnotation(sppasLocation(sppasPoint(2)), sppasLabel(sppasTag("1")))
+        r1 = sppasAnnotation(sppasLocation(sppasPoint(10)), sppasLabel(sppasTag("1")))
+        annset = sppasAnnReOccSet()
+        annset.append(a1, [r1])
+        annset.append(a2, [r1])
+        tiers = annset.to_tier()
+        self.assertEqual(2, len(tiers[0]))
+        self.assertEqual(1, len(tiers[2]))
+        self.assertEqual(["R0", "R1"], [label.get_best().get_content() for label in tiers[2][0].get_labels()])
+
+    # -----------------------------------------------------------------------
+
+    def test_metadata(self):
+        """The metadata of the annotation are copied, except the identifier."""
+        a1 = sppasAnnotation(sppasLocation(sppasPoint(1)), sppasLabel(sppasTag("1")))
+        a1.set_meta("speaker", "AB")
+        annset = sppasAnnReOccSet()
+        annset.append(a1, list())
+        tiers = annset.to_tier()
+        self.assertEqual(0, len(tiers[2]))
+        for tier in tiers[:2]:
+            self.assertEqual("AB", tier[0].get_meta("speaker"))
+            self.assertNotEqual(a1.get_meta("id"), tier[0].get_meta("id"))
+
 # ---------------------------------------------------------------------------
 
 

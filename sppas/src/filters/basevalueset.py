@@ -1,9 +1,9 @@
 # -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.structs.basefset.py
+:filename: sppas.src.filters.basevalueset.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: Base class for the result of any kind of SPPAS filter.
+:summary: The result of a filter with the values of each data.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,80 +39,106 @@
 
 """
 
-import collections
-
 from sppas.core.coreutils import sppasTypeError
+
+from .filteredset import sppasFilteredSet
 
 # ---------------------------------------------------------------------------
 
 
-class sppasBaseSet(object):
-    """Manager for a set of data.
+class sppasBaseValueSet(sppasFilteredSet):
+    """Manager for filtered data, each one with a list of values.
 
-    Mainly used with the data that are the result of the filter system.
+    A value is, for example, the string representing the filter which selected
+    the data. The data are stored in a dictionary, so they must be hashable:
 
-    A sppasBaseSet() manages a dictionary with:
+        - key: a data
+        - value: the list of the values of this data
 
-        - key: an object
-        - value: a list of strings
+    When two sets are combined with the operators '|' or '&', the values of
+    a data which is in both sets are merged.
 
-    It implements the operators '|' and '&'.
+    :example:
+    >>> fs1 = sppasBaseValueSet()
+    >>> fs1.append("item1", ["startswith = i"])
+    True
+    >>> fs2 = sppasBaseValueSet()
+    >>> fs2.append("item1", ["endswith = 1"])
+    True
+    >>> fs = fs1 & fs2
+    >>> fs.get_value("item1")
+    ['startswith = i', 'endswith = 1']
 
     """
 
     def __init__(self):
-        """Create a sppasBaseSet instance."""
-        self._data_set = collections.OrderedDict()
+        """Create a sppasBaseValueSet instance."""
+        super(sppasBaseValueSet, self).__init__()
+        self._data_set = dict()
 
     # -----------------------------------------------------------------------
 
     def get_value(self, data):
-        """Return the string value corresponding to a data.
+        """Return the values of a data.
 
         :param data: (object)
-        :returns: (list of str) the string value to associate to the data.
+        :return: (list | None) The values, or None if the data is not in the set
 
         """
         return self._data_set.get(data, None)
 
     # -----------------------------------------------------------------------
 
-    def append(self, data, value):
-        """Append a data in the data set, with the given value.
+    def append(self, data, value) -> bool:
+        """Append a data in the data set, with the given values.
+
+        If the data is already in the set, the given values are added to the
+        ones it has.
 
         :param data: (object)
-        :param value: (list of str) List of any string.
+        :param value: (list) The values of the data
+        :raises: sppasTypeError: The given value is not a list
+        :return: (bool) Added or not
 
         """
-        if value is None:
-            raise sppasTypeError(value, "list")
         if isinstance(value, list) is False:
             raise sppasTypeError(value, "list")
 
         if data in self._data_set:
-            old_value_list = self._data_set[data]
-            self._data_set[data] = list(set(old_value_list + value))
-        else:
-            self._data_set[data] = value
+            # The keys of a dictionary are unique and they keep their order.
+            self._data_set[data] = list(dict.fromkeys(self._data_set[data] + value))
+            return False
+
+        self._data_set[data] = value
+        return True
 
     # -----------------------------------------------------------------------
 
-    def remove(self, data):
-        """Remove the data of the data set.
+    def remove(self, data) -> bool:
+        """Remove the data of the data set, and its values.
 
         :param data: (object)
+        :return: (bool) Removed or not
 
         """
         if data in self._data_set:
             del self._data_set[data]
+            return True
+        return False
 
     # -----------------------------------------------------------------------
 
     def copy(self):
-        """Make a deep copy of self."""
-        d = sppasBaseSet()
-        for data, value in self._data_set.items():
-            d.append(data, value)
+        """Return a new set with the same data and the same values.
+
+        The data are not copied: they are shared by both sets.
+
+        :return: (sppasBaseValueSet)
+
+        """
+        d = sppasBaseValueSet()
+        for data in self._data_set:
+            d.append(data, self._data_set[data])
 
         return d
 
@@ -121,34 +147,25 @@ class sppasBaseSet(object):
     # -----------------------------------------------------------------------
 
     def __iter__(self):
+        # The data can be removed during the iteration.
         for data in list(self._data_set.keys()):
             yield data
 
     # -----------------------------------------------------------------------
 
-    def __len__(self):
-        return len(self._data_set)
-
-    # -----------------------------------------------------------------------
-
-    def __contains__(self, data):
-        return data in self._data_set
-
-    # -----------------------------------------------------------------------
-
     def __eq__(self, other):
-        """Check if data sets are equals, i.e. share the same data."""
-        # check len
-        if len(self) != len(other):
+        """Check if data sets are equals, i.e. same data with same values.
+
+        The values are ignored if the other one has no values.
+
+        """
+        if super(sppasBaseValueSet, self).__eq__(other) is False:
             return False
 
-        # check keys and values
-        for key, value in self._data_set.items():
-            if key not in other:
-                return False
-            other_value = other.get_value(key)
-            if set(other_value) != set(value):
-                return False
+        if isinstance(other, sppasBaseValueSet) is True:
+            for data in self._data_set:
+                if set(self._data_set[data]) != set(other.get_value(data)):
+                    return False
 
         return True
 
@@ -159,27 +176,27 @@ class sppasBaseSet(object):
     def __or__(self, other):
         """Implements the '|' operator between 2 data sets.
 
-        The operator '|' does the intersection operation.
+        :param other: (sppasBaseValueSet)
+        :return: (sppasBaseValueSet) Union of two filtered sets.
 
         """
-        d = self.copy()
+        _d = self.copy()
         for data in other:
-            d.append(data, other.get_value(data))
-
-        return d
+            _d.append(data, other.get_value(data))
+        return _d
 
     # -----------------------------------------------------------------------
 
     def __and__(self, other):
         """Implements the '&' operator between 2 data sets.
 
-        The operator '&' does the union operation.
+        :param other: (sppasBaseValueSet)
+        :return: (sppasBaseValueSet) Intersection of two filtered sets.
 
         """
-        d = sppasBaseSet()
-        for data in self:
+        _d = sppasBaseValueSet()
+        for data in self._data_set:
             if data in other:
-                d.append(data, self.get_value(data))
-                d.append(data, other.get_value(data))
-
-        return d
+                _d.append(data, self.get_value(data))
+                _d.append(data, other.get_value(data))
+        return _d

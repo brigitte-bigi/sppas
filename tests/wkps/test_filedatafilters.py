@@ -38,9 +38,12 @@
 
 import unittest
 import os
+import shutil
 
 from sppas.core.config import paths
 from sppas.core.coreutils import u
+from sppas.src.utils.fileutils import sppasFileUtils
+from sppas.src.filters import sppasBaseValueSet
 from sppas.src.wkps.workspace import sppasWorkspace
 from sppas.src.wkps.filedatacompare import *
 from sppas.src.wkps.filedatafilters import sppasFileDataFilters
@@ -48,6 +51,7 @@ from sppas.src.wkps.filestructure import FileRoot
 
 # ---------------------------------------------------------------------------
 
+TEMP = sppasFileUtils().set_random()
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 
 # ---------------------------------------------------------------------------
@@ -89,7 +93,7 @@ class TestsFileDataFilter (unittest.TestCase):
         self.data_filter = sppasFileDataFilters(self.files)
 
     def test_path(self):
-        self.assertEqual(3, len(self.data_filter.path(contains=u('samples-'))))
+        self.assertEqual(1, len(self.data_filter.path(contains=u('samples-'))))
 
     def test_root(self):
         self.assertEqual(4, len(self.data_filter.root(contains=u('_'))))
@@ -205,3 +209,162 @@ class TestsFileDataFilter (unittest.TestCase):
         self.assertEqual(0, len(data_filter.att(not_contains=('gender', 'male'))))
         self.assertEqual(4, len(data_filter.att(exact=('gender', 'male'), iexact=("lang", "fra"), logic_bool="and")))
         self.assertEqual(4, len(data_filter.att(exact=('gender', 'male')) & data_filter.att(exact=("lang", "fra"))))
+
+# ---------------------------------------------------------------------------
+
+
+class TestFileDataFiltersResults(unittest.TestCase):
+    """Test the files and the values given by the filters of a workspace."""
+
+    FILES = (
+        os.path.join("corpus-a", "AB_one.wav"),
+        os.path.join("corpus-a", "AB_one-palign.TextGrid"),
+        os.path.join("corpus-b", "CD_two.wav"),
+        os.path.join("corpus-b", "ab_three.txt")
+    )
+
+    def setUp(self):
+        self.workspace = sppasWorkspace()
+        for name in self.FILES:
+            filename = os.path.join(TEMP, name)
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
+            with open(filename, "w", encoding="utf-8") as fp:
+                fp.write("content")
+            self.workspace.add_file(filename)
+
+        speaker = sppasCatReference("spk1")
+        speaker.append(sppasRefAttribute("age", "20", "int"))
+        speaker.append(sppasRefAttribute("name", "Toto"))
+        record = sppasCatReference("record")
+        record.append(sppasRefAttribute("age", "50", "int"))
+        record.append(sppasRefAttribute("name", "Titi"))
+        room = sppasCatReference("room")
+        room.append(sppasRefAttribute("noise", "low"))
+        self.__root(0).add_ref(speaker)
+        self.__root(2).add_ref(record)
+        self.__root(2).add_ref(room)
+
+        self.filters = sppasFileDataFilters(self.workspace)
+
+    # -----------------------------------------------------------------------
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    def __root(self, index):
+        """Return the root of a file in the workspace."""
+        return self.workspace.get_object(FileRoot.root(os.path.join(TEMP, self.FILES[index])))
+
+    # -----------------------------------------------------------------------
+
+    def __indexes(self, data):
+        """Return the indexes in FILES of the files of a set."""
+        self.assertIsInstance(data, sppasBaseValueSet)
+        names = [os.path.relpath(fn.id, TEMP) for fn in data]
+        return sorted([self.FILES.index(name) for name in names])
+
+    # -----------------------------------------------------------------------
+
+    def test_path(self):
+        """All the files of a path which is matching."""
+        self.assertEqual([0, 1], self.__indexes(self.filters.path(endswith="corpus-a")))
+        self.assertEqual([2, 3], self.__indexes(self.filters.path(not_endswith="corpus-a")))
+        self.assertEqual([0, 1, 2, 3], self.__indexes(self.filters.path(contains="corpus-")))
+        self.assertEqual([2, 3], self.__indexes(self.filters.path(contains="corpus-", iendswith="-B")))
+
+    # -----------------------------------------------------------------------
+
+    def test_root(self):
+        """All the files of a root which is matching."""
+        self.assertEqual([0, 1], self.__indexes(self.filters.root(endswith="AB_one")))
+        self.assertEqual([0, 1, 3],
+                         self.__indexes(self.filters.root(endswith="one", contains="three", logic_bool="or")))
+
+    # -----------------------------------------------------------------------
+
+    def test_name(self):
+        self.assertEqual([0, 1], self.__indexes(self.filters.name(startswith="AB")))
+        self.assertEqual([0, 1, 3], self.__indexes(self.filters.name(istartswith="AB")))
+        self.assertEqual([0], self.__indexes(self.filters.name(exact="AB_one")))
+        self.assertEqual([2], self.__indexes(self.filters.name(not_istartswith="AB")))
+
+    # -----------------------------------------------------------------------
+
+    def test_extension(self):
+        self.assertEqual([0, 2], self.__indexes(self.filters.extension(iexact=".wav")))
+        self.assertEqual([1, 3], self.__indexes(self.filters.extension(not_iexact=".wav")))
+        self.assertEqual([1, 3], self.__indexes(self.filters.extension(istartswith=".t")))
+
+    # -----------------------------------------------------------------------
+
+    def test_file(self):
+        """The state of each file."""
+        self.assertEqual([0, 1, 2, 3], self.__indexes(self.filters.file(state=States().UNUSED)))
+        filename = self.workspace.get_object(os.path.join(TEMP, self.FILES[1]))
+        self.workspace.set_object_state(States().CHECKED, filename)
+        self.assertEqual([1], self.__indexes(self.filters.file(state=States().CHECKED)))
+        self.assertEqual([1], self.__indexes(self.filters.file(check=True)))
+        self.assertEqual([0, 2, 3], self.__indexes(self.filters.file(not_check=True)))
+        self.assertEqual([0, 1, 2, 3], self.__indexes(self.filters.file(lock=False)))
+
+    # -----------------------------------------------------------------------
+
+    def test_ref(self):
+        """The files of a root with at least one reference which is matching."""
+        self.assertEqual([0, 1], self.__indexes(self.filters.ref(exact="spk1")))
+        self.assertEqual([2], self.__indexes(self.filters.ref(startswith="r")))
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.ref(not_exact="record")))
+        self.assertEqual([2], self.__indexes(self.filters.ref(startswith="r", endswith="m")))
+
+        # the operator between two sets does not require the same reference
+        self.assertEqual(list(), self.__indexes(self.filters.ref(startswith="rec", endswith="m")))
+        self.assertEqual([2], self.__indexes(self.filters.ref(startswith="rec") & self.filters.ref(endswith="m")))
+
+    # -----------------------------------------------------------------------
+
+    def test_att(self):
+        """The files of a root whose references have the attributes."""
+        self.assertEqual([0, 1], self.__indexes(self.filters.att(equal=("age", "20"))))
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.att(ge=("age", "20"))))
+        self.assertEqual([2], self.__indexes(self.filters.att(not_equal=("age", "20"))))
+        self.assertEqual([2], self.__indexes(self.filters.att(exact=("noise", "low"))))
+        self.assertEqual(list(), self.__indexes(self.filters.att(exact=("unknown", "low"))))
+
+        # each function can be satisfied by a different reference
+        self.assertEqual([2], self.__indexes(self.filters.att(exact=("noise", "low"), gt=("age", "20"))))
+        self.assertEqual(list(), self.__indexes(self.filters.att(exact=("name", "Toto"), gt=("age", "20"))))
+        self.assertEqual([0, 1, 2],
+                         self.__indexes(self.filters.att(exact=("name", "Toto"), gt=("age", "20"), logic_bool="or")))
+
+        # a value which is not of the type of the attribute is not matching
+        self.assertEqual(list(), self.__indexes(self.filters.att(equal=("age", "twenty"))))
+
+    # -----------------------------------------------------------------------
+
+    def test_values(self):
+        """The values say which functions were applied."""
+        res = self.filters.path(endswith="corpus-a") & self.filters.extension(iexact=".wav")
+        self.assertEqual([0], self.__indexes(res))
+        filename = list(res)[0]
+        self.assertEqual({"endswith = corpus-a", "iexact = .wav"}, set(res.get_value(filename)))
+
+        res = self.filters.name(exact="CD_two") | self.filters.extension(iexact=".txt")
+        self.assertEqual([2, 3], self.__indexes(res))
+
+        res = self.filters.att(equal=("age", "20"))
+        for filename in res:
+            self.assertEqual(["equal = ('age', '20')"], res.get_value(filename))
+
+    # -----------------------------------------------------------------------
+
+    def test_errors(self):
+        with self.assertRaises(KeyError):
+            self.filters.path(equal="corpus")
+        with self.assertRaises(KeyError):
+            self.filters.att(state=("age", "20"))
+        with self.assertRaises(ValueError):
+            self.filters.name(exact="AB_one", logic_bool="xor")
+        with self.assertRaises(TypeError):
+            self.filters.name(exact=1)

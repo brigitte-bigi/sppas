@@ -43,12 +43,12 @@ from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 
-from sppas.src.structs import sppasBaseSet
+from sppas.src.filters import sppasBaseValueSet
 
 # ---------------------------------------------------------------------------
 
 
-class sppasAnnReOccSet(sppasBaseSet):
+class sppasAnnReOccSet(sppasBaseValueSet):
     """Manager for a set of re-occurrences annotations.
 
     A sppasAnnReOccSet() manages a dictionary with:
@@ -67,7 +67,7 @@ class sppasAnnReOccSet(sppasBaseSet):
     def copy(self):
         """Make a deep copy of self.
 
-        Overridden to return a sppasAnnSet() instead of a sppasBaseSet().
+        Overridden to return a sppasAnnSet() instead of a sppasBaseValueSet().
 
         """
         d = sppasAnnReOccSet()
@@ -132,7 +132,7 @@ class sppasAnnReOccSet(sppasBaseSet):
     def __and__(self, other):
         """Implements the '&' operator between 2 data sets.
 
-        Overridden to return a sppasAnnReOccSet() instead of a sppasBaseSet().
+        Overridden to return a sppasAnnReOccSet() instead of a sppasBaseValueSet().
 
         """
         d = sppasAnnReOccSet()

@@ -26,7 +26,7 @@
 [FileRoot|-files: list; -references: list; +subjoined: dict; update_state(),...]
 [FileName|-name: str; -extension: str; -date: str; -size: str; folder();...]
 
-[sppasBaseCompare|+methods;get();get_function_names()]
+[sppasBaseComparator|-methods;get();get_function_names();match()]
 [sppasPathCompare|exact();iexact();startswith();...]
 [sppasRootCompare|exact();iexact();startswith();...]
 [sppasFileNameCompare|exact();iexact();startswith();...]
@@ -36,7 +36,7 @@
 [sppasRefAttributeCompare|exact();iexact();ge();equal();...]
 [sppasFileStateCompare|state()]
 
-[sppasBaseFilters|+obj;test_args();fix_logic_bool();fix_function_values();fix_functions()]
+[sppasBaseValueFilters|-obj;test_args();fix_logic_bool();fix_function_values();fix_functions()]
 [sppasFileDataFilters|path();root();name();extension();file()]
 
 //Edges
@@ -60,13 +60,13 @@
 [FileBase]^[FileRoot]
 [FileBase]^[FileName]
 
-[sppasBaseCompare]^[sppasPathCompare]
-[sppasBaseCompare]^[sppasRootCompare]
-[sppasBaseCompare]^[sppasFileNameCompare]
-[sppasBaseCompare]^[sppasFileExtCompare]
-[sppasBaseCompare]^[sppasFileBaseCompare]
-[sppasBaseCompare]^[sppasFileRefCompare]
-[sppasBaseCompare]^[sppasRefAttributeCompare]
-[sppasBaseCompare]^[sppasFileStateCompare]
+[sppasBaseComparator]^[sppasPathCompare]
+[sppasBaseComparator]^[sppasRootCompare]
+[sppasBaseComparator]^[sppasFileNameCompare]
+[sppasBaseComparator]^[sppasFileExtCompare]
+[sppasBaseComparator]^[sppasFileBaseCompare]
+[sppasBaseComparator]^[sppasFileRefCompare]
+[sppasBaseComparator]^[sppasRefAttributeCompare]
+[sppasBaseComparator]^[sppasFileStateCompare]
 
-[sppasBaseFilters]^[sppasFileDataFilters]
+[sppasBaseValueFilters]^[sppasFileDataFilters]

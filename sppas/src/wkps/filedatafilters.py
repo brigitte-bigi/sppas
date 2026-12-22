@@ -83,8 +83,8 @@ a TextGrid and is checked:
 
 """
 
-from sppas.src.structs import sppasBaseFilters
-from sppas.src.structs import sppasBaseSet
+from sppas.src.filters import sppasBaseValueFilters
+from sppas.src.filters import sppasBaseValueSet
 
 from .fileref import sppasRefAttribute
 from .filedatacompare import sppasFileBaseCompare
@@ -96,7 +96,7 @@ from .filedatacompare import sppasRefAttributeCompare
 # ---------------------------------------------------------------------------
 
 
-class sppasFileDataFilters(sppasBaseFilters):
+class sppasFileDataFilters(sppasBaseValueFilters):
     """The 'SPPAS file data filter system'.
 
     Search in file data.
@@ -140,16 +140,16 @@ class sppasFileDataFilters(sppasBaseFilters):
         comparator = sppasFileBaseCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        path_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        path_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasBaseValueFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        path_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        path_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         # the set of results
-        data = sppasBaseSet()
+        data = sppasBaseValueSet()
 
         # search for the data to be returned:
-        for path in self.obj.get_paths():
+        for path in self._obj.get_paths():
 
             is_matching = path.match(path_functions, logic_bool)
             if is_matching is True:
@@ -181,16 +181,16 @@ class sppasFileDataFilters(sppasBaseFilters):
         comparator = sppasFileBaseCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        path_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        path_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasBaseValueFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        path_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        path_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         # the set of results
-        data = sppasBaseSet()
+        data = sppasBaseValueSet()
 
         # search for the data to be returned:
-        for path in self.obj.get_paths():
+        for path in self._obj.get_paths():
             for root in path:
                 is_matching = root.match(path_functions, logic_bool)
                 if is_matching is True:
@@ -208,22 +208,22 @@ class sppasFileDataFilters(sppasBaseFilters):
         Each argument is made of a function name and its expected value.
         Each function can be prefixed with 'not_', like in the next example.
 
-        :param comparator: (sppasBaseCompare)
+        :param comparator: (sppasBaseComparator)
         :param kwargs: logic_bool/any sppasFileNameCompare() method.
         :returns: (sppasDataSet) Set of FileName() instances
 
         """
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        path_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        path_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasBaseValueFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        path_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        path_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         # the set of results
-        data = sppasBaseSet()
+        data = sppasBaseValueSet()
 
         # search for the data to be returned:
-        for path in self.obj.get_paths():
+        for path in self._obj.get_paths():
             # append all files of the path
             for fr in path:
                 for fn in fr:
@@ -318,16 +318,16 @@ class sppasFileDataFilters(sppasBaseFilters):
         comparator = sppasFileRefCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        ref_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        ref_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasBaseValueFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        ref_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        ref_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         # the set of results
-        data = sppasBaseSet()
+        data = sppasBaseValueSet()
 
         # search for the data to be returned:
-        for path in self.obj.get_paths():
+        for path in self._obj.get_paths():
             # append all files of the path
             for fr in path:
                 # Find if one of the references of this root is matching one
@@ -361,16 +361,16 @@ class sppasFileDataFilters(sppasBaseFilters):
         comparator = sppasRefAttributeCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        att_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        att_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasBaseValueFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        att_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        att_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         # the set of results
-        data = sppasBaseSet()
+        data = sppasBaseValueSet()
 
         # search for the data to be returned:
-        for fp in self.obj.get_paths():
+        for fp in self._obj.get_paths():
             # does this root have references with all/any attributes matching the given ones?
             for fr in fp:
 

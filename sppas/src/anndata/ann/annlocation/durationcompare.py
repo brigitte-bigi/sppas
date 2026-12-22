@@ -40,7 +40,7 @@
 """
 
 from sppas.src.utils.datatype import sppasType
-from sppas.src.structs.basecompare import sppasBaseCompare
+from sppas.src.filters import sppasBaseComparator
 
 from ...anndataexc import AnnDataTypeError
 
@@ -49,7 +49,7 @@ from .duration import sppasDuration
 # ---------------------------------------------------------------------------
 
 
-class sppasDurationCompare(sppasBaseCompare):
+class sppasDurationCompare(sppasBaseComparator):
     """Comparison methods for sppasDuration.
 
     """
@@ -58,12 +58,12 @@ class sppasDurationCompare(sppasBaseCompare):
         """Create a sppasDurationCompare instance."""
         super(sppasDurationCompare, self).__init__()
 
-        self.methods['eq'] = sppasDurationCompare.eq
-        self.methods['ne'] = sppasDurationCompare.ne
-        self.methods['gt'] = sppasDurationCompare.gt
-        self.methods['lt'] = sppasDurationCompare.lt
-        self.methods['le'] = sppasDurationCompare.le
-        self.methods['ge'] = sppasDurationCompare.ge
+        self._methods['eq'] = sppasDurationCompare.eq
+        self._methods['ne'] = sppasDurationCompare.ne
+        self._methods['gt'] = sppasDurationCompare.gt
+        self._methods['lt'] = sppasDurationCompare.lt
+        self._methods['le'] = sppasDurationCompare.le
+        self._methods['ge'] = sppasDurationCompare.ge
 
     # -----------------------------------------------------------------------
 

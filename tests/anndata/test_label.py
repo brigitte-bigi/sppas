@@ -427,31 +427,31 @@ class TestTagCompare(unittest.TestCase):
     def test_members(self):
         """Test methods getter."""
 
-        self.assertEqual(self.tc.methods['exact'], self.tc.exact)
+        self.assertEqual(self.tc._methods['exact'], self.tc.exact)
         self.assertEqual(self.tc.get('exact'), self.tc.exact)
 
-        self.assertEqual(self.tc.methods['iexact'], self.tc.iexact)
+        self.assertEqual(self.tc._methods['iexact'], self.tc.iexact)
         self.assertEqual(self.tc.get('iexact'), self.tc.iexact)
 
-        self.assertEqual(self.tc.methods['startswith'], self.tc.startswith)
+        self.assertEqual(self.tc._methods['startswith'], self.tc.startswith)
         self.assertEqual(self.tc.get('startswith'), self.tc.startswith)
 
-        self.assertEqual(self.tc.methods['istartswith'], self.tc.istartswith)
+        self.assertEqual(self.tc._methods['istartswith'], self.tc.istartswith)
         self.assertEqual(self.tc.get('istartswith'), self.tc.istartswith)
 
-        self.assertEqual(self.tc.methods['endswith'], self.tc.endswith)
+        self.assertEqual(self.tc._methods['endswith'], self.tc.endswith)
         self.assertEqual(self.tc.get('endswith'), self.tc.endswith)
 
-        self.assertEqual(self.tc.methods['iendswith'], self.tc.iendswith)
+        self.assertEqual(self.tc._methods['iendswith'], self.tc.iendswith)
         self.assertEqual(self.tc.get('iendswith'), self.tc.iendswith)
 
-        self.assertEqual(self.tc.methods['contains'], self.tc.contains)
+        self.assertEqual(self.tc._methods['contains'], self.tc.contains)
         self.assertEqual(self.tc.get('contains'), self.tc.contains)
 
-        self.assertEqual(self.tc.methods['icontains'], self.tc.icontains)
+        self.assertEqual(self.tc._methods['icontains'], self.tc.icontains)
         self.assertEqual(self.tc.get('icontains'), self.tc.icontains)
 
-        self.assertEqual(self.tc.methods['regexp'], self.tc.regexp)
+        self.assertEqual(self.tc._methods['regexp'], self.tc.regexp)
         self.assertEqual(self.tc.get('regexp'), self.tc.regexp)
 
     # -----------------------------------------------------------------------
@@ -568,6 +568,55 @@ class TestTagCompare(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             self.tc.regexp("abc", b("B"))
+
+    # -----------------------------------------------------------------------
+
+    def test_numbers(self):
+        """tag == x, tag > x, tag < x."""
+
+        for tag in (sppasTag(3, tag_type="int"), sppasTag(3., tag_type="float")):
+            self.assertTrue(self.tc.equal(tag, 3))
+            self.assertFalse(self.tc.equal(tag, 4))
+            self.assertTrue(self.tc.greater(tag, 2.5))
+            self.assertFalse(self.tc.greater(tag, 3))
+            self.assertTrue(self.tc.lower(tag, 3.5))
+            self.assertFalse(self.tc.lower(tag, 3))
+
+        for name in ("equal", "greater", "lower"):
+            function = self.tc.get(name)
+            with self.assertRaises(AnnDataTypeError):
+                function("3", 3)
+            with self.assertRaises(AnnDataTypeError):
+                function(sppasTag("3"), 3)
+            with self.assertRaises(AnnDataTypeError):
+                function(sppasTag(3, tag_type="int"), "three")
+
+    # -----------------------------------------------------------------------
+
+    def test_bool(self):
+        """tag == boolean."""
+
+        self.assertTrue(self.tc.bool(sppasTag(True, tag_type="bool"), True))
+        self.assertFalse(self.tc.bool(sppasTag(True, tag_type="bool"), False))
+        self.assertTrue(self.tc.bool(sppasTag(False, tag_type="bool"), False))
+
+        with self.assertRaises(AnnDataTypeError):
+            self.tc.bool(True, True)
+        with self.assertRaises(AnnDataTypeError):
+            self.tc.bool(sppasTag("True"), True)
+        with self.assertRaises(AnnDataTypeError):
+            self.tc.bool(sppasTag(True, tag_type="bool"), "abc")
+
+    # -----------------------------------------------------------------------
+
+    def test_get_function_names(self):
+        """The names of the functions, which are the arguments of the filter."""
+
+        self.assertEqual(["exact", "iexact", "startswith", "istartswith", "endswith", "iendswith",
+                          "contains", "icontains", "regexp", "greater", "lower", "equal", "bool"],
+                         self.tc.get_function_names())
+        with self.assertRaises(ValueError):
+            self.tc.get("equals")
 
     # -----------------------------------------------------------------------
 

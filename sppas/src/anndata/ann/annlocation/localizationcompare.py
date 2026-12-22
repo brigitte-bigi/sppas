@@ -40,7 +40,7 @@
 """
 
 from sppas.src.utils.datatype import sppasType
-from sppas.src.structs.basecompare import sppasBaseCompare
+from sppas.src.filters import sppasBaseComparator
 
 from ...anndataexc import AnnDataTypeError
 
@@ -51,7 +51,7 @@ from .disjoint import sppasDisjoint
 # ---------------------------------------------------------------------------
 
 
-class sppasLocalizationCompare(sppasBaseCompare):
+class sppasLocalizationCompare(sppasBaseComparator):
     """Comparison methods for sppasBaseLocalization.
 
     """
@@ -60,8 +60,8 @@ class sppasLocalizationCompare(sppasBaseCompare):
         """Create a sppasLocalizationCompare instance."""
         super(sppasLocalizationCompare, self).__init__()
 
-        self.methods['rangefrom'] = sppasLocalizationCompare.rangefrom
-        self.methods['rangeto'] = sppasLocalizationCompare.rangeto
+        self._methods['rangefrom'] = sppasLocalizationCompare.rangefrom
+        self._methods['rangeto'] = sppasLocalizationCompare.rangeto
 
     # -----------------------------------------------------------------------
 

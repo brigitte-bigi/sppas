@@ -61,7 +61,7 @@ import re
 
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import text_type
-from sppas.src.structs import sppasBaseCompare
+from sppas.src.filters import sppasBaseComparator
 
 from .filebase import FileBase
 from .filestructure import FilePath, FileName
@@ -71,15 +71,14 @@ from .filebase import States
 # ---------------------------------------------------------------------------
 
 
-class sppasFileBaseCompare(sppasBaseCompare):
+class sppasFileBaseCompare(sppasBaseComparator):
     """Comparison methods for any FileBase.
 
     :Example:
-    Three different ways to compare a file data content to a given string
+    Two different ways to compare a file data content to a given string
 
         >>> tc = sppasFileBaseCompare()
         >>> tc.exact(FilePath("c:\\Users"), u("c:\\Users"))
-        >>> tc.methods['exact'](FilePath("c:\\Users"), u("c:\\Users"))
         >>> tc.get('exact')(FilePath("c:\\Users"), u("c:\\Users"))
 
     """
@@ -89,20 +88,20 @@ class sppasFileBaseCompare(sppasBaseCompare):
         super(sppasFileBaseCompare, self).__init__()
 
         # Compare the id to a text value
-        self.methods['exact'] = sppasFileBaseCompare.exact
-        self.methods['iexact'] = sppasFileBaseCompare.iexact
-        self.methods['startswith'] = sppasFileBaseCompare.startswith
-        self.methods['istartswith'] = sppasFileBaseCompare.istartswith
-        self.methods['endswith'] = sppasFileBaseCompare.endswith
-        self.methods['iendswith'] = sppasFileBaseCompare.iendswith
-        self.methods['contains'] = sppasFileBaseCompare.contains
-        self.methods['icontains'] = sppasFileBaseCompare.icontains
-        self.methods['regexp'] = sppasFileBaseCompare.regexp
+        self._methods['exact'] = sppasFileBaseCompare.exact
+        self._methods['iexact'] = sppasFileBaseCompare.iexact
+        self._methods['startswith'] = sppasFileBaseCompare.startswith
+        self._methods['istartswith'] = sppasFileBaseCompare.istartswith
+        self._methods['endswith'] = sppasFileBaseCompare.endswith
+        self._methods['iendswith'] = sppasFileBaseCompare.iendswith
+        self._methods['contains'] = sppasFileBaseCompare.contains
+        self._methods['icontains'] = sppasFileBaseCompare.icontains
+        self._methods['regexp'] = sppasFileBaseCompare.regexp
 
         # Compare state/expand to a boolean value
-        self.methods['state'] = sppasFileBaseCompare.state
-        self.methods['check'] = sppasFileBaseCompare.check
-        self.methods['lock'] = sppasFileBaseCompare.lock
+        self._methods['state'] = sppasFileBaseCompare.state
+        self._methods['check'] = sppasFileBaseCompare.check
+        self._methods['lock'] = sppasFileBaseCompare.lock
 
     # -----------------------------------------------------------------------
     # Identifier
@@ -324,7 +323,7 @@ class sppasFileBaseCompare(sppasBaseCompare):
 # ---------------------------------------------------------------------------
 
 
-class sppasFileStateCompare(sppasBaseCompare):
+class sppasFileStateCompare(sppasBaseComparator):
     """Comparison methods for state of a FileBase.
 
     :author:       Barthélémy Drabczuk
@@ -335,11 +334,10 @@ class sppasFileStateCompare(sppasBaseCompare):
 
     :Example: 
     
-    Three different ways to compare a file data content to a given string
+    Two different ways to compare a file data content to a given string
 
     >>> tc = sppasFileStateCompare()
     >>> tc.state(FileName("oriana1"), States().UNUSED)
-    >>> tc.methods['state'](FileName("oriana1"), States().UNUSED)
     >>> tc.get('state')(FileName("oriana1"), States().UNUSED)
 
     """
@@ -349,7 +347,7 @@ class sppasFileStateCompare(sppasBaseCompare):
         super(sppasFileStateCompare, self).__init__()
 
         # Compare the state to a given value
-        self.methods['state'] = sppasFileStateCompare.state
+        self._methods['state'] = sppasFileStateCompare.state
 
     @staticmethod
     def state(fb, state):
@@ -363,14 +361,13 @@ class sppasFileStateCompare(sppasBaseCompare):
 # ---------------------------------------------------------------------------
 
 
-class sppasFileNameCompare(sppasBaseCompare):
+class sppasFileNameCompare(sppasBaseComparator):
     """Comparison methods for FileName id.
 
-    :Example: Three different ways to compare a file data content to a given string
+    :Example: Two different ways to compare a file data content to a given string
 
     >>> tc = sppasFileNameCompare()
     >>> tc.exact(FileName("oriana1"), u("oriana1"))
-    >>> tc.methods['exact'](FileName("oriana1"), u("oriana1"))
     >>> tc.get('exact')(FileName("oriana1"), u("oriana1"))
 
     """
@@ -380,15 +377,15 @@ class sppasFileNameCompare(sppasBaseCompare):
         super(sppasFileNameCompare, self).__init__()
 
         # Compare the id to a text value
-        self.methods['exact'] = sppasFileNameCompare.exact
-        self.methods['iexact'] = sppasFileNameCompare.iexact
-        self.methods['startswith'] = sppasFileNameCompare.startswith
-        self.methods['istartswith'] = sppasFileNameCompare.istartswith
-        self.methods['endswith'] = sppasFileNameCompare.endswith
-        self.methods['iendswith'] = sppasFileNameCompare.iendswith
-        self.methods['contains'] = sppasFileNameCompare.contains
-        self.methods['icontains'] = sppasFileNameCompare.icontains
-        self.methods['regexp'] = sppasFileNameCompare.regexp
+        self._methods['exact'] = sppasFileNameCompare.exact
+        self._methods['iexact'] = sppasFileNameCompare.iexact
+        self._methods['startswith'] = sppasFileNameCompare.startswith
+        self._methods['istartswith'] = sppasFileNameCompare.istartswith
+        self._methods['endswith'] = sppasFileNameCompare.endswith
+        self._methods['iendswith'] = sppasFileNameCompare.iendswith
+        self._methods['contains'] = sppasFileNameCompare.contains
+        self._methods['icontains'] = sppasFileNameCompare.icontains
+        self._methods['regexp'] = sppasFileNameCompare.regexp
 
     # -----------------------------------------------------------------------
     # FileName name
@@ -566,15 +563,14 @@ class sppasFileNameCompare(sppasBaseCompare):
 # ---------------------------------------------------------------------------
 
 
-class sppasFileExtCompare(sppasBaseCompare):
+class sppasFileExtCompare(sppasBaseComparator):
     """Comparison methods for FileName extension.
 
     :Example:
-    Three different ways to compare a file data content to a given string
+    Two different ways to compare a file data content to a given string
 
     >>> tc = sppasFileExtCompare()
     >>> tc.exact(FileName("oriana1"), u("oriana1"))
-    >>> tc.methods['exact'](FileName("oriana1"), u("oriana1"))
     >>> tc.get('exact')(FileName("oriana1"), u("oriana1"))
 
     """
@@ -584,15 +580,15 @@ class sppasFileExtCompare(sppasBaseCompare):
         super(sppasFileExtCompare, self).__init__()
 
         # Compare the id to a text value
-        self.methods['exact'] = sppasFileExtCompare.exact
-        self.methods['iexact'] = sppasFileExtCompare.iexact
-        self.methods['startswith'] = sppasFileExtCompare.startswith
-        self.methods['istartswith'] = sppasFileExtCompare.istartswith
-        self.methods['endswith'] = sppasFileExtCompare.endswith
-        self.methods['iendswith'] = sppasFileExtCompare.iendswith
-        self.methods['contains'] = sppasFileExtCompare.contains
-        self.methods['icontains'] = sppasFileExtCompare.icontains
-        self.methods['regexp'] = sppasFileExtCompare.regexp
+        self._methods['exact'] = sppasFileExtCompare.exact
+        self._methods['iexact'] = sppasFileExtCompare.iexact
+        self._methods['startswith'] = sppasFileExtCompare.startswith
+        self._methods['istartswith'] = sppasFileExtCompare.istartswith
+        self._methods['endswith'] = sppasFileExtCompare.endswith
+        self._methods['iendswith'] = sppasFileExtCompare.iendswith
+        self._methods['contains'] = sppasFileExtCompare.contains
+        self._methods['icontains'] = sppasFileExtCompare.icontains
+        self._methods['regexp'] = sppasFileExtCompare.regexp
 
     # -----------------------------------------------------------------------
     # FileName Extension
@@ -770,15 +766,14 @@ class sppasFileExtCompare(sppasBaseCompare):
 # ---------------------------------------------------------------------------
 
 
-class sppasFileRefCompare(sppasBaseCompare):
+class sppasFileRefCompare(sppasBaseComparator):
     """Comparison methods for sppasCatReference id.
 
     :Example:
-    Three different ways to compare a file data content to a given string
+    Two different ways to compare a file data content to a given string
 
     >>> tc = sppasFileRefCompare()
     >>> tc.exact(sppasCatReference("mic"), u("mic"))
-    >>> tc.methods['exact'](sppasCatReference("mic"), u("mic"))
     >>> tc.get('exact')(sppasCatReference("mic"), u("mic"))
 
     """
@@ -788,15 +783,15 @@ class sppasFileRefCompare(sppasBaseCompare):
         super(sppasFileRefCompare, self).__init__()
 
         # Compare the id to a text value
-        self.methods['exact'] = sppasFileRefCompare.exact
-        self.methods['iexact'] = sppasFileRefCompare.iexact
-        self.methods['startswith'] = sppasFileRefCompare.startswith
-        self.methods['istartswith'] = sppasFileRefCompare.istartswith
-        self.methods['endswith'] = sppasFileRefCompare.endswith
-        self.methods['iendswith'] = sppasFileRefCompare.iendswith
-        self.methods['contains'] = sppasFileRefCompare.contains
-        self.methods['icontains'] = sppasFileRefCompare.icontains
-        self.methods['regexp'] = sppasFileRefCompare.regexp
+        self._methods['exact'] = sppasFileRefCompare.exact
+        self._methods['iexact'] = sppasFileRefCompare.iexact
+        self._methods['startswith'] = sppasFileRefCompare.startswith
+        self._methods['istartswith'] = sppasFileRefCompare.istartswith
+        self._methods['endswith'] = sppasFileRefCompare.endswith
+        self._methods['iendswith'] = sppasFileRefCompare.iendswith
+        self._methods['contains'] = sppasFileRefCompare.contains
+        self._methods['icontains'] = sppasFileRefCompare.icontains
+        self._methods['regexp'] = sppasFileRefCompare.regexp
 
     # -----------------------------------------------------------------------
     # Reference Id
@@ -974,7 +969,7 @@ class sppasFileRefCompare(sppasBaseCompare):
 # ---------------------------------------------------------------------------
 
 
-class sppasRefAttributeCompare(sppasBaseCompare):
+class sppasRefAttributeCompare(sppasBaseComparator):
     """Comparison methods for sppasRefAttribute.
 
     """
@@ -984,24 +979,24 @@ class sppasRefAttributeCompare(sppasBaseCompare):
         super(sppasRefAttributeCompare, self).__init__()
 
         # Compare the value to a text value
-        self.methods['exact'] = sppasRefAttributeCompare.exact
-        self.methods['iexact'] = sppasRefAttributeCompare.iexact
-        self.methods['startswith'] = sppasRefAttributeCompare.startswith
-        self.methods['istartswith'] = sppasRefAttributeCompare.istartswith
-        self.methods['endswith'] = sppasRefAttributeCompare.endswith
-        self.methods['iendswith'] = sppasRefAttributeCompare.iendswith
-        self.methods['contains'] = sppasRefAttributeCompare.contains
-        self.methods['icontains'] = sppasRefAttributeCompare.icontains
-        self.methods['regexp'] = sppasRefAttributeCompare.regexp
+        self._methods['exact'] = sppasRefAttributeCompare.exact
+        self._methods['iexact'] = sppasRefAttributeCompare.iexact
+        self._methods['startswith'] = sppasRefAttributeCompare.startswith
+        self._methods['istartswith'] = sppasRefAttributeCompare.istartswith
+        self._methods['endswith'] = sppasRefAttributeCompare.endswith
+        self._methods['iendswith'] = sppasRefAttributeCompare.iendswith
+        self._methods['contains'] = sppasRefAttributeCompare.contains
+        self._methods['icontains'] = sppasRefAttributeCompare.icontains
+        self._methods['regexp'] = sppasRefAttributeCompare.regexp
 
         # Compare the value to a numeric value
-        self.methods['equal'] = sppasRefAttributeCompare.equals
-        self.methods['iequal'] = sppasRefAttributeCompare.iequals
-        self.methods['fequal'] = sppasRefAttributeCompare.fequals
-        self.methods['gt'] = sppasRefAttributeCompare.gt
-        self.methods['ge'] = sppasRefAttributeCompare.ge
-        self.methods['lt'] = sppasRefAttributeCompare.lt
-        self.methods['le'] = sppasRefAttributeCompare.le
+        self._methods['equal'] = sppasRefAttributeCompare.equals
+        self._methods['iequal'] = sppasRefAttributeCompare.iequals
+        self._methods['fequal'] = sppasRefAttributeCompare.fequals
+        self._methods['gt'] = sppasRefAttributeCompare.gt
+        self._methods['ge'] = sppasRefAttributeCompare.ge
+        self._methods['lt'] = sppasRefAttributeCompare.lt
+        self._methods['le'] = sppasRefAttributeCompare.le
 
     # -----------------------------------------------------------------------
     # Reference sppasRefAttribute

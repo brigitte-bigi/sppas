@@ -46,7 +46,7 @@ import wx.lib.newevent
 from sppas.core.config import paths
 from sppas.core.coreutils import info
 from sppas.core.coreutils import msg
-from sppas.src.structs import sppasBaseFilters
+from sppas.src.filters import sppasBaseFilters
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTagCompare
 from sppas.src.anndata import sppasPoint

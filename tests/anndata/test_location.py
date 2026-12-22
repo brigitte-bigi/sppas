@@ -45,9 +45,11 @@ from sppas.src.anndata.ann.annlocation import sppasPoint
 from sppas.src.anndata.ann.annlocation import sppasInterval
 from sppas.src.anndata.ann.annlocation import sppasDisjoint
 from sppas.src.anndata.anndataexc import AnnDataTypeError
+from sppas.src.anndata.anndataexc import AnnDataValueError
 from sppas.src.anndata.anndataexc import IntervalBoundsError
 from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ann.annlocation import sppasLocalizationCompare
+from sppas.src.anndata.ann.annlocation import sppasIntervalCompare
 
 # ---------------------------------------------------------------------------
 
@@ -869,10 +871,10 @@ class TestLocalizationCompare(unittest.TestCase):
     def test_members(self):
         """Test methods getter."""
 
-        self.assertEqual(self.lc.methods['rangefrom'], self.lc.rangefrom)
+        self.assertEqual(self.lc._methods['rangefrom'], self.lc.rangefrom)
         self.assertEqual(self.lc.get('rangefrom'), self.lc.rangefrom)
 
-        self.assertEqual(self.lc.methods['rangeto'], self.lc.rangeto)
+        self.assertEqual(self.lc._methods['rangeto'], self.lc.rangeto)
         self.assertEqual(self.lc.get('rangeto'), self.lc.rangeto)
 
     # -----------------------------------------------------------------------
@@ -886,3 +888,160 @@ class TestLocalizationCompare(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             self.lc.rangefrom(1, 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_rangeto(self):
+        """localization <= x."""
+
+        self.assertTrue(self.lc.rangeto(sppasPoint(1., 0.02), 1.01))
+        self.assertTrue(self.lc.rangeto(sppasPoint(1., 0.02), sppasPoint(2)))
+        self.assertFalse(self.lc.rangeto(sppasPoint(1., 0.02), 0.5))
+
+        with self.assertRaises(TypeError):
+            self.lc.rangeto(1, 1)
+        with self.assertRaises(TypeError):
+            self.lc.rangeto(sppasPoint(1), "one")
+
+    # -----------------------------------------------------------------------
+
+    def test_range_interval(self):
+        """The begin of an interval is compared, or its end."""
+
+        interval = sppasInterval(sppasPoint(1), sppasPoint(3))
+        disjoint = sppasDisjoint([sppasInterval(sppasPoint(1), sppasPoint(2)),
+                                  sppasInterval(sppasPoint(2), sppasPoint(3))])
+        for localization in (interval, disjoint):
+            self.assertTrue(self.lc.rangefrom(localization, 1))
+            self.assertFalse(self.lc.rangefrom(localization, 2))
+            self.assertTrue(self.lc.rangeto(localization, 3))
+            self.assertFalse(self.lc.rangeto(localization, 2))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_function_names(self):
+        self.assertEqual(["rangefrom", "rangeto"], self.lc.get_function_names())
+        with self.assertRaises(ValueError):
+            self.lc.get("range")
+
+# ---------------------------------------------------------------------------
+
+
+class TestIntervalCompare(unittest.TestCase):
+    """Test the relations between two localizations."""
+
+    # name of the relation, then the bounds of two intervals
+    RELATIONS = (
+        ("before", (0, 2), (4, 6)),
+        ("after", (4, 6), (0, 2)),
+        ("meets", (0, 2), (2, 4)),
+        ("metby", (2, 4), (0, 2)),
+        ("overlaps", (0, 4), (2, 6)),
+        ("overlappedby", (2, 6), (0, 4)),
+        ("starts", (0, 2), (0, 4)),
+        ("startedby", (0, 4), (0, 2)),
+        ("finishes", (2, 4), (0, 4)),
+        ("finishedby", (0, 4), (2, 4)),
+        ("during", (1, 2), (0, 4)),
+        ("contains", (0, 4), (1, 2)),
+        ("equals", (0, 4), (0, 4))
+    )
+
+    # the relations which are combined with the comparison of the durations
+    WITH_DURATION = ("before", "after", "meets", "metby", "overlaps", "overlappedby")
+
+    def setUp(self):
+        self.ic = sppasIntervalCompare()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def interval(bounds):
+        """Return the interval between two points."""
+        return sppasInterval(sppasPoint(bounds[0]), sppasPoint(bounds[1]))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_function_names(self):
+        names = [relation[0] for relation in self.RELATIONS]
+        for name in self.WITH_DURATION:
+            names.extend([name + "_equal", name + "_greater", name + "_lower"])
+        self.assertEqual(sorted(names), sorted(self.ic.get_function_names()))
+        for name in names:
+            self.assertEqual(name, self.ic.get(name).__name__)
+        with self.assertRaises(ValueError):
+            self.ic.get("equal")
+
+    # -----------------------------------------------------------------------
+
+    def test_relations_are_distinct(self):
+        """Two intervals are related by only one of the relations of Allen."""
+        for expected, bounds1, bounds2 in self.RELATIONS:
+            for name, _, _ in self.RELATIONS:
+                with self.subTest(expected=expected, name=name):
+                    result = self.ic.get(name)(self.interval(bounds1), self.interval(bounds2))
+                    self.assertEqual(name == expected, result)
+
+    # -----------------------------------------------------------------------
+
+    def test_relations_with_duration(self):
+        """A relation is combined with the comparison of the durations."""
+        i = self.interval
+        intervals = {
+            "before": ((i((0, 2)), i((4, 6))), (i((0, 3)), i((4, 6))), (i((0, 1)), i((4, 6)))),
+            "after": ((i((4, 6)), i((0, 2))), (i((4, 8)), i((0, 2))), (i((4, 5)), i((0, 2)))),
+            "meets": ((i((0, 2)), i((2, 4))), (i((0, 2)), i((2, 3))), (i((0, 2)), i((2, 6)))),
+            "metby": ((i((2, 4)), i((0, 2))), (i((2, 6)), i((0, 2))), (i((2, 3)), i((0, 2)))),
+            "overlaps": ((i((0, 4)), i((2, 6))), (i((0, 4)), i((3, 5))), (i((0, 4)), i((2, 9)))),
+            "overlappedby": ((i((2, 6)), i((0, 4))), (i((2, 9)), i((0, 4))), (i((3, 5)), i((0, 4))))
+        }
+        suffixes = ("_equal", "_greater", "_lower")
+        for name in self.WITH_DURATION:
+            for expected, pair in zip(suffixes, intervals[name]):
+                self.assertTrue(self.ic.get(name)(pair[0], pair[1]))
+                for suffix in suffixes:
+                    with self.subTest(name=name, expected=expected, suffix=suffix):
+                        result = self.ic.get(name + suffix)(pair[0], pair[1])
+                        self.assertEqual(suffix == expected, result)
+
+    # -----------------------------------------------------------------------
+
+    def test_max_delay(self):
+        """The delay between the intervals is lower than the given one."""
+        i1 = self.interval((0, 2))
+        i2 = self.interval((4, 6))
+        self.assertTrue(self.ic.before(i1, i2, max_delay=3))
+        self.assertFalse(self.ic.before(i1, i2, max_delay=2))
+        self.assertTrue(self.ic.after(i2, i1, max_delay=3))
+        self.assertFalse(self.ic.after(i2, i1, max_delay=2))
+
+    # -----------------------------------------------------------------------
+
+    def test_overlap_min(self):
+        """The overlap is a duration, or a percentage of the first interval."""
+        i1 = self.interval((0, 4))
+        i2 = self.interval((2, 6))
+        self.assertTrue(self.ic.overlaps(i1, i2, overlap_min=2))
+        self.assertFalse(self.ic.overlaps(i1, i2, overlap_min=3))
+        self.assertTrue(self.ic.overlaps(i1, i2, overlap_min=50, percent=True))
+        self.assertFalse(self.ic.overlaps(i1, i2, overlap_min=51, percent=True))
+        self.assertTrue(self.ic.overlappedby(i2, i1, overlapped_min=2))
+        self.assertFalse(self.ic.overlappedby(i2, i1, overlapped_min=3))
+        self.assertTrue(self.ic.overlappedby(i2, i1, overlapped_min=50, percent=True))
+        self.assertFalse(self.ic.overlappedby(i2, i1, overlapped_min=51, percent=True))
+
+        for value in (-1, 101):
+            with self.assertRaises(AnnDataValueError):
+                self.ic.overlaps(i1, i2, overlap_min=value, percent=True)
+            with self.assertRaises(AnnDataValueError):
+                self.ic.overlappedby(i2, i1, overlapped_min=value, percent=True)
+
+    # -----------------------------------------------------------------------
+
+    def test_points(self):
+        """The localizations can be points."""
+        self.assertTrue(self.ic.before(sppasPoint(1), sppasPoint(2)))
+        self.assertTrue(self.ic.after(sppasPoint(2), sppasPoint(1)))
+        self.assertTrue(self.ic.equals(sppasPoint(1), sppasPoint(1)))
+        with self.assertRaises(AnnDataTypeError):
+            self.ic.before(1, sppasPoint(2))

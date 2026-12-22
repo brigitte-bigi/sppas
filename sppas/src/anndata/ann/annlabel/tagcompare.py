@@ -43,7 +43,7 @@ import re
 
 from sppas.core.coreutils import text_type
 from sppas.src.utils.datatype import sppasType
-from sppas.src.structs.basecompare import sppasBaseCompare
+from sppas.src.filters import sppasBaseComparator
 
 from ...anndataexc import AnnDataTypeError
 
@@ -52,18 +52,17 @@ from .tag import sppasTag
 # ---------------------------------------------------------------------------
 
 
-class sppasTagCompare(sppasBaseCompare):
+class sppasTagCompare(sppasBaseComparator):
     """Comparison methods for sppasTag.
 
     Label'tags can be of 3 types in anndata (str, num, bool) so
     that this class allows to create different comparison methods
     depending on the type of the tags.
 
-    :Example: Three different ways to compare a tag content to a given string
+    :Example: Two different ways to compare a tag content to a given string
 
         >>> tc = sppasTagCompare()
         >>> tc.exact(sppasTag("abc"), u("abc"))
-        >>> tc.methods['exact'](sppasTag("abc"), u("abc"))
         >>> tc.get('exact')(sppasTag("abc"), u("abc"))
 
     """
@@ -73,23 +72,23 @@ class sppasTagCompare(sppasBaseCompare):
         super(sppasTagCompare, self).__init__()
 
         # Methods on strings
-        self.methods['exact'] = sppasTagCompare.exact
-        self.methods['iexact'] = sppasTagCompare.iexact
-        self.methods['startswith'] = sppasTagCompare.startswith
-        self.methods['istartswith'] = sppasTagCompare.istartswith
-        self.methods['endswith'] = sppasTagCompare.endswith
-        self.methods['iendswith'] = sppasTagCompare.iendswith
-        self.methods['contains'] = sppasTagCompare.contains
-        self.methods['icontains'] = sppasTagCompare.icontains
-        self.methods['regexp'] = sppasTagCompare.regexp
+        self._methods['exact'] = sppasTagCompare.exact
+        self._methods['iexact'] = sppasTagCompare.iexact
+        self._methods['startswith'] = sppasTagCompare.startswith
+        self._methods['istartswith'] = sppasTagCompare.istartswith
+        self._methods['endswith'] = sppasTagCompare.endswith
+        self._methods['iendswith'] = sppasTagCompare.iendswith
+        self._methods['contains'] = sppasTagCompare.contains
+        self._methods['icontains'] = sppasTagCompare.icontains
+        self._methods['regexp'] = sppasTagCompare.regexp
 
         # Methods on numerical values
-        self.methods['greater'] = sppasTagCompare.greater
-        self.methods['lower'] = sppasTagCompare.lower
-        self.methods['equal'] = sppasTagCompare.equal
+        self._methods['greater'] = sppasTagCompare.greater
+        self._methods['lower'] = sppasTagCompare.lower
+        self._methods['equal'] = sppasTagCompare.equal
 
         # Methods on boolean values
-        self.methods['bool'] = sppasTagCompare.bool
+        self._methods['bool'] = sppasTagCompare.bool
 
     # -----------------------------------------------------------------------
     # Methods for unicode string tags

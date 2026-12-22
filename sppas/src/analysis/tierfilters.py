@@ -41,9 +41,10 @@
 import logging
 
 from sppas.core.coreutils import sppasKeyError
+from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
-from sppas.src.structs import sppasBaseFilters
-from sppas.src.structs import sppasListCompare
+from sppas.src.filters import sppasBaseValueFilters
+from sppas.src.filters import sppasListComparator
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata.anndataexc import AnnDataTypeError
 from sppas.src.anndata.ann.annset import sppasAnnSet
@@ -210,7 +211,7 @@ class RelationFilterTier(object):
 # ---------------------------------------------------------------------------
 
 
-class sppasTierFilters(sppasBaseFilters):
+class sppasTierFilters(sppasBaseValueFilters):
     """This class implements the 'SPPAS tier filter system'.
 
     Search in tiers. The class sppasTierFilters() allows to apply several types
@@ -275,6 +276,24 @@ class sppasTierFilters(sppasBaseFilters):
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def test_args(comparator, **kwargs):
+        """Raise an exception if any of the kwargs is not correct.
+
+        Overridden to accept "logic_bool_label", the predicate between labels.
+
+        :param comparator: (sppasBaseComparator)
+        :raises: sppasKeyError: Invalid argument for the given comparator.
+
+        """
+        arguments = dict()
+        for name in kwargs:
+            if name != "logic_bool_label":
+                arguments[name] = kwargs[name]
+        sppasBaseValueFilters.test_args(comparator, **arguments)
+
+    # -----------------------------------------------------------------------
+
     def tag(self, **kwargs):
         """Apply functions on all tags of all labels of annotations.
 
@@ -293,16 +312,16 @@ class sppasTierFilters(sppasBaseFilters):
         comparator = sppasTagCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        tag_logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        label_logic_bool = sppasBaseFilters.fix_logic_bool_label(**kwargs)
-        tag_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        tag_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasTierFilters.test_args(comparator, **kwargs)
+        tag_logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        label_logic_bool = sppasTierFilters.__fix_logic_bool_label(**kwargs)
+        tag_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        tag_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         data = sppasAnnSet()
 
         # search for the annotations to be returned:
-        for annotation in self.obj:
+        for annotation in self._obj:
             is_matching = False
 
             # "any" or "all" labels can match
@@ -338,15 +357,15 @@ class sppasTierFilters(sppasBaseFilters):
         comparator = sppasDurationCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        dur_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        dur_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasTierFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        dur_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        dur_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         data = sppasAnnSet()
 
         # search for the annotations to be returned:
-        for annotation in self.obj:
+        for annotation in self._obj:
 
             location = annotation.get_location()
             is_matching = location.match_duration(dur_functions, logic_bool)
@@ -371,15 +390,15 @@ class sppasTierFilters(sppasBaseFilters):
         comparator = sppasLocalizationCompare()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        loc_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        loc_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasTierFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        loc_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        loc_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         data = sppasAnnSet()
 
         # search for the annotations to be returned:
-        for annotation in self.obj:
+        for annotation in self._obj:
 
             location = annotation.get_location()
             is_matching = location.match_localization(loc_functions, logic_bool)
@@ -393,25 +412,25 @@ class sppasTierFilters(sppasBaseFilters):
     def nlab(self, **kwargs):
         """Apply functions on number of labels in annotations.
 
-        :param kwargs: logic_bool/any sppasListCompare() method.
+        :param kwargs: logic_bool/any sppasListComparator() method.
         :returns: (sppasAnnSet)
 
         :Example:
         >>> f.nlab(leq=1)
 
         """
-        comparator = sppasListCompare()
+        comparator = sppasListComparator()
 
         # extract the information from the arguments
-        sppasBaseFilters.test_args(comparator, **kwargs)
-        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
-        nlab_fct_values = sppasBaseFilters.fix_function_values(comparator, **kwargs)
-        nlab_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+        sppasTierFilters.test_args(comparator, **kwargs)
+        logic_bool = sppasBaseValueFilters.fix_logic_bool(**kwargs)
+        nlab_fct_values = sppasBaseValueFilters.fix_function_values(comparator, **kwargs)
+        nlab_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         data = sppasAnnSet()
 
         # search for the annotations to be returned:
-        for annotation in self.obj:
+        for annotation in self._obj:
             labels = annotation.get_labels()
 
             matches = list()
@@ -460,7 +479,7 @@ class sppasTierFilters(sppasBaseFilters):
         data = sppasAnnSet()
 
         # search for the annotations to be returned:
-        for annotation in self.obj:
+        for annotation in self._obj:
 
             location = annotation.get_location()
             match_values = sppasTierFilters.__connect(location,
@@ -508,6 +527,26 @@ class sppasTierFilters(sppasBaseFilters):
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __fix_logic_bool_label(**kwargs):
+        """Return the value of the logic boolean predicate between labels.
+
+        Expect the "logic_bool_label" argument.
+
+        :raises: sppasValueError: Invalid logic bool label value.
+        :return: (str) "all" or "any". By default, "any" is returned.
+
+        """
+        if "logic_bool_label" not in kwargs:
+            return "any"
+
+        value = kwargs["logic_bool_label"]
+        if value not in ("all", "any"):
+            raise sppasValueError("logic_bool_label", value)
+        return value
+
     # -----------------------------------------------------------------------
 
     @staticmethod

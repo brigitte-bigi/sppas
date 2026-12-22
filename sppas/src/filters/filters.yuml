@@ -44,10 +44,16 @@
 [sppasDatetimeComparator|equal();lt();le();gt();ge();after();before();]
 [sppasStringComparator|exact();contains();startswith();endswith();regexp()]
 [sppasNumericComparator|equal();lt();le();gt();ge();]
+[sppasListComparator|leq();lne();lgt();llt();lle();lge();]
 [sppasFilteredSet|-data_set: list]
+[sppasBaseValueSet|-data_set: dict|get_value()]
 [sppasBaseFilters|-obj|test_args();fix_logic_bool();fix_functions();]
+[sppasBaseValueFilters|fix_function_values();]
 
 // Inheritance
 [sppasBaseComparator]^[sppasDatetimeComparator]
 [sppasBaseComparator]^[sppasStringComparator]
 [sppasBaseComparator]^[sppasNumericComparator]
+[sppasBaseComparator]^[sppasListComparator]
+[sppasFilteredSet]^[sppasBaseValueSet]
+[sppasBaseFilters]^[sppasBaseValueFilters]

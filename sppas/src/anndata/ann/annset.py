@@ -39,7 +39,7 @@
 
 """
 
-from sppas.src.structs import sppasBaseSet
+from sppas.src.filters import sppasBaseValueSet
 
 from ..tier import sppasTier
 
@@ -49,7 +49,7 @@ from .annlabel import sppasTag
 # ---------------------------------------------------------------------------
 
 
-class sppasAnnSet(sppasBaseSet):
+class sppasAnnSet(sppasBaseValueSet):
     """Manager for a set of annotations.
 
     Mainly used with the data that are the result of the tier filter system.
@@ -69,7 +69,7 @@ class sppasAnnSet(sppasBaseSet):
     def copy(self):
         """Make a deep copy of self.
 
-        Overridden to return a sppasAnnSet() instead of a sppasBaseSet().
+        Overridden to return a sppasAnnSet() instead of a sppasBaseValueSet().
 
         """
         d = sppasAnnSet()
@@ -122,7 +122,7 @@ class sppasAnnSet(sppasBaseSet):
     def __and__(self, other):
         """Implements the '&' operator between 2 data sets.
 
-        Overridden to return a sppasAnnSet() instead of a sppasBaseSet().
+        Overridden to return a sppasAnnSet() instead of a sppasBaseValueSet().
 
         """
         d = sppasAnnSet()

@@ -46,6 +46,9 @@ from sppas.src.wkps.filedatacompare import sppasFileBaseCompare
 from sppas.src.wkps.filedatacompare import sppasFileNameCompare
 from sppas.src.wkps.filedatacompare import sppasFileExtCompare
 from sppas.src.wkps.filedatacompare import sppasFileRefCompare
+from sppas.src.wkps.filedatacompare import sppasFileStateCompare
+from sppas.src.wkps.filedatacompare import sppasRefAttributeCompare
+from sppas.src.wkps.filebase import States
 
 
 class TestFileDataCompare(unittest.TestCase):
@@ -179,8 +182,8 @@ class TestFileDataCompare(unittest.TestCase):
         # fp is checked
         self.assertFalse(fp.match([(self.cmpPath.check, True, False)]))
 
-        # fp.id ends with 'files' (the name of the package)!
-        self.assertTrue(fp.match([(self.cmpPath.endswith, u("tests"), False)]))
+        # fp.id ends with 'wkps' (the name of the package)!
+        self.assertTrue(fp.match([(self.cmpPath.endswith, u("wkps"), False)]))
 
     def test_exact_fr(self):
         d = u(os.path.splitext(__file__)[0])
@@ -275,3 +278,174 @@ class TestFileDataReferencesCompare(unittest.TestCase):
     def test_regexp_id(self):
         regexp = '[^*_ç]'
         self.assertTrue(self.micros.match([(self.id_cmp.regexp, regexp, False)]))
+
+# ---------------------------------------------------------------------------
+
+
+class TestCompareStrings(unittest.TestCase):
+    """Test the comparisons with a string of each comparator."""
+
+    # name of the function, a value which is matching "Abc-xyz", a value which is not
+    FUNCTIONS = (
+        ("exact", "Abc-xyz", "abc-xyz"),
+        ("iexact", "ABC-XYZ", "abc"),
+        ("startswith", "Abc", "abc"),
+        ("istartswith", "aBC", "xyz"),
+        ("endswith", "xyz", "XYZ"),
+        ("iendswith", "XYZ", "abc"),
+        ("contains", "c-x", "C-X"),
+        ("icontains", "C-X", "c_x"),
+        ("regexp", "^A.*z$", "xyz")
+    )
+
+    def __check(self, comparator, item):
+        """Compare an item, whose content is "Abc-xyz", with each function."""
+        for name, matching, different in self.FUNCTIONS:
+            with self.subTest(comparator=comparator.__class__.__name__, name=name):
+                function = comparator.get(name)
+                self.assertTrue(function(item, matching))
+                self.assertFalse(function(item, different))
+                with self.assertRaises(TypeError):
+                    function("Abc-xyz", matching)
+                if name != "regexp":
+                    with self.assertRaises(TypeError):
+                        function(item, 3)
+
+    # -----------------------------------------------------------------------
+
+    def test_reference(self):
+        self.__check(sppasFileRefCompare(), sppasCatReference("Abc-xyz"))
+
+    # -----------------------------------------------------------------------
+
+    def test_attribute(self):
+        self.__check(sppasRefAttributeCompare(), sppasRefAttribute("name", "Abc-xyz"))
+
+    # -----------------------------------------------------------------------
+
+    def test_base(self):
+        self.__check(sppasFileBaseCompare(), sppasCatReference("Abc-xyz"))
+
+    # -----------------------------------------------------------------------
+
+    def test_name_and_extension(self):
+        """Compare the name and the extension of this file."""
+        filename = FileName(__file__)
+        for comparator, content in ((sppasFileNameCompare(), "test_filedatacompare"),
+                                    (sppasFileExtCompare(), ".PY")):
+            for name in comparator.get_function_names():
+                with self.subTest(comparator=comparator.__class__.__name__, name=name):
+                    function = comparator.get(name)
+                    self.assertTrue(function(filename, content))
+                    self.assertFalse(function(filename, "abc"))
+                    with self.assertRaises(TypeError):
+                        function(content, content)
+                    if name != "regexp":
+                        with self.assertRaises(TypeError):
+                            function(filename, 3)
+            self.assertTrue(comparator.icontains(filename, content.lower()))
+            self.assertTrue(comparator.icontains(filename, content.upper()))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_function_names(self):
+        names = [function[0] for function in self.FUNCTIONS]
+        self.assertEqual(names + ["state", "check", "lock"], sppasFileBaseCompare().get_function_names())
+        self.assertEqual(names, sppasFileRefCompare().get_function_names())
+        self.assertEqual(names + ["equal", "iequal", "fequal", "gt", "ge", "lt", "le"],
+                         sppasRefAttributeCompare().get_function_names())
+        self.assertEqual(["state"], sppasFileStateCompare().get_function_names())
+        for comparator in (sppasFileBaseCompare(), sppasFileNameCompare(), sppasFileExtCompare(),
+                           sppasFileRefCompare(), sppasRefAttributeCompare(), sppasFileStateCompare()):
+            with self.assertRaises(ValueError):
+                comparator.get("unknown")
+
+# ---------------------------------------------------------------------------
+
+
+class TestRefAttributeCompare(unittest.TestCase):
+    """Test the comparisons of an attribute with a number."""
+
+    def setUp(self):
+        self.cmp = sppasRefAttributeCompare()
+        self.age = sppasRefAttribute("age", "20", "int")
+
+    # -----------------------------------------------------------------------
+
+    def test_numbers(self):
+        """Compare the attribute with a lower, an equal and a greater number."""
+        expected = {
+            "equal": (False, True, False),
+            "iequal": (False, True, False),
+            "gt": (True, False, False),
+            "ge": (True, True, False),
+            "lt": (False, False, True),
+            "le": (False, True, True)
+        }
+        for name in expected:
+            with self.subTest(name=name):
+                function = self.cmp.get(name)
+                self.assertEqual(expected[name], tuple(function(self.age, x) for x in (19, 20, 21)))
+                with self.assertRaises(TypeError):
+                    function(20, 20)
+                with self.assertRaises(TypeError):
+                    function(self.age, "20")
+
+    # -----------------------------------------------------------------------
+
+    def test_float(self):
+        size = sppasRefAttribute("size", "1.8", "float")
+        self.assertTrue(self.cmp.fequals(size, 1.75, precision=0.1))
+        self.assertFalse(self.cmp.fequals(size, 1.6, precision=0.1))
+        self.assertTrue(self.cmp.equals(size, 1.8))
+        with self.assertRaises(TypeError):
+            self.cmp.iequals(size, 1.8)
+        with self.assertRaises(TypeError):
+            self.cmp.fequals(size, 2)
+        with self.assertRaises(TypeError):
+            self.cmp.fequals(1.8, 1.8)
+
+# ---------------------------------------------------------------------------
+
+
+class TestStateCompare(unittest.TestCase):
+    """Test the comparisons of a state."""
+
+    def setUp(self):
+        self.cmp = sppasFileBaseCompare()
+        self.ref = sppasCatReference("ref")
+
+    # -----------------------------------------------------------------------
+
+    def test_state(self):
+        for comparator in (self.cmp, sppasFileStateCompare()):
+            self.ref.set_state(States().UNUSED)
+            self.assertTrue(comparator.state(self.ref, States().UNUSED))
+            self.assertFalse(comparator.state(self.ref, States().CHECKED))
+            self.ref.set_state(States().CHECKED)
+            self.assertTrue(comparator.state(self.ref, States().CHECKED))
+            with self.assertRaises(TypeError):
+                comparator.state("ref", States().CHECKED)
+            with self.assertRaises(TypeError):
+                comparator.state(self.ref, "CHECKED")
+
+    # -----------------------------------------------------------------------
+
+    def test_check(self):
+        self.assertTrue(self.cmp.check(self.ref, False))
+        self.assertFalse(self.cmp.check(self.ref, True))
+        self.ref.set_state(States().CHECKED)
+        self.assertTrue(self.cmp.check(self.ref, True))
+        with self.assertRaises(TypeError):
+            self.cmp.check("ref", True)
+
+    # -----------------------------------------------------------------------
+
+    def test_lock(self):
+        filename = FileName(__file__)
+        self.assertTrue(self.cmp.lock(filename, False))
+        filename.set_state(States().LOCKED)
+        self.assertTrue(self.cmp.lock(filename, True))
+        self.assertFalse(self.cmp.lock(filename, False))
+        with self.assertRaises(TypeError):
+            self.cmp.lock("ref", True)

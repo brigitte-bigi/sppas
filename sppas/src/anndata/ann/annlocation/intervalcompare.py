@@ -105,7 +105,7 @@ are not exhaustive too.
 
 """
 
-from sppas.src.structs.basecompare import sppasBaseCompare
+from sppas.src.filters import sppasBaseComparator
 
 from ...anndataexc import AnnDataTypeError
 from ...anndataexc import AnnDataValueError
@@ -118,7 +118,7 @@ from .duration import sppasDuration
 # ---------------------------------------------------------------------------
 
 
-class sppasIntervalCompare(sppasBaseCompare):
+class sppasIntervalCompare(sppasBaseComparator):
     """SPPAS implementation of interval'comparisons.
 
     Includes "Allen's Interval Algebra" and INDU, with several options.
@@ -136,39 +136,39 @@ class sppasIntervalCompare(sppasBaseCompare):
         super(sppasIntervalCompare, self).__init__()
 
         # Allen
-        self.methods['before'] = sppasIntervalCompare.before
-        self.methods['after'] = sppasIntervalCompare.after
-        self.methods['meets'] = sppasIntervalCompare.meets
-        self.methods['metby'] = sppasIntervalCompare.metby
-        self.methods['overlaps'] = sppasIntervalCompare.overlaps
-        self.methods['overlappedby'] = sppasIntervalCompare.overlappedby
-        self.methods['starts'] = sppasIntervalCompare.starts
-        self.methods['startedby'] = sppasIntervalCompare.startedby
-        self.methods['finishes'] = sppasIntervalCompare.finishes
-        self.methods['finishedby'] = sppasIntervalCompare.finishedby
-        self.methods['during'] = sppasIntervalCompare.during
-        self.methods['contains'] = sppasIntervalCompare.contains
-        self.methods['equals'] = sppasIntervalCompare.equals
+        self._methods['before'] = sppasIntervalCompare.before
+        self._methods['after'] = sppasIntervalCompare.after
+        self._methods['meets'] = sppasIntervalCompare.meets
+        self._methods['metby'] = sppasIntervalCompare.metby
+        self._methods['overlaps'] = sppasIntervalCompare.overlaps
+        self._methods['overlappedby'] = sppasIntervalCompare.overlappedby
+        self._methods['starts'] = sppasIntervalCompare.starts
+        self._methods['startedby'] = sppasIntervalCompare.startedby
+        self._methods['finishes'] = sppasIntervalCompare.finishes
+        self._methods['finishedby'] = sppasIntervalCompare.finishedby
+        self._methods['during'] = sppasIntervalCompare.during
+        self._methods['contains'] = sppasIntervalCompare.contains
+        self._methods['equals'] = sppasIntervalCompare.equals
 
         # INDU
-        self.methods['before_equal'] = sppasIntervalCompare.before_equal
-        self.methods['before_greater'] = sppasIntervalCompare.before_greater
-        self.methods['before_lower'] = sppasIntervalCompare.before_lower
-        self.methods['after_equal'] = sppasIntervalCompare.after_equal
-        self.methods['after_greater'] = sppasIntervalCompare.after_greater
-        self.methods['after_lower'] = sppasIntervalCompare.after_lower
-        self.methods['meets_equal'] = sppasIntervalCompare.meets_equal
-        self.methods['meets_greater'] = sppasIntervalCompare.meets_greater
-        self.methods['meets_lower'] = sppasIntervalCompare.meets_lower
-        self.methods['metby_equal'] = sppasIntervalCompare.metby_equal
-        self.methods['metby_greater'] = sppasIntervalCompare.metby_greater
-        self.methods['metby_lower'] = sppasIntervalCompare.metby_lower
-        self.methods['overlaps_equal'] = sppasIntervalCompare.overlaps_equal
-        self.methods['overlaps_greater'] = sppasIntervalCompare.overlaps_greater
-        self.methods['overlaps_lower'] = sppasIntervalCompare.overlaps_lower
-        self.methods['overlappedby_equal'] = sppasIntervalCompare.overlappedby_equal
-        self.methods['overlappedby_greater'] = sppasIntervalCompare.overlappedby_greater
-        self.methods['overlappedby_lower'] = sppasIntervalCompare.overlappedby_lower
+        self._methods['before_equal'] = sppasIntervalCompare.before_equal
+        self._methods['before_greater'] = sppasIntervalCompare.before_greater
+        self._methods['before_lower'] = sppasIntervalCompare.before_lower
+        self._methods['after_equal'] = sppasIntervalCompare.after_equal
+        self._methods['after_greater'] = sppasIntervalCompare.after_greater
+        self._methods['after_lower'] = sppasIntervalCompare.after_lower
+        self._methods['meets_equal'] = sppasIntervalCompare.meets_equal
+        self._methods['meets_greater'] = sppasIntervalCompare.meets_greater
+        self._methods['meets_lower'] = sppasIntervalCompare.meets_lower
+        self._methods['metby_equal'] = sppasIntervalCompare.metby_equal
+        self._methods['metby_greater'] = sppasIntervalCompare.metby_greater
+        self._methods['metby_lower'] = sppasIntervalCompare.metby_lower
+        self._methods['overlaps_equal'] = sppasIntervalCompare.overlaps_equal
+        self._methods['overlaps_greater'] = sppasIntervalCompare.overlaps_greater
+        self._methods['overlaps_lower'] = sppasIntervalCompare.overlaps_lower
+        self._methods['overlappedby_equal'] = sppasIntervalCompare.overlappedby_equal
+        self._methods['overlappedby_greater'] = sppasIntervalCompare.overlappedby_greater
+        self._methods['overlappedby_lower'] = sppasIntervalCompare.overlappedby_lower
 
     # ---------------------------------------------------------------------------
 

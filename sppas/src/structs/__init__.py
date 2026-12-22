@@ -51,10 +51,6 @@ Requires the following other packages:
 
 """
 
-from .basecompare import sppasBaseCompare
-from .basecompare import sppasListCompare
-from .basefilters import sppasBaseFilters
-from .basefset import sppasBaseSet
 from .baseoption import sppasBaseOption
 from .baseoption import sppasOption
 from .lang import sppasLangResource
@@ -62,10 +58,6 @@ from .metainfo import sppasMetaInfo
 from .tips import sppasTips
 
 __all__ = (
-    "sppasBaseCompare",
-    "sppasListCompare",
-    "sppasBaseFilters",
-    "sppasBaseSet",
     "sppasBaseOption",
     "sppasOption",
     "sppasLangResource",

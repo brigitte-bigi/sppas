@@ -40,17 +40,23 @@
 """
 
 from .basefilters import sppasBaseFilters
+from .basevaluefilters import sppasBaseValueFilters
 from .basecompare import sppasBaseComparator
 from .strcompare import sppasStringComparator
 from .datecompare import sppasDatetimeComparator
 from .numcompare import sppasNumericComparator
+from .listcompare import sppasListComparator
 from .filteredset import sppasFilteredSet
+from .basevalueset import sppasBaseValueSet
 
 __all__ = (
     "sppasBaseComparator",
     "sppasStringComparator",
     "sppasDatetimeComparator",
     "sppasNumericComparator",
+    "sppasListComparator",
     "sppasBaseFilters",
-    "sppasFilteredSet"
+    "sppasBaseValueFilters",
+    "sppasFilteredSet",
+    "sppasBaseValueSet"
 )

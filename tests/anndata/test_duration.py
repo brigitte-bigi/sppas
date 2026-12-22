@@ -170,22 +170,22 @@ class TestDurationCompare(unittest.TestCase):
     def test_members(self):
         """Test methods getter."""
 
-        self.assertEqual(self.dc.methods['eq'], self.dc.eq)
+        self.assertEqual(self.dc._methods['eq'], self.dc.eq)
         self.assertEqual(self.dc.get('eq'), self.dc.eq)
 
-        self.assertEqual(self.dc.methods['ne'], self.dc.ne)
+        self.assertEqual(self.dc._methods['ne'], self.dc.ne)
         self.assertEqual(self.dc.get('ne'), self.dc.ne)
 
-        self.assertEqual(self.dc.methods['gt'], self.dc.gt)
+        self.assertEqual(self.dc._methods['gt'], self.dc.gt)
         self.assertEqual(self.dc.get('gt'), self.dc.gt)
 
-        self.assertEqual(self.dc.methods['ge'], self.dc.ge)
+        self.assertEqual(self.dc._methods['ge'], self.dc.ge)
         self.assertEqual(self.dc.get('ge'), self.dc.ge)
 
-        self.assertEqual(self.dc.methods['lt'], self.dc.lt)
+        self.assertEqual(self.dc._methods['lt'], self.dc.lt)
         self.assertEqual(self.dc.get('lt'), self.dc.lt)
 
-        self.assertEqual(self.dc.methods['le'], self.dc.le)
+        self.assertEqual(self.dc._methods['le'], self.dc.le)
         self.assertEqual(self.dc.get('le'), self.dc.le)
 
     # -----------------------------------------------------------------------
@@ -198,3 +198,31 @@ class TestDurationCompare(unittest.TestCase):
 
         with self.assertRaises(TypeError):
             self.dc.eq(1, 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_compare(self):
+        """Compare a duration with a lower, an equal and a greater one."""
+
+        expected = {
+            "eq": (False, True, False),
+            "ne": (True, False, True),
+            "gt": (True, False, False),
+            "lt": (False, False, True),
+            "le": (False, True, True),
+            "ge": (True, True, False)
+        }
+        self.assertEqual(list(expected.keys()), self.dc.get_function_names())
+        duration = sppasDuration(2)
+        for name in expected:
+            with self.subTest(name=name):
+                function = self.dc.get(name)
+                self.assertEqual(expected[name], tuple(function(duration, x) for x in (1, 2, 3)))
+                self.assertEqual(expected[name], tuple(function(duration, sppasDuration(x)) for x in (1, 2, 3)))
+                with self.assertRaises(AnnDataTypeError):
+                    function(2, 2)
+                with self.assertRaises(AnnDataTypeError):
+                    function(duration, "two")
+
+        with self.assertRaises(ValueError):
+            self.dc.get("equal")

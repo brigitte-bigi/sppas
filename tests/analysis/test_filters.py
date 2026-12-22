@@ -220,6 +220,32 @@ class TestSetFilter(unittest.TestCase):
         self.assertEqual(sppasTag('contains = t'), t[1].get_labels()[0].get_best())
         self.assertEqual(sppasTag('exact = toto'), t[1].get_labels()[1].get_best())
 
+    # -----------------------------------------------------------------------
+
+    def test_types(self):
+        """The sets which are returned have the type of the initial one."""
+
+        d1 = sppasAnnSet()
+        d1.append(self.a1, ['contains = t'])
+        d2 = sppasAnnSet()
+        d2.append(self.a1, ['contains = o'])
+        self.assertIsInstance(d1.copy(), sppasAnnSet)
+        self.assertIsInstance(d1 | d2, sppasAnnSet)
+        self.assertIsInstance(d1 & d2, sppasAnnSet)
+
+    # -----------------------------------------------------------------------
+
+    def test_to_tier_metadata(self):
+        """The metadata are copied in the tier, except the identifier."""
+
+        self.a1.set_meta("speaker", "AB")
+        d = sppasAnnSet()
+        d.append(self.a1, ['contains = t'])
+        tier = d.to_tier()
+        self.assertEqual("AB", tier[0].get_meta("speaker"))
+        self.assertNotEqual(self.a1.get_meta("id"), tier[0].get_meta("id"))
+        self.assertIsNot(self.a1, tier[0])
+
 # ---------------------------------------------------------------------------
 
 
@@ -358,6 +384,221 @@ class TestFiltersTier(unittest.TestCase):
 
         self.assertEqual(len(res1), len(res2))
         self.assertEqual(len(res1), len(res3))
+
+# ---------------------------------------------------------------------------
+
+
+class TestFiltersResults(unittest.TestCase):
+    """Test the annotations and the values given by the filters of a tier."""
+
+    def setUp(self):
+        self.tier = sppasTier("Words")
+        self.__add(0, 1, ["pa"])
+        self.__add(1, 3, ["pata"])
+        self.__add(3, 6, ["pa", "ta"])
+        self.__add(6, 10, ["Ta"])
+        self.__add(10, 15, list())
+        self.filters = sppasTierFilters(self.tier)
+
+    # -----------------------------------------------------------------------
+
+    def __add(self, begin, end, contents):
+        """Add an annotation in the tier, with a label for each content."""
+        self.tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
+                                    [sppasLabel(sppasTag(content)) for content in contents])
+
+    # -----------------------------------------------------------------------
+
+    def __indexes(self, data):
+        """Return the indexes in the tier of the annotations of a set."""
+        self.assertIsInstance(data, sppasAnnSet)
+        return [i for i, ann in enumerate(self.tier) if ann in data]
+
+    # -----------------------------------------------------------------------
+
+    def test_init(self):
+        """Only a tier can be filtered."""
+        self.assertIs(self.tier, self.filters._obj)
+        for obj in (None, "tier", [self.tier]):
+            with self.assertRaises(TypeError):
+                sppasTierFilters(obj)
+
+    # -----------------------------------------------------------------------
+
+    def test_tag(self):
+        self.assertEqual([0, 2], self.__indexes(self.filters.tag(exact="pa")))
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.tag(startswith="p")))
+        self.assertEqual([2], self.__indexes(self.filters.tag(startswith="t")))
+        self.assertEqual([2, 3], self.__indexes(self.filters.tag(istartswith="t")))
+        self.assertEqual([1], self.__indexes(self.filters.tag(regexp="^p.+t")))
+
+        # a regular expression is searched at the beginning of the tag
+        self.assertEqual([2], self.__indexes(self.filters.tag(regexp="ta")))
+
+    # -----------------------------------------------------------------------
+
+    def test_tag_logic_bool(self):
+        """The predicate is between the functions, for a same label."""
+        self.assertEqual([1], self.__indexes(self.filters.tag(startswith="pa", endswith="ta")))
+        self.assertEqual([1], self.__indexes(self.filters.tag(startswith="pa", endswith="ta", logic_bool="and")))
+        self.assertEqual([0, 1, 2],
+                         self.__indexes(self.filters.tag(startswith="pa", endswith="ta", logic_bool="or")))
+
+        # the operator between two sets does not require the same label
+        self.assertEqual([1, 2],
+                         self.__indexes(self.filters.tag(startswith="pa") & self.filters.tag(endswith="ta")))
+
+        with self.assertRaises(ValueError):
+            self.filters.tag(startswith="pa", logic_bool="xor")
+
+    # -----------------------------------------------------------------------
+
+    def test_tag_logic_bool_label(self):
+        """At least one label is matching, or all of them."""
+        self.assertEqual([0, 2], self.__indexes(self.filters.tag(exact="pa", logic_bool_label="any")))
+        self.assertEqual([0], self.__indexes(self.filters.tag(exact="pa", logic_bool_label="all")))
+        self.assertEqual([1, 2, 3], self.__indexes(self.filters.tag(not_exact="pa")))
+        self.assertEqual([1, 3], self.__indexes(self.filters.tag(not_exact="pa", logic_bool_label="all")))
+
+        with self.assertRaises(ValueError):
+            self.filters.tag(exact="pa", logic_bool_label="and")
+
+        # a predicate can't be reversed
+        for name in ("not_logic_bool", "not_logic_bool_label"):
+            with self.assertRaises(KeyError):
+                self.filters.tag(**{"exact": "pa", name: "any"})
+
+    # -----------------------------------------------------------------------
+
+    def test_dur(self):
+        self.assertEqual([1], self.__indexes(self.filters.dur(eq=2)))
+        self.assertEqual([0, 2, 3, 4], self.__indexes(self.filters.dur(ne=2)))
+        self.assertEqual([0, 2, 3, 4], self.__indexes(self.filters.dur(not_eq=2)))
+        self.assertEqual([1, 2, 3], self.__indexes(self.filters.dur(ge=2, le=4)))
+        self.assertEqual([0, 4], self.__indexes(self.filters.dur(lt=2, gt=4, logic_bool="or")))
+        with self.assertRaises(KeyError):
+            self.filters.dur(exact=2)
+        with self.assertRaises(TypeError):
+            self.filters.dur(eq="two")
+
+    # -----------------------------------------------------------------------
+
+    def test_loc(self):
+        self.assertEqual([2, 3, 4], self.__indexes(self.filters.loc(rangefrom=3)))
+        self.assertEqual([0, 1], self.__indexes(self.filters.loc(not_rangefrom=3)))
+        self.assertEqual([2, 3], self.__indexes(self.filters.loc(rangefrom=3, rangeto=10)))
+        self.assertEqual([0, 4], self.__indexes(self.filters.loc(rangefrom=10, rangeto=1, logic_bool="or")))
+        with self.assertRaises(KeyError):
+            self.filters.loc(eq=2)
+
+    # -----------------------------------------------------------------------
+
+    def test_nlab(self):
+        self.assertEqual([4], self.__indexes(self.filters.nlab(leq=0)))
+        self.assertEqual([0, 1, 2, 3], self.__indexes(self.filters.nlab(not_leq=0)))
+        self.assertEqual([0, 1, 3], self.__indexes(self.filters.nlab(lge=1, llt=2)))
+        self.assertEqual([2, 4], self.__indexes(self.filters.nlab(leq=0, lgt=1, logic_bool="or")))
+        with self.assertRaises(KeyError):
+            self.filters.nlab(eq=2)
+
+    # -----------------------------------------------------------------------
+
+    def test_values(self):
+        """The values say which functions were applied."""
+        res = self.filters.tag(startswith="pa", endswith="ta", logic_bool="or")
+        for ann in res:
+            self.assertEqual(["startswith = pa", "endswith = ta"], res.get_value(ann))
+
+        res = self.filters.tag(startswith="pata") & self.filters.dur(ge=2) & self.filters.loc(rangefrom=1)
+        self.assertEqual([1], self.__indexes(res))
+        self.assertEqual({"startswith = pata", "ge = 2", "rangefrom = 1"}, set(res.get_value(self.tier[1])))
+
+        res = self.filters.nlab(leq=0) | self.filters.nlab(lgt=1)
+        self.assertEqual(["lgt = 1"], res.get_value(self.tier[2]))
+        self.assertEqual(["leq = 0"], res.get_value(self.tier[4]))
+
+    # -----------------------------------------------------------------------
+
+    def test_no_result(self):
+        self.assertEqual(0, len(self.filters.tag(exact="x")))
+        self.assertEqual(0, len(self.filters.tag(exact="x") & self.filters.dur(ge=0)))
+        self.assertEqual(5, len(self.filters.tag(exact="x") | self.filters.dur(ge=0)))
+        self.assertEqual(0, len(sppasTierFilters(sppasTier("Empty")).dur(ge=0)))
+
+    # -----------------------------------------------------------------------
+
+    def test_cast_data(self):
+        """A string is converted into the type the filter expects."""
+        self.assertEqual("3", sppasTierFilters.cast_data(self.tier, "tag", "3"))
+        self.assertEqual(3., sppasTierFilters.cast_data(self.tier, "dur", "3"))
+        self.assertIsInstance(sppasTierFilters.cast_data(self.tier, "dur", "3"), float)
+        self.assertEqual(3, sppasTierFilters.cast_data(self.tier, "loc", "3"))
+        self.assertIsInstance(sppasTierFilters.cast_data(self.tier, "loc", "3"), int)
+        self.assertEqual("3", sppasTierFilters.cast_data(self.tier, "nlab", "3"))
+
+        location = sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.)))
+        for tag_type, expected in (("int", 3), ("float", 3.)):
+            tier = sppasTier("Numbers")
+            tier.create_annotation(location.copy(), sppasLabel(sppasTag(3, tag_type=tag_type)))
+            value = sppasTierFilters.cast_data(tier, "tag", "3")
+            self.assertEqual(expected, value)
+            self.assertIsInstance(value, type(expected))
+            self.assertEqual(1, len(sppasTierFilters(tier).tag(equal=value)))
+            self.assertIsInstance(sppasTierFilters.cast_data(tier, "loc", "3"), float)
+
+    # -----------------------------------------------------------------------
+
+    def __begins(self, tier):
+        """Return the time value at which each annotation of a tier starts."""
+        return [ann.get_lowest_localization().get_midpoint() for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier(self):
+        """Several filters, with several values, are applied to a tier."""
+        # any of the values
+        ft = SingleFilterTier([("tag", "exact", ["pata", "Ta"])])
+        res = ft.filter_tier(self.tier)
+        self.assertEqual("Filtered", res.get_name())
+        self.assertEqual([1, 6], self.__begins(res))
+
+        # all the filters, or any of them
+        filters = [("tag", "startswith", ["p"]), ("dur", "ge", ["2"]), ("nlab", "leq", ["1"])]
+        res = SingleFilterTier(filters, match_all=True).filter_tier(self.tier, "Result")
+        self.assertEqual("Result", res.get_name())
+        self.assertEqual([1], self.__begins(res))
+        res = SingleFilterTier(filters, match_all=False).filter_tier(self.tier)
+        self.assertEqual([0, 1, 3, 6, 10], self.__begins(res))
+
+        # localization
+        res = SingleFilterTier([("loc", "rangefrom", ["6"])]).filter_tier(self.tier)
+        self.assertEqual([6, 10], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_labels(self):
+        """The labels are the ones of the annotation, or the values of the filters."""
+        filters = [("tag", "exact", ["pata"]), ("dur", "eq", ["2"])]
+        res = SingleFilterTier(filters, annot_format=False).filter_tier(self.tier)
+        self.assertEqual(["pata"], [label.get_best().get_content() for label in res[0].get_labels()])
+        res = SingleFilterTier(filters, annot_format=True).filter_tier(self.tier)
+        self.assertEqual({"exact = pata", "eq = 2.0"},
+                         set([label.get_best().get_content() for label in res[0].get_labels()]))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_errors(self):
+        with self.assertRaises(ValueError):
+            SingleFilterTier([("rel", "equals", ["1"])]).filter_tier(self.tier)
+        with self.assertRaises(ValueError):
+            SingleFilterTier([("tag", "exact", [])]).filter_tier(self.tier)
+        with self.assertRaises(KeyError):
+            SingleFilterTier([("tag", "eq", ["pa"])]).filter_tier(self.tier)
+
+        # no filter, or two filters without any common annotation
+        self.assertIsNone(SingleFilterTier(list()).filter_tier(self.tier))
+        filters = [("tag", "exact", ["pa"]), ("tag", "exact", ["Ta"])]
+        self.assertIsNone(SingleFilterTier(filters).filter_tier(self.tier))
 
 # ---------------------------------------------------------------------------
 
@@ -613,6 +854,10 @@ class TestFilterRelationTier(unittest.TestCase):
 
         # Add tests with after/before for a better testing of options and results
         # after/before: max_delay
+        self.assertEqual([self.tier[0], self.tier[2]], list(f.rel(self.rtier, "before", max_delay=3)))
+        self.assertEqual(0, len(f.rel(self.rtier, "before", max_delay=1)))
+        self.assertEqual(5, len(f.rel(self.rtier, "after", max_delay=3)))
+        self.assertEqual([self.tier[1], self.tier[4]], list(f.rel(self.rtier, "after", max_delay=2)))
 
     # -----------------------------------------------------------------------
 

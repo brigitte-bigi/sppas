@@ -33,6 +33,10 @@ The following comparators allow to compare dates:
 The comparators equal, lt, le, gt and ge allow to compare numbers. Both numbers must be of the same type:
 either 'int' or 'float'.
 
+### Filtering lists
+
+The comparators leq, lne, lgt, llt, lle and lge allow to compare the number of elements of a list with a number.
+
 
 ### Multiple selections
 
@@ -40,6 +44,19 @@ A multiple pattern selection as well as dates can be expressed with the operator
 
 ```
 SelStr(startswith=P1) & SelDate(after=d)
+```
+
+### Values of the filtered data
+
+The result of a filter is a `sppasFilteredSet`: it contains the data which were selected. With a `sppasBaseValueSet`,
+each data has a list of values, for example the strings representing the filters which selected it. When two sets are
+combined with "|" or "&", the values of a data which is in both sets are merged.
+These strings are given by `fix_function_values()` of `sppasBaseValueFilters`, a subclass of `sppasBaseFilters`.
+
+```python
+>>> data = sppasBaseValueSet()
+>>> data.append(item, ["startswith = pa"])
+>>> data.get_value(item)
 ```
 
 ## Subclass example

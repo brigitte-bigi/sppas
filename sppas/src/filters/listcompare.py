@@ -1,8 +1,9 @@
+# -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.structs.basecompare.py
-:author:   Brigitte Bigi
-:contact:  contact@sppas.org
-:summary:  Base classes to compare data in the filter system.
+:filename: sppas.src.filters.listcompare.py
+:author: Brigitte Bigi
+:contact: contact@sppas.org
+:summary: Compare the number of elements of a list with a number.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -16,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,61 +39,30 @@
 
 """
 
-from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.utils.datatype import sppasType
+
+from .basecompare import sppasBaseComparator
 
 # ---------------------------------------------------------------------------
 
 
-class sppasBaseCompare(object):
-    """Base class for comparisons.
+class sppasListComparator(sppasBaseComparator):
+    """Comparison methods for the number of elements of a list.
 
     """
 
     def __init__(self):
-        """Constructor of a sppasBaseCompare."""
-        self.methods = dict()
-
-    # -----------------------------------------------------------------------
-
-    def get(self, name):
-        """Return the function of the given name.
-
-        :param name: (str) Simple name of a method of this class
-
-        """
-        if name in self.methods:
-            return self.methods[name]
-        raise sppasValueError(name, "function name")
-
-    # -----------------------------------------------------------------------
-
-    def get_function_names(self):
-        """Return the list of comparison functions."""
-        return list(self.methods.keys())
-
-# ----------------------------------------------------------------------------
-
-
-class sppasListCompare(sppasBaseCompare):
-    """Comparison methods for two lists.
-
-    """
-
-    def __init__(self):
-        """Create a new instance."""
-        super(sppasListCompare, self).__init__()
+        """Create a sppasListComparator instance."""
+        super(sppasListComparator, self).__init__()
 
         # Compare the len
-        self.methods['leq'] = sppasListCompare.leq
-        self.methods['lne'] = sppasListCompare.lne
-        self.methods['lgt'] = sppasListCompare.lgt
-        self.methods['llt'] = sppasListCompare.llt
-        self.methods['lle'] = sppasListCompare.lle
-        self.methods['lge'] = sppasListCompare.lge
-
-        # Todo: sppasListCompare for the content of the list
+        self._methods['leq'] = sppasListComparator.leq
+        self._methods['lne'] = sppasListComparator.lne
+        self._methods['lgt'] = sppasListComparator.lgt
+        self._methods['llt'] = sppasListComparator.llt
+        self._methods['lle'] = sppasListComparator.lle
+        self._methods['lge'] = sppasListComparator.lge
 
     # -----------------------------------------------------------------------
 
@@ -102,7 +72,8 @@ class sppasListCompare(sppasBaseCompare):
 
         :param elements: (list)
         :param x: (int)
-        :returns: (bool)
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
 
         """
         if isinstance(elements, (list, tuple)) is False:
@@ -121,7 +92,8 @@ class sppasListCompare(sppasBaseCompare):
 
         :param elements: (list)
         :param x: (int)
-        :returns: (bool)
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
 
         """
         if isinstance(elements, (list, tuple)) is False:
@@ -140,7 +112,8 @@ class sppasListCompare(sppasBaseCompare):
 
         :param elements: (list)
         :param x: (int)
-        :returns: (bool)
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
 
         """
         if isinstance(elements, (list, tuple)) is False:
@@ -159,7 +132,8 @@ class sppasListCompare(sppasBaseCompare):
 
         :param elements: (list)
         :param x: (int)
-        :returns: (bool)
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
 
         """
         if isinstance(elements, (list, tuple)) is False:
@@ -178,7 +152,8 @@ class sppasListCompare(sppasBaseCompare):
 
         :param elements: (list)
         :param x: (int)
-        :returns: (bool)
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
 
         """
         if isinstance(elements, (list, tuple)) is False:
@@ -197,7 +172,8 @@ class sppasListCompare(sppasBaseCompare):
 
         :param elements: (list)
         :param x: (int)
-        :returns: (bool)
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
 
         """
         if isinstance(elements, (list, tuple)) is False:
