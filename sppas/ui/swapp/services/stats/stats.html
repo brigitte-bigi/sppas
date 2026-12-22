@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <title>B. Bigi - The stats service</title>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="../../statics/icons/sppas5.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/wexa.css" type="text/css" media="screen" />
+    <link rel="stylesheet" id="wexa-theme" href="../../whakerexa/wexa_statics/css/themes/wexa_theme.css" type="text/css" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/print.css" type="text/css" media="print" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/menu.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/layout.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/extras/book.css" type="text/css" media="all" />
+
+    <style>
+        :root {
+            --toc-width: 18rem;
+        }
+    </style>
+</head>
+
+<body>
+
+<header id="header-content">
+
+	<a class="skip" href="#main-content" aria-label="skip to main content">Skip to main content</a>
+
+	<h1>The stats service</h1>
+	<h2>Brigitte Bigi</h2>
+
+</header>
+
+
+
+<nav class="nav-wexa top" aria-label="Accessibility">
+	<button id="btn-css-theme" class="menuitem" type="button"
+			aria-label="Switch CSS theme" title="Switch CSS theme"
+			onclick="window.themes && window.themes.next()">
+	</button>
+	<button id="btn-contrast" class="menuitem accessibility"
+			aria-label="contrast" aria-pressed="false"
+			onclick="Wexa.accessibility.switchContrastScheme()"></button>
+	<button id="btn-color" class="menuitem accessibility"
+			aria-label="color" aria-pressed="false"
+			onclick="Wexa.accessibility.switchColorScheme()"></button>
+</nav>
+
+
+
+<nav class="book-toc" aria-label="Table of contents">
+	<h1>The stats service</h1>
+	<ul id="toc"></ul>
+</nav>
+
+
+
+<main id="main-content">
+
+
+<!-- ====================== MODELING ============================== -->
+
+
+<section class="chapter">
+<h1>Modeling</h1>
+
+<!-- =============================================================== -->
+
+
+<!-- ====================== PROBLEM AND SCOPE ====================== -->
+
+
+<section class="ssection">
+<h2>Problem and scope</h2>
+
+<!-- =============================================================== -->
+
+
+	<section class="subssection">
+	<h3>Defining the needs</h3>
+
+		<section>
+		<h4>Expressing the needs</h4>
+
+			<ul>
+				<li>The user can obtain statistics on the annotations of the chosen tiers. For each
+				label:
+					<ul>
+						<li>its number of occurrences;</li>
+						<li>the total, the mean, the median and the standard deviation of its
+						durations.</li>
+					</ul>
+				</li>
+				<li>The user can see these statistics for all the chosen tiers together, or compare
+				them tier by tier.</li>
+				<li>The user can choose what the statistics are computed on:
+					<ul>
+						<li>single labels, or sequences of successive labels (n-grams);</li>
+						<li>the best tag of each label only, or its alternative tags too;</li>
+						<li>durations as they are, or with the radius added or deducted.</li>
+					</ul>
+				</li>
+				<li>The user can save the statistics.</li>
+			</ul>
+		</section>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== CONCEPTUAL LEVEL ======================= -->
+
+
+<section class="ssection">
+<h2>Conceptual level</h2>
+
+<!-- =============================================================== -->
+
+
+	<section class="subssection">
+	<h3>Requirements</h3>
+
+		<section>
+		<h4>Concepts manipulated by the service</h4>
+
+			<h5>Describing the annotations with statistics</h5>
+
+			<dl>
+			<dt>D24. N-gram</dt>
+			<dd>A sequence of n successive labels of a tier, as <code>sppas/src/analysis</code>
+			builds it. A single label is an n-gram with n = 1.</dd>
+
+			<dt>D25. Statistics</dt>
+			<dd>The distributions of the n-grams in the chosen tiers. There are five of them: the
+			number of occurrences, and the total, the mean, the median and the standard deviation of
+			the durations. The duration counted for a label is that of its annotation. When an
+			annotation has several labels, it is zero for each of them, so that the same interval is
+			never counted twice.</dd>
+			</dl>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Organizing the needs</h4>
+
+			<h5>[500] Describing the annotations with statistics</h5>
+			<ul class="req">
+			<li>[501] The user can obtain the statistics of all the chosen tiers together.</li>
+			<li>[502] The user can compare the statistics of the chosen tiers, tier by tier.</li>
+			<li>[503] The user can choose the length of the n-grams.</li>
+			<li>[504] The user can choose to use the best tag of each label only, or its alternative
+			tags too.</li>
+			<li>[505] The user can choose to use the durations as they are, or with the radius added
+			or deducted.</li>
+			<li>[506] The user can save the statistics.</li>
+			</ul>
+
+		</section>
+	</section>
+
+</section>
+
+</section>
+
+</main>
+
+
+
+<script>
+	function bootPage(wexa) {
+		const book = new wexa.Book("main-content");
+		book.fillTable();
+	}
+</script>
+
+<script src="../../whakerexa/wexa_statics/js/wexa.loader.js"
+        data-base="../../whakerexa/wexa_statics/"
+        data-extras="js/extras/book.js"
+        data-default="wexa_theme"></script>
+
+</body>
+</html>

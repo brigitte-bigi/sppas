@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <title>B. Bigi - The filters service</title>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="../../statics/icons/sppas5.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/wexa.css" type="text/css" media="screen" />
+    <link rel="stylesheet" id="wexa-theme" href="../../whakerexa/wexa_statics/css/themes/wexa_theme.css" type="text/css" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/print.css" type="text/css" media="print" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/menu.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/layout.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/extras/book.css" type="text/css" media="all" />
+
+    <style>
+        :root {
+            --toc-width: 18rem;
+        }
+    </style>
+</head>
+
+<body>
+
+<header id="header-content">
+
+	<a class="skip" href="#main-content" aria-label="skip to main content">Skip to main content</a>
+
+	<h1>The filters service</h1>
+	<h2>Brigitte Bigi</h2>
+
+</header>
+
+
+
+<nav class="nav-wexa top" aria-label="Accessibility">
+	<button id="btn-css-theme" class="menuitem" type="button"
+			aria-label="Switch CSS theme" title="Switch CSS theme"
+			onclick="window.themes && window.themes.next()">
+	</button>
+	<button id="btn-contrast" class="menuitem accessibility"
+			aria-label="contrast" aria-pressed="false"
+			onclick="Wexa.accessibility.switchContrastScheme()"></button>
+	<button id="btn-color" class="menuitem accessibility"
+			aria-label="color" aria-pressed="false"
+			onclick="Wexa.accessibility.switchColorScheme()"></button>
+</nav>
+
+
+
+<nav class="book-toc" aria-label="Table of contents">
+	<h1>The filters service</h1>
+	<ul id="toc"></ul>
+</nav>
+
+
+
+<main id="main-content">
+
+
+<!-- ====================== MODELING ============================== -->
+
+
+<section class="chapter">
+<h1>Modeling</h1>
+
+<!-- =============================================================== -->
+
+
+<!-- ====================== PROBLEM AND SCOPE ====================== -->
+
+
+<section class="ssection">
+<h2>Problem and scope</h2>
+
+<!-- =============================================================== -->
+
+
+	<section class="subssection">
+	<h3>Defining the needs</h3>
+
+		<section>
+		<h4>Expressing the needs</h4>
+
+			<ul>
+				<li>The user can filter the annotations of the chosen tiers on their own properties:
+					<ul>
+						<li>the content of their labels: a text, a number, or true or false;</li>
+						<li>their number of labels;</li>
+						<li>their duration;</li>
+						<li>the time from which they start, or before which they end.</li>
+					</ul>
+				</li>
+				<li>The user can negate any of these criteria, and combine several of them: an
+				annotation is kept when it meets all of them, or at least one.</li>
+				<li>The user can filter the annotations of the chosen tiers on their time relation with
+				the annotations of another tier of the same file:
+					<ul>
+						<li>they choose this other tier by its name;</li>
+						<li>they choose one or more relations: equals, before, after, meets, met by,
+						overlaps, overlapped by, starts, started by, finishes, finished by, during,
+						contains;</li>
+						<li>they set the maximum delay of "before" and "after", and the minimum overlap
+						of "overlaps" and "overlapped by", as a duration or as a percentage;</li>
+						<li>they can require, for before, after, meets, met by, overlaps and overlapped
+						by, that the annotation be shorter than, as long as, or longer than the other
+						one;</li>
+						<li>they can keep only the part of the annotations that intersects the other
+						tier.</li>
+					</ul>
+				</li>
+				<li>The user obtains the result of a filter as a new tier, in the same file:
+					<ul>
+						<li>they give it a name;</li>
+						<li>they choose whether its annotations keep their labels, or take the name of
+						the filter instead.</li>
+					</ul>
+				</li>
+			</ul>
+
+			<h5>Accessibility</h5>
+
+			<p>
+				A time relation is usually explained with a drawing; it must be understood without it.
+			</p>
+		</section>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== CONCEPTUAL LEVEL ======================= -->
+
+
+<section class="ssection">
+<h2>Conceptual level</h2>
+
+<!-- =============================================================== -->
+
+
+	<section class="subssection">
+	<h3>Requirements</h3>
+
+		<section>
+		<h4>Concepts manipulated by the service</h4>
+
+			<h5>Filtering the annotations</h5>
+
+			<p>
+				The criteria (D19) and the name of the filter (D22) are those of the filters of sppas,
+				<code>sppas/src/analysis</code>. The time relations (D20) are those of Allen (1983), as
+				anndata compares two localizations: the radius is taken into account.
+			</p>
+
+			<dl>
+			<dt>D19. Criterion</dt>
+			<dd>A condition on one property of an annotation. It can be negated. It concerns:
+				<ul>
+					<li>a text: it is equal to, contains, starts with or ends with the one given,
+					whether or not case matters, or it matches a regular expression;</li>
+					<li>a number: it is equal to, greater than or lower than the one given;</li>
+					<li>true or false;</li>
+					<li>the number of labels, or the duration: equal to, different from, greater than
+					or lower than the value given, that value included or not;</li>
+					<li>the localization: it starts at a given time or after, or ends at a given time
+					or before.</li>
+				</ul>
+			</dd>
+
+			<dt>D20. Time relation</dt>
+			<dd>How the localization X of an annotation is placed relative to the localization Y of
+			another one. There are thirteen of them (Allen, 1983):
+				<ul>
+					<li>equals: X and Y begin together and end together;</li>
+					<li>before: X ends, then Y begins later; after is the reverse;</li>
+					<li>meets: Y begins exactly when X ends; met by is the reverse;</li>
+					<li>overlaps: X begins first, and ends while Y lasts; overlapped by is the
+					reverse;</li>
+					<li>starts: X and Y begin together, and X ends first; started by is the
+					reverse;</li>
+					<li>finishes: X and Y end together, and X begins last; finished by is the
+					reverse;</li>
+					<li>during: X begins after Y and ends before it; contains is the reverse.</li>
+				</ul>
+			</dd>
+
+			<dt>D21. Filter</dt>
+			<dd>One or more criteria, or one or more time relations, applied to the chosen
+			tiers.</dd>
+
+			<dt>D22. Name of the filter</dt>
+			<dd>The criterion or the time relation that an annotation met, for example
+			"overlaps".</dd>
+
+			<dt>D23. Filtered tier</dt>
+			<dd>The tier made of the annotations that a filter kept.</dd>
+			</dl>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Organizing the needs</h4>
+
+			<h5>[400] Filtering the annotations</h5>
+			<ul class="req">
+			<li>[401] The user can filter the annotations of the chosen tiers with a criterion on
+			their labels.</li>
+			<li>[402] The user can filter them with a criterion on their number of labels.</li>
+			<li>[403] The user can filter them with a criterion on their duration.</li>
+			<li>[404] The user can filter them with a criterion on their localization.</li>
+			<li>[405] The user can combine several criteria: an annotation is kept when it meets all
+			of them, or at least one.</li>
+			<li>[406] The user can filter the annotations of the chosen tiers with one or more time
+			relations with the annotations of another tier of the same file, which they choose by its
+			name.</li>
+			<li>[407] The user can set the maximum delay of "before" and "after".</li>
+			<li>[408] The user can set the minimum overlap of "overlaps" and "overlapped by", as a
+			duration or as a percentage.</li>
+			<li>[409] The user can require, for before, after, meets, met by, overlaps and overlapped
+			by, that the annotation be shorter than, as long as, or longer than the other one.</li>
+			<li>[410] The user can keep only the part of the annotations that intersects the other
+			tier.</li>
+			<li>[411] The user obtains the result of a filter as a filtered tier, in the same file,
+			with the name they give.</li>
+			<li>[412] The user can choose whether the annotations of a filtered tier keep their
+			labels, or take the name of the filter instead.</li>
+			<li>[413] The user can negate a criterion.</li>
+			</ul>
+
+		</section>
+	</section>
+
+</section>
+
+</section>
+
+</main>
+
+
+
+<script>
+	function bootPage(wexa) {
+		const book = new wexa.Book("main-content");
+		book.fillTable();
+	}
+</script>
+
+<script src="../../whakerexa/wexa_statics/js/wexa.loader.js"
+        data-base="../../whakerexa/wexa_statics/"
+        data-extras="js/extras/book.js"
+        data-default="wexa_theme"></script>
+
+</body>
+</html>

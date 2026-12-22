@@ -383,7 +383,7 @@ class TrsSummaryPanel(sppasFileSummaryPanel):
         i = len(self._trs.get_tier_list())
         for tier in reversed(self._trs.get_tier_list()):
             i = i - 1
-            if tier.get_meta("private_checked") == "True" and (i+1) < len(tier):
+            if tier.get_meta("private_checked") == "True" and (i+1) < len(self._trs.get_tier_list()):
                 # move down into the transcription
                 self._trs.set_tier_index_id(tier.get_id(), i + 1)
                 wx.LogDebug("Tier {:s} moved to index {:d}".format(tier.get_name(), i+1))

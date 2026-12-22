@@ -1,0 +1,658 @@
+<!-- ====================== MODELING ============================== -->
+
+
+<section class="chapter">
+<h1>Modeling</h1>
+
+<!-- =============================================================== -->
+
+
+<!-- ====================== PROBLEM AND SCOPE ====================== -->
+
+
+<section class="ssection">
+<h2>Problem and scope</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.1 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Description</h3>
+
+		<p>
+			sppas annotates recordings automatically. The results are annotated files made of tiers.
+			A tier is a sequence of annotations, each with a place in time and labels, such as a
+			phoneme, a token or a syllable. Even a small corpus soon amounts to many files, each
+			with several tiers.
+		</p>
+
+		<p>
+			Annotating is not the goal. Researchers annotate a corpus to answer questions. How long
+			are the vowels of this speaker? Which syllables overlap a given gesture? How often does
+			a token occur just before a pause? The answers are in the annotations, but they are
+			scattered over tiers and files. To get them, researchers must first choose the tiers
+			that matter, then select the annotations that meet a condition, and finally count and
+			measure them.
+		</p>
+
+		<p>
+			The condition may concern the annotation itself: its labels, its duration, its place in
+			time. It may also concern its relation with the annotations of another tier: one starts
+			with the other, contains it, or comes just before it. Such a selection is itself a tier.
+			It can be viewed, measured, and filtered again.
+		</p>
+
+		<p>
+			A corpus is rarely ready to be analyzed as it stands. The same tier may have different
+			names in different files, two tiers to be compared may be in separate files, and some
+			tiers are no longer of any use.
+		</p>
+
+		<p>
+			The "Analyze" application brings this work together, for researchers who work on an
+			annotated corpus, whatever their discipline. It shows what the annotated files contain,
+			prepares their tiers, selects annotations, and describes them with statistics. It works
+			on several files at once: what researchers ask for is done in every file they have
+			opened. Analyze is limited to annotations: it does not open or show audio or video
+			files. It does not annotate either, and it is not the place to correct a label or move a
+			boundary.
+		</p>
+
+		<p>
+			Accessibility is a functional requirement. A statistic, or a relation between two
+			annotations, is useless to someone who cannot perceive it.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.2 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Defining the needs</h3>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Problem statement and objectives</h4>
+
+			<p>
+				Analyzing an annotated corpus raises a difficulty that has nothing to do with the
+				research question. Researchers know which annotations they are looking for and what
+				they want to measure. But a question about the corpus has to be asked file by file
+				and tier by tier, or turned into a program. The first takes time and invites
+				mistakes; the second requires a skill that is not theirs.
+			</p>
+
+			<p>
+				The central problem addressed by "Analyze" is therefore:
+			</p>
+
+			<blockquote role="region" aria-label="Key Idea" class="info">
+				<p>how to let researchers find, in all the files of their corpus at once, the
+				annotations that answer their question, and obtain the statistics that describe
+				them, without requiring them to write a program.</p>
+			</blockquote>
+
+			<p>
+				Analyze selects, counts and measures. Deciding what is worth comparing, and what the
+				results mean, remains the researcher's work.
+			</p>
+
+			<p>The objectives are:</p>
+			<ul>
+				<li>to show what each annotated file contains: its tiers and their annotations, its
+				controlled vocabularies, the hierarchy of its tiers, and its metadata;</li>
+				<li>to let researchers choose tiers by name, in all the opened files at once;</li>
+				<li>to let them filter the annotations of these tiers, on their own properties or on
+				their relation with the annotations of another tier, and to give the result as a new
+				tier;</li>
+				<li>to let them describe annotations with statistics on their occurrences and
+				durations, for each tier and for all of them together, and save these
+				statistics;</li>
+				<li>to let them prepare the tiers: rename, copy, move, reorder or delete them,
+				describe them with metadata, and set the radius of their localizations;</li>
+				<li>to let them describe the files: modify their metadata, manage their controlled
+				vocabularies and the hierarchy of their tiers;</li>
+				<li>to let them create an annotated file, and save the ones they modified;</li>
+				<li>to guarantee the accessibility of the interface and of the results it
+				displays.</li>
+			</ul>
+
+			<p>
+				"Analyze" aims to take researchers from an annotated corpus to the answer to their
+				question.
+			</p>
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Expressing the needs</h4>
+
+			<ul>
+				<li>The user can open several annotated files of their corpus, and close them, one at a
+				time or all at once.</li>
+				<li>The user can see what each opened file contains:
+					<ul>
+						<li>its tiers, in the order of the file;</li>
+						<li>for each tier: its name, its number of annotations, whether it is made of
+						points, intervals or disjoint intervals, where it begins and ends, the type of
+						its tags, and how many of its annotations have a filled label;</li>
+						<li>its controlled vocabularies: for each one, its name, its description, its
+						tags with their descriptions, and the tiers that use it;</li>
+						<li>the hierarchy of its tiers: the parent of each tier, if it has one, and the
+						type of their link;</li>
+						<li>its metadata, and those of each tier.</li>
+					</ul>
+				</li>
+				<li>The user can choose the tiers to work on, in all the opened files:
+					<ul>
+						<li>one by one;</li>
+						<li>all those whose name matches a pattern they write.</li>
+					</ul>
+				</li>
+				<li>The user can go back to no chosen tier at all.</li>
+				<li>The user can see the annotations of the chosen tiers.</li>
+				<li>The user can filter the annotations of the chosen tiers, on their own properties or
+				on their time relation with the annotations of another tier of the same file.</li>
+				<li>The user obtains the result of a filter as a new tier, in the same file, and gives
+				it a name.</li>
+				<li>The user can obtain statistics on the occurrences and the durations of the labels
+				of the chosen tiers.</li>
+				<li>The user can see these statistics for all the chosen tiers together, or compare
+				them tier by tier.</li>
+				<li>The user can save the statistics.</li>
+				<li>The user can prepare the chosen tiers:
+					<ul>
+						<li>rename them;</li>
+						<li>copy them, in the same file or to other opened files;</li>
+						<li>move them to other opened files;</li>
+						<li>move them up or down in their file;</li>
+						<li>delete them;</li>
+						<li>modify their metadata;</li>
+						<li>set the radius of their localizations.</li>
+					</ul>
+				</li>
+				<li>The user can modify the metadata of a file.</li>
+				<li>The user can manage the controlled vocabularies of a file:
+					<ul>
+						<li>create one, empty or from the labels of a tier;</li>
+						<li>modify its description;</li>
+						<li>add a tag, remove one, or modify the description of a tag;</li>
+						<li>associate it with the chosen tiers, or dissociate it from them;</li>
+						<li>delete it.</li>
+					</ul>
+				</li>
+				<li>The user can manage the hierarchy of the tiers of a file:
+					<ul>
+						<li>link a tier to its parent, by a time association or a time alignment;</li>
+						<li>remove a link.</li>
+					</ul>
+				</li>
+				<li>The user can create an annotated file, and copy or move tiers to it.</li>
+				<li>The user can save the files they modified, one at a time or all at once.</li>
+				<li>The user is informed of what happens:
+					<ul>
+						<li>the progress of an operation on several files;</li>
+						<li>the files that could not be opened, and why;</li>
+						<li>the number of tiers an operation created, and the files in which it could
+						not be done;</li>
+						<li>why a controlled vocabulary cannot be associated with a tier, or why two
+						tiers cannot be linked;</li>
+						<li>the files that contain changes not yet saved.</li>
+					</ul>
+				</li>
+				<li>The user is asked to confirm before losing something: deleting tiers or a
+				controlled vocabulary, or closing a file with unsaved changes.</li>
+			</ul>
+
+			<h5>Seeing what the files contain</h5>
+
+			<p>
+				Researchers do not always know what is in the files of their corpus: some were
+				annotated automatically, some by hand, some by someone else. Before asking anything,
+				they need to see which tiers are there, under which names, and whether they are filled
+				in.
+			</p>
+
+			<h5>Choosing the tiers</h5>
+
+			<p>
+				A question rarely concerns every tier. Researchers choose the ones that matter once,
+				and everything they ask for next applies to them. In a corpus, the same tier is found
+				in many files: choosing it by its name avoids looking for it in each one.
+			</p>
+
+			<h5>Filtering the annotations</h5>
+
+			<p>
+				A filter translates a research question into criteria: the vowels longer than a given
+				duration, the tokens that end just before a pause. Because its result is a tier,
+				researchers can check it, measure it, or filter it again to refine the question.
+			</p>
+
+			<h5>Describing the annotations with statistics</h5>
+
+			<p>
+				Statistics on all the chosen tiers together describe the corpus; statistics tier by
+				tier let researchers compare speakers or recordings. Once saved, they can be used in a
+				table, a figure or a statistical test.
+			</p>
+
+			<h5>Preparing the tiers</h5>
+
+			<p>
+				Preparation makes files comparable: the same name for the same tier, the tiers to be
+				related in the same file, and nothing that gets in the way. The original annotations
+				are often the result of long work, so nothing is lost without the researcher having
+				confirmed it.
+			</p>
+
+			<h5>Describing how the annotations are organized</h5>
+
+			<p>
+				A controlled vocabulary says which tags a tier accepts; a hierarchy says how two tiers
+				are related: words made of phonemes, or a lemma for each word. Researchers often know
+				these rules without having written them down. Writing them in the file keeps them with
+				the data. Doing so also reveals mistakes: a label that is not in the vocabulary, or two
+				tiers whose boundaries do not match.
+			</p>
+
+			<h5>Accessibility</h5>
+
+			<p>
+				A tier, a table of statistics and a relation between two annotations must be perceived
+				by everyone, whatever means they use to read them. Contrast, legibility, keyboard
+				operation, and consistent terminology between the interface and the concepts it handles
+				are conditions for the tool to work at all.
+			</p>
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+	</section>
+
+</section>
+
+
+<!-- ====================== CONCEPTUAL LEVEL ======================= -->
+
+
+<section class="ssection">
+<h2>Conceptual level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.3 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Requirements</h3>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Concepts manipulated by the application</h4>
+
+			<p>The data dictionary of this application.</p>
+
+			<h5>The annotated files</h5>
+
+			<p>
+				The words of this section, from D2 to D14, are used as <code>sppas/src/anndata</code>
+				defines them. Other software gives other definitions of the same words. Below,
+				<em>anndata</em> stands for <code>sppas/src/anndata</code>.
+			</p>
+
+			<dl>
+			<dt>D1. Corpus</dt>
+			<dd>The annotated files that a researcher studies together.</dd>
+
+			<dt>D2. Annotated file</dt>
+			<dd>A file made of annotations. It can be read by anndata.</dd>
+
+			<dt>D3. Tier</dt>
+			<dd>A named sequence of annotations, as it comes from anndata. In anndata, the
+			annotations of a tier are sorted by time, all their localizations are of the same type,
+			and so are all their tags.</dd>
+
+			<dt>D4. Annotation</dt>
+			<dd>In anndata, a localization with no label, one label or several.</dd>
+
+			<dt>D5. Localization</dt>
+			<dd>In anndata, the place of an annotation in time: a point, an interval, or a series of
+			disjoint intervals. An annotation may have alternative localizations, each with a score;
+			the best one has the highest score.</dd>
+
+			<dt>D6. Radius</dt>
+			<dd>In anndata, the uncertainty around a point in time. Two points whose uncertainties
+			overlap are considered equal.</dd>
+
+			<dt>D7. Duration</dt>
+			<dd>In anndata, the time between the beginning and the end of an interval. The duration
+			of a point is zero; the duration of disjoint intervals is the sum of theirs. The radius
+			of each boundary makes a duration uncertain too.</dd>
+
+			<dt>D8. Label</dt>
+			<dd>In anndata, the content of an annotation: a phoneme, a token or a gesture, for
+			example. It is made of one or more tags, which are alternatives.</dd>
+
+			<dt>D9. Tag</dt>
+			<dd>In anndata, one possible value of a label, with a score. It is a text, an integer, a
+			decimal number, true or false, or a point or a rectangle in an image. The best tag of a
+			label has the highest score.</dd>
+
+			<dt>D10. Metadata</dt>
+			<dd>In anndata, pairs of a name and a value that describe a file or a tier, for example
+			the speaker or the language.</dd>
+
+			<dt>D11. Controlled vocabulary</dt>
+			<dd>In anndata, a named set of tags of the same type, with a description of the set and
+			of each tag. A tier that uses it accepts no other tag.</dd>
+
+			<dt>D12. Hierarchy</dt>
+			<dd>In anndata, the links between the tiers of a file. A tier has at most one parent, may
+			have several children, and is never its own ancestor.</dd>
+
+			<dt>D13. Time association</dt>
+			<dd>In anndata, the link between a parent and a child that have exactly the same
+			boundaries, for example words and their lemmas.</dd>
+
+			<dt>D14. Time alignment</dt>
+			<dd>In anndata, the link between a parent and a child whose boundaries are all boundaries
+			of the parent, for example phonemes and the words they form.</dd>
+			</dl>
+
+			<h5>Working on the files</h5>
+
+			<dl>
+			<dt>D15. Opened file</dt>
+			<dd>An annotated file the user is working on.</dd>
+
+			<dt>D16. Chosen tier</dt>
+			<dd>A tier of an opened file, chosen by the user. What the user asks for applies to the
+			chosen tiers.</dd>
+
+			<dt>D17. Pattern</dt>
+			<dd>A regular expression to which the names of the tiers are compared.</dd>
+
+			<dt>D18. Unsaved change</dt>
+			<dd>A difference between an opened file and what was last saved.</dd>
+			</dl>
+
+			<h5>Filtering the annotations</h5>
+
+			<dl>
+			<dt>D19. Filter</dt>
+			<dd>What keeps some annotations of a tier and leaves out the others, on their own
+			properties or on their time relation with the annotations of another tier. The filters
+			service defines it.</dd>
+
+			<dt>D20. Filtered tier</dt>
+			<dd>The tier made of the annotations that a filter kept.</dd>
+			</dl>
+
+			<h5>Describing the annotations with statistics</h5>
+
+			<dl>
+			<dt>D21. Statistics</dt>
+			<dd>The distributions of the occurrences and the durations of the labels of the chosen
+			tiers. The stats service defines them.</dd>
+			</dl>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Organizing the needs</h4>
+
+			<h5>[100] Opening the files</h5>
+			<ul class="req">
+			<li>[101] The user can open several annotated files of their corpus.</li>
+			<li>[102] The user can close one opened file.</li>
+			<li>[103] The user can close all the opened files.</li>
+			</ul>
+
+			<h5>[200] Seeing what the files contain</h5>
+			<ul class="req">
+			<li>[201] The user can see the tiers of each opened file, in the order of the file.</li>
+			<li>[202] The user can see, for each tier, its name, its number of annotations, the type
+			of its localizations, where it begins and ends, the type of its tags, and how many of its
+			annotations have a filled label.</li>
+			<li>[203] The user can see the metadata of each opened file and of each tier.</li>
+			<li>[204] The user can see the controlled vocabularies of each opened file: name,
+			description, tags with their descriptions, and the tiers that use them.</li>
+			<li>[205] The user can see the hierarchy of the tiers of each opened file: the parent of
+			each tier, if it has one, and the type of their link.</li>
+			<li>[206] The user can see the annotations of the chosen tiers.</li>
+			</ul>
+
+			<h5>[300] Choosing the tiers</h5>
+			<ul class="req">
+			<li>[301] The user can choose tiers one by one, in any opened file.</li>
+			<li>[302] The user can choose, in all the opened files, the tiers whose name matches a
+			pattern.</li>
+			<li>[303] The user can go back to no chosen tier at all.</li>
+			</ul>
+
+			<h5>[400] Filtering the annotations</h5>
+			<ul class="req">
+			<li>[401] The user can filter the annotations of the chosen tiers on their own
+			properties.</li>
+			<li>[402] The user can filter the annotations of the chosen tiers on their time relation
+			with the annotations of another tier of the same file.</li>
+			<li>[403] The user obtains the result of a filter as a filtered tier, in the same file,
+			with the name they give.</li>
+			</ul>
+
+			<h5>[500] Describing the annotations with statistics</h5>
+			<ul class="req">
+			<li>[501] The user can obtain the statistics of all the chosen tiers together.</li>
+			<li>[502] The user can compare the statistics of the chosen tiers, tier by tier.</li>
+			<li>[503] The user can save the statistics.</li>
+			</ul>
+
+			<h5>[600] Preparing the tiers</h5>
+			<ul class="req">
+			<li>[601] The user can rename the chosen tiers.</li>
+			<li>[602] The user can copy the chosen tiers in their file.</li>
+			<li>[603] The user can copy the chosen tiers to other opened files.</li>
+			<li>[604] The user can move the chosen tiers to other opened files.</li>
+			<li>[605] The user can move the chosen tiers up or down in their file.</li>
+			<li>[606] The user can delete the chosen tiers.</li>
+			<li>[607] The user can modify the metadata of the chosen tiers.</li>
+			<li>[608] The user can set the radius of the localizations of the chosen tiers.</li>
+			</ul>
+
+			<h5>[700] Describing the files</h5>
+			<ul class="req">
+			<li>[701] The user can modify the metadata of a file.</li>
+			<li>[702] The user can create a controlled vocabulary in a file, empty or from the labels
+			of a tier.</li>
+			<li>[703] The user can modify the description of a controlled vocabulary.</li>
+			<li>[704] The user can add a tag to a controlled vocabulary, or remove one.</li>
+			<li>[705] The user can modify the description of a tag.</li>
+			<li>[706] The user can associate a controlled vocabulary with the chosen tiers, or
+			dissociate it from them.</li>
+			<li>[707] The user can delete a controlled vocabulary.</li>
+			<li>[708] The user can link a tier to its parent, by a time association or a time
+			alignment.</li>
+			<li>[709] The user can remove the link between a tier and its parent.</li>
+			</ul>
+
+			<h5>[800] Creating and saving the files</h5>
+			<ul class="req">
+			<li>[801] The user can create an annotated file, and copy or move tiers to it.</li>
+			<li>[802] The user can save one modified file.</li>
+			<li>[803] The user can save all the modified files.</li>
+			</ul>
+
+			<h5>[900] Being informed, and asked to confirm</h5>
+			<ul class="req">
+			<li>[901] The user sees the progress of an operation on several files.</li>
+			<li>[902] The user is told which files could not be opened, and why.</li>
+			<li>[903] The user is told how many tiers an operation created, and in which files it
+			could not be done.</li>
+			<li>[904] The user is told why a controlled vocabulary cannot be associated with a tier,
+			or why two tiers cannot be linked.</li>
+			<li>[905] The user sees which files contain unsaved changes.</li>
+			<li>[906] The user is asked to confirm before deleting tiers or a controlled
+			vocabulary.</li>
+			<li>[907] The user is asked to confirm before closing a file with unsaved changes.</li>
+			</ul>
+
+		</section>
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.4 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Conceptual model</h3>
+
+		<p>
+			This section states whom Analyze communicates with, which data exist, what produces them,
+			and which event triggers each treatment.
+		</p>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Conceptual model of communication</h4>
+
+			<p>
+				The conceptual model of communication states who communicates with whom. It relates the
+				actors outside Analyze, the functional domains inside it, and the information flows
+				between them.
+			</p>
+
+			<h5>Actors</h5>
+
+			<ul>
+			<li><b>A1. The user</b> — a researcher who works on an annotated corpus.</li>
+			<li><b>A2. sppas</b> — it reads and writes the annotated files. It creates a controlled
+			vocabulary from the labels of a tier, and says whether a vocabulary can be associated with
+			a tier and whether two tiers can be linked. How it does so is outside this document.</li>
+			<li><b>A3. The filters service</b> — it says what the user can set in a filter, and gives
+			the filtered tiers. It has its own design document.</li>
+			<li><b>A4. The stats service</b> — it says what the user can set in the statistics, and
+			gives the statistics. It has its own design document.</li>
+			</ul>
+
+			<h5>Functional domains</h5>
+
+			<ul>
+			<li><b>Opening</b> — [101] to [103]; [901], [902], [907].</li>
+			<li><b>Viewing</b> — [201] to [206].</li>
+			<li><b>Choice of the tiers</b> — [301] to [303].</li>
+			<li><b>Filtering</b> — [401] to [403]; [901], [903], [905].</li>
+			<li><b>Statistics</b> — [501] to [503]; [901].</li>
+			<li><b>Preparation of the tiers</b> — [601] to [608]; [901], [903], [905], [906].</li>
+			<li><b>Description of the files</b> — [701] to [709]; [901], [904] to [906].</li>
+			<li><b>Creation and saving</b> — [801] to [803]; [901], [905].</li>
+			</ul>
+
+			<h5>Flows</h5>
+
+			<p>From the actors to the domains:</p>
+			<ul>
+			<li><b>F1. A1 &rarr; Opening</b> — the annotated files to open [101]; the file to close
+			[102], or the request to close them all [103]; yes or no, when a file to close contains
+			unsaved changes [907].</li>
+			<li><b>F2. A1 &rarr; Viewing</b> — what the user wants to see: the tiers [201], [202], the
+			metadata [203], the controlled vocabularies [204], the hierarchy [205], or the annotations
+			of the chosen tiers [206].</li>
+			<li><b>F3. A1 &rarr; Choice of the tiers</b> — a tier [301]; a pattern [302]; the request
+			to choose no tier at all [303].</li>
+			<li><b>F4. A1 &rarr; Filtering</b> — the request to filter, on the properties of the
+			annotations [401] or on their time relation with another tier [402]; what the user sets in
+			the filter; the name of the filtered tier [403].</li>
+			<li><b>F5. A1 &rarr; Statistics</b> — the request for the statistics, all together [501] or
+			tier by tier [502]; what the user sets in them; the request to save them [503].</li>
+			<li><b>F6. A1 &rarr; Preparation of the tiers</b> — the new name [601]; the request to copy
+			the tiers in their file [602]; the files to copy them to [603] or to move them to [604];
+			the request to move them up or down [605] or to delete them [606]; yes or no, before they
+			are deleted [906]; the metadata [607]; the radius [608].</li>
+			<li><b>F7. A1 &rarr; Description of the files</b> — the metadata of a file [701]; the name
+			of a new controlled vocabulary, and the tier it is created from, if any [702]; its
+			description [703]; a tag to add or remove [704], and its description [705]; the vocabulary
+			to associate or dissociate [706], or to delete [707]; yes or no, before it is deleted
+			[906]; a parent, a child and the type of their link [708]; the child whose link is removed
+			[709].</li>
+			<li><b>F8. A1 &rarr; Creation and saving</b> — the name of the file to create [801]; the
+			file to save [802], or the request to save them all [803].</li>
+			<li><b>F9. A2 &rarr; Opening</b> — what each file contains [101], or why it could not be
+			opened [902].</li>
+			<li><b>F10. A3 &rarr; Filtering</b> — what the user can set [401], [402]; the filtered
+			tiers [403].</li>
+			<li><b>F11. A4 &rarr; Statistics</b> — what the user can set; the statistics [501],
+			[502].</li>
+			<li><b>F12. A2 &rarr; Description of the files</b> — the controlled vocabulary created from
+			the labels of a tier [702]; why a vocabulary cannot be associated with a tier, or why two
+			tiers cannot be linked [904].</li>
+			</ul>
+
+			<p>Between the domains:</p>
+			<ul>
+			<li><b>F13. Opening, Creation and saving &rarr; the other domains</b> — the opened files
+			[101], including the created ones [801].</li>
+			<li><b>F14. Choice of the tiers &rarr; Viewing, Filtering, Statistics, Preparation of the
+			tiers, Description of the files</b> — the chosen tiers [301] to [303].</li>
+			<li><b>F15. Filtering, Preparation of the tiers, Description of the files &rarr; the other
+			domains</b> — the modified files [403], [601] to [608], [701] to [709].</li>
+			</ul>
+
+			<p>From the domains to the actors:</p>
+			<ul>
+			<li><b>F16. Opening &rarr; A2</b> — the files to read [101].</li>
+			<li><b>F17. Filtering &rarr; A3</b> — the chosen tiers, and what the user set [401], [402];
+			the other tiers of their files [402].</li>
+			<li><b>F18. Statistics &rarr; A4</b> — the chosen tiers, and what the user set [501],
+			[502].</li>
+			<li><b>F19. Description of the files &rarr; A2</b> — the tier whose labels make a vocabulary
+			[702]; the vocabulary and the tiers to associate [706]; the two tiers to link [708].</li>
+			<li><b>F20. Creation and saving &rarr; A2</b> — the files to write [802], [803].</li>
+			<li><b>F21. Opening &rarr; A1</b> — the files that could not be opened, and why [902]; the
+			question asked before closing a file with unsaved changes [907].</li>
+			<li><b>F22. Viewing &rarr; A1</b> — the tiers of each file [201], [202], the metadata [203],
+			the controlled vocabularies [204], the hierarchy [205], and the annotations of the chosen
+			tiers [206].</li>
+			<li><b>F23. Choice of the tiers &rarr; A1</b> — the chosen tiers [301] to [303].</li>
+			<li><b>F24. Filtering &rarr; A1</b> — what the user can set [401], [402]; the filtered tiers
+			[403]; how many were created, and in which files it could not be done [903].</li>
+			<li><b>F25. Statistics &rarr; A1</b> — what the user can set, and the statistics [501],
+			[502]; the saved statistics [503].</li>
+			<li><b>F26. Preparation of the tiers &rarr; A1</b> — the modified tiers [601] to [608]; how
+			many were created, and in which files it could not be done [903]; the question asked before
+			deleting tiers [906].</li>
+			<li><b>F27. Description of the files &rarr; A1</b> — the modified metadata [701], controlled
+			vocabularies [702] to [707] and hierarchy [708], [709]; why it could not be done [904]; the
+			question asked before deleting a vocabulary [906].</li>
+			<li><b>F28. Creation and saving &rarr; A1</b> — the created file [801]; the saved files
+			[802], [803].</li>
+			<li><b>F29. Opening, Filtering, Statistics, Preparation of the tiers, Description of the
+			files, Creation and saving &rarr; A1</b> — the progress of an operation on several files
+			[901].</li>
+			<li><b>F30. Filtering, Preparation of the tiers, Description of the files, Creation and
+			saving &rarr; A1</b> — the files that contain unsaved changes [905].</li>
+			</ul>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+	</section>
+
+</section>
+
+</section>
