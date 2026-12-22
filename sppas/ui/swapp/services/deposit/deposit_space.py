@@ -98,7 +98,7 @@ class swappDepositSpace:
     def what_is_accepted(self) -> tuple:
         """Return the size of one file, the volume of one folder, the number of folders.
 
-        :return: (tuple) Three values, which depend on no folder and on no file: math.inf for what is not limited
+        :return: (tuple) Three integers, which depend on no folder and on no file
 
         """
         self.forget()

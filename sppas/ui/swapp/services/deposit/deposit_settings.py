@@ -39,8 +39,8 @@
 """
 
 from __future__ import annotations
-import math
 import os
+import sys
 import tempfile
 
 from sppas.core.coreutils import sppasTypeError
@@ -66,8 +66,8 @@ class swappDepositSettings:
     10 MB, and a request carries the fields of the page with the file.
 
     When SPPAS is served locally, there is no front server, and the disk is
-    the one of the person: neither the size of a file nor the volume of a
-    folder is limited.
+    the one of the person: the size of a file and the volume of a folder are
+    the largest size a content can have in Python, which no file exceeds.
 
     """
 
@@ -84,8 +84,8 @@ class swappDepositSettings:
         self.__folder_volume = 100 * MEGABYTE
         self.__max_folders = 10
         if swapp_settings.served_locally is True:
-            self.__file_size = math.inf
-            self.__folder_volume = math.inf
+            self.__file_size = sys.maxsize
+            self.__folder_volume = sys.maxsize
 
     # -----------------------------------------------------------------------
 
@@ -197,10 +197,10 @@ class swappDepositSettings:
 
     # -----------------------------------------------------------------------
 
-    def get_file_size(self) -> int | float:
+    def get_file_size(self) -> int:
         """Return the size one file does not exceed, in bytes.
 
-        :return: (int|float) math.inf when it is not limited
+        :return: (int)
 
         """
         return self.__file_size
@@ -219,10 +219,10 @@ class swappDepositSettings:
 
     # -----------------------------------------------------------------------
 
-    def get_folder_volume(self) -> int | float:
+    def get_folder_volume(self) -> int:
         """Return the volume one deposit folder does not exceed, in bytes.
 
-        :return: (int|float) math.inf when it is not limited
+        :return: (int)
 
         """
         return self.__folder_volume

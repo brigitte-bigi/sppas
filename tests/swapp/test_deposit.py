@@ -915,12 +915,14 @@ class TestDepositSpace(unittest.TestCase):
                 settings = swappDepositSettings()
                 settings.space = self.settings.space
                 acceptance = swappSpaceAcceptance(settings)
+                self.assertEqual([int, int, int], [type(value) for value in acceptance.what_is_accepted()])
                 self.assertEqual(local, acceptance.accepts_size(size))
                 self.assertEqual(local, acceptance.accepts_volume(volume))
                 self.assertEqual(local, acceptance.accepts_size(1024 ** 4))
                 self.assertFalse(acceptance.accepts_one_more_folder(settings.max_folders))
 
                 space = swappDepositSpace(settings)
+                self.assertEqual([int, int, int], [type(value) for value in space.what_is_accepted()])
                 folder, _ = space.ask_for_deposit_folder()
                 self.assertEqual(local, space.put(folder, "a.wav", b"x" * size)[0])
                 self.assertEqual(local, space.put(folder, "a.wav", b"y" * size, overwrite=True)[0])

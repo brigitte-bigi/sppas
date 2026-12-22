@@ -74,7 +74,7 @@ class swappSpaceAcceptance:
     def what_is_accepted(self) -> tuple:
         """Return the size of one file, the volume of one folder, the number of folders.
 
-        :return: (tuple) Three values, as the settings hold them: math.inf for what is not limited
+        :return: (tuple) Three integers, as the settings hold them
 
         """
         return (self.__settings.file_size,

@@ -40,11 +40,12 @@
 
 import base64
 import logging
-import math
 import os
 
 from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
+
+from ...swapp_core.swappsg import swapp_settings
 
 from .files_provision import swappFileProvision
 from .files_record import swappFilesRecord
@@ -710,14 +711,14 @@ class swappFilesController:
     def __accepted(self) -> str:
         """Return what is accepted, said in a few words.
 
-        :return: (str) Empty when the deposit API answers nothing, or limits nothing
+        :return: (str) Empty when the deposit API answers nothing, or when SPPAS is served locally
 
         """
+        if swapp_settings.served_locally is True:
+            return ""
         try:
             _accepted = self.__model.what_is_accepted()
         except NotImplementedError:
-            return ""
-        if math.inf in (_accepted["volume"], _accepted["size"]):
             return ""
 
         return MSG_ACCEPTED_HERE.format(self.__record_volume(), _accepted["volume"], _accepted["size"])

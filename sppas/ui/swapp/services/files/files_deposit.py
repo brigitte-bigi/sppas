@@ -76,8 +76,7 @@ class swappFilesDeposit:
     def what_is_accepted(self) -> dict:
         """Return what the deposit API accepts.
 
-        :return: (dict) The size of one file, the volume and the number of deposit folders;
-            math.inf for what is not limited
+        :return: (dict) The size of one file, the volume and the number of deposit folders
 
         """
         _size, _volume, _deposits = self.__api.what_is_accepted()

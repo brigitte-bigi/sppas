@@ -2003,7 +2003,7 @@
 			<caption>SpaceAcceptance</caption>
 			<thead><tr><th>Operation</th><th>Contract</th></tr></thead>
 			<tbody>
-				<tr><td>Say what is accepted</td><td>pre: none. post: the values as they are written in the one file which holds them; <code>math.inf</code>, served locally, for the size and for the volume, which are not limited. It depends on no folder and on no file</td></tr>
+				<tr><td>Say what is accepted</td><td>pre: none. post: three integers, always, as they are written in the one file which holds them. Whoever asks compares them and shows them without knowing where SPPAS is served. It depends on no folder and on no file</td></tr>
 				<tr><td>Answer on a size</td><td>pre: a size of zero or more. post: refused beyond what one file may be; never refused, served locally</td></tr>
 				<tr><td>Answer on a volume</td><td>pre: a volume of zero or more, being what a deposit folder would hold with the file added. post: refused beyond what one folder may hold; never refused, served locally</td></tr>
 				<tr><td>Answer on a number of folders</td><td>pre: a number counted after the forgetting. post: refused when the space already holds as many folders as it may</td></tr>
@@ -2226,7 +2226,7 @@
 				<tr><td>TE41</td><td>Asking to write over a name nothing bears puts the file, and makes no backup</td><td>T03</td></tr>
 				<tr><td>TE42</td><td>The backup of a file is still known after the folder was used by any operation; asking for it leaves the last use as it was</td><td>C12, the physical level</td></tr>
 				<tr><td>TE43</td><td>The backup is taken out: the file has none. The file is taken out: its backup stays, and a file which is put later under that name has none</td><td>R2, T11</td></tr>
-				<tr><td>TE45</td><td>Served locally, a file beyond the size and the volume which are accepted online is put, and written over; the number of folders is still bounded. Online, it is refused</td><td>D2, D3, D4</td></tr>
+				<tr><td>TE45</td><td>What is accepted is three integers, served locally as online. Served locally, a file beyond the size and the volume which are accepted online is put, and written over; the number of folders is still bounded. Online, it is refused</td><td>D2, D3, D4</td></tr>
 			</tbody>
 		</table>
 
@@ -2343,13 +2343,16 @@
 			of the page with the file, and what is left under the ten megabytes is for
 			them. The day the host changes, this value changes and nothing else does.
 			<b>Served locally, the size of a file is not limited</b>: no front server stands
-			before SPPAS, and nothing else gives a reason to refuse a file.
+			before SPPAS, and nothing else gives a reason to refuse a file. The value is then
+			the largest size a content can have in Python: an integer like the other one,
+			and no file exceeds it.
 		</p>
 
 		<p>
 			<b>D3. Online, one folder does not exceed a hundred megabytes.</b> Taken at the
 			judgment of the moment. <b>Served locally, the volume of a folder is not
 			limited</b>: the disk is the one of the person, and she shares it with nobody.
+			The value is the one of D2.
 		</p>
 
 		<p>

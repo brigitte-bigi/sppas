@@ -1837,8 +1837,9 @@ class TestPageRequests(unittest.TestCase):
                     mock.patch.object(swapp_settings, "served_locally", local):
                 settings = swappDepositSettings()
                 settings.space = self.settings.space
-                manager = swappFilesManager(self.parent, deposit=swappFilesDeposit(swappDepositSpace(settings)),
-                                            reachable=False)
+                deposit = swappFilesDeposit(swappDepositSpace(settings))
+                self.assertEqual({int}, {type(value) for value in deposit.what_is_accepted().values()})
+                manager = swappFilesManager(self.parent, deposit=deposit, reachable=False)
                 page = TestPageRequests.container(manager)
                 for name, size in zip(("a.wav", "b.wav"), sizes):
                     manager.consumes(files_request(page, "designate", {"name": name, "size": size}))
