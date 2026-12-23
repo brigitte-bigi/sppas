@@ -49,6 +49,9 @@ from sppas.core.coreutils import u
 from sppas.src.resources import sppasDictRepl
 from sppas.src.annotations.TextNorm.num2letter import sppasNum
 from sppas.src.annotations.TextNorm.num2text.construct import sppasNumConstructor
+from sppas.src.annotations.TextNorm.num2text.num_asian_lang import sppasNumAsianType
+from sppas.src.annotations.TextNorm.num2text.num_base import sppasNumBase
+from sppas.src.annotations.TextNorm.num2text.num_europ_lang import sppasNumEuropeanType
 
 # ---------------------------------------------------------------------------
 
@@ -299,3 +302,90 @@ class TestNum2Text(unittest.TestCase):
         self.assertEqual(u('七千二百零四十五'), self.num_cmn.convert(7245))
         self.assertEqual(u('一百万二千八十二'), self.num_cmn.convert(1002082))
         self.assertEqual(u('十亿二千八十二'), self.num_cmn.convert(1000002082))
+
+# ---------------------------------------------------------------------------
+
+
+class TestNumBaseLanguage(unittest.TestCase):
+    """The language of the numbers, and its dictionary."""
+
+    @staticmethod
+    def create(five, numbers):
+        """Return a dictionary with the given numbers, and the given text for 5."""
+        dictionary = sppasDictRepl()
+        for i in numbers:
+            if i != 5:
+                dictionary.add(str(i), "n" + str(i))
+        dictionary.add("5", five)
+        return dictionary
+
+    # -----------------------------------------------------------------------
+
+    def setUp(self):
+        self.eng = self.create("five", sppasNumEuropeanType.NUMBER_LIST)
+        self.fra = self.create("cinq", sppasNumEuropeanType.NUMBER_LIST)
+        self.jpn = self.create("五", sppasNumAsianType.NUMBER_LIST)
+        self.cmn = self.create("伍", sppasNumAsianType.NUMBER_LIST)
+
+    # -----------------------------------------------------------------------
+
+    def test_set_lang(self):
+        """The numbers are the ones of the given dictionary."""
+        num = sppasNumEuropeanType("eng", self.eng)
+        self.assertEqual("five", num.convert(5))
+        num.set_lang("fra", self.fra)
+        self.assertEqual("fra", num.get_lang())
+        self.assertEqual("cinq", num.convert(5))
+
+        num = sppasNumAsianType("jpn", self.jpn)
+        self.assertEqual("五", num.convert(5))
+        num.set_lang("cmn", self.cmn)
+        self.assertEqual("cmn", num.get_lang())
+        self.assertEqual("伍", num.convert(5))
+
+        # An unknown language is "und".
+        for lang in ("und", "xxx", None):
+            num = sppasNumBase("eng", self.eng)
+            num.set_lang(lang, self.eng)
+            for instance in (num, sppasNumBase(lang, self.eng)):
+                self.assertEqual("und", instance.get_lang())
+                self.assertEqual(0, len(instance._get_lang_dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_create_or_set(self):
+        """A language and a dictionary are accepted or refused the same way; if refused, the former ones are kept."""
+        small = sppasDictRepl()
+        small.add("5", "cinq")
+        for cls, lang, dictionary in (
+                (sppasNumBase, "und", None),
+                (sppasNumEuropeanType, "eng", self.eng),
+                (sppasNumAsianType, "jpn", self.jpn)):
+            for new_lang in (None, "und", "xxx", "fra", "vie", "cmn"):
+                for new_dictionary in (None, {"5": "cinq"}, small, self.fra, self.cmn):
+                    num = cls(lang, dictionary)
+                    try:
+                        created = cls(new_lang, new_dictionary)
+                    except (sppasTypeError, sppasValueError) as e:
+                        with self.assertRaises(type(e)) as raised:
+                            num.set_lang(new_lang, new_dictionary)
+                        self.assertEqual(str(e), str(raised.exception))
+                        created = cls(lang, dictionary)
+                    else:
+                        num.set_lang(new_lang, new_dictionary)
+                    self.assertEqual(created.get_lang(), num.get_lang())
+                    self.assertEqual(str(created._get_lang_dict()), str(num._get_lang_dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_number_is_missing(self):
+        """The dictionary is refused, even if a language which requires other numbers was created since then."""
+        num = sppasNumEuropeanType("eng", self.eng)
+        former = sppasNumEuropeanType.NUMBER_LIST
+        self.addCleanup(setattr, sppasNumEuropeanType, "NUMBER_LIST", former)
+        sppasNumEuropeanType.NUMBER_LIST = former + (21,)
+        num.set_lang("fra", self.fra)
+        self.fra.pop("1000")
+        with self.assertRaises(sppasValueError):
+            num.set_lang("eng", self.fra)
+        self.assertEqual("fra", num.get_lang())

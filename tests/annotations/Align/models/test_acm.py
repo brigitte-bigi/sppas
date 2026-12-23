@@ -124,7 +124,7 @@ class TestTrainer(unittest.TestCase):
 
     def test_phoneset(self):
         pho = sppasPhoneSet()
-        self.assertEqual(4, len(pho))
+        self.assertEqual(5, len(pho))
         pho.add_from_dict(os.path.join(paths.resources, "dict", "fra.dict"))
         self.assertEqual(38, len(pho))  # sp is missing
         pho.save(os.path.join(TEMP, "monophones"))
@@ -391,6 +391,7 @@ class TestAcmResources(FolderTestCase):
     def test_phoneset(self):
         """The case of a phoneme is kept, in the file too."""
         phones = sppasPhoneSet()
+        self.assertEqual(["#", "dummy", "laugh", "noise", "sil"], phones.get_list())
         phones.add_from_dict(self.write("chat [] S a\nça [] s a\n", "fra.dict"))
         self.assertTrue(phones.is_in("S"))
         self.assertTrue(phones.is_in("s"))
@@ -399,6 +400,15 @@ class TestAcmResources(FolderTestCase):
         phones.save(self.path_of("monophones"))
         saved = sppasPhoneSet(self.path_of("monophones"))
         self.assertEqual(sorted(phones.get_list()), sorted(saved.get_list()))
+
+    # -----------------------------------------------------------------------
+
+    def test_check_as_htk_phone(self):
+        """A phone is in ASCII, it does not start by a digit, "-" nor "+", and there is no whitespace around it."""
+        for phone in ("a", "S", "a~", "A/", "{", "e2", "sil"):
+            self.assertTrue(sppasPhoneSet.check_as_htk_phone(phone), phone)
+        for phone in ("9", "2a", "-a", "+a", "", " ", " a", "a ", "é", "ə"):
+            self.assertFalse(sppasPhoneSet.check_as_htk_phone(phone), phone)
 
     # -----------------------------------------------------------------------
 

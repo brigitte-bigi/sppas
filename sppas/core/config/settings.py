@@ -129,6 +129,11 @@ class sppasPathSettings:
 
     """
 
+    # The only members which can be modified: the ones set_resources() assigns.
+    __MODIFIABLE = ("resources", "_sppasPathSettings__resources", "_sppasPathSettings__samples")
+
+    # -----------------------------------------------------------------------
+
     def __init__(self):
         """Create the sppasPathSettings dictionary.
 
@@ -265,8 +270,8 @@ class sppasPathSettings:
     # -----------------------------------------------------------------------
 
     def __setattr__(self, key, value):
-        """Override to prevent any attribute setter."""
-        if getattr(self, "_is_frozen", False):
+        """Override to prevent any attribute setter, except the one of the resources."""
+        if getattr(self, "_is_frozen", False) is True and key not in sppasPathSettings.__MODIFIABLE:
             raise AttributeError(f"{self.__class__.__name__} object is immutable")
         super().__setattr__(key, value)
 

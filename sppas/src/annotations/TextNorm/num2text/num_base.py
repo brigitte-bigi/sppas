@@ -50,38 +50,17 @@ class sppasNumBase(object):
     def __init__(self, lang=None, dictionary=None):
         """Create an instance of sppasNumBase.
 
-        :param lang: (str) name of the language
-        :raises: (sppasValueError)
+        :param lang: (str) name of the language, "und" is assigned if it is unknown
+        :param dictionary: (sppasDictRepl) The numbers of the language, not required if it is "und"
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: The dictionary is not the one of such a language
 
         """
         self.languages = ("und", "yue", "cmn", "fra", "ita", "eng", "spa",
                           "khm", "vie", "jpn", "pol", "por", "pcm", "ben")
         self.separator = '_'
 
-        if lang is None or lang not in self.languages:
-            self.__lang = "und"
-        else:
-            self.__lang = lang
-
-        self._lang_dict = sppasDictRepl()
-        if self.__lang != "und":
-            if dictionary is None or isinstance(dictionary, sppasDictRepl) is False:
-                raise sppasTypeError(dictionary, "sppasDictRepl")
-
-            if dictionary is not None:
-                has_tenth_of_thousand = False
-                lang_except = ('vie', 'khm')
-                if dictionary.is_key('10000') and lang not in lang_except:
-                    has_tenth_of_thousand = True
-
-                if has_tenth_of_thousand is True\
-                        and self.__lang not in sppasNumBase.ASIAN_TYPED_LANGUAGES:
-                    raise sppasValueError(dictionary, str(sppasNumBase.ASIAN_TYPED_LANGUAGES))
-                elif has_tenth_of_thousand is False\
-                        and self.__lang in sppasNumBase.ASIAN_TYPED_LANGUAGES:
-                    raise sppasValueError(dictionary, str(sppasNumBase.EUROPEAN_TYPED_LANGUAGES))
-
-                self._lang_dict = dictionary
+        self.__set_lang(lang, dictionary)
 
     # ---------------------------------------------------------------------------
 
@@ -95,18 +74,67 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def set_lang(self, lang):
+    def set_lang(self, lang, dictionary=None):
         """Set the language to a new one and update the dictionary.
 
-        :param lang: (str) new language
-        :raises: sppasValueError
+        If an error is raised, neither the language nor the dictionary changes.
+
+        :param lang: (str) new language, "und" is assigned if it is unknown
+        :param dictionary: (sppasDictRepl) The numbers of the language, not required if it is "und"
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: The dictionary is not the one of such a language
 
         """
-        if lang in self.languages:
-            self.__lang = lang
-            self._lang_dict = sppasDictRepl(self.__lang)
+        self.__set_lang(lang, dictionary)
+
+    # ---------------------------------------------------------------------------
+
+    def __set_lang(self, lang, dictionary):
+        """Check then assign the language and its dictionary.
+
+        :param lang: (str) name of the language, "und" is assigned if it is unknown
+        :param dictionary: (sppasDictRepl) The numbers of the language, not required if it is "und"
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: The dictionary is not the one of such a language
+
+        """
+        self._check_lang(lang, dictionary)
+
+        if lang not in self.languages:
+            lang = "und"
+
+        if lang == "und":
+            self._lang_dict = sppasDictRepl()
         else:
-            raise sppasValueError(lang, str(self.languages))
+            self._lang_dict = dictionary
+        self.__lang = lang
+
+    # ---------------------------------------------------------------------------
+
+    def _check_lang(self, lang, dictionary):
+        """Raise an exception if the language or its dictionary can't be assigned.
+
+        :param lang: (str) name of the language
+        :param dictionary: (sppasDictRepl) The numbers of the language, not required if it is "und"
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: The dictionary is not the one of such a language
+
+        """
+        if lang in self.languages and lang != "und":
+            if dictionary is None or isinstance(dictionary, sppasDictRepl) is False:
+                raise sppasTypeError(dictionary, "sppasDictRepl")
+
+            has_tenth_of_thousand = False
+            lang_except = ('vie', 'khm')
+            if dictionary.is_key('10000') and lang not in lang_except:
+                has_tenth_of_thousand = True
+
+            if has_tenth_of_thousand is True\
+                    and lang not in sppasNumBase.ASIAN_TYPED_LANGUAGES:
+                raise sppasValueError(dictionary, str(sppasNumBase.ASIAN_TYPED_LANGUAGES))
+            elif has_tenth_of_thousand is False\
+                    and lang in sppasNumBase.ASIAN_TYPED_LANGUAGES:
+                raise sppasValueError(dictionary, str(sppasNumBase.EUROPEAN_TYPED_LANGUAGES))
 
     # ---------------------------------------------------------------------------
 

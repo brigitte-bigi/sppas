@@ -106,6 +106,7 @@ class sppasPhoneSet(sppasVocabulary):
         """
         try:
             phone = str(phone)
+            phone.encode("ascii")
         except UnicodeEncodeError:
             return False
 
@@ -126,6 +127,6 @@ class sppasPhoneSet(sppasVocabulary):
         try:
             int(phone[0])
         except ValueError:
-            return False
+            return True
 
-        return True
+        return False

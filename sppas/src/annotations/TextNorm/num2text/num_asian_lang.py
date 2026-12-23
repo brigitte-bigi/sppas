@@ -50,16 +50,34 @@ class sppasNumAsianType(sppasNumBase):
         """Create an instance of sppasNumAsianType
 
         :param lang: (str) name of the language
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: Not such a language, or a number is missing from the dictionary
 
         """
-        if lang in self.ASIAN_TYPED_LANGUAGES:
-            super(sppasNumAsianType, self).__init__(lang, dictionary)
-        else:
-            raise sppasValueError(lang, str(sppasNumBase.ASIAN_TYPED_LANGUAGES))
+        # The list of the class can be modified when another language is created.
+        self.__numbers = sppasNumAsianType.NUMBER_LIST
+        super(sppasNumAsianType, self).__init__(lang, dictionary)
 
-        for i in sppasNumAsianType.NUMBER_LIST:
-            if self._lang_dict.is_unk(str(i)):
-                raise sppasValueError(self._lang_dict, str(i))
+    # ---------------------------------------------------------------------------
+
+    def _check_lang(self, lang, dictionary):
+        """Raise an exception if the language or its dictionary can't be assigned.
+
+        :param lang: (str) name of the language
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: Not such a language, or a number is missing from the dictionary
+
+        """
+        if lang not in sppasNumAsianType.ASIAN_TYPED_LANGUAGES:
+            raise sppasValueError(lang, str(sppasNumAsianType.ASIAN_TYPED_LANGUAGES))
+
+        super(sppasNumAsianType, self)._check_lang(lang, dictionary)
+
+        for i in self.__numbers:
+            if dictionary.is_unk(str(i)) is True:
+                raise sppasValueError(dictionary, str(i))
 
     # ---------------------------------------------------------------------------
 

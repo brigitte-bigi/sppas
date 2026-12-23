@@ -95,6 +95,18 @@ class TestStopWords(StopWordsTestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_copy_a_case_sensitive_list(self):
+        """The case of the words is kept, and the one of the words added to the copy too."""
+        stops = StopWords(case_sensitive=True)
+        stops.add("Le")
+        stops.add("le")
+        copied = stops.copy()
+        self.assertEqual(["Le", "le"], sorted(copied))
+        self.assertTrue(copied.add("LE"))
+        self.assertEqual(["LE", "Le", "le"], sorted(copied.copy()))
+
+    # -----------------------------------------------------------------------
+
     def test_evaluate(self):
         """The frequent tokens of a tier are added; a silence is not a token."""
         stops = StopWords()

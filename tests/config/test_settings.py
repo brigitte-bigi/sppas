@@ -38,6 +38,7 @@
 
 """
 
+import os
 import unittest
 
 from sppas.core.config.settings import sppasBaseSettings
@@ -86,6 +87,29 @@ class TestPathSettings(unittest.TestCase):
             settings.key = 'value'
         with self.assertRaises(AttributeError):
             del settings._is_frozen
+
+    def test_set_resources(self):
+        """The resources and the samples are modified, and the other paths still can't be."""
+        settings = sppasPathSettings()
+        folder = os.path.dirname(os.path.abspath(__file__))
+        settings.set_resources(folder)
+        self.assertEqual(settings.resources, folder)
+        self.assertEqual(settings.samples, os.path.join(folder, "samples"))
+
+        settings.resources = settings.basedir
+        self.assertEqual(settings.get_resources(), settings.basedir)
+        self.assertEqual(settings.get_samples(), os.path.join(settings.basedir, "samples"))
+
+        with self.assertRaises(TypeError):
+            settings.set_resources(None)
+        with self.assertRaises(IOError):
+            settings.set_resources(os.path.join(folder, "missing"))
+        self.assertEqual(settings.resources, settings.basedir)
+        with self.assertRaises(AttributeError):
+            settings.samples = folder
+        with self.assertRaises(AttributeError):
+            settings.sppas = folder
+        self.assertEqual(len(settings.__dict__), 21)
 
 # ---------------------------------------------------------------------------
 

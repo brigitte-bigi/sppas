@@ -74,7 +74,8 @@ class StopWords(sppasVocabulary):
         super(StopWords, self).__init__(filename=None,
                                         nodump=True,
                                         case_sensitive=case_sensitive)
-        # Member
+        # Members
+        self.__case_sensitive = case_sensitive
         self.__alpha = 0.5
 
         # Estimated values (from a given sppasTier)
@@ -128,7 +129,7 @@ class StopWords(sppasVocabulary):
         :returns: (StopWords)
 
         """
-        s = StopWords()
+        s = StopWords(case_sensitive=self.__case_sensitive)
         for i in self:
             s.add(i)
 

@@ -60,16 +60,34 @@ class sppasNumEuropeanType(sppasNumBase):
         """Return an instance of sppasNumEuropeanType.
 
         :param lang: (str) name of the language
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: Not such a language, or a number is missing from the dictionary
 
         """
-        if lang in self.EUROPEAN_TYPED_LANGUAGES:
-            super(sppasNumEuropeanType, self).__init__(lang, dictionary)
-        else:
+        # The list of the class can be modified when another language is created.
+        self.__numbers = sppasNumEuropeanType.NUMBER_LIST
+        super(sppasNumEuropeanType, self).__init__(lang, dictionary)
+
+    # ---------------------------------------------------------------------------
+
+    def _check_lang(self, lang, dictionary):
+        """Raise an exception if the language or its dictionary can't be assigned.
+
+        :param lang: (str) name of the language
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: Not such a language, or a number is missing from the dictionary
+
+        """
+        if lang not in sppasNumEuropeanType.EUROPEAN_TYPED_LANGUAGES:
             raise sppasValueError(lang, str(sppasNumEuropeanType.EUROPEAN_TYPED_LANGUAGES))
 
-        for i in sppasNumEuropeanType.NUMBER_LIST:
-            if self._lang_dict.is_unk(str(i)) is True:
-                raise sppasValueError(self._lang_dict, str(i))
+        super(sppasNumEuropeanType, self)._check_lang(lang, dictionary)
+
+        for i in self.__numbers:
+            if dictionary.is_unk(str(i)) is True:
+                raise sppasValueError(dictionary, str(i))
 
     # ---------------------------------------------------------------------------
 
