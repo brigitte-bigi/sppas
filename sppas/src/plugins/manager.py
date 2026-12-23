@@ -1,8 +1,8 @@
 """
 :filename: sppas.src.plugins.manager.py
-:author: Brigitte Bigi
-:contact: contact@sppas.org
-:summary: The plugins manager: manage the list of plugins.
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  The plugins manager: manage the list of plugins.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,10 +40,12 @@
 
 from __future__ import annotations
 import os
+import shlex
 import shutil
 import traceback
 import logging
 import zipfile
+import zlib
 import sys
 from threading import Thread
 
@@ -91,42 +93,43 @@ class sppasPluginsManager(Thread):
     # ------------------------------------------------------------------------
 
     def get_plugins_path(self) -> str:
-        """Return the path of installed plugins"""
+        """Return the path of installed plugins."""
         return self.__plugin_path
 
     # ------------------------------------------------------------------------
 
-    def get_plugin_ids(self):
+    def get_plugin_ids(self) -> list:
         """Get the list of plugin identifiers.
 
-        :return: List of plugin identifiers.
+        :return: (list of str) List of plugin identifiers.
 
         """
-        return self._plugins.keys()
+        return list(self._plugins.keys())
 
     # ------------------------------------------------------------------------
 
-    def get_plugin(self, plugin_id):
+    def get_plugin(self, plugin_id: str) -> sppasPluginParam | None:
         """Get the sppasPluginParam from a plugin identifier.
 
-        :return: sppasPluginParam matching the plugin_id or None
+        :param plugin_id: (str) Identifier of a plugin
+        :return: (sppasPluginParam|None) None if no plugin has this identifier
 
         """
         return self._plugins.get(plugin_id, None)
 
     # ------------------------------------------------------------------------
 
-    def set_progress(self, progress):
+    def set_progress(self, progress) -> None:
         """Fix the progress system to be used while executing a plugin.
 
-        :param progress: (TextProgress or ProcessProgressDialog)
+        :param progress: (sppasBaseProgress|None)
 
         """
         self._progress = progress
 
     # ------------------------------------------------------------------------
 
-    def load(self):
+    def load(self) -> None:
         """Load all installed plugins in the SPPAS directory.
 
         A plugin is not loaded if:
@@ -146,11 +149,19 @@ class sppasPluginsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def install(self, plugin_archive, plugin_folder):
+    def install(self, plugin_archive: str, plugin_folder: str) -> str:
         """Install a plugin into the plugin directory.
+
+        Nothing remains in the directory if the plugin can't be installed.
 
         :param plugin_archive: (str) File name of the plugin to be installed (ZIP).
         :param plugin_folder: (str) Destination folder name of the plugin to be installed.
+        :raises: PluginArchiveFileError: The file is not a ZIP archive
+        :raises: PluginArchiveIOError: The archive is damaged
+        :raises: PluginDuplicateError: The destination folder already exists
+        :raises: PluginKeyError: A plugin with the same identifier is already installed
+        :raises: Exception: The configuration of the plugin is not correct
+        :return: (str) Identifier of the plugin
 
         """
         if zipfile.is_zipfile(plugin_archive) is False:
@@ -160,20 +171,13 @@ class sppasPluginsManager(Thread):
         if os.path.exists(plugin_dir):
             raise PluginDuplicateError
 
-        # Create the plugin folder and make it a python package
         os.mkdir(plugin_dir)
-        with open(os.path.join(plugin_dir, "__init__.py"), "w") as fd:
-            fd.write("# File automatically created by SPPAS.")
-            fd.close()
-
-        # Unzip the plugin into the directory
-        with zipfile.ZipFile(plugin_archive, 'r') as z:
-            restest = z.testzip()
-            if restest is not None:
-                raise PluginArchiveIOError
-            z.extractall(plugin_dir)
-
         try:
+            # Make the plugin folder a python package
+            with open(os.path.join(plugin_dir, "__init__.py"), "w") as fd:
+                fd.write("# File automatically created by SPPAS.")
+
+            self.__unzip(plugin_archive, plugin_dir)
             plugin_id = self.append(plugin_folder)
         except Exception:
             shutil.rmtree(plugin_dir)
@@ -183,10 +187,11 @@ class sppasPluginsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def delete(self, plugin_id):
+    def delete(self, plugin_id: str) -> None:
         """Delete a plugin of the plugin's directory.
 
         :param plugin_id: (str) Identifier of the plugin to delete.
+        :raises: PluginIdError: No plugin has that identifier
 
         """
         p = self._plugins.get(plugin_id, None)
@@ -198,13 +203,18 @@ class sppasPluginsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def append(self, plugin_folder):
+    def append(self, plugin_folder: str) -> str:
         """Append a plugin in the list of plugins.
 
         It is supposed that the given plugin folder name is a folder of the
         plugin directory.
 
         :param plugin_folder: (str) The folder name of the plugin.
+        :raises: PluginFolderError: The folder does not exist
+        :raises: PluginConfigFileError: There is no configuration file in the folder
+        :raises: PluginKeyError: A plugin with the same identifier is already in the list
+        :raises: Exception: The configuration of the plugin is not correct
+        :return: (str) Identifier of the plugin
 
         """
         # Fix the full path of the plugin
@@ -238,11 +248,13 @@ class sppasPluginsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def run_plugin(self, plugin_id, file_names):
+    def run_plugin(self, plugin_id: str, file_names: list) -> str:
         """Apply a given plugin on a list of files.
 
         :param plugin_id: (str) Identifier of the plugin to apply.
-        :param file_names: (list) List of files on which the plugin has to be applied.
+        :param file_names: (list of str) List of files on which the plugin has to be applied.
+        :raises: PluginIdError: No plugin has that identifier
+        :return: (str) What the plugin said on each file
 
         """
         if self._progress is not None:
@@ -282,7 +294,7 @@ class sppasPluginsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def run_plugin_on_file(self, plugin_id, filename):
+    def run_plugin_on_file(self, plugin_id: str, filename: str) -> tuple:
         """Apply a given plugin on a file.
 
         The plugin is applied with the values its options hold.
@@ -328,9 +340,14 @@ class sppasPluginsManager(Thread):
     # Private
     # ------------------------------------------------------------------------
 
-    def _plugin_command(self, plugin_param, filename):
+    def _plugin_command(self, plugin_param: sppasPluginParam, filename: str) -> str:
         """Return the command to run when plugin is applied on given filename.
 
+        The names of files and the values are quoted: the plugin receives
+        them as they are, whatever their characters. The value of "options" is
+        the only one which is not quoted: it is a list of arguments.
+
+        :param plugin_param: (sppasPluginParam) The plugin and its options
         :param filename: (str) Name of the input file
         :return: (str)
 
@@ -343,18 +360,18 @@ class sppasPluginsManager(Thread):
             opt_id = opt.get_key()
 
             if opt_id == "input":
-                command += " \'" + filename + "\' "
+                command += " " + shlex.quote(filename)
 
             elif opt_id == "options":
-                value = opt.get_untypedvalue()
+                value = str(opt.get_untypedvalue())
                 if len(value) > 0:
                     command += " " + value
 
             elif opt_id == "output":
-                value = opt.get_untypedvalue()
+                value = str(opt.get_untypedvalue())
                 if len(value) > 0:
                     fname = os.path.splitext(filename)[0]
-                    command += " \'" + fname + value + "\' "
+                    command += " " + shlex.quote(fname + value)
 
             elif opt.get_type() == "bool":
                 value = opt.get_value()
@@ -362,25 +379,44 @@ class sppasPluginsManager(Thread):
                     command += " " + opt.get_key()
 
             else:
-                value = opt.get_untypedvalue()
+                value = str(opt.get_untypedvalue())
                 if len(value) > 0:
                     command += " " + opt.get_key()
                     if value == "input":
-                        command += " \'" + filename + "\' "
-                    elif "file" in opt.get_type():
-                        command += " \'" + value + "\' "
-                    elif opt.get_type() == "str":
-                        command += " \'" + value + "\' "
+                        command += " " + shlex.quote(filename)
                     else:
-                        command += " " + value
+                        command += " " + shlex.quote(value)
 
         logging.debug("Execute the command: {:s}".format(command))
         return command
 
     # -----------------------------------------------------------------------
 
-    def __init_plugin_dir(self):
-        """Create the plugin directory if any."""
+    @staticmethod
+    def __unzip(plugin_archive: str, plugin_dir: str) -> None:
+        """Extract the files of the archive of a plugin into a directory.
+
+        :param plugin_archive: (str) File name of the archive
+        :param plugin_dir: (str) Name of an existing directory
+        :raises: PluginArchiveIOError: The archive is damaged
+
+        """
+        try:
+            with zipfile.ZipFile(plugin_archive, 'r') as z:
+                if z.testzip() is not None:
+                    raise PluginArchiveIOError
+                z.extractall(plugin_dir)
+        except (zipfile.BadZipFile, zlib.error):
+            raise PluginArchiveIOError
+
+    # -----------------------------------------------------------------------
+
+    def __init_plugin_dir(self) -> bool:
+        """Create the plugin directory if it does not exist.
+
+        :return: (bool) False if it can't be created
+
+        """
         if os.path.exists(self.__plugin_path):
             return True
         try:
@@ -393,8 +429,12 @@ class sppasPluginsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def __get_plugins(self):
-        """Return a list of plugin folders."""
+    def __get_plugins(self) -> list:
+        """Return a list of plugin folders.
+
+        :return: (list of str) Names of the folders, without their path
+
+        """
         folders = list()
         for entry in os.listdir(self.__plugin_path):
             entry_path = os.path.join(self.__plugin_path, entry)
@@ -406,8 +446,13 @@ class sppasPluginsManager(Thread):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def __get_config_file(plugin_dir):
-        """Return the config file of a given plugin."""
+    def __get_config_file(plugin_dir: str) -> str | None:
+        """Return the config file of a given plugin.
+
+        :param plugin_dir: (str) Name of the folder of the plugin
+        :return: (str|None) Name of the JSON file, or None if there is not any
+
+        """
         sd = sppasDirUtils(plugin_dir)
 
         # Find a file with the extension .json, and only one

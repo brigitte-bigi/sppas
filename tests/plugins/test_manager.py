@@ -43,6 +43,7 @@ import os
 import json
 import shutil
 import tempfile
+import zipfile
 from unittest import mock
 
 from sppas.core.config import paths
@@ -50,7 +51,14 @@ from sppas.core.coreutils import info
 
 import sppas.src.plugins.manager
 from sppas.src.plugins.manager import sppasPluginsManager
+from sppas.src.plugins.pluginsexc import PluginArchiveFileError
+from sppas.src.plugins.pluginsexc import PluginArchiveIOError
+from sppas.src.plugins.pluginsexc import PluginConfigFileError
+from sppas.src.plugins.pluginsexc import PluginDuplicateError
+from sppas.src.plugins.pluginsexc import PluginFolderError
 from sppas.src.plugins.pluginsexc import PluginIdError
+from sppas.src.plugins.pluginsexc import PluginKeyError
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -170,8 +178,9 @@ class TestPluginOnFile(unittest.TestCase):
     def test_an_unknown_plugin(self):
         """No plugin has that identifier."""
         script = write_script(self.folder, "silent.py", "pass\n")
-        with self.assertRaises(PluginIdError):
+        with self.assertRaises(PluginIdError) as raised:
             self.manager.run_plugin_on_file("nobody", script)
+        self.assertIn("nobody", str(raised.exception))
 
     # -----------------------------------------------------------------------
 
@@ -184,3 +193,277 @@ class TestPluginOnFile(unittest.TestCase):
             expected += info(4010, "plugins").format(filename=script) + "\n"
             expected += self.manager.run_plugin_on_file("say", script)[0] + "\n"
         self.assertEqual(expected, self.manager.run_plugin("say", [speaks, silent]))
+
+# ---------------------------------------------------------------------------
+
+
+class PluginsTestCase(FolderTestCase):
+    """The folder of the plugins is in the temporary folder, and its name has a space.
+
+    The plugin of the tests writes the arguments it receives on its error
+    output.
+
+    """
+
+    SCRIPT = "import json, sys\nsys.stderr.write(json.dumps(sys.argv[1:]))\n"
+
+    def setUp(self):
+        super(PluginsTestCase, self).setUp()
+        self.plugins = self.path_of("my plugins")
+        patcher = mock.patch.object(PathsForTests, "plugins", self.plugins)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(sppas.src.plugins.manager, "paths", PathsForTests)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    # -----------------------------------------------------------------------
+
+    def config(self, plugin_id, options=()):
+        """Return the content of the configuration file of a plugin."""
+        command = "$PY PLUGIN_PATH/run.py"
+        return json.dumps({"id": plugin_id, "options": options,
+                           "commands": {"windows": command, "macos": command, "linux": command}})
+
+    # -----------------------------------------------------------------------
+
+    def add_plugin(self, plugin_id, *options):
+        """Write a plugin in the folder of the plugins; its folder has the name of its identifier."""
+        os.makedirs(os.path.join(self.plugins, plugin_id))
+        self.write(self.config(plugin_id, options), os.path.join("my plugins", plugin_id, "plugin.json"))
+        self.write(self.SCRIPT, os.path.join("my plugins", plugin_id, "run.py"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestPluginsFolder(PluginsTestCase):
+    """The plugins which are loaded, installed and deleted."""
+
+    def archive(self, plugin_id="say", name="say.zip"):
+        """Write the archive of a plugin, and return its name."""
+        with zipfile.ZipFile(self.path_of(name), "w") as archive:
+            archive.writestr("plugin.json", self.config(plugin_id))
+            archive.writestr("run.py", self.SCRIPT, compress_type=zipfile.ZIP_DEFLATED)
+        return self.path_of(name)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_folder_is_created(self):
+        manager = sppasPluginsManager()
+        self.assertTrue(os.path.isdir(self.plugins))
+        self.assertEqual(self.plugins, manager.get_plugins_path())
+        self.assertEqual([], manager.get_plugin_ids())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_folder_cannot_be_created(self):
+        """The error is in the log, and there is no plugin."""
+        self.write("a file", "my plugins")
+        with mock.patch("os.path.exists", return_value=False):
+            with self.assertLogs(level="ERROR") as logs:
+                manager = sppasPluginsManager()
+        self.assertIn(self.plugins, logs.output[0])
+        self.assertEqual([], manager.get_plugin_ids())
+
+    # -----------------------------------------------------------------------
+
+    def test_load(self):
+        """A plugin which can't be loaded does not prevent the others from being loaded."""
+        self.add_plugin("one")
+        self.add_plugin("two")
+        os.mkdir(os.path.join(self.plugins, "empty"))
+        self.write("a file", os.path.join("my plugins", "README.txt"))
+        with self.assertLogs(level="ERROR") as logs:
+            manager = sppasPluginsManager()
+        self.assertIn("empty", "".join(logs.output))
+        self.assertIn(str(PluginConfigFileError()), "".join(logs.output))
+        self.assertNotIn("README", "".join(logs.output))
+        self.assertEqual(["one", "two"], sorted(manager.get_plugin_ids()))
+        self.assertEqual("one", manager.get_plugin("one").get_key())
+        self.assertIsNone(manager.get_plugin("three"))
+
+    # -----------------------------------------------------------------------
+
+    def test_append(self):
+        manager = sppasPluginsManager()
+        self.add_plugin("one")
+        self.assertEqual("one", manager.append("one"))
+        with self.assertRaises(PluginKeyError):
+            manager.append("one")
+        with self.assertRaises(PluginFolderError) as raised:
+            manager.append("unknown")
+        self.assertIn("unknown", str(raised.exception))
+
+        # The configuration file has to be directly in the folder.
+        os.makedirs(os.path.join(self.plugins, "empty", "data"))
+        self.write(self.config("two"), os.path.join("my plugins", "empty", "data", "plugin.json"))
+        with self.assertRaises(PluginConfigFileError):
+            manager.append("empty")
+        self.assertEqual(["one"], manager.get_plugin_ids())
+
+    # -----------------------------------------------------------------------
+
+    def test_append_with_windows(self):
+        """The separators are doubled in the folder of the plugin."""
+        manager = sppasPluginsManager()
+        self.add_plugin("one")
+        with mock.patch.object(sppas.src.plugins.manager, "sys", mock.Mock(platform="win32")):
+            manager.append("one")
+        self.assertEqual(os.path.join(self.plugins, "one").replace(os.sep, os.sep + os.sep),
+                         manager.get_plugin("one").get_directory())
+        self.assertEqual(("[]", 0), manager.run_plugin_on_file("one", self.path_of("audio.wav")))
+
+    # -----------------------------------------------------------------------
+
+    def test_install_and_delete(self):
+        manager = sppasPluginsManager()
+        self.assertEqual("say", manager.install(self.archive(), "Say it"))
+        self.assertEqual(["__init__.py", "plugin.json", "run.py"],
+                         sorted(os.listdir(os.path.join(self.plugins, "Say it"))))
+        self.assertEqual(["say"], manager.get_plugin_ids())
+        self.assertEqual(("[]", 0), manager.run_plugin_on_file("say", self.write("content")))
+
+        manager.delete("say")
+        self.assertEqual([], os.listdir(self.plugins))
+        self.assertEqual([], manager.get_plugin_ids())
+        with self.assertRaises(PluginIdError) as raised:
+            manager.delete("say")
+        self.assertIn("say", str(raised.exception))
+
+    # -----------------------------------------------------------------------
+
+    def test_install_errors(self):
+        """Nothing is added, and nothing is changed in the plugin which is already installed."""
+        manager = sppasPluginsManager()
+        with self.assertRaises(PluginArchiveFileError):
+            manager.install(self.write("not an archive"), "Say")
+        self.assertEqual([], os.listdir(self.plugins))
+
+        archive = self.archive()
+        manager.install(archive, "Say")
+        with self.assertRaises(PluginDuplicateError):
+            manager.install(archive, "Say")
+        with self.assertRaises(PluginKeyError):
+            manager.install(archive, "Other")
+        self.assertEqual(["Say"], os.listdir(self.plugins))
+        self.assertEqual(["say"], manager.get_plugin_ids())
+        self.assertEqual(3, len(os.listdir(os.path.join(self.plugins, "Say"))))
+
+    # -----------------------------------------------------------------------
+
+    def test_install_a_damaged_archive(self):
+        """Nothing remains of the plugin, so that a good archive can be installed after."""
+        with open(self.archive(), "rb") as fd:
+            content = fd.read()
+        manager = sppasPluginsManager()
+
+        # A wrong character in a file which is not compressed, then a wrong
+        # beginning of the one which is compressed.
+        stored = content.replace(b"PLUGIN_PATH", b"PLUGIN-PATH", 1)
+        start = content.index(b"run.py") + len(b"run.py")
+        compressed = content[:start] + b"\xff" * 5 + content[start + 5:]
+        for damaged in (stored, compressed):
+            with self.assertRaises(PluginArchiveIOError):
+                manager.install(self.write(damaged, "damaged.zip"), "Say")
+            self.assertEqual([], os.listdir(self.plugins))
+
+        self.assertEqual("say", manager.install(self.path_of("say.zip"), "Say"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestPluginArguments(PluginsTestCase):
+    """The arguments a plugin receives, when it is applied on a file."""
+
+    def received(self, option, value=None, name="audio.wav"):
+        """Return the arguments the plugin received, its options being the input file and the given one.
+
+        They are the same whether the command is executed by a shell or,
+        like with Windows, without it.
+
+        """
+        self.add_plugin("say", {"id": "input", "type": "file", "value": "input"}, option)
+        received = list()
+        for system in ("Linux", "Windows"):
+            with mock.patch("platform.system", return_value=system):
+                manager = sppasPluginsManager()
+                if value is not None:
+                    manager.get_plugin("say").get_option_from_key(option["id"]).set_value(value)
+                said, status = manager.run_plugin_on_file("say", self.path_of(name))
+            self.assertEqual(0, status, said)
+            received.append(json.loads(said))
+        shutil.rmtree(os.path.join(self.plugins, "say"))
+        self.assertEqual(received[0], received[1])
+        self.assertEqual(self.path_of(name), received[0][0])
+        return received[0][1:]
+
+    # -----------------------------------------------------------------------
+
+    def test_names_of_files(self):
+        """The name of a file can have any character."""
+        for name in ("audio", "l'été", "a b", 'the "best"', "a;b & $HOME (1)", "it's `a` \\ 'test'"):
+            filename = name + ".wav"
+            self.assertEqual([self.path_of(name + "-new.wav")],
+                             self.received({"id": "output", "type": "str", "value": "-new.wav"}, name=filename))
+            self.assertEqual(["-i", self.path_of(filename)],
+                             self.received({"id": "-i", "type": "file", "value": "input"}, name=filename))
+
+    # -----------------------------------------------------------------------
+
+    def test_types(self):
+        for option_type, value, expected in (
+                ("str", "l'été d'une ville", ["-o", "l'été d'une ville"]),
+                ("str", "$HOME", ["-o", "$HOME"]),
+                ("str", "", []),
+                ("filename", "l'été.txt", ["-o", "l'été.txt"]),
+                ("filepath", "C:\\Windows", ["-o", "C:\\Windows"]),
+                ("int", 16, ["-o", "16"]),
+                ("float", 0.5, ["-o", "0.5"]),
+                ("bool", True, ["-o"]),
+                ("bool", False, [])):
+            option = {"id": "-o", "type": option_type, "value": value}
+            self.assertEqual(expected, self.received(option), option)
+            # The same with a value which is set once the plugin is loaded
+            option["value"] = ""
+            self.assertEqual(expected, self.received(option, value), option)
+
+    # -----------------------------------------------------------------------
+
+    def test_several_arguments(self):
+        """The value of "options" is several arguments, and the one of "output" can be empty."""
+        self.assertEqual(["-b", "16", "-t", "a b"],
+                         self.received({"id": "options", "type": "str", "value": "-b 16 -t 'a b' "}))
+        self.assertEqual(["x"], self.received({"id": "options", "type": "str", "value": "x"}))
+        self.assertEqual([self.path_of("audio2")], self.received({"id": "output", "type": "str", "value": "2"}))
+        self.assertEqual([], self.received({"id": "options", "type": "str", "value": ""}))
+        self.assertEqual([], self.received({"id": "output", "type": "str", "value": ""}))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_plugin_is_not_executed(self):
+        """What went wrong is said, and there is no code."""
+        self.add_plugin("say")
+        manager = sppasPluginsManager()
+        with mock.patch("subprocess.run", side_effect=OSError("no process")):
+            self.assertEqual(("no process", None), manager.run_plugin_on_file("say", self.path_of("audio.wav")))
+
+    # -----------------------------------------------------------------------
+
+    def test_progress(self):
+        """The progress has the name of the plugin, then the one of each file and what is done."""
+        self.add_plugin("say")
+        manager = sppasPluginsManager()
+        progress = mock.Mock()
+        manager.set_progress(progress)
+        manager.run_plugin("say", [self.path_of("a.wav"), self.path_of("b.wav")])
+        self.assertEqual([mock.call.set_header("say"), mock.call.update(0, ""),
+                          mock.call.set_text("a.wav (1/2)"), mock.call.set_fraction(0.5),
+                          mock.call.set_text("b.wav (2/2)"), mock.call.set_fraction(1.0),
+                          mock.call.update(1, info(4020, "plugins") + "\n")], progress.mock_calls)
+
+    # -----------------------------------------------------------------------
+
+    def test_run_an_unknown_plugin(self):
+        with self.assertRaises(PluginIdError) as raised:
+            sppasPluginsManager().run_plugin("nobody", [])
+        self.assertIn("nobody", str(raised.exception))

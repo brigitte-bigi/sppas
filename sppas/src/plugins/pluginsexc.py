@@ -1,9 +1,9 @@
 # -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.plugins.pluginexc.py
-:author: Brigitte Bigi
-:contact: contact@sppas.org
-:summary: Exceptions for plugins package.
+:filename: sppas.src.plugins.pluginsexc.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Exceptions for plugins package.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -52,6 +53,7 @@ class PluginConfigFileError(IOError):
     """
 
     def __init__(self):
+        """Create a PluginConfigFileError instance."""
         self.parameter = error(4010) + (error(4010, "plugins"))
 
     def __str__(self):
@@ -67,7 +69,12 @@ class PluginSectionConfigFileError(ValueError):
 
     """
 
-    def __init__(self, section_name):
+    def __init__(self, section_name: str):
+        """Create a PluginSectionConfigFileError instance.
+
+        :param section_name: (str) Name of the missing section
+
+        """
         self.parameter = error(4014) + \
                          (error(4014, "plugins")).format(section_name=section_name)
 
@@ -80,11 +87,18 @@ class PluginSectionConfigFileError(ValueError):
 class PluginOptionConfigFileError(ValueError):
     """:ERROR 4016:.
 
-    Missing option {:s} in section {:s} of the configuration file.
+    Missing option {option_name} in section {section_name} of the
+    configuration file.
 
     """
 
-    def __init__(self, section_name, option_name):
+    def __init__(self, section_name: str, option_name: str):
+        """Create a PluginOptionConfigFileError instance.
+
+        :param section_name: (str) Name of the section
+        :param option_name: (str) Name of the option which is missing in the section
+
+        """
         self.parameter = error(4016) + \
                          (error(4016, "plugins")).format(
                              section_name=section_name,
@@ -104,6 +118,7 @@ class PluginArchiveFileError(Exception):
     """
 
     def __init__(self):
+        """Create a PluginArchiveFileError instance."""
         self.parameter = error(4020) + \
                          (error(4020, "plugins"))
 
@@ -116,11 +131,12 @@ class PluginArchiveFileError(Exception):
 class PluginArchiveIOError(IOError):
     """:ERROR 4024:.
 
-    Unsupported plugin file type.
+    The archive of the plugin is damaged.
 
     """
 
     def __init__(self):
+        """Create a PluginArchiveIOError instance."""
         self.parameter = error(4024) + \
                          (error(4024, "plugins"))
 
@@ -133,12 +149,13 @@ class PluginArchiveIOError(IOError):
 class PluginDuplicateError(IOError):
     """:ERROR 4030:.
 
-     A plugin with the same name is already existing in the plugins
-     folder.
+    A plugin with the same name is already existing in the plugins
+    folder.
 
     """
 
     def __init__(self):
+        """Create a PluginDuplicateError instance."""
         self.parameter = error(4030) + \
                          (error(4030, "plugins"))
 
@@ -155,7 +172,12 @@ class PluginIdError(ValueError):
 
     """
 
-    def __init__(self, plugin_id):
+    def __init__(self, plugin_id: str):
+        """Create a PluginIdError instance.
+
+        :param plugin_id: (str) The unknown identifier
+
+        """
         self.parameter = error(4040) + \
                          (error(4040, "plugins")).format(
                              plugin_id=plugin_id)
@@ -169,11 +191,16 @@ class PluginIdError(ValueError):
 class PluginFolderError(IOError):
     """:ERROR 4050:.
 
-    No such plugin folder: {:s}.
+    No such plugin folder: {plugin_folder}.
 
     """
 
-    def __init__(self, plugin_folder):
+    def __init__(self, plugin_folder: str):
+        """Create a PluginFolderError instance.
+
+        :param plugin_folder: (str) Name of the folder which does not exist
+
+        """
         self.parameter = error(4050) + \
                          (error(4050, "plugins")).format(
                              plugin_folder=plugin_folder)
@@ -193,6 +220,7 @@ class PluginKeyError(KeyError):
     """
 
     def __init__(self):
+        """Create a PluginKeyError instance."""
         self.parameter = error(4060) + \
                          (error(4060, "plugins"))
 
@@ -209,7 +237,12 @@ class CommandExecError(OSError):
 
     """
 
-    def __init__(self, command_name):
+    def __init__(self, command_name: str):
+        """Create a CommandExecError instance.
+
+        :param command_name: (str) The command which can't be executed
+
+        """
         self.parameter = error(4070) + \
                          (error(4070, "plugins")).format(
                              command_name=command_name)
@@ -223,12 +256,18 @@ class CommandExecError(OSError):
 class CommandSystemError(OSError):
     """:ERROR 4075:.
 
-    No command was defined for the system: {:s}.
-    Supported systems of this plugin are: {:s}.
+    No command was defined for the system: {current_system}.
+    Supported systems of this plugin are: {supported_systems}.
 
     """
 
-    def __init__(self, current_system, supported_systems=[]):
+    def __init__(self, current_system: str, supported_systems=()):
+        """Create a CommandSystemError instance.
+
+        :param current_system: (str) Name of the operating system
+        :param supported_systems: (iterable of str) Names of the systems the plugin has a command for
+
+        """
         systems = ",".join(supported_systems)
         self.parameter = error(4075) + \
                          (error(4075, "plugins")).format(
@@ -244,11 +283,16 @@ class CommandSystemError(OSError):
 class OptionKeyError(KeyError):
     """:ERROR 4080:.
 
-    No option with key {:s}.
+    No option with key {key}.
 
     """
 
-    def __init__(self, key):
+    def __init__(self, key: str):
+        """Create a OptionKeyError instance.
+
+        :param key: (str) The unknown key
+
+        """
         self.parameter = error(4080) + \
                          (error(4080, "plugins")).format(key=key)
 

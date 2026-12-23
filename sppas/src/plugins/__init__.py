@@ -1,8 +1,8 @@
 """
 :filename: sppas.src.plugins.__init__.py
-:author: Brigitte Bigi
-:contact: contact@sppas.org
-:summary: Package for plugins of SPPAS.
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Package for plugins of SPPAS.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
