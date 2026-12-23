@@ -55,6 +55,8 @@ from sppas.src.wkps import sppasCatReference
 from sppas.src.wkps import sppasRefAttribute
 from sppas.src.wkps import sppasWorkspace
 from sppas.ui.wxapp.page_analyze.datalist.trsrisepanel import TrsSummaryPanel
+from sppas.ui.wxapp.page_analyze.filters.relation import ALLEN_RELATIONS
+from sppas.ui.wxapp.page_analyze.filters.relation import AllensRelationsTable
 from sppas.ui.wxapp.page_files.associate import AssociatePanel
 from sppas.ui.wxapp.page_files.associate import sppasRefAttributeFilterDialog
 from sppas.ui.wxapp.page_files.associate import sppasStringFilterDialog
@@ -143,6 +145,37 @@ class TestFunctionNames(unittest.TestCase):
         for index in range(10, len(choices)):
             data = sppasRefAttributeFilterDialog.get_data(Dialog(choices, index, False))
             self.assertEqual((choices[index][1], "name:ab"), data)
+
+# ---------------------------------------------------------------------------
+
+
+class RelationsTable:
+    """The table of the relations, without any window."""
+
+    def __init__(self, checked):
+        self.__checked = checked
+        self._optionCtrlList = list()
+        for row in ALLEN_RELATIONS:
+            if row[0] in checked and checked[row[0]] is not None:
+                self._optionCtrlList.append(Control(checked[row[0]]))
+            else:
+                self._optionCtrlList.append(None)
+
+    def IsItemChecked(self, index, col=0):
+        return ALLEN_RELATIONS[index-1][0] in self.__checked
+
+# ---------------------------------------------------------------------------
+
+
+class TestRelations(unittest.TestCase):
+    """Test the relations given by the dialog, with their options."""
+
+    def test_options(self):
+        """Each relation is given with its own option, if it has one."""
+        table = RelationsTable({"equals": None, "before": 1., "after": 2., "overlappedby": 0.03})
+        self.assertEqual((["equals", ("before", {"max_delay": 1.}), ("after", {"max_delay": 2.}),
+                           ("overlappedby", {"overlapped_min": 0.03})], []),
+                         AllensRelationsTable.get_selected_relations(table))
 
 # ---------------------------------------------------------------------------
 

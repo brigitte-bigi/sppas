@@ -101,7 +101,7 @@ class swappOptionsManager:
     def container(self):
         """Return the container an app appends in its page.
 
-        :return: (TagNode) One line per option of the set
+        :return: (TagNode) One line per option of the list
 
         """
         self.__controller.populate_view()

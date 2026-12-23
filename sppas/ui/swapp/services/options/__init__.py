@@ -40,7 +40,7 @@
 """
 
 from .options_acceptance import swappValueAcceptance
-from .options_set import swappOptionSet
+from .options_list import swappOptionList
 from .options_request import swappFileRequest
 from .options_file import swappFileForOption
 from .options_record import swappOptionsRecord
@@ -53,7 +53,7 @@ from .options_manager import swappOptionsManager
 
 __all__ = (
     "swappValueAcceptance",
-    "swappOptionSet",
+    "swappOptionList",
     "swappFileRequest",
     "swappFileForOption",
     "swappOptionsRecord",

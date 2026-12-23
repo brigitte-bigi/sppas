@@ -42,7 +42,7 @@ from __future__ import annotations
 
 from sppas.core.coreutils import sppasTypeError
 
-from .options_set import swappOptionSet
+from .options_list import swappOptionList
 
 # ---------------------------------------------------------------------------
 
@@ -57,16 +57,16 @@ TASK_CLOSE = "options_close"
 
 TASKS = (TASK_VALIDATE, TASK_FILE, TASK_DESCRIBE, TASK_PUT_BACK, TASK_PUT_ALL_BACK, TASK_CLOSE)
 
-# The name of the field which carries the set, and the prefix of the name of
+# The name of the field which carries the list, and the prefix of the name of
 # the field which carries the value of one option.
-FIELD_SET = "options_set"
+FIELD_LIST = "options_list"
 FIELD_PREFIX = "option_"
 
 # ---------------------------------------------------------------------------
 
 
 class swappOptionsRecord:
-    """What one request holds: its task, the set, and what is to be shown.
+    """What one request holds: its task, the list, and what is to be shown.
 
     It comes from no table. It serializes itself for transport and parses
     itself back, and it is held by nobody between two requests.
@@ -77,7 +77,7 @@ class swappOptionsRecord:
         """Create a record with nothing in it."""
         self.__task = ""
         self.__asked = ""
-        self.__set = swappOptionSet()
+        self.__options = swappOptionList()
         self.__given = dict()
         self.__said = ""
         self.__to_be_shown = ""
@@ -85,13 +85,13 @@ class swappOptionsRecord:
     # -----------------------------------------------------------------------
 
     def serialize(self) -> dict:
-        """Return everything a next request needs to rebuild the set.
+        """Return everything a next request needs to rebuild the list.
 
         :return: (dict) One entry per name, each of them a string
 
         """
         _carried = dict()
-        _carried[FIELD_SET] = self.__set.serialize()
+        _carried[FIELD_LIST] = self.__options.serialize()
 
         return _carried
 
@@ -101,7 +101,7 @@ class swappOptionsRecord:
     def parse(data: dict) -> swappOptionsRecord:
         """Return the record of what a page transmitted.
 
-        Nothing transmitted gives a record with an empty set. A box which is
+        Nothing transmitted gives a record with an empty list. A box which is
         not ticked is not transmitted by a page: the option of a yes or a no
         whose field is absent was given a no.
 
@@ -114,16 +114,16 @@ class swappOptionsRecord:
             raise sppasTypeError(data, "dict")
 
         _record = swappOptionsRecord()
-        if FIELD_SET not in data:
+        if FIELD_LIST not in data:
             return _record
 
-        _record.__set = swappOptionSet.rebuild(data[FIELD_SET])
+        _record.__options = swappOptionList.rebuild(data[FIELD_LIST])
         for _task in TASKS:
             if _task in data:
                 _record.__task = _task
                 _record.__asked = str(data[_task])
 
-        for _option in _record.__set.for_app():
+        for _option in _record.__options.get_options():
             _field = FIELD_PREFIX + _option.get_key()
             if _field in data:
                 _record.__given[_option.get_key()] = str(data[_field])
@@ -144,20 +144,20 @@ class swappOptionsRecord:
         """Return the key of the option the task is about, empty if none (str)."""
         return self.__asked
 
-    def get_set(self) -> swappOptionSet:
-        """Return the set of options (swappOptionSet)."""
-        return self.__set
+    def get_options(self) -> swappOptionList:
+        """Return the list of options (swappOptionList)."""
+        return self.__options
 
-    def set_set(self, options: swappOptionSet) -> None:
-        """Set the set of options.
+    def set_options(self, options: swappOptionList) -> None:
+        """Set the list of options.
 
-        :param options: (swappOptionSet)
-        :raises: sppasTypeError: The given set is not a swappOptionSet
+        :param options: (swappOptionList)
+        :raises: sppasTypeError: The given list is not a swappOptionList
 
         """
-        if isinstance(options, swappOptionSet) is False:
-            raise sppasTypeError(options, "swappOptionSet")
-        self.__set = options
+        if isinstance(options, swappOptionList) is False:
+            raise sppasTypeError(options, "swappOptionList")
+        self.__options = options
 
     def get_given(self) -> dict:
         """Return the values the person gave, by key of option (dict)."""
@@ -193,7 +193,7 @@ class swappOptionsRecord:
 
     task = property(get_task, None)
     asked = property(get_asked, None)
-    set = property(get_set, set_set)
+    options = property(get_options, set_options)
     given = property(get_given, None)
     said = property(get_said, set_said)
     to_be_shown = property(get_to_be_shown, set_to_be_shown)

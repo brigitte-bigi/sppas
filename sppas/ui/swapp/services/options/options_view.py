@@ -113,7 +113,7 @@ class swappOptionsView:
     # -----------------------------------------------------------------------
 
     def populate_tree_content(self, record: swappOptionsRecord) -> None:
-        """Build the content of the container: one line per option of the set.
+        """Build the content of the container: one line per option of the list.
 
         :param record: (swappOptionsRecord) What is to be shown
         :raises: sppasTypeError: The given record is not a swappOptionsRecord
@@ -134,7 +134,7 @@ class swappOptionsView:
                                          attributes={"type": "hidden", "name": _name,
                                                      "value": html.escape(str(_carried[_name]), quote=True)}))
 
-        for _option in record.set.for_app():
+        for _option in record.options.get_options():
             self.__append_line(_form, _option)
 
         if len(record.said) > 0:

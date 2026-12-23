@@ -194,6 +194,9 @@ class RelationFilterTier(object):
     >>> ft = RelationFilterTier((["overlaps", "overlappedby"], [("overlap_min", 0.04)]), fit=False)
     >>> res_tier = ft.filter_tier(tier_x, tier_y)
 
+    Example with the own options of each relation:
+    >>> ft = RelationFilterTier(([("before", {"max_delay": 3.}), ("after", {"max_delay": 1.})], []))
+
     """
     functions = ("rel")
 
@@ -204,7 +207,8 @@ class RelationFilterTier(object):
         "fit" has an impact on their localizations.
 
         :param filters: (tuple) ([list of functions], [list of options])
-        each option is a tuple with (name, value)
+        each function is a name, or a tuple with (name, dict of its own options);
+        each option is a tuple with (name, value), and is the one of all the functions
         :param annot_format: (bool) The annotation result contains the
         name of the filter (if True) or the original label (if False)
         :param fit: (bool) The annotation result fits the other tier.
@@ -508,8 +512,12 @@ class sppasTierFilters(sppasBaseValueFilters):
         Each function can be prefixed with 'not_': it means that the
         annotation has this relation with none of the ones of the other tier.
 
+        The options of kwargs are the ones of all the relations. A relation
+        can have its own options: it is then given with a dictionary, and its
+        own options are used instead of the ones with the same name in kwargs.
+
         :param other_tier: the tier to be in relation with.
-        :param args: any sppasIntervalCompare() method.
+        :param args: any sppasIntervalCompare() method, or a tuple with the method and the dict of its options.
         :param kwargs: any option of the methods.
         :returns: (sppasAnnSet)
 
@@ -517,7 +525,10 @@ class sppasTierFilters(sppasBaseValueFilters):
         >>> f.rel(other_tier, "equals", "overlaps", "overlappedby",
         >>>       overlap_min=0.04, overlapped_min=0.02)
 
-        kwargs can be:
+        :Example:
+        >>> f.rel(other_tier, ("before", {"max_delay": 3.}), ("after", {"max_delay": 1.}))
+
+        The options can be:
 
         - max_delay=value, used by before, after
         - overlap_min=value, used by overlap,
@@ -528,7 +539,7 @@ class sppasTierFilters(sppasBaseValueFilters):
         comparator = sppasIntervalCompare()
 
         # extract the information from the arguments
-        rel_functions = sppasTierFilters.__fix_relation_functions(comparator, *args)
+        rel_functions = sppasTierFilters.__fix_relation_functions(comparator, *args, **kwargs)
 
         data = sppasAnnSet()
 
@@ -538,8 +549,7 @@ class sppasTierFilters(sppasBaseValueFilters):
             location = annotation.get_location()
             match_values = sppasTierFilters.__connect(location,
                                                       other_tier,
-                                                      rel_functions,
-                                                      **kwargs)
+                                                      rel_functions)
             if len(match_values) > 0:
                 data.append(annotation, list(dict.fromkeys(match_values)))
 
@@ -614,10 +624,16 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __fix_relation_functions(comparator, *args):
-        """Parse the arguments to get the list of function/complement."""
+    def __fix_relation_functions(comparator, *args, **kwargs):
+        """Parse the arguments to get the list of function/complement/options."""
         f_functions = list()
-        for func_name in args:
+        for arg in args:
+
+            func_name = arg
+            options = dict(kwargs)
+            if isinstance(arg, tuple) is True:
+                func_name = arg[0]
+                options.update(arg[1])
 
             logical_not = False
             if func_name.startswith("not_"):
@@ -626,7 +642,8 @@ class sppasTierFilters(sppasBaseValueFilters):
 
             if func_name in comparator.get_function_names():
                 f_functions.append((comparator.get(func_name),
-                                    logical_not))
+                                    logical_not,
+                                    options))
             else:
                 raise sppasKeyError("rel filter args function name", func_name)
 
@@ -635,11 +652,11 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __connect(location, other_tier, rel_functions, **kwargs):
+    def __connect(location, other_tier, rel_functions):
         """Find connections between location and the other tier."""
         values = list()
-        for func, complement in rel_functions:
-            is_connected = sppasTierFilters.__is_connected(location, other_tier, func, **kwargs)
+        for func, complement, options in rel_functions:
+            is_connected = sppasTierFilters.__is_connected(location, other_tier, func, **options)
             if complement is True and is_connected is False:
                 values.append("not_" + func.__name__)
             elif complement is False and is_connected is True:

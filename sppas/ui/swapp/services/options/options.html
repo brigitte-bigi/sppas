@@ -287,7 +287,7 @@
 
 			<p>
 				What cannot be prevented that way has to be said at once. An app runs
-				for minutes on a set of files; a value it cannot use, discovered
+				for minutes on a list of files; a value it cannot use, discovered
 				there, costs those minutes and the person has to start again with no idea
 				which of the twenty values was the wrong one. The need is that a refusal
 				reaches her where she gave the value, and names it.
@@ -462,7 +462,7 @@
 
 			<p>
 				It is expressed here as the <i>value on arrival</i>: the value every option
-				of a set holds at the moment the set arrives, written down then and never
+				of a list holds at the moment the list arrives, written down then and never
 				afterward. Going back is reading it, for one option or for all of them,
 				and it costs nothing.
 			</p>
@@ -546,7 +546,7 @@
 			<h5>[200] Refusing a value</h5>
 			<ul class="req">
 			<li>[201] The system refuses a value only where the value does not match the kind of the option or the bounds of the option.</li>
-			<li>[202] The system signals every refused value as soon as the set is validated, and says for each one which value is expected.</li>
+			<li>[202] The system signals every refused value as soon as the list is validated, and says for each one which value is expected.</li>
 			</ul>
 
 			<h5>[300] Going back</h5>
@@ -651,7 +651,7 @@
 
 		<ul>
 			<li>
-				<b>D1. A set of options</b> &mdash; what an app hands over at one time, and
+				<b>D1. A list of options</b> &mdash; what an app hands over at one time, and
 				what is handed back to it at one time.
 			</li>
 			<li>
@@ -686,26 +686,26 @@
 
 		<ul>
 			<li><b>A1. The person</b> &mdash; reads what an option is for, sees the value it holds, changes that value, puts it back to the value it arrived with, and chooses a file where an option takes one.</li>
-			<li><b>A2. An app</b> &mdash; hands over a set of options, and gets that set back with the values.</li>
+			<li><b>A2. An app</b> &mdash; hands over a list of options, and gets that list back with the values.</li>
 			<li><b>A3. The provision of files</b> &mdash; the neighbouring domain which lets the person designate a file of hers, wherever SPPAS runs.</li>
 		</ul>
 
 		<h4>Flows</h4>
 
 		<ul>
-			<li><b>F1. A2 &rarr; domain</b> &mdash; a set of options [012].</li>
+			<li><b>F1. A2 &rarr; domain</b> &mdash; a list of options [012].</li>
 			<li><b>F2. domain &rarr; A1</b> &mdash; the short label of every option [021].</li>
 			<li><b>F3. domain &rarr; A1</b> &mdash; the long description of one option, on demand [022].</li>
 			<li><b>F4. domain &rarr; A1</b> &mdash; the value of every option, and what it takes to change that value [031], [032].</li>
 			<li><b>F5. domain &rarr; A1</b> &mdash; the bounds of an option which has bounds [103].</li>
-			<li><b>F6. A1 &rarr; domain</b> &mdash; the values she gave, for the whole set, when she validates them [101].</li>
+			<li><b>F6. A1 &rarr; domain</b> &mdash; the values she gave, for the whole list, when she validates them [101].</li>
 			<li><b>F7. domain &rarr; A1</b> &mdash; one refusal per refused option, naming the option and the value which is expected [202].</li>
 			<li><b>F8. A1 &rarr; domain</b> &mdash; put one option back to the value it arrived with [301].</li>
 			<li><b>F9. A1 &rarr; domain</b> &mdash; put every option back to the value it arrived with [302].</li>
 			<li><b>F10. A1 &rarr; domain</b> &mdash; the request to choose a file, for one option [401].</li>
 			<li><b>F11. domain &rarr; A3</b> &mdash; the request for a file of the person.</li>
 			<li><b>F12. A3 &rarr; domain</b> &mdash; the file she chose.</li>
-			<li><b>F13. domain &rarr; A2</b> &mdash; the set of options, with their values [601].</li>
+			<li><b>F13. domain &rarr; A2</b> &mdash; the list of options, with their values [601].</li>
 			<li><b>F14. A1 &rarr; domain</b> &mdash; giving up what she set, when she closes the window of the options without applying it [802].</li>
 		</ul>
 
@@ -745,7 +745,7 @@
 		<p>
 			Three classes. The option is one of them without being modeled: it is an
 			object of SPPAS, its functioning is established, and what is held here is its
-			identity inside a set and the value it had on arrival.
+			identity inside a list and the value it had on arrival.
 		</p>
 
 		<h4>The classes of entities</h4>
@@ -756,18 +756,18 @@
 			</thead>
 			<tbody>
 				<tr>
-					<td>OPTION SET</td>
-					<td># set</td>
+					<td>OPTION LIST</td>
+					<td># list</td>
 					<td>What an app hands over at one time, and what is handed back to it at one time (D1)</td>
 				</tr>
 				<tr>
 					<td>OPTION</td>
-					<td># set, # option, value on arrival</td>
-					<td>One option of a set. What it holds now is its own and belongs to SPPAS; what is held here is the value it had when it arrived</td>
+					<td># list, # option, value on arrival</td>
+					<td>One option of a list. What it holds now is its own and belongs to SPPAS; what is held here is the value it had when it arrived</td>
 				</tr>
 				<tr>
 					<td>REFUSAL</td>
-					<td># set, # option, what is expected</td>
+					<td># list, # option, what is expected</td>
 					<td>What is said of a value which does not suit the option it was given for (D2)</td>
 				</tr>
 			</tbody>
@@ -780,15 +780,15 @@
 				<tr><th>No.</th><th>Verb</th><th>Leg 1</th><th>Leg 2</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>R1</td><td>belongs to</td><td>OPTION (1,1)</td><td>OPTION SET (1,n)</td></tr>
+				<tr><td>R1</td><td>belongs to</td><td>OPTION (1,1)</td><td>OPTION LIST (1,n)</td></tr>
 				<tr><td>R2</td><td>concerns</td><td>REFUSAL (1,1)</td><td>OPTION (0,1)</td></tr>
 			</tbody>
 		</table>
 
 		<p>
-			R1 is an aggregation: an option is named by its key inside its set, and two
+			R1 is an aggregation: an option is named by its key inside its list, and two
 			apps name an option <code>language</code> without naming the same option. It is
-			also what identifies an option here &mdash; its key inside its set.
+			also what identifies an option here &mdash; its key inside its list.
 		</p>
 
 		<p>
@@ -800,7 +800,7 @@
 		<p>
 			<b>The value on arrival is the one thing this domain adds to an option of
 			SPPAS.</b> It is what going back goes back to, and without it nothing could.
-			It is written when the set arrives and never afterward.
+			It is written when the list arrives and never afterward.
 		</p>
 
 		<h4>Computed, and never held</h4>
@@ -808,7 +808,7 @@
 		<ul>
 			<li>The value an option holds now, which is on the option itself and belongs to SPPAS.</li>
 			<li>That a value was changed, which is the value now against the value on arrival.</li>
-			<li>What is handed back to an app, which is the set itself.</li>
+			<li>What is handed back to an app, which is the list itself.</li>
 		</ul>
 
 		<h4>What is not modeled, and why</h4>
@@ -830,7 +830,7 @@
 
 		<p>
 			Eight treatments, and they are all this domain does. Every one of them is
-			triggered by one event, and none of them waits for a second: a set arrives, a
+			triggered by one event, and none of them waits for a second: a list arrives, a
 			person acts on it, an app asks for it back.
 		</p>
 
@@ -841,29 +841,29 @@
 				<tr><th>No.</th><th>Event</th><th>Kind</th><th>Comes from</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>E1</td><td>An app hands over a set of options</td><td>external</td><td>F1</td></tr>
+				<tr><td>E1</td><td>An app hands over a list of options</td><td>external</td><td>F1</td></tr>
 				<tr><td>E2</td><td>The person asks what an option is for</td><td>external</td><td>The person (A1)</td></tr>
 				<tr><td>E3</td><td>The person validates the values she gave</td><td>external</td><td>F6</td></tr>
 				<tr><td>E4</td><td>The person asks to put one option back</td><td>external</td><td>F8</td></tr>
 				<tr><td>E5</td><td>The person asks to put every option back</td><td>external</td><td>F9</td></tr>
 				<tr><td>E6</td><td>The person asks to choose a file for an option</td><td>external</td><td>F10</td></tr>
 				<tr><td>E7</td><td>A file comes back</td><td>external</td><td>F12</td></tr>
-				<tr><td>E8</td><td>An app asks for its set back</td><td>external</td><td>An app (A2)</td></tr>
+				<tr><td>E8</td><td>An app asks for its list back</td><td>external</td><td>An app (A2)</td></tr>
 				<tr><td>E9</td><td>The person gives up what she set</td><td>external</td><td>F14</td></tr>
 			</tbody>
 		</table>
 
 		<section>
-		<h4>T01 &mdash; Take in a set of options</h4>
+		<h4>T01 &mdash; Take in a list of options</h4>
 
-			<p><b>Purpose:</b> that a set of options is ready to be acted upon, and that
+			<p><b>Purpose:</b> that a list of options is ready to be acted upon, and that
 			what every option of it holds is written down before anything changes.</p>
 
 			<table>
 				<thead><tr><th>What</th><th>Says</th></tr></thead>
 				<tbody>
 					<tr><td>Synchronization</td><td>E1</td></tr>
-					<tr><td>Actions</td><td>Write the value on arrival of every option of the set</td></tr>
+					<tr><td>Actions</td><td>Write the value on arrival of every option of the list</td></tr>
 					<tr><td>Result</td><td>The label of every option (F2). Always</td></tr>
 					<tr><td>Result</td><td>The value of every option, and what it takes to change that value (F4). Always</td></tr>
 					<tr><td>Result</td><td>The bounds of the options which have bounds (F5). Always</td></tr>
@@ -872,7 +872,7 @@
 
 			<p>
 				The value on arrival is written here and nowhere else. An option which
-				arrives twice in two sets is two options, each with its own.
+				arrives twice in two lists is two options, each with its own.
 			</p>
 
 		</section>
@@ -910,7 +910,7 @@
 			</table>
 
 			<p>
-				<b>The values are judged one by one and taken in one by one.</b> A set is
+				<b>The values are judged one by one and taken in one by one.</b> A list is
 				not accepted or refused as a whole: nineteen good values out of twenty are
 				nineteen values taken in, and one refusal.
 			</p>
@@ -949,8 +949,8 @@
 				<thead><tr><th>What</th><th>Says</th></tr></thead>
 				<tbody>
 					<tr><td>Synchronization</td><td>E5</td></tr>
-					<tr><td>Actions</td><td>Do what T04 does, for every option of the set</td></tr>
-					<tr><td>Result</td><td>Every option holds its value on arrival, and the set carries no refusal (F4). Always</td></tr>
+					<tr><td>Actions</td><td>Do what T04 does, for every option of the list</td></tr>
+					<tr><td>Result</td><td>Every option holds its value on arrival, and the list carries no refusal (F4). Always</td></tr>
 				</tbody>
 			</table>
 
@@ -994,14 +994,14 @@
 		</section>
 
 		<section>
-		<h4>T08 &mdash; Hand the set back</h4>
+		<h4>T08 &mdash; Hand the list back</h4>
 
 			<table>
 				<thead><tr><th>What</th><th>Says</th></tr></thead>
 				<tbody>
 					<tr><td>Synchronization</td><td>E8</td></tr>
-					<tr><td>Actions</td><td>Give back the set, every option holding the value it holds</td></tr>
-					<tr><td>Result</td><td>The set with its values (F13). Always</td></tr>
+					<tr><td>Actions</td><td>Give back the list, every option holding the value it holds</td></tr>
+					<tr><td>Result</td><td>The list with its values (F13). Always</td></tr>
 				</tbody>
 			</table>
 
@@ -1068,14 +1068,14 @@
 				<tr><th>PF</th><th>What it does</th><th>Triggered by</th><th>In charge</th><th>Where</th><th>When</th><th>Nature</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>PF1 (T01)</td><td>Takes in a set of options</td><td>E1</td><td>the domain</td><td>the server</td><td>when an app hands its options over</td><td>automated</td></tr>
+				<tr><td>PF1 (T01)</td><td>Takes in a list of options</td><td>E1</td><td>the domain</td><td>the server</td><td>when an app hands its options over</td><td>automated</td></tr>
 				<tr><td>PF2 (T02)</td><td>Says what an option is for</td><td>E2</td><td>the domain</td><td>the server</td><td>when the person asks</td><td>conversational</td></tr>
-				<tr><td>PF3 (T03)</td><td>Takes in the values of a set</td><td>E3</td><td>the domain</td><td>the server</td><td>when the person validates what she gave</td><td>conversational</td></tr>
+				<tr><td>PF3 (T03)</td><td>Takes in the values of a list</td><td>E3</td><td>the domain</td><td>the server</td><td>when the person validates what she gave</td><td>conversational</td></tr>
 				<tr><td>PF4 (T04)</td><td>Puts one option back</td><td>E4</td><td>the domain</td><td>the server</td><td>when the person asks</td><td>conversational</td></tr>
 				<tr><td>PF5 (T05)</td><td>Puts every option back</td><td>E5</td><td>the domain</td><td>the server</td><td>when the person asks</td><td>conversational</td></tr>
 				<tr><td>PF6 (T06)</td><td>Obtains a file for an option</td><td>E6</td><td>the provision of files</td><td>the server, then the machine of the person</td><td>when the person asks</td><td>conversational</td></tr>
 				<tr><td>PF7 (T07)</td><td>Takes in the file which came back</td><td>E7</td><td>the domain</td><td>the server</td><td>as soon as a file comes back</td><td>automated</td></tr>
-				<tr><td>PF8 (T08)</td><td>Hands the set back</td><td>E8</td><td>the domain</td><td>the server</td><td>when the app asks</td><td>automated</td></tr>
+				<tr><td>PF8 (T08)</td><td>Hands the list back</td><td>E8</td><td>the domain</td><td>the server</td><td>when the app asks</td><td>automated</td></tr>
 				<tr><td>PF9 (T09)</td><td>Gives up what was set</td><td>E9</td><td>the domain</td><td>the server</td><td>when the person closes the window of the options without applying them</td><td>conversational</td></tr>
 			</tbody>
 		</table>
@@ -1090,7 +1090,7 @@
 
 		<p>
 			<b>Five procedures out of eight are conversational, and they are a request
-			each.</b> Validating what was given is one request and carries the whole set;
+			each.</b> Validating what was given is one request and carries the whole list;
 			asking for a description is another, and so is putting an option back. That is
 			what makes [202] hold: the refusals come back on the request which carried the
 			values, beside the options they are about.
@@ -1112,12 +1112,12 @@
 	<h3>Rules of organization</h3>
 
 		<ul>
-			<li><b>RO1</b> &mdash; The values already given are carried from one request to the next by the page, and nothing of a set is held on the server between two requests.</li>
+			<li><b>RO1</b> &mdash; The values already given are carried from one request to the next by the page, and nothing of a list is held on the server between two requests.</li>
 			<li><b>RO2</b> &mdash; A value is verified where it is taken in, on the server. The browser holds no knowledge of what an option accepts, and refuses nothing of its own.</li>
-			<li><b>RO3</b> &mdash; Every request carries the whole set: the option which is being acted upon, and the values of all the others.</li>
+			<li><b>RO3</b> &mdash; Every request carries the whole list: the option which is being acted upon, and the values of all the others.</li>
 			<li><b>RO4</b> &mdash; The two contexts of execution are one organization. Nothing here is done in one and not in the other.</li>
 			<li><b>RO5</b> &mdash; This domain has no page of its own. What it produces is a piece of page an app places in its own, and where that piece stands belongs to that app.</li>
-			<li><b>RO6</b> &mdash; A set of options exists for the time an app is being set up, and this domain keeps none of it afterward.</li>
+			<li><b>RO6</b> &mdash; A list of options exists for the time an app is being set up, and this domain keeps none of it afterward.</li>
 		</ul>
 
 		<p>
@@ -1158,16 +1158,16 @@
 				<tr><th>Table</th><th>Columns</th><th>Comes from</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>OPTION SET</td><td><u>set</u></td><td>The class OPTION SET</td></tr>
-				<tr><td>OPTION</td><td><u>set</u>, <u>option</u>, value on arrival</td><td>The class OPTION, and R1</td></tr>
-				<tr><td>REFUSAL</td><td><u>set</u>, <u>option</u>, what is expected</td><td>The class REFUSAL, and R2</td></tr>
+				<tr><td>OPTION LIST</td><td><u>list</u></td><td>The class OPTION LIST</td></tr>
+				<tr><td>OPTION</td><td><u>list</u>, <u>option</u>, value on arrival</td><td>The class OPTION, and R1</td></tr>
+				<tr><td>REFUSAL</td><td><u>list</u>, <u>option</u>, what is expected</td><td>The class REFUSAL, and R2</td></tr>
 			</tbody>
 		</table>
 
 		<p>
 			R1 is an aggregation: the aggregated table takes the key of the aggregating
-			one, so an option carries the name of its set, and the two together tell one
-			option from another. Two sets carry an option called <code>language</code>
+			one, so an option carries the name of its list, and the two together tell one
+			option from another. Two lists carry an option called <code>language</code>
 			without carrying the same option.
 		</p>
 
@@ -1179,8 +1179,8 @@
 		</p>
 
 		<p>
-			OPTION SET is a key and nothing else. The table exists so that the others may
-			name it; what a set is made of is the options which carry its key.
+			OPTION LIST is a key and nothing else. The table exists so that the others may
+			name it; what a list is made of is the options which carry its key.
 		</p>
 
 		<p>
@@ -1226,7 +1226,7 @@
 				<tr><th>Table</th><th>Where it stands</th><th>Between two requests</th><th>What the person sees</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>OPTION SET</td><td>What the page transmits</td><td>Nothing: it is rebuilt at every request</td><td>The options of the app she is setting up</td></tr>
+				<tr><td>OPTION LIST</td><td>What the page transmits</td><td>Nothing: it is rebuilt at every request</td><td>The options of the app she is setting up</td></tr>
 				<tr><td>OPTION</td><td>The same, the value on arrival traveling with the rest</td><td>Nothing</td><td>One line, with what she may act on</td></tr>
 				<tr><td>REFUSAL</td><td>Made when a value is taken in, and sent back with the answer</td><td>Nothing</td><td>What was expected, where she gave the value</td></tr>
 			</tbody>
@@ -1234,7 +1234,7 @@
 
 		<p>
 			This is the one domain of the four which holds nothing anywhere. It has no
-			place of its own, no lifetime to manage and nothing to sweep: a set exists
+			place of its own, no lifetime to manage and nothing to sweep: a list exists
 			while an app is being set up, and the last request is the end of it. RO6
 		</p>
 
@@ -1260,7 +1260,7 @@
 
 		<p>
 			The organizational level said by what and when; this says in what tasks. One
-			request is one unit: the set is rebuilt from what the page transmitted, the
+			request is one unit: the list is rebuilt from what the page transmitted, the
 			one thing which was asked is done, and what is to be shown is sent back.
 		</p>
 
@@ -1275,7 +1275,7 @@
 				<tr><td>PF4, PF5</td><td>Rebuild; set the value on arrival back on one option or on all of them; drop the refusals of the options put back</td><td>Nothing</td></tr>
 				<tr><td>PF6</td><td>Rebuild; ask the provision of files, saying which option the file is for</td><td>Nothing</td></tr>
 				<tr><td>PF7</td><td>Rebuild; set what came back on the option it was asked for</td><td>Nothing</td></tr>
-				<tr><td>PF8</td><td>Rebuild; give the set back to the app</td><td>Nothing</td></tr>
+				<tr><td>PF8</td><td>Rebuild; give the list back to the app</td><td>Nothing</td></tr>
 				<tr><td>PF9</td><td>Take in nothing</td><td>Nothing</td></tr>
 			</tbody>
 		</table>
@@ -1290,7 +1290,7 @@
 
 		<p>
 			<b>Two requests never meet.</b> Two persons setting up two apps carry two
-			sets, each in its own page, and neither is anywhere the other could reach. No
+			lists, each in its own page, and neither is anywhere the other could reach. No
 			lock is needed, and none is taken.
 		</p>
 
@@ -1323,7 +1323,7 @@
 			</thead>
 			<tbody>
 				<tr><td>acceptance</td><td>Says whether a value suits the kind of an option and its bounds, and what was expected when it does not. Reads nothing, writes nothing</td><td>What PF3 asks of it</td></tr>
-				<tr><td>set</td><td>Rebuilds a set from what the page transmitted, holds the value every option arrived with, sets values, puts options back, and gives the set to an app</td><td>PF1, PF3, PF4, PF5, PF7, PF8, PF9</td></tr>
+				<tr><td>list</td><td>Rebuilds a list from what the page transmitted, holds the value every option arrived with, sets values, puts options back, and gives the list to an app</td><td>PF1, PF3, PF4, PF5, PF7, PF8, PF9</td></tr>
 				<tr><td>file</td><td>Asks the provision of files for the file an option takes, and takes in what comes back</td><td>PF6, PF7</td></tr>
 				<tr><td>presentation</td><td>Builds the piece of page an app places in its own: one line per option, and what the person acts on; and, as an extra, the window an app may place it in</td><td>PF2, and the view of every other</td></tr>
 			</tbody>
@@ -1345,8 +1345,8 @@
 		</p>
 
 		<ul>
-			<li><b>Acceptance</b> is given a kind, bounds and a value, and answers. It knows no option, no set and no page, which is what lets every rule of what is accepted be tested with nothing installed.</li>
-			<li>The <b>set</b> module is the only one which knows what the page transmits and how a set is rebuilt from it. The day that changes, it is the only one to be read again.</li>
+			<li><b>Acceptance</b> is given a kind, bounds and a value, and answers. It knows no option, no list and no page, which is what lets every rule of what is accepted be tested with nothing installed.</li>
+			<li>The <b>list</b> module is the only one which knows what the page transmits and how a list is rebuilt from it. The day that changes, it is the only one to be read again.</li>
 			<li><b>Presentation</b> decides nothing: what it shows was decided before it was called, and the texts it shows are the ones the options carry.</li>
 		</ul>
 
@@ -1372,7 +1372,7 @@
 	<h3>Implementation model: MVC</h3>
 
 		<p>
-			The model holds the set, the value every option arrived with and the rules of
+			The model holds the list, the value every option arrived with and the rules of
 			what a value may be, and it exposes neither the objects of SPPAS nor the
 			provision of files to the rest of the domain. The controller is called once per
 			request, reads the task the app dispatched, and holds nothing afterward. The
@@ -1416,17 +1416,17 @@
 		<table>
 			<thead><tr><th>Class</th><th>From</th><th>Attributes</th><th>Operations</th></tr></thead>
 			<tbody>
-				<tr><td><code>OptionSet</code></td><td>OPTION SET, OPTION; module <i>set</i></td><td>options, values on arrival, /changed</td><td>rebuild(data), serialize(), value_of(key), value_on_arrival_of(key), set_value(key, value), validate(given), put_back(key), put_all_back(), refusals(), for_app()</td></tr>
+				<tr><td><code>OptionList</code></td><td>OPTION LIST, OPTION; module <i>list</i></td><td>options, values on arrival, /changed</td><td>rebuild(data), serialize(), value_of(key), get_initial_value(key), set_value(key, value), validate(given), reset(key), reset_all(), refusals(), get_options()</td></tr>
 				<tr><td><code>OptionRefusal</code></td><td>REFUSAL</td><td>option, expected</td><td>&mdash;</td></tr>
 				<tr><td><code>ValueAcceptance</code></td><td>module <i>acceptance</i></td><td>&mdash;</td><td>accepts(option, value), what_is_expected(option)</td></tr>
-				<tr><td><code>FileForOption</code></td><td>module <i>file</i></td><td>&mdash;</td><td>ask_for(option), file_of(request), take_in(set, key, file)</td></tr>
+				<tr><td><code>FileForOption</code></td><td>module <i>file</i></td><td>&mdash;</td><td>ask_for(option), file_of(request), take_in(options, key, file)</td></tr>
 				<tr><td><code>FileRequest</code></td><td>module <i>file</i></td><td>option</td><td>&mdash;</td></tr>
 			</tbody>
 		</table>
 
 		<p>
-			OPTION SET and OPTION are one class and not two: an option of a set has no
-			existence outside that set. <code>OptionSet</code> is the only class which
+			OPTION LIST and OPTION are one class and not two: an option of a list has no
+			existence outside that list. <code>OptionList</code> is the only class which
 			touches an <code>sppasOption</code>, and <code>FileForOption</code> the only
 			tie of this domain to a neighbor.
 		</p>
@@ -1439,15 +1439,15 @@
 		</p>
 
 		<p>
-			<code>OptionSet.set_value()</code> sets and does not judge.
-			<code>OptionSet.validate()</code> is what takes in the values a person gave: it
+			<code>OptionList.set_value()</code> sets and does not judge.
+			<code>OptionList.validate()</code> is what takes in the values a person gave: it
 			asks <code>ValueAcceptance</code> for each of them, and sets the ones which
 			were accepted. A class which decided what it may hold would hold the rules as
-			well as the data: the rules stay in one class, and the set holds none of them.
+			well as the data: the rules stay in one class, and the list holds none of them.
 		</p>
 
 		<p>
-			<code>OptionSet.for_app()</code> gives back the options, every one of them
+			<code>OptionList.get_options()</code> gives back the options, every one of them
 			holding the value it holds. It gives back no refusal and no value on arrival:
 			a value which was refused was never set, and what an option arrived with is
 			this domain's own business.
@@ -1458,9 +1458,9 @@
 		<table>
 			<thead><tr><th>Tie</th><th>Legs</th><th>What it is</th></tr></thead>
 			<tbody>
-				<tr><td>holds</td><td><code>OptionSet</code> 1 &mdash; 0..n <code>OptionRefusal</code></td><td>A composition: a refusal exists only inside the set whose option it is about</td></tr>
-				<tr><td>uses</td><td><code>OptionSet</code> &rarr; <code>sppasOption</code></td><td>A dependency, and the only tie of this domain to the objects of SPPAS</td></tr>
-				<tr><td>uses</td><td><code>OptionSet</code> &rarr; <code>ValueAcceptance</code></td><td>A dependency: it asks for each value before it sets it</td></tr>
+				<tr><td>holds</td><td><code>OptionList</code> 1 &mdash; 0..n <code>OptionRefusal</code></td><td>A composition: a refusal exists only inside the list whose option it is about</td></tr>
+				<tr><td>uses</td><td><code>OptionList</code> &rarr; <code>sppasOption</code></td><td>A dependency, and the only tie of this domain to the objects of SPPAS</td></tr>
+				<tr><td>uses</td><td><code>OptionList</code> &rarr; <code>ValueAcceptance</code></td><td>A dependency: it asks for each value before it sets it</td></tr>
 				<tr><td>uses</td><td><code>FileForOption</code> &rarr; the provision of files</td><td>A dependency, and the only tie of this domain to a neighbor</td></tr>
 				<tr><td>uses</td><td><code>FileForOption</code> &rarr; <code>FileRequest</code></td><td>A dependency: it makes the request which says which option a file is for</td></tr>
 				<tr><td>none</td><td><code>ValueAcceptance</code></td><td>Tied to nothing at all: it answers on a kind, bounds and a value handed to it</td></tr>
@@ -1474,11 +1474,11 @@
 			class diagram.
 		</p>
 
-		<pre class="dark"><code>[OptionSet|options;values on arrival;/changed|rebuild();serialize();value_of();value_on_arrival_of();set_value();validate();put_back();put_all_back();refusals();for_app()]++1-0..*&gt;[OptionRefusal|option;expected]
+		<pre class="dark"><code>[OptionList|options;values on arrival;/changed|rebuild();serialize();value_of();get_initial_value();set_value();validate();reset();reset_all();refusals();get_options()]++1-0..*&gt;[OptionRefusal|option;expected]
 
-[OptionSet]-.-&gt;[sppasOption]
+[OptionList]-.-&gt;[sppasOption]
 [ValueAcceptance|accepts();what_is_expected()]
-[OptionSet]-.-&gt;[ValueAcceptance]
+[OptionList]-.-&gt;[ValueAcceptance]
 [FileForOption|ask_for();file_of();take_in()]-.-&gt;[FileRequest|option]</code></pre>
 
 	</section>
@@ -1532,7 +1532,7 @@
 			<thead><tr><th>Class</th><th>Attributes</th><th>Operations</th></tr></thead>
 			<tbody>
 				<tr><td><code>OptionsController</code></td><td>record</td><td>is_a_task(data), handle(data), populate_view(), options_for_app()</td></tr>
-				<tr><td><code>OptionsRecord</code></td><td>task, asked, set, given, said, to_be_shown</td><td>serialize(), parse(data)</td></tr>
+				<tr><td><code>OptionsRecord</code></td><td>task, asked, options, given, said, to_be_shown</td><td>serialize(), parse(data)</td></tr>
 				<tr><td colspan="3">A record comes from no table: it is what one request holds, it serializes itself for transport and parses itself back, and it is held by nobody between two requests</td></tr>
 				<tr><td><code>OptionsManager</code></td><td>&mdash;</td><td>container(), consumes(events), options_for_app()</td></tr>
 			</tbody>
@@ -1553,8 +1553,8 @@
 			<tbody>
 				<tr><td>holds</td><td><code>OptionsManager</code> 1 &mdash; 1 <code>OptionsView</code>, 1 <code>OptionsController</code></td><td>A composition: it builds them, and they go when it goes</td></tr>
 				<tr><td>holds</td><td><code>OptionsController</code> 1 &mdash; 1 <code>OptionsRecord</code></td><td>A composition: one record per request, made by the controller and kept by nobody</td></tr>
-				<tr><td>holds</td><td><code>OptionsRecord</code> 1 &mdash; 1 <code>OptionSet</code></td><td>A composition: the set lives inside what one request carries</td></tr>
-				<tr><td>uses</td><td><code>OptionsController</code> &rarr; <code>OptionSet</code></td><td>A dependency: it has the set take in the values a person gave</td></tr>
+				<tr><td>holds</td><td><code>OptionsRecord</code> 1 &mdash; 1 <code>OptionList</code></td><td>A composition: the list lives inside what one request carries</td></tr>
+				<tr><td>uses</td><td><code>OptionsController</code> &rarr; <code>OptionList</code></td><td>A dependency: it has the list take in the values a person gave</td></tr>
 				<tr><td>uses</td><td><code>OptionsController</code> &rarr; <code>FileForOption</code></td><td>A dependency: it asks for a file and takes back what comes</td></tr>
 				<tr><td>uses</td><td><code>OptionsController</code> &rarr; <code>OptionsView</code></td><td>A dependency: it hands over what to build from</td></tr>
 			</tbody>
@@ -1564,8 +1564,8 @@
 
 		<pre class="dark"><code>[OptionsManager|container();consumes();options_for_app()]++1-1&gt;[OptionsController|record|is_a_task();handle();populate_view();options_for_app()]
 [OptionsManager]++1-1&gt;[OptionsView]
-[OptionsController]++1-1&gt;[OptionsRecord|task;asked;set;given;said;to_be_shown|serialize();parse()]
-[OptionsRecord]++1-1&gt;[OptionSet]
+[OptionsController]++1-1&gt;[OptionsRecord|task;asked;options;given;said;to_be_shown|serialize();parse()]
+[OptionsRecord]++1-1&gt;[OptionList]
 
 [OptionsController]-.-&gt;[FileForOption]
 [OptionsController]-.-&gt;[OptionsView]</code></pre>
@@ -1586,7 +1586,7 @@
 		<table>
 			<thead><tr><th>State</th><th>When</th><th>What is shown</th></tr></thead>
 			<tbody>
-				<tr><td>as it arrived</td><td>No value was taken in for that option since the set arrived</td><td>The value, and no way back offered</td></tr>
+				<tr><td>as it arrived</td><td>No value was taken in for that option since the list arrived</td><td>The value, and no way back offered</td></tr>
 				<tr><td>changed</td><td>A value was taken in, and it differs from the value on arrival</td><td>The value, and the way back to what it arrived with</td></tr>
 				<tr><td>refused</td><td>A value was given for that option and could not be taken in</td><td>The value the option still holds, and what was expected</td></tr>
 			</tbody>
@@ -1606,7 +1606,7 @@
 	<!-- ----------------------------------------------------------- -->
 
 	<section class="subssection">
-	<h3>The sequence, from the set to the set</h3>
+	<h3>The sequence, from the list to the list</h3>
 
 		<ol>
 			<li>An app hands its options over and asks for a container to place in its page.</li>
@@ -1638,9 +1638,9 @@
 			<thead><tr><th>Level</th><th>What happens</th><th>What is done</th></tr></thead>
 			<tbody>
 				<tr><td>1</td><td>A value does not suit the kind of its option or its bounds</td><td>That value is not taken in, the others are, and what was expected is said beside that option. Nothing is raised: it is an answer</td></tr>
-				<tr><td>2</td><td>What the page transmits is not a set this domain gave: an option which is not in it, a key which names none</td><td>What cannot be matched is dropped, the rest is taken in, and nothing of the machine is said to anybody</td></tr>
+				<tr><td>2</td><td>What the page transmits is not a list this domain gave: an option which is not in it, a key which names none</td><td>What cannot be matched is dropped, the rest is taken in, and nothing of the machine is said to anybody</td></tr>
 				<tr><td>3</td><td>The provision of files answers nothing, or answers a failure</td><td>The option keeps the value it held, and the person is told that no file was obtained</td></tr>
-				<tr><td>4</td><td>Whoever runs the machine has to know: an app which hands over something which is not a set of options</td><td>Said where he reads it, and the app is answered that its options could not be taken in</td></tr>
+				<tr><td>4</td><td>Whoever runs the machine has to know: an app which hands over something which is not a list of options</td><td>Said where he reads it, and the app is answered that its options could not be taken in</td></tr>
 			</tbody>
 		</table>
 
@@ -1679,8 +1679,8 @@
 
 		<ul>
 			<li>Nothing is held between two requests. Every operation is given what it works on, and keeps none of it. RO1</li>
-			<li>What is absent gives back an empty thing &mdash; no refusal, an empty set, an empty description &mdash; and never nothing at all.</li>
-			<li>Only <code>OptionSet</code> sets a value on an <code>sppasOption</code>. The other classes read what an option carries, and change nothing of it.</li>
+			<li>What is absent gives back an empty thing &mdash; no refusal, an empty list, an empty description &mdash; and never nothing at all.</li>
+			<li>Only <code>OptionList</code> sets a value on an <code>sppasOption</code>. The other classes read what an option carries, and change nothing of it.</li>
 			<li>Only <code>FileForOption</code> speaks to the provision of files.</li>
 			<li>Nothing here reads what a value means, and nothing opens a file.</li>
 			<li>What is raised is caught by whatever answers a request, and no class below it writes a catch.</li>
@@ -1696,26 +1696,26 @@
 	<h3>Class by class</h3>
 
 		<table>
-			<caption>OptionSet</caption>
+			<caption>OptionList</caption>
 			<thead><tr><th>Operation</th><th>Contract</th></tr></thead>
 			<tbody>
-				<tr><td>Rebuild a set</td><td>pre: what a page transmitted, or the options an app handed over. post: one option per option of the set, each holding the value it holds and the value it arrived with. A set rebuilt twice from one transport is the same set</td></tr>
-				<tr><td>Give the value an option arrived with</td><td>pre: the key names an option of the set. post: the value written when the set arrived, which nothing since has changed</td></tr>
-				<tr><td>Set a value</td><td>pre: the key names an option of the set, and the value was accepted. post: the option holds that value; the value on arrival is untouched; the refusal that option carried, if any, is gone</td></tr>
-				<tr><td>Put an option back</td><td>pre: the key names an option of the set. post: the option holds the value it arrived with, and carries no refusal</td></tr>
-				<tr><td>Put every option back</td><td>pre: none. post: every option holds the value it arrived with, and the set carries no refusal</td></tr>
+				<tr><td>Rebuild a list</td><td>pre: what a page transmitted, or the options an app handed over. post: one option per option of the list, each holding the value it holds and the value it arrived with. A list rebuilt twice from one transport is the same list</td></tr>
+				<tr><td>Give the value an option arrived with</td><td>pre: the key names an option of the list. post: the value written when the list arrived, which nothing since has changed</td></tr>
+				<tr><td>Set a value</td><td>pre: the key names an option of the list, and the value was accepted. post: the option holds that value; the value on arrival is untouched; the refusal that option carried, if any, is gone</td></tr>
+				<tr><td>Put an option back</td><td>pre: the key names an option of the list. post: the option holds the value it arrived with, and carries no refusal</td></tr>
+				<tr><td>Put every option back</td><td>pre: none. post: every option holds the value it arrived with, and the list carries no refusal</td></tr>
 				<tr><td>Give the refusals</td><td>pre: none. post: one refusal per option which was given a value it could not hold, at the last validation; empty when there is none</td></tr>
 				<tr><td>Take in the values</td><td>pre: values, by key of option. post: every value which suits its option is set; an option whose value was refused keeps the value it held; a key which names no option is dropped</td></tr>
-				<tr><td>Give the value an option holds</td><td>pre: the key names an option of the set. post: the value, as it was given</td></tr>
-				<tr><td>Serialize</td><td>pre: none. post: everything a next request needs in order to rebuild the set &mdash; the key, the kind, the value, the value on arrival and the label of every option. The description does not travel: it is not in the page as long as nobody asked for it</td></tr>
-				<tr><td>Give the set for an app</td><td>pre: none. post: the options, every one holding the value it holds. No refusal, and no value on arrival</td></tr>
+				<tr><td>Give the value an option holds</td><td>pre: the key names an option of the list. post: the value, as it was given</td></tr>
+				<tr><td>Serialize</td><td>pre: none. post: everything a next request needs in order to rebuild the list &mdash; the key, the kind, the value, the value on arrival and the label of every option. The description does not travel: it is not in the page as long as nobody asked for it</td></tr>
+				<tr><td>Give the list for an app</td><td>pre: none. post: the options, every one holding the value it holds. No refusal, and no value on arrival</td></tr>
 			</tbody>
 		</table>
 
 		<p>
 			It is the only class which changes an option, and it changes its value and
 			nothing else. What may be set is asked of <code>ValueAcceptance</code>, value by
-			value: the set holds no rule of its own.
+			value: the list holds no rule of its own.
 		</p>
 
 		<table>
@@ -1728,7 +1728,7 @@
 		</table>
 
 		<p>
-			It reads no disk, holds no set and knows no page. Every rule of what is
+			It reads no disk, holds no list and knows no page. Every rule of what is
 			accepted is therefore verified with nothing installed, which makes it the
 			first class to be tested and the last to surprise.
 		</p>
@@ -1747,8 +1747,8 @@
 			<caption>OptionsRecord</caption>
 			<thead><tr><th>Operation</th><th>Contract</th></tr></thead>
 			<tbody>
-				<tr><td>Serialize</td><td>pre: none. post: everything a next request needs in order to rebuild this set, and nothing of the machine</td></tr>
-				<tr><td>Parse</td><td>pre: what a page transmitted. post: the set as it was, or an empty set when nothing was transmitted. Parsed twice, it gives the same set</td></tr>
+				<tr><td>Serialize</td><td>pre: none. post: everything a next request needs in order to rebuild this list, and nothing of the machine</td></tr>
+				<tr><td>Parse</td><td>pre: what a page transmitted. post: the list as it was, or an empty list when nothing was transmitted. Parsed twice, it gives the same list</td></tr>
 			</tbody>
 		</table>
 
@@ -1767,7 +1767,7 @@
 			<caption>OptionsView</caption>
 			<thead><tr><th>Operation</th><th>Contract</th></tr></thead>
 			<tbody>
-				<tr><td>Populate the tree</td><td>pre: a record. post: one line per option of the set, holding the label of that option, the value it holds, what it takes to change that value, its bounds where it has any, and its refusal where it has one. A field of a number which has no bounds of its own takes those of the desktop interface, 0 and 2000. The field of a file and what asks for one stand side by side, in one group named by the label of the option; what asks for a file is named by its own text followed by that label. Where SPPAS answers from a server, the field of a file and what asks for one are shown and disabled: no file of the person is obtained there, and the option keeps the value it holds. What is said to the person &mdash; that no file was obtained &mdash; is shown once. Nothing which the record does not say; the only words of this class are the names of what validates and of what asks for a file</td></tr>
+				<tr><td>Populate the tree</td><td>pre: a record. post: one line per option of the list, holding the label of that option, the value it holds, what it takes to change that value, its bounds where it has any, and its refusal where it has one. A field of a number which has no bounds of its own takes those of the desktop interface, 0 and 2000. The field of a file and what asks for one stand side by side, in one group named by the label of the option; what asks for a file is named by its own text followed by that label. Where SPPAS answers from a server, the field of a file and what asks for one are shown and disabled: no file of the person is obtained there, and the option keeps the value it holds. What is said to the person &mdash; that no file was obtained &mdash; is shown once. Nothing which the record does not say; the only words of this class are the names of what validates and of what asks for a file</td></tr>
 			</tbody>
 		</table>
 
@@ -1775,7 +1775,7 @@
 			<caption>OptionsManager</caption>
 			<thead><tr><th>Operation</th><th>Contract</th></tr></thead>
 			<tbody>
-				<tr><td>Give the container</td><td>pre: an app handed over a set of options. post: a piece of page holding every option of that set and no other, ready to be placed by the app in its own page</td></tr>
+				<tr><td>Give the container</td><td>pre: an app handed over a list of options. post: a piece of page holding every option of that list and no other, ready to be placed by the app in its own page</td></tr>
 				<tr><td>Consume an event</td><td>pre: an event an app did not recognize. post: true and the event is treated, when the event is this domain's; false and nothing is touched, when it is not</td></tr>
 				<tr><td>Give the options for the app</td><td>pre: none. post: the options the app handed over, every one holding the value it holds</td></tr>
 			</tbody>
@@ -1793,19 +1793,19 @@
 		<table>
 			<thead><tr><th>No.</th><th>Held by</th></tr></thead>
 			<tbody>
-				<tr><td>[012]</td><td><code>OptionsManager</code>, which builds the container from the set it was handed and from nothing else</td></tr>
+				<tr><td>[012]</td><td><code>OptionsManager</code>, which builds the container from the list it was handed and from nothing else</td></tr>
 				<tr><td>[021], [022]</td><td><code>OptionsView</code>, which shows the label always and the description on the task which asks for it</td></tr>
 				<tr><td>[023]</td><td><code>OptionsView</code>, which writes no text of its own</td></tr>
 				<tr><td>[031], [032]</td><td><code>OptionsView</code>, one line per option</td></tr>
-				<tr><td>[101]</td><td><code>OptionSet</code>, which changes the value of an option and nothing else of it</td></tr>
+				<tr><td>[101]</td><td><code>OptionList</code>, which changes the value of an option and nothing else of it</td></tr>
 				<tr><td>[102], [103]</td><td><code>OptionsView</code>, which is given the kind and the bounds by the record</td></tr>
-				<tr><td>[104]</td><td><code>OptionSet.set_value()</code></td></tr>
+				<tr><td>[104]</td><td><code>OptionList.set_value()</code></td></tr>
 				<tr><td>[201]</td><td><code>ValueAcceptance</code>, which refuses on the kind and the bounds and on nothing else</td></tr>
 				<tr><td>[202]</td><td><code>OptionsController</code>, which judges every value of a validation, and <code>OptionsView</code>, which shows each refusal beside its option</td></tr>
-				<tr><td>[301], [302]</td><td><code>OptionSet.put_back()</code> and <code>put_all_back()</code></td></tr>
+				<tr><td>[301], [302]</td><td><code>OptionList.reset()</code> and <code>reset_all()</code></td></tr>
 				<tr><td>[401]</td><td><code>FileForOption</code>, which asks the provision of files</td></tr>
 				<tr><td>[501]</td><td><b>Nobody here.</b> An app hands over its options carrying the values it wants shown, and whether those come from a former setting is that app's decision</td></tr>
-				<tr><td>[601]</td><td><code>OptionSet.for_app()</code>, which gives back every option with the value it holds</td></tr>
+				<tr><td>[601]</td><td><code>OptionList.get_options()</code>, which gives back every option with the value it holds</td></tr>
 				<tr><td>[701]</td><td><code>OptionsView</code>, which is where the form of the container is decided</td></tr>
 				<tr><td>[1001]</td><td><code>OptionsView</code>, and nothing else of this domain</td></tr>
 			</tbody>
@@ -1851,9 +1851,9 @@
 				<tr><td>TE3</td><td>An option without bounds accepts every value of its kind</td><td>[201]</td></tr>
 				<tr><td>TE4</td><td>What is expected is said for an option, whether or not anything was refused</td><td>[202]</td></tr>
 				<tr><td>TE5</td><td>Nothing is refused on what a value means: two values which contradict each other are both accepted</td><td>[201], and what this domain does not judge</td></tr>
-				<tr><td>TE6</td><td>A set rebuilt from what a page transmitted holds the same options, the same values and the same values on arrival</td><td>RO1</td></tr>
-				<tr><td>TE7</td><td>A record serialized and parsed twice gives the same set</td><td>RO1</td></tr>
-				<tr><td>TE8</td><td>An empty transport gives an empty set, and nothing is raised</td><td>RO1</td></tr>
+				<tr><td>TE6</td><td>A list rebuilt from what a page transmitted holds the same options, the same values and the same values on arrival</td><td>RO1</td></tr>
+				<tr><td>TE7</td><td>A record serialized and parsed twice gives the same list</td><td>RO1</td></tr>
+				<tr><td>TE8</td><td>An empty transport gives an empty list, and nothing is raised</td><td>RO1</td></tr>
 				<tr><td>TE9</td><td>Setting a value changes the value of the option and leaves the value on arrival untouched</td><td>[104]</td></tr>
 				<tr><td>TE10</td><td>Setting a value changes nothing else of the option: not its kind, not its label, not its description</td><td>[101]</td></tr>
 				<tr><td>TE11</td><td>Putting one option back gives it the value it arrived with, and leaves the other options as they were</td><td>[301]</td></tr>
@@ -1866,7 +1866,7 @@
 		</table>
 
 		<p>
-			<b>TE14 and TE15 are the two which say what a validation is.</b> A set is not
+			<b>TE14 and TE15 are the two which say what a validation is.</b> A list is not
 			accepted or refused as a whole, and a refusal erases nothing: written the other
 			way round, this domain would lose nineteen good values to punish one bad one.
 		</p>
@@ -1889,7 +1889,7 @@
 		<table>
 			<thead><tr><th>No.</th><th>What is checked</th><th>What it holds</th></tr></thead>
 			<tbody>
-				<tr><td>TE17</td><td>The tree built for a set holds one line per option, carrying the label and the value of that option</td><td>[021], [031]</td></tr>
+				<tr><td>TE17</td><td>The tree built for a list holds one line per option, carrying the label and the value of that option</td><td>[021], [031]</td></tr>
 				<tr><td>TE18</td><td>The tree holds the description of an option when the record says it was asked for, and holds it otherwise nowhere</td><td>[022]</td></tr>
 				<tr><td>TE19</td><td>The tree holds no text which the options did not carry</td><td>[023]</td></tr>
 				<tr><td>TE20</td><td>The tree holds the refusal of an option beside that option, and none beside the others</td><td>[202]</td></tr>

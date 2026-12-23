@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.services.options.options_set.py
+:filename: sppas.ui.swapp.services.options.options_list.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The options an app hands over, and the value each one holds.
@@ -49,19 +49,19 @@ from .options_acceptance import swappValueAcceptance
 # ---------------------------------------------------------------------------
 
 
-class swappOptionSet:
+class swappOptionList:
     """The options an app hands over at one time, and what each one holds.
 
     It is the only class of this service which touches an sppasOption. It
     changes the value of an option and nothing else of it, and it keeps the
-    value every option held when the set arrived.
+    value every option held when the list arrived.
 
     """
 
     def __init__(self, options: list | None = None):
-        """Create a set with the options an app hands over.
+        """Create a list with the options an app hands over.
 
-        :param options: (list of sppasOption) None for an empty set
+        :param options: (list of sppasOption) None for an empty list
         :raises: sppasTypeError: One of the given options is not an sppasOption
 
         """
@@ -79,23 +79,23 @@ class swappOptionSet:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def rebuild(transported: str) -> swappOptionSet:
-        """Return the set a page transmitted.
+    def rebuild(transported: str) -> swappOptionList:
+        """Return the list a page transmitted.
 
-        What cannot be read gives an empty set, and nothing is raised: a page
+        What cannot be read gives an empty list, and nothing is raised: a page
         which transmits nothing is a first request.
 
         :param transported: (str) What serialize() gave, as it came back
-        :return: (swappOptionSet)
+        :return: (swappOptionList)
 
         """
-        _set = swappOptionSet()
+        _list = swappOptionList()
         try:
             _entries = json.loads(transported)
         except (ValueError, TypeError):
-            return _set
+            return _list
         if isinstance(_entries, list) is False:
-            return _set
+            return _list
 
         for _entry in _entries:
             if isinstance(_entry, dict) is False or "key" not in _entry:
@@ -103,15 +103,15 @@ class swappOptionSet:
             _option = sppasOption(_entry["key"], _entry.get("type", "str"), _entry.get("value", ""))
             _option.set_text(_entry.get("text", ""))
             _option.set_name(_entry.get("name", ""))
-            _set.__options.append(_option)
-            _set.__arrived[_option.get_key()] = _entry.get("arrived", _option.get_untypedvalue())
+            _list.__options.append(_option)
+            _list.__arrived[_option.get_key()] = _entry.get("arrived", _option.get_untypedvalue())
 
-        return _set
+        return _list
 
     # -----------------------------------------------------------------------
 
     def serialize(self) -> str:
-        """Return everything a next request needs to rebuild this set.
+        """Return everything a next request needs to rebuild this list.
 
         :return: (str) The options, with what each one carries
 
@@ -131,7 +131,7 @@ class swappOptionSet:
 
     # -----------------------------------------------------------------------
 
-    def for_app(self) -> list:
+    def get_options(self) -> list:
         """Return the options, every one holding the value it holds.
 
         :return: (list of sppasOption)
@@ -144,8 +144,8 @@ class swappOptionSet:
     def value_of(self, key: str):
         """Return the value the option of the given key holds, as it was given.
 
-        :param key: (str) Key of an option of the set
-        :raises: KeyError: No option of the set has this key
+        :param key: (str) Key of an option of the list
+        :raises: KeyError: No option of the list has this key
         :return: The un-typed value
 
         """
@@ -153,11 +153,11 @@ class swappOptionSet:
 
     # -----------------------------------------------------------------------
 
-    def value_on_arrival_of(self, key: str):
-        """Return the value the option of the given key held when the set arrived.
+    def get_initial_value(self, key: str):
+        """Return the initial value of the option of the given key.
 
-        :param key: (str) Key of an option of the set
-        :raises: KeyError: No option of the set has this key
+        :param key: (str) Key of an option of the list
+        :raises: KeyError: No option of the list has this key
         :return: The un-typed value
 
         """
@@ -174,9 +174,9 @@ class swappOptionSet:
         It sets and it does not judge: whether the value suits the option was
         answered before.
 
-        :param key: (str) Key of an option of the set
+        :param key: (str) Key of an option of the list
         :param value: The un-typed value
-        :raises: KeyError: No option of the set has this key
+        :raises: KeyError: No option of the list has this key
 
         """
         self.__option_of(key).set_value(value)
@@ -205,18 +205,18 @@ class swappOptionSet:
 
     # -----------------------------------------------------------------------
 
-    def put_back(self, key: str) -> None:
-        """Put the option of the given key back to the value it arrived with.
+    def reset(self, key: str) -> None:
+        """Set the option of the given key to its initial value.
 
-        :param key: (str) Key of an option of the set
+        :param key: (str) Key of an option of the list
 
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def put_all_back(self) -> None:
-        """Put every option back to the value it arrived with."""
+    def reset_all(self) -> None:
+        """Set every option to its initial value."""
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
@@ -236,8 +236,8 @@ class swappOptionSet:
     def __option_of(self, key: str) -> sppasOption:
         """Return the option of the given key.
 
-        :param key: (str) Key of an option of the set
-        :raises: KeyError: No option of the set has this key
+        :param key: (str) Key of an option of the list
+        :raises: KeyError: No option of the list has this key
         :return: (sppasOption)
 
         """

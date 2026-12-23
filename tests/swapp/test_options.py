@@ -54,10 +54,10 @@ from sppas.src.structs.baseoption import sppasOption
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from sppas.ui.swapp.services.options.options_acceptance import swappValueAcceptance
-from sppas.ui.swapp.services.options.options_set import swappOptionSet
+from sppas.ui.swapp.services.options.options_list import swappOptionList
 from sppas.ui.swapp.services.options.options_file import swappFileForOption
 from sppas.ui.swapp.services.options.options_record import swappOptionsRecord
-from sppas.ui.swapp.services.options.options_record import FIELD_SET
+from sppas.ui.swapp.services.options.options_record import FIELD_LIST
 from sppas.ui.swapp.services.options.options_record import FIELD_PREFIX
 from sppas.ui.swapp.services.options.options_record import TASK_CLOSE
 from sppas.ui.swapp.services.options.options_record import TASK_VALIDATE
@@ -84,9 +84,9 @@ def an_option(key: str, kind: str, value, text: str = "", description: str = "",
     return option
 
 
-def a_set() -> swappOptionSet:
-    """Give a set of four options, one of each kind which is tested."""
-    return swappOptionSet([
+def a_list() -> swappOptionList:
+    """Give a list of four options, one of each kind which is tested."""
+    return swappOptionList([
         an_option("keep", "bool", "True", "Keep what cannot be written",
                   "What the destination cannot hold is written as comments."),
         an_option("window", "int", "5", "Window", "In number of frames.",
@@ -191,52 +191,52 @@ class TestValueAcceptance(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestOptionSet(unittest.TestCase):
-    """TE6 to TE16. The set, and nothing installed."""
+class TestOptionList(unittest.TestCase):
+    """TE6 to TE16. The list, and nothing installed."""
 
     def setUp(self):
-        self.options = a_set()
+        self.options = a_list()
 
     # -----------------------------------------------------------------------
 
-    def test_te6_a_set_rebuilt_from_what_a_page_transmitted(self):
+    def test_te6_a_list_rebuilt_from_what_a_page_transmitted(self):
         """TE6. The same options, the same values, the same values on
         arrival. RO1
 
         """
         self.options.set_value("window", "8")
-        rebuilt = swappOptionSet.rebuild(self.options.serialize())
+        rebuilt = swappOptionList.rebuild(self.options.serialize())
 
-        self.assertEqual([o.get_key() for o in self.options.for_app()],
-                         [o.get_key() for o in rebuilt.for_app()])
+        self.assertEqual([o.get_key() for o in self.options.get_options()],
+                         [o.get_key() for o in rebuilt.get_options()])
         self.assertEqual("8", rebuilt.value_of("window"))
-        self.assertEqual("5", rebuilt.value_on_arrival_of("window"))
+        self.assertEqual("5", rebuilt.get_initial_value("window"))
 
     # -----------------------------------------------------------------------
 
     def test_te7_a_record_parsed_twice(self):
-        """TE7. It gives the same set. Without this, reloading a page loses
+        """TE7. It gives the same list. Without this, reloading a page loses
         what was given. RO1
 
         """
         record = swappOptionsRecord()
-        record.set = self.options
-        record.set.set_value("name", "bbb")
+        record.options = self.options
+        record.options.set_value("name", "bbb")
 
         transported = record.serialize()
         once = swappOptionsRecord.parse(transported)
         twice = swappOptionsRecord.parse(transported)
 
-        self.assertEqual("bbb", once.set.value_of("name"))
-        self.assertEqual(once.set.serialize(), twice.set.serialize())
+        self.assertEqual("bbb", once.options.value_of("name"))
+        self.assertEqual(once.options.serialize(), twice.options.serialize())
 
     # -----------------------------------------------------------------------
 
     def test_te8_an_empty_transport(self):
-        """TE8. It gives an empty set, and nothing is raised. RO1"""
+        """TE8. It gives an empty list, and nothing is raised. RO1"""
         empty = swappOptionsRecord.parse(dict())
-        self.assertEqual(list(), empty.set.for_app())
-        self.assertEqual(list(), empty.set.refusals())
+        self.assertEqual(list(), empty.options.get_options())
+        self.assertEqual(list(), empty.options.refusals())
 
     # -----------------------------------------------------------------------
 
@@ -245,25 +245,25 @@ class TestOptionSet(unittest.TestCase):
         move. [104]
 
         """
-        self.assertEqual("5", self.options.value_on_arrival_of("window"))
+        self.assertEqual("5", self.options.get_initial_value("window"))
 
         self.options.set_value("window", "9")
 
         self.assertEqual("9", self.options.value_of("window"))
-        self.assertEqual("5", self.options.value_on_arrival_of("window"))
+        self.assertEqual("5", self.options.get_initial_value("window"))
 
     # -----------------------------------------------------------------------
 
     def test_te10_setting_a_value_changes_nothing_else(self):
         """TE10. Not the kind, not the label, not the description. [101]"""
         before = [(o.get_key(), o.get_type(), o.get_text(), o.get_description())
-                  for o in self.options.for_app()]
+                  for o in self.options.get_options()]
 
         self.options.set_value("window", "9")
         self.options.set_value("name", "bbb")
 
         after = [(o.get_key(), o.get_type(), o.get_text(), o.get_description())
-                 for o in self.options.for_app()]
+                 for o in self.options.get_options()]
         self.assertEqual(before, after)
 
     # -----------------------------------------------------------------------
@@ -276,7 +276,7 @@ class TestOptionSet(unittest.TestCase):
         self.options.set_value("window", "9")
         self.options.set_value("name", "bbb")
 
-        self.options.put_back("window")
+        self.options.reset("window")
 
         self.assertEqual("5", self.options.value_of("window"))
         self.assertEqual("bbb", self.options.value_of("name"))
@@ -288,7 +288,7 @@ class TestOptionSet(unittest.TestCase):
         for key, value in (("window", "9"), ("name", "bbb"), ("keep", "False")):
             self.options.set_value(key, value)
 
-        self.options.put_all_back()
+        self.options.reset_all()
 
         self.assertEqual("5", self.options.value_of("window"))
         self.assertEqual("aaa", self.options.value_of("name"))
@@ -304,7 +304,7 @@ class TestOptionSet(unittest.TestCase):
         self.options.validate({"window": "99"})
         self.assertEqual(1, len(self.options.refusals()))
 
-        self.options.put_back("window")
+        self.options.reset("window")
 
         self.assertEqual(list(), self.options.refusals())
 
@@ -312,10 +312,10 @@ class TestOptionSet(unittest.TestCase):
 
     def test_te14_one_bad_value_out_of_twenty(self):
         """TE14. The nineteen others are taken in, and there is one refusal. A
-        set is not accepted or refused as a whole. T03
+        list is not accepted or refused as a whole. T03
 
         """
-        options = swappOptionSet([an_option("o%d" % i, "int", "0", bounds=(0, 10))
+        options = swappOptionList([an_option("o%d" % i, "int", "0", bounds=(0, 10))
                              for i in range(20)])
         given = {"o%d" % i: str(i % 10) for i in range(20)}
         given["o7"] = "99"
@@ -350,7 +350,7 @@ class TestOptionSet(unittest.TestCase):
         self.options.set_value("window", "8")
         self.options.validate({"threshold": "not a number"})
 
-        given = self.options.for_app()
+        given = self.options.get_options()
 
         self.assertEqual(4, len(given))
         values = {o.get_key(): o.get_untypedvalue() for o in given}
@@ -367,9 +367,9 @@ class TestOptionsView(unittest.TestCase):
     """TE17 to TE20. With a view, and nothing else."""
 
     def setUp(self):
-        self.options = a_set()
+        self.options = a_list()
         self.record = swappOptionsRecord()
-        self.record.set = self.options
+        self.record.options = self.options
         self.view = swappOptionsView()
 
     # -----------------------------------------------------------------------
@@ -382,7 +382,7 @@ class TestOptionsView(unittest.TestCase):
         self.view.populate_tree_content(self.record)
         shown = text_of(self.view)
 
-        for option in self.options.for_app():
+        for option in self.options.get_options():
             self.assertIn(option.get_text(), shown)
             self.assertIn(option.get_untypedvalue(), shown)
 
@@ -404,10 +404,10 @@ class TestOptionsView(unittest.TestCase):
 
     def test_te19_no_text_the_options_did_not_carry(self):
         """TE19. A view writes none of its own. [023]"""
-        options = swappOptionSet([an_option("k", "str", "v", "Label of the option",
+        options = swappOptionList([an_option("k", "str", "v", "Label of the option",
                                        "Description of the option")])
         record = swappOptionsRecord()
-        record.set = options
+        record.options = options
         record.to_be_shown = "k"
 
         self.view.populate_tree_content(record)
@@ -427,7 +427,7 @@ class TestOptionsView(unittest.TestCase):
         shown = text_of(self.view)
 
         expected = swappValueAcceptance().what_is_expected(
-            [o for o in self.options.for_app() if o.get_key() == "window"][0])
+            [o for o in self.options.get_options() if o.get_key() == "window"][0])
         self.assertIn(expected, shown)
         self.assertEqual(1, shown.count(expected))
 
@@ -464,7 +464,7 @@ class TestFileLine(unittest.TestCase):
 
     def setUp(self):
         self.record = swappOptionsRecord()
-        self.record.set = swappOptionSet([an_option("alphabet", "filename", "", "Alphabet")])
+        self.record.options = swappOptionList([an_option("alphabet", "filename", "", "Alphabet")])
         self.field = FIELD_PREFIX + "alphabet"
         self.browse = self.field + "_browse"
 
@@ -521,15 +521,15 @@ class TestOptionsDialog(unittest.TestCase):
 
     def test_giving_up_takes_in_nothing(self):
         """T09. Closing the window without applying the values takes in none of them."""
-        transported = swappOptionSet([an_option("name", "str", "aaa", "Name of the tier")]).serialize()
+        transported = swappOptionList([an_option("name", "str", "aaa", "Name of the tier")]).serialize()
 
-        given_up = {FIELD_SET: transported, FIELD_PREFIX + "name": "bbb", TASK_CLOSE: ""}
+        given_up = {FIELD_LIST: transported, FIELD_PREFIX + "name": "bbb", TASK_CLOSE: ""}
         self.assertTrue(swappOptionsController.is_a_task(given_up))
         controller = swappOptionsController(swappOptionsView(), [an_option("name", "str", "aaa")])
         controller.handle(given_up)
         self.assertEqual("aaa", controller.options_for_app()[0].get_untypedvalue())
 
-        applied = {FIELD_SET: transported, FIELD_PREFIX + "name": "bbb", TASK_VALIDATE: ""}
+        applied = {FIELD_LIST: transported, FIELD_PREFIX + "name": "bbb", TASK_VALIDATE: ""}
         controller = swappOptionsController(swappOptionsView(), [an_option("name", "str", "aaa")])
         controller.handle(applied)
         self.assertEqual("bbb", controller.options_for_app()[0].get_untypedvalue())
@@ -541,7 +541,7 @@ class TestFileForOption(unittest.TestCase):
     """TE21. The only test which needs the provision of files."""
 
     def setUp(self):
-        self.options = a_set()
+        self.options = a_list()
         self.for_option = swappFileForOption()
 
     # -----------------------------------------------------------------------
@@ -555,7 +555,7 @@ class TestFileForOption(unittest.TestCase):
             an_option("alphabet", "filename", ""))
         self.assertEqual("alphabet", asked.option)
 
-        options = swappOptionSet([an_option("alphabet", "filename", ""),
+        options = swappOptionList([an_option("alphabet", "filename", ""),
                              an_option("other", "filename", "")])
         self.for_option.take_in(options, "alphabet", "sampa-to-ipa.csv")
 

@@ -47,7 +47,7 @@ class swappValueAcceptance:
     """Say whether a value suits the option it is given for.
 
     It is given an option and a value, and it answers. It reads no disk,
-    holds no set and knows no page, and it judges nothing of what a value
+    holds no list and knows no page, and it judges nothing of what a value
     means: two values which contradict each other are both accepted.
 
     """

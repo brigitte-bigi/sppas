@@ -1108,6 +1108,34 @@ class TestFilterRelationTier(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_options_of_relations(self):
+        """Each relation can have its own options."""
+        f = sppasTierFilters(self.tier)
+        for before, after, expected in ((1, 2, [1, 4]), (3, 1, [0, 2]), (3, 2, [0, 1, 2, 4])):
+            res = f.rel(self.rtier, ("before", {"max_delay": before}), ("after", {"max_delay": after}))
+            self.assertEqual([self.tier[i] for i in expected], list(res), (before, after))
+
+        # a percentage for a relation, and a duration for the other one
+        for overlap, overlapped, expected in ((50, 1, ["overlaps", "overlappedby"]), (51, 1, ["overlappedby"]),
+                                              (50, 2, ["overlaps"])):
+            res = f.rel(self.rtier, ("overlaps", {"overlap_min": overlap, "percent": True}),
+                        ("overlappedby", {"overlapped_min": overlapped}))
+            self.assertEqual(expected, res.get_value(self.tier[3]), (overlap, overlapped))
+
+        # the options which are not given with a relation are the ones of all of them
+        res = f.rel(self.rtier, "before", ("after", {"max_delay": 2}), max_delay=1)
+        self.assertEqual([self.tier[1], self.tier[4]], list(res))
+        res = f.rel(self.rtier, ("before", dict()), max_delay=3)
+        self.assertEqual([self.tier[0], self.tier[2]], list(res))
+
+        # a relation prefixed with "not_"
+        res = f.rel(self.rtier, ("not_before", {"max_delay": 3}))
+        self.assertEqual([self.tier[i] for i in (1, 3, 4, 5)], list(res))
+        with self.assertRaises(KeyError):
+            f.rel(self.rtier, ("unknown", {"max_delay": 3}))
+
+    # -----------------------------------------------------------------------
+
     def test_combined_relations(self):
         f = sppasTierFilters(self.tier)
         res1 = f.rel(self.rtier, "overlaps", "overlappedby")
@@ -1219,6 +1247,15 @@ class TestRelationFilterTier(unittest.TestCase):
             sppasInterval(sppasPoint(5), sppasPoint(8))))
         self.rtier.create_annotation(sppasLocation(
             sppasInterval(sppasPoint(8), sppasPoint(11))))
+
+    # -----------------------------------------------------------------------
+
+    def test_options_of_relations(self):
+        """Each relation is filtered with its own options."""
+        relations = [("before", {"max_delay": 1}), ("after", {"max_delay": 2})]
+        res = RelationFilterTier((relations, []), annot_format=True).filter_tier(self.tier, self.rtier)
+        self.assertEqual([3, 9], [ann.get_lowest_localization().get_midpoint() for ann in res])
+        self.assertEqual(["after", "after"], [ann.get_best_tag().get_content() for ann in res])
 
     # -----------------------------------------------------------------------
 

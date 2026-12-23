@@ -46,7 +46,7 @@ from ...swapp_core.swappsg import swapp_settings
 from ..files.files_chooser import swappFileChooser
 
 from .options_request import swappFileRequest
-from .options_set import swappOptionSet
+from .options_list import swappOptionList
 
 # ---------------------------------------------------------------------------
 
@@ -114,13 +114,13 @@ class swappFileForOption:
 
     # -----------------------------------------------------------------------
 
-    def take_in(self, options: swappOptionSet, key: str, filename: str) -> None:
+    def take_in(self, options: swappOptionList, key: str, filename: str) -> None:
         """Set the file which came back as the value of the option it was asked for.
 
-        :param options: (swappOptionSet) The set the option belongs to
+        :param options: (swappOptionList) The list the option belongs to
         :param key: (str) Key of the option the file was asked for
         :param filename: (str) What came back
-        :raises: KeyError: No option of the set has this key
+        :raises: KeyError: No option of the list has this key
 
         """
         options.set_value(key, filename)

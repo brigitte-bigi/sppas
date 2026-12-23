@@ -365,23 +365,24 @@ class AllensRelationsTable(ulc.UltimateListCtrl):
     # -----------------------------------------------------------------------
 
     def get_selected_relations(self):
-        """Return a tuple with a list of functions and a list of options."""
+        """Return a tuple with a list of functions and a list of options.
+
+        A function which has an option is given with it: (name, {option: value}).
+        The list of the options of all the functions is empty.
+
+        """
         fcts = list()
-        opts = list()
 
         for i, option in enumerate(self._optionCtrlList, 1):
             if self.IsItemChecked(i, col=0):
                 func_name = ALLEN_RELATIONS[i-1][0]
-                fcts.append(func_name)
+                option_name = ALLEN_RELATIONS[i-1][4]
+                if len(option_name) > 0:
+                    fcts.append((func_name, {option_name: option.GetValue()}))
+                else:
+                    fcts.append(func_name)
 
-                try:
-                    option_value = option.GetValue()
-                    option_name = ALLEN_RELATIONS[i-1][4]
-                    opts.append((option_name, option_value))
-                except:
-                    pass
-
-        return fcts, opts
+        return fcts, list()
 
 # ---------------------------------------------------------------------------
 

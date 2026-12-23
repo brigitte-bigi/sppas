@@ -44,12 +44,12 @@ from sppas.ui import _
 
 from .options_file import swappFileForOption
 from .options_record import swappOptionsRecord
-from .options_record import FIELD_SET
+from .options_record import FIELD_LIST
 from .options_record import TASK_CLOSE
 from .options_record import TASK_FILE
 from .options_record import TASK_VALIDATE
 from .options_record import TASKS
-from .options_set import swappOptionSet
+from .options_list import swappOptionList
 from .options_view import swappOptionsView
 
 # ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ MSG_NO_FILE = _("No file was obtained.")
 class swappOptionsController:
     """Read the task a request carries, and answer it.
 
-    It is called once per request: the set is rebuilt from what the page
+    It is called once per request: the list is rebuilt from what the page
     transmitted, the values she gave are taken in, and one task is done.
 
     """
@@ -77,7 +77,7 @@ class swappOptionsController:
         self.__view = view
         self.__files = swappFileForOption()
         self.__record = swappOptionsRecord()
-        self.__record.set = swappOptionSet(options)
+        self.__record.options = swappOptionList(options)
 
     # -----------------------------------------------------------------------
 
@@ -102,24 +102,24 @@ class swappOptionsController:
     def handle(self, data: dict) -> None:
         """Rebuild the record from what a page sent, and do the task it asks.
 
-        What carries no set of this service changes nothing: it is a first
+        What carries no list of this service changes nothing: it is a first
         request, and the options are the ones the app handed over.
 
         :param data: (dict) What a page sent
 
         """
-        if isinstance(data, dict) is False or FIELD_SET not in data:
+        if isinstance(data, dict) is False or FIELD_LIST not in data:
             return
 
         _record = swappOptionsRecord.parse(data)
         if _record.task not in (TASK_VALIDATE, TASK_FILE, TASK_CLOSE):
             raise NotImplementedError
 
-        # Every request carries the whole set: what she gave is taken in
+        # Every request carries the whole list: what she gave is taken in
         # whatever the task, so that asking for a file loses nothing of it;
         # but giving it up, which takes in nothing.
         if _record.task != TASK_CLOSE:
-            _record.set.validate(_record.given)
+            _record.options.validate(_record.given)
         if _record.task == TASK_FILE:
             self.__obtain_file(_record)
 
@@ -139,7 +139,7 @@ class swappOptionsController:
         :return: (list of sppasOption)
 
         """
-        return self.__record.set.for_app()
+        return self.__record.options.get_options()
 
     # -----------------------------------------------------------------------
     # Private
@@ -153,11 +153,11 @@ class swappOptionsController:
         :param record: (swappOptionsRecord) The record of the request
 
         """
-        for _option in record.set.for_app():
+        for _option in record.options.get_options():
             if _option.get_key() == record.asked:
                 _request = self.__files.ask_for(_option)
                 _filename = self.__files.file_of(_request)
                 if len(_filename) > 0:
-                    self.__files.take_in(record.set, _request.option, _filename)
+                    self.__files.take_in(record.options, _request.option, _filename)
                 else:
                     record.said = MSG_NO_FILE
