@@ -595,6 +595,11 @@ class TestTagCompare(unittest.TestCase):
         self.assertTrue(self.tc.regexp(sppasTag("abc"), "^a[a-z]"))
         self.assertFalse(self.tc.regexp(sppasTag("abc"), "d"))
 
+        # the pattern is searched anywhere, except if it is anchored
+        self.assertTrue(self.tc.regexp(sppasTag("abc"), "b"))
+        self.assertTrue(self.tc.regexp(sppasTag("abc"), "c$"))
+        self.assertFalse(self.tc.regexp(sppasTag("abc"), "^b"))
+
         with self.assertRaises(TypeError):
             self.tc.regexp("abc", b("B"))
 

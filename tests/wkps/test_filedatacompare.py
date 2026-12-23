@@ -296,7 +296,7 @@ class TestCompareStrings(unittest.TestCase):
         ("iendswith", "XYZ", "abc"),
         ("contains", "c-x", "C-X"),
         ("icontains", "C-X", "c_x"),
-        ("regexp", "^A.*z$", "xyz")
+        ("regexp", "c.x", "^xyz")
     )
 
     def __check(self, comparator, item):
@@ -364,8 +364,25 @@ class TestCompareStrings(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestInvalidRegexp(unittest.TestCase):
-    """Test the comparisons with a regular expression which is not valid."""
+class TestRegexp(unittest.TestCase):
+    """Test the comparisons with a regular expression."""
+
+    def test_regexp(self):
+        """The pattern is searched anywhere, except if it is anchored."""
+        filename = FileName(__file__)
+        for comparator, data in ((sppasFileBaseCompare(), filename), (sppasFileNameCompare(), filename),
+                                 (sppasFileRefCompare(), sppasCatReference("ref_data")),
+                                 (sppasRefAttributeCompare(), sppasRefAttribute("name", "my data"))):
+            with self.subTest(comparator=comparator.__class__.__name__):
+                self.assertTrue(comparator.regexp(data, "dat[a-z]"))
+                self.assertFalse(comparator.regexp(data, "^dat[a-z]"))
+                self.assertFalse(comparator.regexp(data, "dat[0-9]"))
+
+        comparator = sppasFileExtCompare()
+        self.assertTrue(comparator.regexp(filename, "(?i)py$"))
+        self.assertFalse(comparator.regexp(filename, "(?i)^py"))
+
+    # -----------------------------------------------------------------------
 
     def test_invalid_regexp(self):
         filename = FileName(__file__)

@@ -246,7 +246,7 @@ class sppasTagCompare(sppasBaseComparator):
 
     @staticmethod
     def regexp(tag, pattern):
-        """test if text matches pattern.
+        """Test if the pattern is found anywhere in the text.
 
         :param tag: (sppasTag) Tag to compare.
         :param pattern: (unicode) Pattern to search.
@@ -259,7 +259,7 @@ class sppasTagCompare(sppasBaseComparator):
             raise AnnDataTypeError(tag, "sppasTag")
         text = tag.get_content()
 
-        return sppasTagCompare._fix_regexp(pattern).match(text) is not None
+        return sppasTagCompare._fix_regexp(pattern).search(text) is not None
 
     # -----------------------------------------------------------------------
     # Methods for numerical tags

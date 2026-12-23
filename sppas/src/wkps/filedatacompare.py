@@ -260,7 +260,7 @@ class sppasFileBaseCompare(sppasBaseComparator):
 
     @staticmethod
     def regexp(fb, pattern):
-        """Test if text matches pattern.
+        """Test if the pattern is found anywhere in the text.
 
         :param fb: (FileBase) Instance to compare.
         :param pattern: (unicode) Pattern to search.
@@ -273,7 +273,7 @@ class sppasFileBaseCompare(sppasBaseComparator):
             raise sppasTypeError(fb, "FileBase")
         text = fb.id
 
-        return sppasFileBaseCompare._fix_regexp(pattern).match(text) is not None
+        return sppasFileBaseCompare._fix_regexp(pattern).search(text) is not None
 
     # -----------------------------------------------------------------------
     # State
@@ -545,7 +545,7 @@ class sppasFileNameCompare(sppasBaseComparator):
 
     @staticmethod
     def regexp(fn, pattern):
-        """Test if text matches pattern.
+        """Test if the pattern is found anywhere in the text.
 
         :param fn: (FileName) Name to compare.
         :param pattern: (unicode) Pattern to search.
@@ -558,7 +558,7 @@ class sppasFileNameCompare(sppasBaseComparator):
             raise sppasTypeError(fn, "FileName")
         text = fn.name
 
-        return sppasFileNameCompare._fix_regexp(pattern).match(text) is not None
+        return sppasFileNameCompare._fix_regexp(pattern).search(text) is not None
 
 # ---------------------------------------------------------------------------
 
@@ -749,7 +749,7 @@ class sppasFileExtCompare(sppasBaseComparator):
 
     @staticmethod
     def regexp(fn, pattern):
-        """Test if text matches pattern.
+        """Test if the pattern is found anywhere in the text.
 
         :param fn: (FileName) 
         :param pattern: (unicode) Pattern to search.
@@ -762,7 +762,7 @@ class sppasFileExtCompare(sppasBaseComparator):
             raise sppasTypeError(fn, "FileName")
         text = fn.extension
 
-        return sppasFileExtCompare._fix_regexp(pattern).match(text) is not None
+        return sppasFileExtCompare._fix_regexp(pattern).search(text) is not None
 
 # ---------------------------------------------------------------------------
 
@@ -953,7 +953,7 @@ class sppasFileRefCompare(sppasBaseComparator):
 
     @staticmethod
     def regexp(cat, pattern):
-        """Test if id matches pattern.
+        """Test if the pattern is found anywhere in the id.
 
         :param cat: (sppasCatReference)
         :param pattern: (unicode) Pattern to search.
@@ -966,7 +966,7 @@ class sppasFileRefCompare(sppasBaseComparator):
             raise sppasTypeError(cat, "FileName")
         text = cat.id
 
-        return sppasFileRefCompare._fix_regexp(pattern).match(text) is not None
+        return sppasFileRefCompare._fix_regexp(pattern).search(text) is not None
 
 # ---------------------------------------------------------------------------
 
@@ -1158,7 +1158,7 @@ class sppasRefAttributeCompare(sppasBaseComparator):
 
     @staticmethod
     def regexp(att, pattern):
-        """Test if att matches pattern.
+        """Test if the pattern is found anywhere in the value of att.
 
         :param att: (sppasRefAttribute)
         :param pattern: (unicode) Pattern to search.
@@ -1171,7 +1171,7 @@ class sppasRefAttributeCompare(sppasBaseComparator):
             raise sppasTypeError(att, "sppasRefAttribute")
         text = att.get_value()
 
-        return sppasRefAttributeCompare._fix_regexp(pattern).match(text) is not None
+        return sppasRefAttributeCompare._fix_regexp(pattern).search(text) is not None
 
     # -----------------------------------------------------------------------
 

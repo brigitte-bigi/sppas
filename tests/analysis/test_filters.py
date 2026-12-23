@@ -434,8 +434,9 @@ class TestFiltersResults(unittest.TestCase):
         self.assertEqual([2, 3], self.__indexes(self.filters.tag(istartswith="t")))
         self.assertEqual([1], self.__indexes(self.filters.tag(regexp="^p.+t")))
 
-        # a regular expression is searched at the beginning of the tag
-        self.assertEqual([2], self.__indexes(self.filters.tag(regexp="ta")))
+        # a regular expression is searched anywhere in the tag
+        self.assertEqual([1, 2], self.__indexes(self.filters.tag(regexp="ta")))
+        self.assertEqual([2], self.__indexes(self.filters.tag(regexp="^ta")))
 
     # -----------------------------------------------------------------------
 
