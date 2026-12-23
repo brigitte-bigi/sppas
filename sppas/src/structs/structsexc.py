@@ -1,41 +1,45 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.structs.structsexc.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Exceptions of the package structs.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    structs.structsexc.py
-    ~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -48,7 +52,12 @@ class MetaKeyError(KeyError):
 
     """
 
-    def __init__(self, key):
+    def __init__(self, key: str):
+        """Create a MetaKeyError instance.
+
+        :param key: (str) The unknown key
+
+        """
         self.parameter = error(6010) + \
                          (error(6010, "structs")).format(meta=key)
 
@@ -66,7 +75,12 @@ class LangTypeError(TypeError):
 
     """
 
-    def __init__(self, lang_type):
+    def __init__(self, lang_type: str):
+        """Create a LangTypeError instance.
+
+        :param lang_type: (str) The unknown type of resource
+
+        """
         self.parameter = error(6020) + \
                          (error(6020, "structs")).format(string=lang_type)
 
@@ -79,11 +93,16 @@ class LangTypeError(TypeError):
 class LangPathError(TypeError):
     """:ERROR 6024:.
 
-    The resource folder {dirname} does not exists.
+    The resource folder {dirname} does not exist.
 
     """
 
-    def __init__(self, folder):
+    def __init__(self, folder: str):
+        """Create a LangPathError instance.
+
+        :param folder: (str) The missing directory
+
+        """
         self.parameter = error(6024) + \
                          (error(6024, "structs")).format(dirname=folder)
 
@@ -101,7 +120,12 @@ class LangNameError(ValueError):
 
     """
 
-    def __init__(self, lang):
+    def __init__(self, lang: str):
+        """Create a LangNameError instance.
+
+        :param lang: (str) The unknown language
+
+        """
         self.parameter = error(6028) + \
                          (error(6028, "structs")).format(lang=lang)
 

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -55,12 +55,10 @@ from .baseoption import sppasBaseOption
 from .baseoption import sppasOption
 from .lang import sppasLangResource
 from .metainfo import sppasMetaInfo
-from .tips import sppasTips
 
 __all__ = (
     "sppasBaseOption",
     "sppasOption",
     "sppasLangResource",
-    "sppasMetaInfo",
-    "sppasTips"
+    "sppasMetaInfo"
 )

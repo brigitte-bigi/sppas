@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.structs.basecompare.py
+:filename: sppas.src.structs.lang.py
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
 :summary:  Manage one language installed in the 'resources' folder.
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 
@@ -65,9 +66,7 @@ class sppasLangResource:
     RESOURCES_TYPES = ["file", "directory"]
 
     def __init__(self):
-        """Create a sppasLangResource instance.
-
-        """
+        """Create a sppasLangResource instance."""
         # All available language resources (type, path, filename, extension)
         self._rtype = ""
         self._rpath = ""
@@ -86,7 +85,7 @@ class sppasLangResource:
 
     # ------------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Set all members to their default value."""
         self._rtype = ""
         self._rpath = ""
@@ -102,13 +101,13 @@ class sppasLangResource:
     # Getters
     # ------------------------------------------------------------------------
 
-    def is_lang_resource(self):
-        """Return False if the given resource is not representing a language."""
+    def is_lang_resource(self) -> bool:
+        """Return False if the resource is not representing a language."""
         return self._rlang
 
     # ------------------------------------------------------------------------
 
-    def get_lang(self):
+    def get_lang(self) -> str:
         """Return the language name.
 
         Language names in SPPAS are commonly represented in iso-639-3.
@@ -116,25 +115,29 @@ class sppasLangResource:
         known human languages. "und" is representing an undetermined language.
         See <http://www-01.sil.org/iso639-3/> for details...
 
-        :returns: (str) Language code or an empty string if no lang was set.
+        :return: (str) Language code or an empty string if no lang was set.
 
         """
         return self.lang
 
     # ------------------------------------------------------------------------
 
-    def get_langlist(self):
+    def get_langlist(self) -> list:
         """Return the list of available languages.
 
-        :returns: List of str
+        :return: (list of str) Language codes
 
         """
         return self.langlist
 
     # ------------------------------------------------------------------------
 
-    def get_langresource(self):
-        """Return the resource name defined for the given language."""
+    def get_langresource(self) -> str:
+        """Return the resource name defined for the selected language.
+
+        :return: (str) Name of a file or of a directory, with its path
+
+        """
         if self._rlang is True:
             # The resource is language dependent
             # Is there a resource available for this language?
@@ -148,24 +151,25 @@ class sppasLangResource:
 
     # ------------------------------------------------------------------------
 
-    def get_resourcetype(self):
-        """Return the language type."""
+    def get_resourcetype(self) -> str:
+        """Return the type of the resource: "file", "directory" or ""."""
         return self._rtype
 
     # ------------------------------------------------------------------------
 
-    def get_resourceext(self):
-        """Return the language extension."""
+    def get_resourceext(self) -> str:
+        """Return the extension of the files of the resource."""
         return self._rext
 
     # ------------------------------------------------------------------------
     # Setters
     # ------------------------------------------------------------------------
 
-    def set_type(self, resource_type):
+    def set_type(self, resource_type: str) -> None:
         """Set the type of the resource.
 
         :param resource_type: (str) One of "file" or "directory".
+        :raises: LangTypeError: Invalid given type
 
         """
         resource_type = str(resource_type)
@@ -177,10 +181,11 @@ class sppasLangResource:
 
     # ------------------------------------------------------------------------
 
-    def set_path(self, resource_path):
+    def set_path(self, resource_path: str) -> None:
         """Fix the language resource path.
 
         :param resource_path: (str) Relative path to find the resource.
+        :raises: LangPathError: The path does not exist in the resources
 
         """
         resource_path = str(resource_path)
@@ -194,7 +199,7 @@ class sppasLangResource:
 
     # ------------------------------------------------------------------------
 
-    def set_filename(self, resource_filename):
+    def set_filename(self, resource_filename: str) -> None:
         """Fix the language resource filename.
 
         :param resource_filename: (str) Resource filename.
@@ -204,7 +209,7 @@ class sppasLangResource:
 
     # ------------------------------------------------------------------------
 
-    def set_extension(self, resource_extension):
+    def set_extension(self, resource_extension: str) -> None:
         """Fix the language resource file extension.
 
         :param resource_extension: (str) Resource filename extension.
@@ -214,16 +219,19 @@ class sppasLangResource:
 
     # ------------------------------------------------------------------------
 
-    def set(self, rtype, rpath, rname="", rext="", rlang=True):
+    def set(self, rtype: str, rpath: str, rname: str = "", rext: str = "", rlang: bool = True) -> None:
         """Set resources then fix the list of available languages.
+
+        The languages are the ones of the files, or of the directories, which
+        are directly in the given path.
 
         :param rtype: (str) Resource type. One of: "file" or "directory"
         :param rpath: (str) Resource path
         :param rname: (str) Resource file name
-        :param rext: (str)  Resource extension
+        :param rext: (str) Resource extension, required to get the languages of the files
         :param rlang: (bool) Language-dependent resource
-
-        :raise: LangPathError: Invalid given rpath
+        :raises: LangTypeError: Invalid given rtype
+        :raises: LangPathError: Invalid given rpath
 
         """
         self.reset()
@@ -232,7 +240,7 @@ class sppasLangResource:
         self.set_type(rtype)
         try:
             self.set_path(rpath)
-        except:
+        except LangPathError:
             logging.error(f"Invalid resource path: {rpath}")
             raise
         self.set_filename(rname)
@@ -251,26 +259,27 @@ class sppasLangResource:
             if rtype == "file":
                 if len(rext) > 0:
                     sd = sppasDirUtils(directory)
-                    for selectedfile in sd.get_files(self._rext):
+                    for selectedfile in sd.get_files(self._rext, recurs=False):
                         filename, fext = os.path.splitext(selectedfile)
                         filename = os.path.basename(filename)
                         if filename.startswith(self._rname):
-                            self.langlist.append(filename.replace(self._rname, ""))
+                            self.langlist.append(filename[len(self._rname):])
             else:
                 self._rext = ""
                 if len(self._rname) > 0:
                     for dirname in os.listdir(directory):
-                        if dirname.startswith(rname) is True:
-                            self.langlist.append(dirname.replace(self._rname, ""))
+                        is_folder = os.path.isdir(os.path.join(directory, dirname))
+                        if dirname.startswith(self._rname) is True and is_folder is True:
+                            self.langlist.append(dirname[len(self._rname):])
 
     # ------------------------------------------------------------------------
 
-    def set_lang(self, lang, forced=False):
+    def set_lang(self, lang: str | None, forced: bool = False) -> None:
         """Set the language if valid.
 
         To reset the language, fix lang to None.
 
-        :param lang: (str) The language must be either UNDETERMINED or one of the language of the list.
+        :param lang: (str|None) The language must be either UNDETERMINED or one of the language of the list.
         :param forced: (bool) Force the language to be assigned even if it is not validated.
         :raises: LangNameError: Invalid given lang
 
@@ -279,7 +288,11 @@ class sppasLangResource:
             self.lang = ""
             return
 
-        if forced is False and lang.lower() != annots.UNDETERMINED and lang not in self.langlist:
+        if lang.lower() == annots.UNDETERMINED:
+            self.lang = annots.UNDETERMINED
+            return
+
+        if forced is False and lang not in self.langlist:
             raise LangNameError(lang)
 
         self.lang = lang

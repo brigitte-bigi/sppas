@@ -1,40 +1,44 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: tests.structs.test_metainfo.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Tests of the meta information.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    src.structs.tests.test_metainfo.py
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
+
 import unittest
 
 from sppas.core.coreutils import u
@@ -72,7 +76,7 @@ class TestMetaInfo(unittest.TestCase):
         self.assertFalse(meta.is_enable_metainfo('author'))
         self.assertEqual(len(meta.keys_enabled()), 0)
         # enable
-        meta.enable_metainfo('author', True)
+        meta.enable_metainfo('author')
         self.assertEqual(len(meta.keys_enabled()), 1)
         self.assertTrue(meta.is_enable_metainfo('author'))
 
@@ -80,14 +84,10 @@ class TestMetaInfo(unittest.TestCase):
         meta = sppasMetaInfo()
         meta.add_metainfo('author', 'moi')
 
-        with self.assertRaises(MetaKeyError):
-            meta.pop_metainfo('toto')
-        with self.assertRaises(MetaKeyError):
-            meta.enable_metainfo('toto')
-        with self.assertRaises(MetaKeyError):
-            meta.get_metainfo('toto')
-        with self.assertRaises(MetaKeyError):
-            meta.is_enable_metainfo('toto')
+        for method in (meta.pop_metainfo, meta.enable_metainfo, meta.get_metainfo, meta.is_enable_metainfo):
+            with self.assertRaises(MetaKeyError) as raised:
+                method('toto')
+            self.assertIn('toto', str(raised.exception))
 
     def test_pop(self):
         meta = sppasMetaInfo()
@@ -102,3 +102,30 @@ class TestMetaInfo(unittest.TestCase):
         self.assertTrue(u("éè") in meta.keys_enabled())
         self.assertEqual(meta.get_metainfo('éè'), 'moi')
         self.assertEqual(meta.get_metainfo(u('éè')), 'moi')
+
+    # -----------------------------------------------------------------------
+
+    def test_bytes(self):
+        """The bytes and the string of a text are the same key."""
+        meta = sppasMetaInfo()
+        meta.add_metainfo("été", 1)
+        self.assertEqual(1, meta.get_metainfo("été".encode("utf-8")))
+        meta.add_metainfo(3, "three")
+        self.assertEqual("three", meta.get_metainfo("3"))
+
+    # -----------------------------------------------------------------------
+
+    def test_order(self):
+        """The keys are in the order they were added, even if one is updated."""
+        meta = sppasMetaInfo()
+        for key in ("c", "a", "b"):
+            meta.add_metainfo(key, None)
+        meta.enable_metainfo("a", False)
+        self.assertEqual(["c", "b"], meta.keys_enabled())
+        self.assertEqual(3, len(meta))
+        self.assertIsNone(meta.get_metainfo("a"))
+
+        # A key which is updated is enabled again.
+        meta.add_metainfo("a", "new")
+        self.assertEqual(["c", "a", "b"], meta.keys_enabled())
+        self.assertEqual("new", meta.get_metainfo("a"))

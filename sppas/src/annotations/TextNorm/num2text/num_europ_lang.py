@@ -2,6 +2,7 @@
 """
 :filename: sppas.src.annotations.TextNorm.num2text.num_europ_lang.py
 :author:   Brigitte Bigi
+:contributor: Barthélémy Drabczuk
 :contact:  contact@sppas.org
 :summary:  Convert numbers into words for the European languages.
 
@@ -48,13 +49,6 @@ from .num_base import sppasNumBase
 
 class sppasNumEuropeanType(sppasNumBase):
     """Convert numbers into words for the European languages.
-
-    :author:       Brigitte Bigi
-    :contributor:  Barthélémy Drabczuk
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      AGPL, v3
-    :copyright:    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
 
     """
 

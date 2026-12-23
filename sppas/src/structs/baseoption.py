@@ -1,41 +1,45 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.structs.baseoption.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Classes to manage an un-typed value, with its type and its description.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    structs.baseoption.py
-    ~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
 
+from __future__ import annotations
 # distutils package is removed in python version 3.12 (PEP 632)
 # from distutils.util import strtobool
 from sppas.core.coreutils import u
@@ -44,25 +48,27 @@ from sppas.core.coreutils import binary_type
 
 # ----------------------------------------------------------------------------
 
-def strtobool(val):
+
+def strtobool(val: str) -> int:
     """Convert a string representation of truth to true (1) or false (0).
 
     True values are 'y', 'yes', 't', 'true', 'on', and '1'.
-    False values are 'n', 'no', 'f', 'false', 'off', and '0'. 
-    Unknown values re the rest!
+    False values are 'n', 'no', 'f', 'false', 'off', and '0'.
+    Unknown values are the rest!
 
     It is useful to solve the following:
-    >>>bool("False")
-    >>>True
+    >>> bool("False")
+    >>> True
 
     :example:
-    >>>bool(strtobool("False")
-    >>>False
-    >>>bool(strtobool("y"))
-    >>>True
-    >>>bool(strtobool("foo"))
-    >>>True
+    >>> bool(strtobool("False"))
+    >>> False
+    >>> bool(strtobool("y"))
+    >>> True
+    >>> bool(strtobool("foo"))
+    >>> True
 
+    :param val: (str) A string, whatever its case
     :return: (int) 1 for True, 0 for False, -1 for unknown.
 
     """
@@ -80,12 +86,6 @@ def strtobool(val):
 class sppasBaseOption(object):
     """Class to deal with one option.
 
-    :author:       Brigitte Bigi
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      GPL, v3
-    :copyright:    Copyright (C) 2011-2019  Brigitte Bigi, CNRS
-
     In many situations, we have to store an un-typed data and its type
     separately, plus eventually other information like a description.
     Such data is called "option".
@@ -98,10 +98,10 @@ class sppasBaseOption(object):
     >>> o = sppasBaseOption("integer", "3")
     >>> v = o.get_value()
     >>> type(v)
-    >>> <type 'int'>
+    >>> <class 'int'>
     >>> v = o.get_untypedvalue()
     >>> type(v)
-    >>> <type 'str'>
+    >>> <class 'str'>
 
     """
 
@@ -110,19 +110,21 @@ class sppasBaseOption(object):
         'int': int,
         'bool': lambda x: bool(strtobool(x)),
         'str': str,
-        'file': str
+        'file': str,
+        'filename': str,
+        'filepath': str
     }
 
-    def __init__(self, option_type, option_value=""):
+    def __init__(self, option_type: str, option_value=""):
         """Create a sppasBaseOption instance.
 
-        The type of an option is one of the key of type_mapping (i.e. 'int',
+        The type of an option is one of the keys of type_mappings (i.e. 'int',
         'bool', 'float', ...). Notice that the type will be normalized. For
-        example, 'int, 'integer', 'long or 'short' will be all stored into
+        example, 'int', 'integer', 'long' or 'short' will be all stored into
         'int' type.
 
         :param option_type: (str) Type of the option.
-        :param option_value: (str) Value of the option.
+        :param option_value: (any) Un-typed value of the option.
 
         """
         self._type = ""
@@ -136,10 +138,10 @@ class sppasBaseOption(object):
     # Getters
     # ------------------------------------------------------------------------
 
-    def get_type(self):
+    def get_type(self) -> str:
         """Return the type of the option.
 
-        :returns: normalized value of the type
+        :return: (str) One of "bool", "int", "float", "str", "filename" or "filepath"
 
         """
         return self._type
@@ -151,19 +153,26 @@ class sppasBaseOption(object):
 
         i.e. without taking the given type into account.
 
+        :return: (any) Un-typed value of the option
+
         """
         return self._value
 
     # ------------------------------------------------------------------------
 
     def get_value(self):
-        """Return the typed-value or None if the type is unknown."""
+        """Return the typed-value or None if the type is unknown.
+
+        The values which are true are the ones of strtobool().
+
+        :raises: ValueError: The value is not a number but the type is "int" or "float"
+        :return: (bool|int|float|str|None) Value, converted into the type of the option
+
+        """
         if self._type == "bool":
             if isinstance(self._value, bool):
                 return self._value
-            if self._value.lower() == "true":
-                return True
-            return False
+            return strtobool(u(self._value).strip()) == 1
 
         elif self._type == "int":
             return int(self._value)
@@ -182,19 +191,19 @@ class sppasBaseOption(object):
 
     # ------------------------------------------------------------------------
 
-    def get_name(self):
-        """Return the name of to this option."""
+    def get_name(self) -> str:
+        """Return the name of this option."""
         return self._name
 
     # ------------------------------------------------------------------------
 
-    def get_text(self):
+    def get_text(self) -> str:
         """Return the brief text which describes the option."""
         return self._text
 
     # ------------------------------------------------------------------------
 
-    def get_description(self):
+    def get_description(self) -> str:
         """Return the long text which describes the option."""
         return self._description
 
@@ -202,7 +211,7 @@ class sppasBaseOption(object):
     # Setters
     # ------------------------------------------------------------------------
 
-    def set(self, other):
+    def set(self, other: sppasBaseOption) -> None:
         """Set self from another instance.
 
         :param other: (sppasBaseOption) The option from which to get info.
@@ -216,14 +225,14 @@ class sppasBaseOption(object):
 
     # ------------------------------------------------------------------------
 
-    def set_type(self, option_type):
+    def set_type(self, option_type: str) -> bool:
         """Set a new type.
 
-        Possible types are: 'int', 'bool', 'float', 'str'.
-        If the given type is not valid, it will be set to 'str'.
+        Possible types are: 'int', 'bool', 'float', 'filename', 'filepath'.
+        Any other given type is set to 'str'.
 
         :param option_type: (str) Type of the option
-        :returns: True if option_type is valid and set.
+        :return: (bool) False if the type is set to 'str'
 
         """
         option_type = str(option_type)
@@ -257,37 +266,37 @@ class sppasBaseOption(object):
 
     # ------------------------------------------------------------------------
 
-    def set_value(self, value):
+    def set_value(self, value) -> None:
         """Set a new value.
 
-        :param value: (any type) Un-typed value of the option.
+        :param value: (any) Un-typed value of the option.
 
         """
         self._value = value
 
     # ------------------------------------------------------------------------
 
-    def set_name(self, name):
+    def set_name(self, name: str) -> None:
         """Set a name to describe the option.
 
-        :param name: (str) Option description.
+        :param name: (str) Name of the option.
 
         """
         self._name = name
 
     # ------------------------------------------------------------------------
 
-    def set_text(self, text):
+    def set_text(self, text: str) -> None:
         """Set a brief text to describe the option.
 
-        :param text: (str) Option description.
+        :param text: (str) Brief text about the option.
 
         """
         self._text = text
 
     # ------------------------------------------------------------------------
 
-    def set_description(self, description):
+    def set_description(self, description: str) -> None:
         """Set a long text to describe the option.
 
         :param description: (str) Option description.
@@ -301,20 +310,14 @@ class sppasBaseOption(object):
 class sppasOption(sppasBaseOption):
     """Adds a key to a sppasBaseOption.
 
-    :author:       Brigitte Bigi
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      GPL, v3
-    :copyright:    Copyright (C) 2011-2019  Brigitte Bigi, CNRS
-
     """
 
-    def __init__(self, option_key, option_type="str", option_value=""):
+    def __init__(self, option_key, option_type: str = "str", option_value=""):
         """Create a sppasOption instance.
 
-        :param option_key: (any type) An identifier for that option.
+        :param option_key: (any) An identifier for that option.
         :param option_type: (str) Type of the option.
-        :param option_value: (str) The value of the option.
+        :param option_value: (any) Un-typed value of the option.
 
         """
         super(sppasOption, self).__init__(option_type, option_value)
@@ -323,5 +326,9 @@ class sppasOption(sppasBaseOption):
     # ----------------------------------------------------------------------------
 
     def get_key(self):
-        """Return the key of that option."""
+        """Return the key of that option.
+
+        :return: (any) Identifier of the option
+
+        """
         return self._key

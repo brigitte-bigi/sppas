@@ -2,6 +2,7 @@
 """
 :filename: sppas.src.annotations.TextNorm.num2text.num_fra.py
 :author:   Brigitte Bigi
+:contributor: Barthélémy Drabczuk
 :contact:  contact@sppas.org
 :summary:  Convert numbers into words for French.
 
@@ -46,13 +47,6 @@ from .num_europ_lang import sppasNumEuropeanType
 
 class sppasNumFrench(sppasNumEuropeanType):
     """Convert numbers into words for French.
-
-    :author:       Brigitte Bigi
-    :contributor:  Barthélémy Drabczuk
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      AGPL, v3
-    :copyright:    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
 
     """
 
