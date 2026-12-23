@@ -39,11 +39,11 @@
 
 """
 
+from __future__ import annotations
 import logging
 
-from sppas.core.coreutils import u
-from sppas.core.coreutils import text_type
-from sppas.core.coreutils import binary_type
+from sppas.core.config import sg
+
 from .datatype import sppasType
 
 # ---------------------------------------------------------------------------
@@ -65,20 +65,22 @@ class sppasCompare(object):
 
     """
 
-    def __init__(self, verbose=False, case_sensitive=False):
+    def __init__(self, verbose: bool = False, case_sensitive: bool = False):
         """Create a sppasCompare instance and set options.
 
-        :param verbose: (bool) Print comparison results on stdout
+        :param verbose: (bool) Log the reason why the data are not equal
         :param case_sensitive: (bool) Only to compare strings
 
         """
-        self._verbose = verbose
-        self._case_sensitive = case_sensitive
+        self._verbose = False
+        self._case_sensitive = False
+        self.set_verbose(verbose)
+        self.set_case_sensitive(case_sensitive)
 
     # -----------------------------------------------------------------------
 
-    def set_verbose(self, v):
-        """Print comparison results on stdout or not.
+    def set_verbose(self, v: bool) -> None:
+        """Log the reason why the data are not equal, or not.
 
         :param v: (bool) Enable or disable verbosity
 
@@ -87,7 +89,7 @@ class sppasCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def set_case_sensitive(self, v):
+    def set_case_sensitive(self, v: bool) -> None:
         """Compare strings with lower/upper case.
 
         :param v: (bool) Enable or not the case sensitive comparison of strings
@@ -97,16 +99,16 @@ class sppasCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def equals(self, data1, data2):
+    def equals(self, data1, data2) -> bool:
         """Compare two data sets of any type.
 
-        :param data1 (any) The data to compare.
-        :param data2 (any) The data to be compared with.
-        :returns: (bool) whether the 2 data sets are equals or not
+        :param data1: (any) The data to compare
+        :param data2: (any) The data to be compared with
+        :return: (bool) Whether the 2 data sets are equal or not. None is not equal to None.
 
         """
         if data1 is None or data2 is None:
-            if self._verbose:
+            if self._verbose is True:
                 logging.info("TypeError: None instead of data.")
             return False
 
@@ -120,12 +122,12 @@ class sppasCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def equals_lists(self, list1, list2):
+    def equals_lists(self, list1: list, list2: list) -> bool:
         """Compare two lists.
 
-        :param list1 (list) The list to compare.
-        :param list2 (list) The list to be compared with.
-        :returns: (bool) whether the 2 lists are equals or not
+        :param list1: (list) The list to compare
+        :param list2: (list) The list to be compared with
+        :return: (bool) Whether the 2 lists are equal or not
 
         """
         if list1 is None or list2 is None:
@@ -162,17 +164,17 @@ class sppasCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def equals_dictionaries(self, dict1, dict2):
+    def equals_dictionaries(self, dict1, dict2) -> bool:
         """Compare two dictionaries.
 
-        :param dict1: (dict or collection) The dict to compare.
-        :param dict2: (dict or collection) The dict to be compared with.
-        :returns: (bool) whether the 2 dictionaries are equals or not
+        :param dict1: (dict|collection) The dict to compare
+        :param dict2: (dict|collection) The dict to be compared with
+        :return: (bool) Whether the 2 dictionaries are equal or not
 
         """
         if dict1 is None or dict2 is None:
             if self._verbose is True:
-                logging.info("TypeError: None instead of lists.")
+                logging.info("TypeError: None instead of dictionaries.")
             return False
 
         if sppasType.is_dict(dict1) is False or \
@@ -182,10 +184,7 @@ class sppasCompare(object):
                              "Not same types (expected two dictionaries).")
             return False
 
-        shared_keys = set(dict2.keys()) & set(dict2.keys())
-
-        if not len(shared_keys) == len(dict1.keys()) or \
-           not len(shared_keys) == len(dict2.keys()):
+        if set(dict1.keys()) != set(dict2.keys()):
             if self._verbose is True:
                 logging.info("FALSE: not shared keys: {0} vs {1}"
                              "".format(dict1.keys(), dict2.keys()))
@@ -210,19 +209,29 @@ class sppasCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def equals_items(self, item1, item2):
+    def equals_items(self, item1, item2) -> bool:
         """Compare 2 items of type string or numeric.
 
-        :param item1: The string or numeric to compare
-        :param item2: The string or numeric to be compared with
-        :returns: (bool) whether the 2 items are equals or not
+        If one of them is a float, both are rounded to 4 digits.
+
+        :param item1: (any) The string or numeric to compare
+        :param item2: (any) The string or numeric to be compared with
+        :return: (bool) Whether the 2 items are equal or not
 
         """
-        if isinstance(item1, (text_type, binary_type)) is True:
+        if isinstance(item1, (str, bytes)) is True:
             return self.equals_strings(item1, item2)
 
-        if type(item1) is float or type(item2) is float:
-            if round(item1, 4) != round(item2, 4):
+        if isinstance(item1, float) is True or isinstance(item2, float) is True:
+            try:
+                rounded1 = round(item1, 4)
+                rounded2 = round(item2, 4)
+            except TypeError:
+                if self._verbose is True:
+                    logging.info("TypeError: Not same types (expected two numbers).")
+                return False
+
+            if rounded1 != rounded2:
                 if self._verbose is True:
                     logging.info("Float values rounded to "
                                  "4 digits are not equals: "
@@ -239,39 +248,49 @@ class sppasCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def equals_strings(self, item1, item2):
-        """Compare 2 data of type string or unicode.
+    def equals_strings(self, item1: str | bytes, item2: str | bytes) -> bool:
+        """Compare 2 data of type string or bytes.
 
-        :param item1: The string to compare
-        :param item2: The string to be compared with
-        :returns: (bool) whether the 2 items are equals or not
+        :param item1: (str|bytes) The string to compare
+        :param item2: (str|bytes) The string to be compared with
+        :return: (bool) Whether the 2 items are equal or not
 
         """
-        if isinstance(item1, (text_type, binary_type)) is False or \
-           isinstance(item2, (text_type, binary_type)) is False:
+        if isinstance(item1, (str, bytes)) is False or \
+           isinstance(item2, (str, bytes)) is False:
             if self._verbose is True:
                 logging.info("TypeError: Not same types "
                              "(expected two strings).")
             return False
 
-        if isinstance(item1, binary_type):
-            item1 = u(item1)
-        if isinstance(item2, binary_type):
-            item2 = u(item2)
+        # The bytes which can't be decoded are kept, so that they are compared too.
+        if isinstance(item1, bytes) is True:
+            item1 = item1.decode(sg.__encoding__, errors="surrogateescape")
+        if isinstance(item2, bytes) is True:
+            item2 = item2.decode(sg.__encoding__, errors="surrogateescape")
         if self._case_sensitive is False:
-            return item1.lower() == item2.lower()
+            item1 = item1.lower()
+            item2 = item2.lower()
 
-        return item1 == item2
+        if item1 != item2:
+            if self._verbose is True:
+                logging.info("Not equals: {0} {1}".format(item1, item2))
+            return False
 
-    # ----------------------------------------------------------------------
+        return True
+
+    # -----------------------------------------------------------------------
 
     @staticmethod
-    def contains(list1, list2):
+    def contains(list1: list, list2: list) -> bool:
         """Check if a list is contained in another one.
 
-        :param list1: (list)
-        :param list2: (list)
-        :returns: (bool)
+        The items of the second list must follow each other in the first one.
+        An empty list is contained in any other one.
+
+        :param list1: (list) The list to search in
+        :param list2: (list) The list to search for
+        :return: (bool) Whether list2 is contained in list1
 
         """
         for i in range(len(list1) - len(list2) + 1):

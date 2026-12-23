@@ -42,14 +42,14 @@ utils: utility classes.
 *****************************************************************************
 
 This package includes any utility class to extend python features.
-Currently, it implements a class to manage identically unicode data
-with all versions of python. It also includes a comparator of data
-which is very powerful for lists and dictionaries, a bidirectional
-dictionary, a representation of time, etc.
+Currently, it implements a comparator of data which is very powerful
+for lists and dictionaries, a bidirectional dictionary, a representation
+of time, the names of files, the content of folders, etc.
 
 Requires the following other packages:
 
 * config
+* coreutils
 
 """
 

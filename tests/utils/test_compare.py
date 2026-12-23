@@ -39,9 +39,11 @@
 
 """
 
+import collections
 import unittest
 
 from sppas.src.utils.compare import sppasCompare
+from sppas.src.utils.datatype import bidict
 
 # ---------------------------------------------------------------------------
 
@@ -101,3 +103,98 @@ class TestCompare(unittest.TestCase):
         self.assertFalse(sppasCompare.contains(list1, tuple1))
         self.assertFalse(sppasCompare.contains(list1, list7))
         self.assertFalse(sppasCompare.contains(list1, list8))
+
+    # -----------------------------------------------------------------------
+
+    def test_options(self):
+        """The options are the same ones when they are given to the constructor or set after."""
+        for value in (False, 0, None):
+            self.assertTrue(sppasCompare(case_sensitive=value).equals("A", "a"))
+            self.cmp.set_case_sensitive(value)
+            self.assertTrue(self.cmp.equals("A", "a"))
+        for value in (True, 1):
+            self.assertFalse(sppasCompare(case_sensitive=value).equals("A", "a"))
+            self.cmp.set_case_sensitive(value)
+            self.assertFalse(self.cmp.equals("A", "a"))
+
+            with self.assertLogs(level="INFO") as logs:
+                sppasCompare(verbose=value).equals([1], [1, 2])
+                self.cmp.set_verbose(value)
+                self.cmp.equals([1], [1, 2])
+            self.assertEqual(2, len(logs.output))
+
+    # -----------------------------------------------------------------------
+
+    def test_verbose(self):
+        """The reason of each difference is logged."""
+        self.cmp.set_verbose(True)
+        for data1, data2 in (
+                (None, 1), ([1], (1,)), ([1], [1, 2]), ({1: 2}, [1]), ({1: 2}, {2: 2}), (1.5, 1.6), (1.5, "a"), (1, 2),
+                ("a", 1), ("a", "b")):
+            with self.assertLogs(level="INFO") as logs:
+                self.assertFalse(self.cmp.equals(data1, data2))
+            self.assertEqual(1, len(logs.output), logs.output)
+
+        with self.assertLogs(level="INFO") as logs:
+            self.assertFalse(self.cmp.equals_lists(None, [1]))
+            self.assertFalse(self.cmp.equals_dictionaries({}, None))
+        self.assertIn("lists", logs.output[0])
+        self.assertIn("dictionaries", logs.output[1])
+
+    # -----------------------------------------------------------------------
+
+    def test_equals(self):
+        """Any type of data can be compared to any other one."""
+        self.assertFalse(self.cmp.equals(None, None))
+        data = (1, 1.5, "a", [1], (1,), {1: "a"}, "yes")
+        for i, data1 in enumerate(data):
+            for j, data2 in enumerate(data):
+                self.assertEqual(i == j, self.cmp.equals(data1, data2), (data1, data2))
+
+    # -----------------------------------------------------------------------
+
+    def test_equals_nested(self):
+        """The lists and the dictionaries are compared at any level."""
+        data = {"a": [1, {"b": [2., "C"]}], "d": {"e": None}}
+        self.assertTrue(self.cmp.equals(data, {"d": {"e": None}, "a": [1, {"b": [2.00001, "c"]}]}))
+        self.assertFalse(self.cmp.equals(data, {"d": {"e": None}, "a": [1, {"b": [2.1, "c"]}]}))
+        self.assertFalse(self.cmp.equals(data, {"d": {"e": 1}, "a": [1, {"b": [2., "c"]}]}))
+        self.assertFalse(self.cmp.equals(data, {"d": ["e"], "a": [1, {"b": [2., "c"]}]}))
+        self.assertFalse(self.cmp.equals([[1, 2], [3]], [[1, 2], 3]))
+
+    # -----------------------------------------------------------------------
+
+    def test_equals_dictionaries(self):
+        """The dictionaries have the same keys, whatever their type."""
+        self.assertFalse(self.cmp.equals_dictionaries({1: "a"}, {2: "a"}))
+        self.assertFalse(self.cmp.equals_dictionaries({1: "a", 2: "b"}, {1: "a", 3: "b"}))
+        self.assertFalse(self.cmp.equals_dictionaries({1: "a"}, {1: "a", 2: "b"}))
+        self.assertFalse(self.cmp.equals_dictionaries({1: "a", 2: "b"}, {1: "a"}))
+        self.assertTrue(self.cmp.equals_dictionaries({}, {}))
+        self.assertTrue(self.cmp.equals({"a": 1}, collections.OrderedDict({"a": 1})))
+        self.assertTrue(self.cmp.equals(bidict({"a": 1}), {"a": 1, 1: "A"}))
+
+    # -----------------------------------------------------------------------
+
+    def test_equals_float(self):
+        """A float is compared to any number, and it is different of anything else."""
+        self.assertTrue(self.cmp.equals_items(5., 5))
+        self.assertFalse(self.cmp.equals_items(5., 6))
+        for item in ("5.0", None, [5.], b"5"):
+            self.assertFalse(self.cmp.equals_items(5., item))
+            self.assertFalse(self.cmp.equals_items(item, 5.))
+
+    # -----------------------------------------------------------------------
+
+    def test_equals_strings(self):
+        """The bytes are the ones of a text, with the encoding of SPPAS."""
+        self.assertTrue(self.cmp.equals_strings("é", "é".encode("utf-8")))
+        self.assertTrue(self.cmp.equals_strings("É".encode("utf-8"), "é"))
+        self.assertTrue(self.cmp.equals_strings(b"abc", b"ABC"))
+        self.assertFalse(self.cmp.equals_strings(b"abc", b"abd"))
+        self.assertFalse(self.cmp.equals_strings("a", 1))
+        self.assertFalse(self.cmp.equals_strings(1, "a"))
+
+        # Some bytes which are not the ones of a text
+        self.assertTrue(self.cmp.equals_strings(b"\xff", b"\xff"))
+        self.assertFalse(self.cmp.equals_strings(b"\xff", b"\xfe"))

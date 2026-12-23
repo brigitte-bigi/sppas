@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.wkps.fileutils.py
+:filename: sppas.src.utils.fileutils.py
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
 :summary:  Utility classes to manage file names.
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import random
 import tempfile
@@ -62,30 +63,33 @@ class sppasFileUtils(object):
 
     """
 
-    def __init__(self, filename=None):
+    def __init__(self, filename: str | None = None):
         """Create a sppasFileUtils instance.
 
-        :param filename: (str) Name of the current file
+        :param filename: (str|None) Name of the current file
 
         """
         self._filename = filename
 
     # ------------------------------------------------------------------------
 
-    def get_filename(self):
-        """Return the current filename."""
+    def get_filename(self) -> str | None:
+        """Return the current filename.
 
+        :return: (str|None)
+
+        """
         return self._filename
 
     # ------------------------------------------------------------------------
 
-    def set_random(self, root="sppas_tmp", add_today=True, add_pid=True):
+    def set_random(self, root: str = "sppas_tmp", add_today: bool = True, add_pid: bool = True) -> str:
         """Set randomly a basename, i.e. a filename without extension.
 
         :param root: (str) String to start the filename
         :param add_today: (bool) Add today's information to the filename
         :param add_pid: (bool) Add the process PID to the filename
-        :returns: a random name of a non-existing file or directory
+        :return: (str) A random name of a non-existing file or directory
 
         """
         # get the system temporary directory
@@ -96,10 +100,10 @@ class sppasFileUtils(object):
 
             filename = root + "_"
 
-            if add_today:
+            if add_today is True:
                 today = str(date.today())
                 filename = filename + today + "_"
-            if add_pid:
+            if add_pid is True:
                 pid = str(os.getpid())
                 filename = filename + pid + "_"
 
@@ -115,30 +119,46 @@ class sppasFileUtils(object):
 
     # ------------------------------------------------------------------------
 
-    def exists(self, directory=None):
+    def exists(self, directory: str | None = None) -> str | None:
         """Check if the file exists, or exists in a given directory.
 
-        Case-insensitive test on all platforms.
+        Case-insensitive test on all platforms. If several files have the same
+        name with another case, the one with exactly the given name is preferred.
 
-        :param directory: (str) Optional directory to test if a file exists.
-        :returns: the filename (including directory) or None
+        :param directory: (str|None) Optional directory to test if a file exists
+        :return: (str|None) The filename (including directory), or None if it does not exist
 
         """
+        if self._filename is None:
+            return None
         if directory is None:
             directory = os.path.dirname(self._filename)
 
-        for x in os.listdir(directory):
-            if os.path.basename(self._filename.lower()) == x.lower():
+        # A filename without directory is in the current one
+        folder = directory
+        if len(folder) == 0:
+            folder = os.curdir
+        if os.path.isdir(folder) is False:
+            return None
+
+        basename = os.path.basename(self._filename)
+        entries = os.listdir(folder)
+        if basename in entries:
+            return os.path.join(directory, basename)
+
+        for x in entries:
+            if basename.lower() == x.lower():
                 return os.path.join(directory, x)
 
         return None
 
     # ------------------------------------------------------------------------
 
-    def clear_whitespace(self):
+    def clear_whitespace(self) -> str:
         """Set filename without whitespace.
 
-        :returns: new filename with spaces replaced by underscores.
+        :raises: sppasTypeError: No filename was given
+        :return: (str) New filename with spaces replaced by underscores
 
         """
         sp = sppasUnicode(self._filename)
@@ -147,10 +167,11 @@ class sppasFileUtils(object):
 
     # ------------------------------------------------------------------------
 
-    def to_ascii(self):
+    def to_ascii(self) -> str:
         """Set filename with only US-ASCII characters.
 
-        :returns: new filename with non-ASCII chars replaced by underscores.
+        :raises: sppasTypeError: No filename was given
+        :return: (str) New filename with non-ASCII chars replaced by underscores
 
         """
         sp = sppasUnicode(self._filename)
@@ -159,11 +180,11 @@ class sppasFileUtils(object):
 
     # ------------------------------------------------------------------------
 
-    def format(self):
+    def format(self) -> str:
         """Set filename without whitespace and with only US-ASCII characters.
 
-        :returns: new filename with non-ASCII characters and spaces\
-        replaced by underscores.
+        :raises: sppasTypeError: No filename was given
+        :return: (str) New filename with non-ASCII characters and spaces replaced by underscores
 
         """
         self.clear_whitespace()
@@ -177,27 +198,27 @@ class sppasDirUtils(object):
     """Utility directory manager for SPPAS.
 
     >>> sd = sppasDirUtils("my-path")
-    >>> print(sd.get_files())
+    >>> print(sd.get_files("wav"))
 
     """
 
-    def __init__(self, dirname):
+    def __init__(self, dirname: str | None):
         """Create a sppasDirUtils instance.
 
-        :param dirname: (str) Name of the current directory
+        :param dirname: (str|None) Name of the current directory
 
         """
         self._dirname = dirname
 
     # ------------------------------------------------------------------------
 
-    def get_files(self, extension, recurs=True):
+    def get_files(self, extension: str | None, recurs: bool = True) -> list:
         """Return the list of files of the directory.
 
-        :param extension: (str) extension of files to filter the dir content
+        :param extension: (str|None) Extension of files to filter the dir content, "*" or None for any
         :param recurs: (bool) Find files recursively
-        :returns: a list of files
-        :raises: IOError
+        :raises: NoDirectoryError: The directory does not exist
+        :return: (list of str) Names of the files, with the one of the directory
 
         """
         if self._dirname is None:
@@ -211,18 +232,46 @@ class sppasDirUtils(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def dir_entries(dir_name, extension=None, subdir=True):
+    def dir_entries(dir_name: str, extension: str | None = None, subdir: bool = True) -> list:
         """Return a list of file names found in directory 'dir_name'.
 
         If 'subdir' is True, recursively access subdirectories under
         'dir_name'. Additional argument, if any, is file extension to
         match filenames.
 
+        :param dir_name: (str) Name of the directory
+        :param extension: (str|None) Extension of the files, whatever its case, "*" or None for any
+        :param subdir: (bool) Find files recursively
+        :raises: OSError: The directory can't be read
+        :return: (list of str) Names of the files, with the one of the directory
+
         """
         if extension is None:
             extension = "*"
         if extension.startswith(".") is False and extension != "*":
             extension = "." + extension
+
+        return sppasDirUtils.__find_files(dir_name, extension, subdir, list())
+
+    # ------------------------------------------------------------------------
+
+    @staticmethod
+    def __find_files(dir_name: str, extension: str, subdir: bool, parents: list) -> list:
+        """Return a list of file names found in a directory.
+
+        A link to a directory which contains it is ignored.
+
+        :param dir_name: (str) Name of the directory
+        :param extension: (str) Extension of the files, with its dot, or "*" for any
+        :param subdir: (bool) Find files recursively
+        :param parents: (list of str) Real names of the directories which contain this one
+        :raises: OSError: The directory can't be read
+        :return: (list of str) Names of the files, with the one of the directory
+
+        """
+        real_name = os.path.realpath(dir_name)
+        if real_name in parents:
+            return list()
 
         file_list = []
         for dfile in os.listdir(dir_name):
@@ -237,6 +286,6 @@ class sppasDirUtils(object):
             # recursively access file names in subdirectories
             elif os.path.isdir(dirfile) is True and subdir is True:
                 file_list.extend(
-                    sppasDirUtils.dir_entries(dirfile, extension, subdir))
+                    sppasDirUtils.__find_files(dirfile, extension, subdir, parents + [real_name]))
 
         return file_list

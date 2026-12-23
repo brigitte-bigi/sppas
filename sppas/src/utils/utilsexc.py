@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -50,7 +51,14 @@ class UtilsDataTypeError(TypeError):
 
     """
 
-    def __init__(self, data_name, expected_type, data_type):
+    def __init__(self, data_name: str, expected_type: str, data_type):
+        """Create a UtilsDataTypeError instance.
+
+        :param data_name: (str) Name of the data
+        :param expected_type: (str) The type, or the format, the data should have
+        :param data_type: (any) What was given instead
+
+        """
         self.parameter = error(7010) + \
                          (error(7010, "utils")).format(
                              data_name=data_name,
