@@ -39,8 +39,6 @@
 
 """
 
-import re
-
 from sppas.core.coreutils import text_type
 from sppas.src.utils.datatype import sppasType
 from sppas.src.filters import sppasBaseComparator
@@ -254,13 +252,14 @@ class sppasTagCompare(sppasBaseComparator):
         :param pattern: (unicode) Pattern to search.
         :returns: (bool)
         :raises: AnnDataTypeError
+        :raises: sppasValueError: the pattern is not a valid regular expression
 
         """
         if isinstance(tag, sppasTag) is False:
             raise AnnDataTypeError(tag, "sppasTag")
         text = tag.get_content()
 
-        return True if re.match(pattern, text) else False
+        return sppasTagCompare._fix_regexp(pattern).match(text) is not None
 
     # -----------------------------------------------------------------------
     # Methods for numerical tags
@@ -283,7 +282,7 @@ class sppasTagCompare(sppasBaseComparator):
         if sppasType().is_number(x) is False:
             raise AnnDataTypeError(x, "int/float")
 
-        return tag.get_typed_content() == x
+        return tag.get_typed_content() == sppasTagCompare._fix_number(x)
 
     # -----------------------------------------------------------------------
 
@@ -304,7 +303,7 @@ class sppasTagCompare(sppasBaseComparator):
         if sppasType().is_number(x) is False:
             raise AnnDataTypeError(x, "int/float")
 
-        return tag.get_typed_content() > x
+        return tag.get_typed_content() > sppasTagCompare._fix_number(x)
 
     # -----------------------------------------------------------------------
 
@@ -325,7 +324,7 @@ class sppasTagCompare(sppasBaseComparator):
         if sppasType().is_number(x) is False:
             raise AnnDataTypeError(x, "int/float")
 
-        return tag.get_typed_content() < x
+        return tag.get_typed_content() < sppasTagCompare._fix_number(x)
 
     # -----------------------------------------------------------------------
     # Methods for boolean tags

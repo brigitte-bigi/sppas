@@ -63,7 +63,11 @@ class SingleFilterTier(object):
     Apply defined filters, as a list of tuples with:
         - name of the filter: one of "tag", "loc", "dur", "nlab", "rel"
         - name of the function in sppasCompare (equal, lt, ...)
-        - value of its expected type (str, float, int, bool)
+        - list of values of the expected type (str, float, int, bool)
+
+    With several values, an annotation is selected if it is matching any of
+    them. If the name of the function is prefixed with "not_", it is selected
+    if it is matching none of them.
 
     """
 
@@ -120,7 +124,10 @@ class SingleFilterTier(object):
             for i in range(1, len(f[2])):
                 value = sppasTierFilters.cast_data(tier, f[0], f[2][i])
                 logging.info(" >>>    | filter.{:s}({:s}={!s:s})".format(f[0], f[1], value))
-                ann_set = ann_set | getattr(sfilter, f[0])(**{f[1]: value})
+                if f[1].startswith("not_") is True:
+                    ann_set = ann_set & getattr(sfilter, f[0])(**{f[1]: value})
+                else:
+                    ann_set = ann_set | getattr(sfilter, f[0])(**{f[1]: value})
             ann_sets.append(ann_set)
 
         # no annotation is matching
@@ -137,6 +144,10 @@ class SingleFilterTier(object):
         else:
             for i in range(1, len(ann_sets)):
                 ann_set = ann_set | ann_sets[i]
+
+        # no annotation is matching
+        if len(ann_set) == 0:
+            return None
 
         # convert the annotation sets into a tier
         filtered_tier = ann_set.to_tier(name=out_tiername,
@@ -514,14 +525,14 @@ class sppasTierFilters(sppasBaseValueFilters):
             if tier.is_float():
                 return float(entry)
             elif tier.is_int():
-                return int(entry)
+                return sppasTierFilters.__cast_number(entry)
             elif tier.is_bool():
                 return sppasTag(entry, tag_type="bool").get_typed_content()
 
         elif sfilter == "loc":
             p = tier.get_first_point()
-            if isinstance(p.get_midpoint(), int):
-                return int(entry)
+            if p is not None and isinstance(p.get_midpoint(), int) is True:
+                return sppasTierFilters.__cast_number(entry)
             else:
                 return float(entry)
 
@@ -532,6 +543,16 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __cast_number(entry):
+        """Return an int, or a float if the entry has a decimal part."""
+        value = float(entry)
+        if value.is_integer() is True:
+            return int(value)
+        return value
+
     # -----------------------------------------------------------------------
 
     @staticmethod

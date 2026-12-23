@@ -574,6 +574,21 @@ class TestTagCompare(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_strings_representing_numbers(self):
+        """The number to compare with can be in a string."""
+        for tag in (sppasTag(2, tag_type="int"), sppasTag(2., tag_type="float")):
+            for x in ("2", "2.0", 2, 2.):
+                self.assertTrue(self.tc.equal(tag, x))
+                self.assertFalse(self.tc.greater(tag, x))
+                self.assertFalse(self.tc.lower(tag, x))
+            self.assertFalse(self.tc.equal(tag, "2.5"))
+            self.assertTrue(self.tc.greater(tag, "1.5"))
+            self.assertTrue(self.tc.lower(tag, "2.5"))
+            with self.assertRaises(TypeError):
+                self.tc.equal(tag, "two")
+
+    # -----------------------------------------------------------------------
+
     def test_regexp(self):
         """tag matches the regexp."""
 

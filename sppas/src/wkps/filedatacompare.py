@@ -57,8 +57,6 @@ This file includes:
 
 """
 
-import re
-
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import text_type
 from sppas.src.filters import sppasBaseComparator
@@ -268,13 +266,14 @@ class sppasFileBaseCompare(sppasBaseComparator):
         :param pattern: (unicode) Pattern to search.
         :returns: (bool)
         :raises: sppasTypeError
+        :raises: sppasValueError: the pattern is not a valid regular expression
 
         """
         if isinstance(fb, FileBase) is False:
             raise sppasTypeError(fb, "FileBase")
         text = fb.id
 
-        return True if re.match(pattern, text) else False
+        return sppasFileBaseCompare._fix_regexp(pattern).match(text) is not None
 
     # -----------------------------------------------------------------------
     # State
@@ -552,13 +551,14 @@ class sppasFileNameCompare(sppasBaseComparator):
         :param pattern: (unicode) Pattern to search.
         :returns: (bool)
         :raises: sppasTypeError
+        :raises: sppasValueError: the pattern is not a valid regular expression
 
         """
         if isinstance(fn, FileName) is False:
             raise sppasTypeError(fn, "FileName")
         text = fn.name
 
-        return True if re.match(pattern, text) else False
+        return sppasFileNameCompare._fix_regexp(pattern).match(text) is not None
 
 # ---------------------------------------------------------------------------
 
@@ -755,13 +755,14 @@ class sppasFileExtCompare(sppasBaseComparator):
         :param pattern: (unicode) Pattern to search.
         :returns: (bool)
         :raises: sppasTypeError
+        :raises: sppasValueError: the pattern is not a valid regular expression
 
         """
         if isinstance(fn, FileName) is False:
             raise sppasTypeError(fn, "FileName")
         text = fn.extension
 
-        return True if re.match(pattern, text) else False
+        return sppasFileExtCompare._fix_regexp(pattern).match(text) is not None
 
 # ---------------------------------------------------------------------------
 
@@ -958,13 +959,14 @@ class sppasFileRefCompare(sppasBaseComparator):
         :param pattern: (unicode) Pattern to search.
         :returns: (bool)
         :raises: sppasTypeError
+        :raises: sppasValueError: the pattern is not a valid regular expression
 
         """
         if isinstance(cat, sppasCatReference) is False:
             raise sppasTypeError(cat, "FileName")
         text = cat.id
 
-        return True if re.match(pattern, text) else False
+        return sppasFileRefCompare._fix_regexp(pattern).match(text) is not None
 
 # ---------------------------------------------------------------------------
 
@@ -1162,13 +1164,14 @@ class sppasRefAttributeCompare(sppasBaseComparator):
         :param pattern: (unicode) Pattern to search.
         :returns: (bool)
         :raises: sppasTypeError
+        :raises: sppasValueError: the pattern is not a valid regular expression
 
         """
         if isinstance(att, sppasRefAttribute) is False:
             raise sppasTypeError(att, "sppasRefAttribute")
         text = att.get_value()
 
-        return True if re.match(pattern, text) else False
+        return sppasRefAttributeCompare._fix_regexp(pattern).match(text) is not None
 
     # -----------------------------------------------------------------------
 

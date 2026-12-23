@@ -91,24 +91,6 @@ class sppasListComparator(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _fix_number(x):
-        """Return the number represented by the given parameter.
-
-        :param x: (int|float|str) A number
-        :raises: sppasTypeError: x does not represent a number
-        :return: (int|float)
-
-        """
-        if isinstance(x, int) is True:
-            return x
-        try:
-            return float(x)
-        except (TypeError, ValueError):
-            raise sppasTypeError(x, "int/float")
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
     def leq(elements, x):
         """Return True if number of elements in the list is equal to x.
 

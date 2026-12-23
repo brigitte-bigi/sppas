@@ -40,6 +40,7 @@
 """
 
 from __future__ import annotations
+import re
 
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
@@ -158,3 +159,37 @@ class sppasBaseComparator:
         if logic_bool == "or":
             return any(matches)
         raise sppasValueError("logic_bool", logic_bool)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _fix_number(x):
+        """Return the number represented by the given parameter.
+
+        :param x: (int|float|str) A number
+        :raises: sppasTypeError: x does not represent a number
+        :return: (int|float)
+
+        """
+        if isinstance(x, int) is True:
+            return x
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            raise sppasTypeError(x, "int/float")
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _fix_regexp(pattern: str) -> re.Pattern:
+        """Return the regular expression represented by the given pattern.
+
+        :param pattern: (str) A regular expression
+        :raises: sppasValueError: the pattern is not a valid regular expression
+        :return: (re.Pattern)
+
+        """
+        try:
+            return re.compile(pattern)
+        except re.error:
+            raise sppasValueError("regexp", pattern)

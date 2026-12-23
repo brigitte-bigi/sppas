@@ -44,6 +44,7 @@ import os.path
 import time
 
 from sppas.core.config import paths
+from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
 from sppas.src.anndata.aio.readwrite import sppasTrsRW
 from sppas.src.anndata.tier import sppasTier
@@ -591,6 +592,67 @@ class TestFiltersResults(unittest.TestCase):
         # localization
         res = SingleFilterTier([("loc", "rangefrom", ["6"])]).filter_tier(self.tier)
         self.assertEqual([6, 10], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_not(self):
+        """With several values, a function prefixed with not_ excludes all of them."""
+        res = SingleFilterTier([("tag", "exact", ["pata", "Ta"])]).filter_tier(self.tier)
+        self.assertEqual([1, 6], self.__begins(res))
+        res = SingleFilterTier([("tag", "not_exact", ["pata", "Ta"])]).filter_tier(self.tier)
+        self.assertEqual([0, 3], self.__begins(res))
+        res = SingleFilterTier([("nlab", "not_leq", ["0", "2"])]).filter_tier(self.tier)
+        self.assertEqual([0, 1, 6], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_numbers(self):
+        """A number is not truncated if the content or the localization is an integer."""
+        tier = sppasTier("Numbers")
+        for i in range(4):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))),
+                                   sppasLabel(sppasTag(i, tag_type="int")))
+        for name, value, expected in (("equal", 2.5, None), ("equal", "2.5", None), ("equal", "2.0", [2]),
+                                      ("equal", 2, [2]), ("greater", "1.5", [2, 3]), ("lower", 1.5, [0, 1])):
+            res = SingleFilterTier([("tag", name, [value])]).filter_tier(tier)
+            if expected is None:
+                self.assertIsNone(res, (name, value))
+            else:
+                self.assertEqual(expected, self.__begins(res), (name, value))
+        for name, value, expected in (("rangefrom", 1.5, [2, 3]), ("rangefrom", "1.5", [2, 3]),
+                                      ("rangefrom", "1", [1, 2, 3]), ("rangeto", "2.5", [0, 1])):
+            res = SingleFilterTier([("loc", name, [value])]).filter_tier(tier)
+            self.assertEqual(expected, self.__begins(res), (name, value))
+        with self.assertRaises(ValueError):
+            SingleFilterTier([("tag", "equal", ["two"])]).filter_tier(tier)
+
+    # -----------------------------------------------------------------------
+
+    def test_strings_representing_numbers(self):
+        """A number can be given to a filter in a string."""
+        self.assertEqual([1], self.__indexes(self.filters.dur(eq="2")))
+        self.assertEqual([3, 4], self.__indexes(self.filters.dur(gt="3.5")))
+        self.assertEqual([2, 3, 4], self.__indexes(self.filters.loc(rangefrom="3")))
+        self.assertEqual([0, 1], self.__indexes(self.filters.loc(rangeto="3")))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_without_result(self):
+        """None is returned if no annotation is matching, whatever the number of filters."""
+        no_result = ("tag", "exact", ["x"])
+        self.assertIsNone(SingleFilterTier([no_result]).filter_tier(self.tier))
+        for match_all in (True, False):
+            self.assertIsNone(SingleFilterTier([no_result, no_result], match_all=match_all).filter_tier(self.tier))
+
+        # nothing can be selected in an empty tier
+        for single_filter in (("tag", "exact", ["pa"]), ("loc", "rangefrom", ["1"]), ("dur", "ge", ["0"])):
+            self.assertIsNone(SingleFilterTier([single_filter]).filter_tier(sppasTier("Empty")))
+
+    # -----------------------------------------------------------------------
+
+    def test_invalid_regexp(self):
+        with self.assertRaises(sppasValueError):
+            self.filters.tag(regexp="(")
 
     # -----------------------------------------------------------------------
 

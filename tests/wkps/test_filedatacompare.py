@@ -40,6 +40,7 @@ import unittest
 import os
 from random import randint
 
+from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
 from sppas.src.wkps import FileName, FileRoot, FilePath, sppasCatReference, sppasRefAttribute
 from sppas.src.wkps.filedatacompare import sppasFileBaseCompare
@@ -359,6 +360,21 @@ class TestCompareStrings(unittest.TestCase):
                            sppasFileRefCompare(), sppasRefAttributeCompare(), sppasFileStateCompare()):
             with self.assertRaises(ValueError):
                 comparator.get("unknown")
+
+# ---------------------------------------------------------------------------
+
+
+class TestInvalidRegexp(unittest.TestCase):
+    """Test the comparisons with a regular expression which is not valid."""
+
+    def test_invalid_regexp(self):
+        filename = FileName(__file__)
+        for comparator, data in ((sppasFileBaseCompare(), filename), (sppasFileNameCompare(), filename),
+                                 (sppasFileExtCompare(), filename), (sppasFileRefCompare(), sppasCatReference("ref")),
+                                 (sppasRefAttributeCompare(), sppasRefAttribute("name", "Toto"))):
+            self.assertIsInstance(comparator.regexp(data, ".*"), bool)
+            with self.assertRaises(sppasValueError):
+                comparator.regexp(data, "(")
 
 # ---------------------------------------------------------------------------
 

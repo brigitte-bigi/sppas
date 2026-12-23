@@ -39,11 +39,8 @@
 
 """
 
-import re
-
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasUnicode
-from sppas.core.coreutils import sppasValueError
 
 from .basecompare import sppasBaseComparator
 
@@ -330,8 +327,4 @@ class sppasStringComparator(sppasBaseComparator):
         """
         sppasStringComparator._check_string(s)
         sppasStringComparator._check_string(pattern)
-        try:
-            found = re.search(pattern, s)
-        except re.error:
-            raise sppasValueError("regexp", pattern)
-        return found is not None
+        return sppasStringComparator._fix_regexp(pattern).search(s) is not None

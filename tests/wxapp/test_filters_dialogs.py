@@ -1,0 +1,190 @@
+# -*- coding: UTF-8 -*-
+"""
+:filename: tests.wxapp.test_filters_dialogs.py
+:author: Brigitte Bigi
+:contact: contact@sppas.org
+:summary: Test what the dialogs of the filters are asking for.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
+          ##  ##         ##         #########        ##        analysis
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
+     ######   ##         ##         ##     ##   ######
+
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+    This banner notice must not be removed.
+
+    -------------------------------------------------------------------------
+
+"""
+
+import os
+import shutil
+import unittest
+
+from sppas.src.utils.fileutils import sppasFileUtils
+from sppas.src.wkps import FileRoot
+from sppas.src.wkps import sppasCatReference
+from sppas.src.wkps import sppasRefAttribute
+from sppas.src.wkps import sppasWorkspace
+from sppas.ui.wxapp.page_files.associate import AssociatePanel
+from sppas.ui.wxapp.page_files.associate import sppasRefAttributeFilterDialog
+from sppas.ui.wxapp.page_files.associate import sppasStringFilterDialog
+from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagStringPanel
+from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagStringsPanel
+
+# ---------------------------------------------------------------------------
+
+TEMP = sppasFileUtils().set_random()
+
+# ---------------------------------------------------------------------------
+
+
+class Control:
+    """A control of a dialog, with what the user selected or entered."""
+
+    def __init__(self, value, selection=0):
+        self.__value = value
+        self.__selection = selection
+
+    def GetValue(self):
+        return self.__value
+
+    def GetStringSelection(self):
+        return self.__value
+
+    def GetSelection(self):
+        return self.__selection
+
+# ---------------------------------------------------------------------------
+
+
+class Dialog:
+    """The controls of a dialog, without any window."""
+
+    def __init__(self, choices, index, case_sensitive):
+        self.choices = choices
+        self.radiobox = Control(choices[index][0], index)
+        self.checkbox = Control(case_sensitive)
+        self.text = Control("ab")
+        self.text_ident = Control("name")
+        self.text_value = Control("ab")
+
+    def FindWindow(self, name):
+        windows = {"radio_functions": self.radiobox, "check_case": self.checkbox, "text_entry": self.text}
+        return windows[name]
+
+# ---------------------------------------------------------------------------
+
+
+class TestFunctionNames(unittest.TestCase):
+    """Test the name of the function given by each dialog."""
+
+    FUNCTIONS = ("exact", "contains", "startswith", "endswith")
+
+    def __names(self, dialog, choices, case_sensitive):
+        """Return the name of the function of each of the choices on a string."""
+        names = list()
+        for index in range(10):
+            data = dialog.get_data(Dialog(choices, index, case_sensitive))
+            names.append(data[-2])
+        return names
+
+    # -----------------------------------------------------------------------
+
+    def test_names(self):
+        """Each choice beginning with "not" gives a function prefixed with not_."""
+        case_sensitive = list(self.FUNCTIONS) + ["regexp"]
+        case_sensitive += ["not_" + name for name in case_sensitive]
+        case_insensitive = ["i" + name for name in self.FUNCTIONS] + ["regexp"]
+        case_insensitive += ["not_" + name for name in case_insensitive]
+
+        for dialog, choices in ((sppasStringFilterDialog, sppasStringFilterDialog.choices),
+                                (sppasRefAttributeFilterDialog, sppasRefAttributeFilterDialog.choices),
+                                (sppasTagStringPanel, sppasTagStringPanel.choices),
+                                (sppasTagStringsPanel, sppasTagStringPanel.choices)):
+            with self.subTest(dialog=dialog.__name__):
+                self.assertEqual(case_sensitive, self.__names(dialog, choices, True))
+                self.assertEqual(case_insensitive, self.__names(dialog, choices, False))
+
+    # -----------------------------------------------------------------------
+
+    def test_attribute_numbers(self):
+        """The functions on numbers are not prefixed."""
+        choices = sppasRefAttributeFilterDialog.choices
+        for index in range(10, len(choices)):
+            data = sppasRefAttributeFilterDialog.get_data(Dialog(choices, index, False))
+            self.assertEqual((choices[index][1], "name:ab"), data)
+
+# ---------------------------------------------------------------------------
+
+
+class TestFilesFilter(unittest.TestCase):
+    """Test the files which are selected by the filters of the page of the files."""
+
+    def setUp(self):
+        os.makedirs(TEMP, exist_ok=True)
+        self.workspace = sppasWorkspace()
+        for name in ("a.wav", "b.wav", "c.wav"):
+            filename = os.path.join(TEMP, name)
+            with open(filename, "w", encoding="utf-8") as fp:
+                fp.write("content")
+            self.workspace.add_file(filename)
+
+    # -----------------------------------------------------------------------
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    def __names(self, *filters):
+        """Return the names of the files selected by the filters."""
+        panel = Dialog(sppasStringFilterDialog.choices, 0, True)
+        panel._AssociatePanel__data = self.workspace
+        data = AssociatePanel._AssociatePanel__process_filter(panel, filters)
+        return sorted([fn.get_name() for fn in data])
+
+    # -----------------------------------------------------------------------
+
+    def test_several_values(self):
+        """Any of the values with a function, none of them if it is prefixed with not_."""
+        self.assertEqual(["a", "b"], self.__names(("name", "exact", "a, b")))
+        self.assertEqual(["c"], self.__names(("name", "not_exact", "a, b")))
+        self.assertEqual(["b", "c"], self.__names(("name", "not_exact", "a")))
+        self.assertEqual(["c"], self.__names(("name", "not_regexp", "a, b")))
+
+    # -----------------------------------------------------------------------
+
+    def test_attributes(self):
+        """The attributes with the same name can have different types."""
+        for name, value, value_type in (("a", "20", "int"), ("b", "30", "str"), ("c", "50", "int")):
+            ref = sppasCatReference("ref_" + name)
+            ref.append(sppasRefAttribute("age", value, value_type))
+            self.workspace.get_object(FileRoot.root(os.path.join(TEMP, name + ".wav"))).add_ref(ref)
+
+        self.assertEqual(["a", "c"], self.__names(("att", "gt", "age:10")))
+        self.assertEqual(["c"], self.__names(("att", "gt", "age:20")))
+        self.assertEqual(["a"], self.__names(("att", "exact", "age:20")))
+        self.assertEqual(["b", "c"], self.__names(("att", "not_exact", "age:20")))

@@ -77,6 +77,9 @@ class sppasLocalizationCompare(sppasBaseComparator):
         if (sppasType().is_number(x) or isinstance(x, sppasPoint)) is False:
             raise AnnDataTypeError(x, "int/float/sppasBaseLocalization")
 
+        if isinstance(x, sppasPoint) is False:
+            x = sppasLocalizationCompare._fix_number(x)
+
         return sppasLocalizationCompare.__get_begin(localization) >= x
 
     # -----------------------------------------------------------------------
@@ -92,6 +95,9 @@ class sppasLocalizationCompare(sppasBaseComparator):
         """
         if (sppasType().is_number(x) or isinstance(x, sppasPoint)) is False:
             raise AnnDataTypeError(x, "int/float/sppasBaseLocalization")
+
+        if isinstance(x, sppasPoint) is False:
+            x = sppasLocalizationCompare._fix_number(x)
 
         return sppasLocalizationCompare.__get_end(localization) <= x
 

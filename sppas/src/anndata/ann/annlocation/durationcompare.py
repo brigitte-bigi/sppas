@@ -82,6 +82,9 @@ class sppasDurationCompare(sppasBaseComparator):
                 isinstance(x, sppasDuration)) is False:
             raise AnnDataTypeError(x, "int/float/sppasDuration")
 
+        if isinstance(x, sppasDuration) is False:
+            x = sppasDurationCompare._fix_number(x)
+
         return duration == x
 
     # -----------------------------------------------------------------------
@@ -100,6 +103,9 @@ class sppasDurationCompare(sppasBaseComparator):
         if (sppasType().is_number(x) or
                 isinstance(x, sppasDuration)) is False:
             raise AnnDataTypeError(x, "int/float/sppasDuration")
+
+        if isinstance(x, sppasDuration) is False:
+            x = sppasDurationCompare._fix_number(x)
 
         return duration != x
 
@@ -120,6 +126,9 @@ class sppasDurationCompare(sppasBaseComparator):
                 isinstance(x, sppasDuration)) is False:
             raise AnnDataTypeError(x, "int/float/sppasDuration")
 
+        if isinstance(x, sppasDuration) is False:
+            x = sppasDurationCompare._fix_number(x)
+
         return duration > x
 
     # -----------------------------------------------------------------------
@@ -137,6 +146,9 @@ class sppasDurationCompare(sppasBaseComparator):
             raise AnnDataTypeError(duration, "sppasDuration")
         if (sppasType().is_number(x) or isinstance(x, sppasDuration)) is False:
             raise AnnDataTypeError(x, "int/float/sppasDuration")
+
+        if isinstance(x, sppasDuration) is False:
+            x = sppasDurationCompare._fix_number(x)
 
         return duration < x
 
@@ -157,6 +169,9 @@ class sppasDurationCompare(sppasBaseComparator):
                 isinstance(x, sppasDuration)) is False:
             raise AnnDataTypeError(x, "int/float/sppasDuration")
 
+        if isinstance(x, sppasDuration) is False:
+            x = sppasDurationCompare._fix_number(x)
+
         return duration >= x
 
     # -----------------------------------------------------------------------
@@ -175,5 +190,8 @@ class sppasDurationCompare(sppasBaseComparator):
         if (sppasType().is_number(x) or
                 isinstance(x, sppasDuration)) is False:
             raise AnnDataTypeError(x, "int/float/sppasDuration")
+
+        if isinstance(x, sppasDuration) is False:
+            x = sppasDurationCompare._fix_number(x)
 
         return duration <= x

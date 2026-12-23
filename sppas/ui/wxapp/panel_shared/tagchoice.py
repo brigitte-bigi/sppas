@@ -154,10 +154,11 @@ class sppasTagStringsPanel(sppasPanel):
         # Fill the resulting dict
         prepend_fct = ""
 
+        # prepend "not_" if reverse
+        if "not" in label:
+            prepend_fct += "not_"
+
         if given_fct != "regexp":
-            # prepend "not_" if reverse
-            if "not" in label:
-                prepend_fct += "not_"
             # prepend "i" if case-insensitive
             if self.checkbox.GetValue() is False:
                 prepend_fct += "i"
@@ -258,10 +259,11 @@ class sppasTagStringPanel(sppasPanel):
         # Fill the resulting dict
         prepend_fct = ""
 
+        # prepend "not_" if reverse
+        if "not" in label:
+            prepend_fct += "not_"
+
         if given_fct != "regexp":
-            # prepend "not_" if reverse
-            if "not" in label:
-                prepend_fct += "not_"
             # prepend "i" if case-insensitive
             if self.FindWindow("check_case").GetValue() is False:
                 prepend_fct += "i"

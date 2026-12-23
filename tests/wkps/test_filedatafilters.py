@@ -41,6 +41,7 @@ import os
 import shutil
 
 from sppas.core.config import paths
+from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
 from sppas.src.utils.fileutils import sppasFileUtils
 from sppas.src.filters import sppasBaseValueSet
@@ -332,6 +333,10 @@ class TestFileDataFiltersResults(unittest.TestCase):
         self.assertEqual([2], self.__indexes(self.filters.att(exact=("noise", "low"))))
         self.assertEqual(list(), self.__indexes(self.filters.att(exact=("unknown", "low"))))
 
+        # an invalid regular expression is not ignored
+        with self.assertRaises(sppasValueError):
+            self.filters.att(regexp=("name", "("))
+
         # a float attribute, without any precision
         for ref in self.__root(2).get_references():
             if ref.get_id() == "room":
@@ -347,6 +352,40 @@ class TestFileDataFiltersResults(unittest.TestCase):
 
         # a value which is not of the type of the attribute is not matching
         self.assertEqual(list(), self.__indexes(self.filters.att(equal=("age", "twenty"))))
+
+    # -----------------------------------------------------------------------
+
+    def test_att_text(self):
+        """The functions on texts compare the text of the value, whatever its type."""
+        self.assertEqual([0, 1], self.__indexes(self.filters.att(exact=("age", "20"))))
+        self.assertEqual([2], self.__indexes(self.filters.att(not_exact=("age", "20"))))
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.att(contains=("age", "0"))))
+        self.assertEqual([2], self.__indexes(self.filters.att(startswith=("age", "5"))))
+        self.assertEqual([0, 1], self.__indexes(self.filters.att(regexp=("age", "^2"))))
+        self.assertEqual(list(), self.__indexes(self.filters.att(exact=("age", "twenty"))))
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.att(not_exact=("age", "twenty"))))
+
+    # -----------------------------------------------------------------------
+
+    def test_att_several_types(self):
+        """The functions on numbers ignore an attribute which is not a number."""
+        speaker = sppasCatReference("spk2")
+        speaker.append(sppasRefAttribute("age", "30", "str"))
+        self.__root(3).add_ref(speaker)
+
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.att(gt=("age", "10"))))
+        self.assertEqual([0, 1, 2], self.__indexes(self.filters.att(le=("age", "60"))))
+        self.assertEqual([0, 1], self.__indexes(self.filters.att(equal=("age", "20"))))
+        self.assertEqual([0, 1], self.__indexes(self.filters.att(iequal=("age", "20"))))
+        self.assertEqual([2], self.__indexes(self.filters.att(not_equal=("age", "20"))))
+        self.assertEqual(list(), self.__indexes(self.filters.att(gt=("name", "10"))))
+
+        # the function on float ignores the attributes which are not float
+        self.assertEqual(list(), self.__indexes(self.filters.att(fequal=("age", "20"))))
+
+        # the functions on texts compare all of them
+        self.assertEqual([3], self.__indexes(self.filters.att(exact=("age", "30"))))
+        self.assertEqual([0, 1, 2, 3], self.__indexes(self.filters.att(endswith=("age", "0"))))
 
     # -----------------------------------------------------------------------
 

@@ -83,6 +83,7 @@ a TextGrid and is checked:
 
 """
 
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.filters import sppasBaseValueFilters
 from sppas.src.filters import sppasBaseValueSet
 
@@ -350,6 +351,10 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
         The given value is a tuple with (identifier, value) of the attribute.
 
+        The functions on texts compare the text of the value, whatever the
+        type of the attribute. The functions on numbers ignore an attribute
+        whose value is not of the expected type.
+
         :Example:
 
         >>> f.att(equals=("age", "14"))
@@ -383,19 +388,14 @@ class sppasFileDataFilters(sppasBaseValueFilters):
                     for i, a in enumerate(att_functions):
                         func, value, logical_not = a
                         for att in ref:
-                            mm = False
-                            try:
-                                searched = sppasRefAttribute(value[0], value[1], att.get_value_type())
-                                if att.get_id() == searched.get_id():
-                                    if logical_not is True:
-                                        mm = not func(att, searched.get_typed_value())
-                                    else:
-                                        mm = func(att, searched.get_typed_value())
-                                if mm is True:
-                                    matches[i] = True
-                                    break
-                            except ValueError:
+                            mm = sppasFileDataFilters.__compare_attribute(att, func, value)
+                            if mm is None:
                                 continue
+                            if logical_not is True:
+                                mm = not mm
+                            if mm is True:
+                                matches[i] = True
+                                break
 
                 if logic_bool == "and":
                     is_matching = all(matches)
@@ -407,3 +407,45 @@ class sppasFileDataFilters(sppasBaseValueFilters):
                         data.append(fn, att_fct_values)
 
         return data
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __compare_attribute(att, func, value):
+        """Return the result of a function on an attribute.
+
+        :param att: (sppasRefAttribute) The attribute to compare
+        :param func: (function) A function of sppasRefAttributeCompare
+        :param value: (tuple) The identifier and the value to compare with
+        :raises: sppasValueError: the value is not a valid regular expression
+        :return: (bool|None) None if the attribute can't be compared
+
+        """
+        number_functions = (
+            sppasRefAttributeCompare.equals,
+            sppasRefAttributeCompare.iequals,
+            sppasRefAttributeCompare.fequals,
+            sppasRefAttributeCompare.gt,
+            sppasRefAttributeCompare.ge,
+            sppasRefAttributeCompare.lt,
+            sppasRefAttributeCompare.le
+        )
+
+        try:
+            searched = sppasRefAttribute(value[0], value[1])
+        except ValueError:
+            return None
+        if att.get_id() != searched.get_id():
+            return None
+
+        if func not in number_functions:
+            return func(att, searched.get_typed_value())
+
+        # the value to compare with is converted into the type of the attribute
+        try:
+            searched.set_value_type(att.get_value_type())
+            return func(att, searched.get_typed_value())
+        except (ValueError, sppasTypeError):
+            return None

@@ -340,10 +340,14 @@ class AssociatePanel(sppasPanel):
                 wx.LogMessage(" >>> filter.{:s}({:s}={!s:s})".format(method, fct, values[0]))
                 data_set = getattr(f, method)(**{fct: values[0]})
 
-                # Apply "or" between each data_set matching a value
+                # Apply "or" between each data_set matching a value, or "and"
+                # if the function is prefixed: none of the values is matching
                 for i in range(1, len(values)):
                     v = values[i].strip()
-                    data_set = data_set | getattr(f, method)(**{fct: v})
+                    if fct.startswith("not_") is True:
+                        data_set = data_set & getattr(f, method)(**{fct: v})
+                    else:
+                        data_set = data_set | getattr(f, method)(**{fct: v})
                     wx.LogMessage(" >>>    | filter.{:s}({:s}={!s:s})".format(method, fct, v))
 
             data_sets.append(data_set)
@@ -676,10 +680,11 @@ class sppasStringFilterDialog(sppasDialog):
         # Fill the resulting dict
         prepend_fct = ""
 
+        # prepend "not_" if reverse
+        if "not" in label:
+            prepend_fct += "not_"
+
         if given_fct != "regexp":
-            # prepend "not_" if reverse
-            if "not" in label:
-                prepend_fct += "not_"
             # prepend "i" if case-insensitive
             if self.checkbox.GetValue() is False:
                 prepend_fct += "i"
@@ -794,10 +799,11 @@ class sppasRefAttributeFilterDialog(sppasDialog):
         # Fill the resulting dict
         prepend_fct = ""
 
+        # prepend "not_" if reverse
+        if idx < 10 and "not" in label:
+            prepend_fct += "not_"
+
         if idx < 10 and given_fct != "regexp":
-            # prepend "not_" if reverse
-            if "not" in label:
-                prepend_fct += "not_"
             # prepend "i" if case-insensitive
             if self.checkbox.GetValue() is False:
                 prepend_fct += "i"
