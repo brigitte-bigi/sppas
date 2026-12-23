@@ -697,18 +697,22 @@ class sppasTranscription(sppasMetaData):
     def rename_tier(self, tier):
         """Rename a tier by appending a digit.
 
+        Nothing is changed if no other tier has the name of the given one.
+
         :param tier: (sppasTier) The tier to rename.
 
         """
         if not isinstance(tier, sppasTier):
             raise AnnDataTypeError(tier, "sppasTier")
 
+        other_names = [t.get_name() for t in self._tiers if t is not tier]
         name = tier.get_name()
         i = 2
-        while self.find(name) is not None:
+        while name in other_names:
             name = "{:s}({:d})".format(tier.get_name(), i)
             i += 1
-        tier.set_name(name)
+        if name != tier.get_name():
+            tier.set_name(name)
 
     # -----------------------------------------------------------------------
 

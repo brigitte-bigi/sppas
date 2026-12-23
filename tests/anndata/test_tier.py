@@ -117,6 +117,20 @@ class TestTier(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_empty_name(self):
+        """The name of a tier is never an empty string."""
+        self.assertEqual(sppasTier("").get_name(), "NONAME")
+
+        tier = sppasTier("test")
+        self.assertEqual(tier.set_name(""), "NONAME")
+        self.assertEqual(tier.get_name(), "NONAME")
+
+        tier.set_name("test")
+        self.assertEqual(tier.set_name("  \r\t\n "), "NONAME")
+        self.assertEqual(tier.get_name(), "NONAME")
+
+    # -----------------------------------------------------------------------
+
     def test_media(self):
         """The media of a tier."""
 

@@ -137,7 +137,9 @@ class sppasTier(sppasMetaData):
         """Set the name of the tier.
 
         If no name is given, an GUID is randomly assigned.
-        Important: An empty string is accepted.
+        An empty string is replaced by "NONAME".
+        If the tier is in a transcription and the name is already the one of
+        another tier, a digit is appended.
 
         :param name: (str) The identifier name or None.
         :returns: the formatted name
@@ -149,6 +151,11 @@ class sppasTier(sppasMetaData):
             name = self.get_id()
         su = sppasUnicode(name)
         self.__name = su.to_strip()
+        if len(self.__name) == 0:
+            self.__name = "NONAME"
+
+        if self.__is_in_parent() is True:
+            self.__parent.rename_tier(self)
 
         return self.__name
 
@@ -1590,6 +1597,19 @@ class sppasTier(sppasMetaData):
         if closest is False:
             return -1
         return mid
+
+    # -----------------------------------------------------------------------
+
+    def __is_in_parent(self):
+        """Return True if the tier is one of the tiers of its parent."""
+        if self.__parent is None:
+            return False
+
+        for tier in self.__parent:
+            if tier is self:
+                return True
+
+        return False
 
     # -----------------------------------------------------------------------
     # Overloads

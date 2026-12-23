@@ -220,10 +220,9 @@ class TrsSummaryPanel(sppasFileSummaryPanel):
                 old_name = tier.get_name()
                 if old_name != new_name:
                     tier.set_name(new_name)
-                    new_name = tier.get_name()
                     panel.update_item(tier)
                     wx.LogMessage("Tier {:s} renamed to {:s}"
-                                  "".format(old_name, new_name))
+                                  "".format(old_name, tier.get_name()))
                     self._dirty = True
 
     # -----------------------------------------------------------------------

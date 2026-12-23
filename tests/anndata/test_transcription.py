@@ -121,6 +121,55 @@ class TestTranscription(unittest.TestCase):
         self.assertEqual(trs[1].get_name(), u"tier(2)")
         self.assertEqual(trs[2].get_name(), u"tier(3)")
 
+    def test_rename_tier_of_the_transcription(self):
+        """A tier can't be given the name of another tier."""
+        trs = sppasTranscription()
+        tier_a = trs.create_tier("a")
+        tier_b = trs.create_tier("b")
+        tier_c = trs.create_tier("c")
+
+        self.assertEqual(tier_b.set_name("a"), "a(2)")
+        self.assertEqual(tier_c.set_name("a"), "a(3)")
+        self.assertEqual([t.get_name() for t in trs], ["a", "a(2)", "a(3)"])
+
+        # its own name is not the one of another tier
+        self.assertEqual(tier_a.set_name("a"), "a")
+        self.assertEqual(tier_b.set_name("a(2)"), "a(2)")
+        trs.rename_tier(tier_a)
+        self.assertEqual(tier_a.get_name(), "a")
+
+        # a name which is no longer used can be given
+        tier_a.set_name("b")
+        self.assertEqual(tier_c.set_name("a"), "a")
+
+    def test_rename_tier_out_of_the_transcription(self):
+        """The name of a tier which is not in the transcription is free."""
+        trs = sppasTranscription()
+        trs.create_tier("a")
+        tier_b = trs.create_tier("b")
+
+        # a copy has the same parent but it is not in its list of tiers
+        copied = tier_b.copy()
+        self.assertEqual(copied.set_name("a"), "a")
+        other = sppasTranscription()
+        other.append(copied)
+        self.assertEqual(copied.get_name(), "a")
+
+        trs.pop(1)
+        self.assertEqual(tier_b.set_name("a"), "a")
+        trs.append(tier_b)
+        self.assertEqual(tier_b.get_name(), "a(2)")
+
+    def test_rename_empty_name(self):
+        """Several tiers without a name are renamed too."""
+        trs = sppasTranscription()
+        trs.create_tier("")
+        trs.create_tier("  ")
+        tier = trs.create_tier("a")
+        self.assertEqual(tier.set_name(""), "NONAME(3)")
+        self.assertEqual([t.get_name() for t in trs],
+                         ["NONAME", "NONAME(2)", "NONAME(3)"])
+
     def test_ctrlvocab(self):
         voc1 = sppasCtrlVocab("Verbal Strategies")
         self.assertTrue(voc1.add(sppasTag("definition")))
