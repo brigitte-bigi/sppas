@@ -2,24 +2,27 @@ const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 const { DialogManager } = await import(`${wexa_statics_js}/dialog.js`);
 import SwappManager from './swapp_manager.js';
-import SwappProcess from './swapp_process.js';
+import SwappProgressDialog from './swapp_progress_dialog.js';
 const dialogManager = new DialogManager();
 
 const ID_FORM = 'plugins_form';
 const ID_PLUGINS_SECTION = 'plugins_section';
 const ID_WAITING = 'plugins_waiting';
 const ID_RUN_SECTION = 'plugins_run_section';
-const ID_PROGRESS = 'progress_section';
+const ID_RESULTS = 'plugins_results';
 const ID_INFO_DIALOG = 'info_dialog';
 const ID_ERROR_DIALOG = 'error_dialog';
 const EVENT_BAKE = 'event_bake';
+const EVENT_NAME = 'event_name';
+const TASK_RESULTS = 'plugins_results';
+const FIELD_REPORT = 'plugins_report';
 const TASK_RUN = 'plugins_run';
 const TASK_COMPLETE = 'plugins_complete';
 const TASK_INSTALL = 'plugins_install';
 const FIELD_SELECTED = 'plugins_sel_';
-const PROCESS_FIELD = 'swapp_process';
 const ID_RUN_STATE = 'plugins_run_state';
 const DATA_RUN = 'run';
+const DATA_PROGRESS = 'progress';
 const DATA_PLUGINS = 'plugins';
 
 /**
@@ -83,22 +86,12 @@ const DATA_PLUGINS = 'plugins';
  */
 export default class PluginsManager extends SwappManager {
 
-    /**
-     * How often the page asks where the runs stand, in milliseconds.
-     * @type {number}
-     */
-    #intervalMs;
-
     // ------------------------------------------------------------------------
     // Constructor
     // ------------------------------------------------------------------------
 
-    /**
-     * @param {number} intervalMs - How often the page asks where the runs stand, in milliseconds.
-     */
-    constructor(intervalMs) {
+    constructor() {
         super();
-        this.#intervalMs = intervalMs;
     }
 
     // ------------------------------------------------------------------------
@@ -142,8 +135,9 @@ export default class PluginsManager extends SwappManager {
         this.#attachSwitches(document);
 
         // A page asked for while the runs go follows them.
-        if (document.getElementById(ID_PROGRESS) !== null) {
-            this.#follow();
+        const progress = new SwappProgressDialog();
+        if (progress.isShown() === true) {
+            this.#follow(progress);
         }
     }
 
@@ -259,9 +253,11 @@ export default class PluginsManager extends SwappManager {
         }
         if (DATA_RUN in answered) {
             this.#placeRun(answered[DATA_RUN]);
-            if (document.getElementById(ID_PROGRESS) !== null) {
-                this.#follow();
-            }
+        }
+        const progress = new SwappProgressDialog();
+        if (DATA_PROGRESS in answered && progress.place(answered[DATA_PROGRESS]) === true) {
+            this.#placeIcons(ID_RESULTS);
+            this.#follow(progress);
         }
     }
 
@@ -358,27 +354,69 @@ export default class PluginsManager extends SwappManager {
      * Ask where the runs stand until they have ended, then ask for their results.
      *
      * The runs are a process of swapp: they are followed as every process is,
-     * by the name the form transmits. The results are asked for with the
+     * in the dialog of their progress, where the results which are already
+     * written are shown. Once they have ended, the results are asked for with the
      * fields of the form, the name of the report included, as a navigation:
-     * the page answered holds the links of the produced files, signed.
+     * the page answered holds the links of the produced files, signed. The
+     * same request is sent when the process was interrupted: the results
+     * which are already written are shown.
      *
      * @private
+     * @param {SwappProgressDialog} progress - The dialog of the progress, which the page holds.
      * @returns {void}
      */
-    #follow() {
+    #follow(progress) {
         const form = document.getElementById(ID_FORM);
         if (form === null) {
             WexaLogger.error('PluginsManager: the form of the page was not found.');
             return;
         }
-        const process = form.elements.namedItem(PROCESS_FIELD);
-        if (process === null) {
-            WexaLogger.error('PluginsManager: the name of the process of the runs was not found.');
-            return;
-        }
         const completed = this.#fieldsOf(form, null);
         completed[EVENT_BAKE] = TASK_COMPLETE;
-        new SwappProcess(this.#intervalMs).follow(process.value, async () => this.submitFields(completed));
+        progress.follow(async () => {
+            this.submitFields(completed);
+            return false;
+        }, async () => await this.#askResults(completed[FIELD_REPORT]), async () => this.submitFields(completed));
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Ask for the results which are already written, and put them in place of the ones shown.
+     *
+     * @private
+     * @param {string} report - The name of the report of the runs.
+     * @returns {Promise<void>}
+     */
+    async #askResults(report) {
+        const fields = {};
+        fields[EVENT_NAME] = TASK_RESULTS;
+        fields[FIELD_REPORT] = report;
+        const answered = await this.postEvents(fields);
+        if (answered === null || answered === undefined || !(ID_RESULTS in answered)) {
+            return;
+        }
+        const shown = document.getElementById(ID_RESULTS);
+        if (shown !== null) {
+            shown.outerHTML = answered[ID_RESULTS];
+            this.#placeIcons(ID_RESULTS);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Place the icons of what the server wrote, as the ones of the page were.
+     *
+     * @private
+     * @param {string} id - Identifier of what has just been written.
+     * @returns {void}
+     */
+    #placeIcons(id) {
+        const fresh = document.getElementById(id);
+        if (fresh !== null && window.Wexa && window.Wexa.icons) {
+            window.Wexa.icons.run(fresh);
+        }
     }
 
     // ------------------------------------------------------------------------

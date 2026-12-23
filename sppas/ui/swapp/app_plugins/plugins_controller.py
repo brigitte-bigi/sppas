@@ -44,7 +44,7 @@ import logging
 from sppas.core.coreutils import sppasTypeError
 
 from ..services.options import swappOptionsManager
-from ..swapp_base.swapp_process import PROCESS_FIELD
+from ..services.process import PROCESS_FIELD
 from ..swapp_core.swappsg import swapp_settings
 
 from .plugins_record import swappPluginsRecord
@@ -146,6 +146,27 @@ class swappPluginsController:
 
     # -----------------------------------------------------------------------
 
+    def get_followed_runs(self) -> list:
+        """Return the runs the page follows, with the results written so far.
+
+        :return: (list of swappPluginRun) The ones which have a result, empty when nothing is written yet
+
+        """
+        try:
+            _runs = self.__model.the_run(self.__record.run)
+        except ValueError as e:
+            logging.error(str(e))
+            return list()
+
+        _written = list()
+        for _run in _runs:
+            if len(_run.results) > 0:
+                _written.append(_run)
+
+        return _written
+
+    # -----------------------------------------------------------------------
+
     def is_running(self) -> bool:
         """Return True if the request which was handled started the runs (bool)."""
         return self.__record.to_be_shown.get("running", False) is True
@@ -183,6 +204,11 @@ class swappPluginsController:
             self.__record.show("configured", self.__configured)
             self.__record.show("options", self.__options.container())
             self.__record.show("values", self.__record.serialize_plugin(self.__configured))
+
+        # While the runs go, the results which are already written are shown
+        # with their progress.
+        if self.is_running() is True:
+            self.__record.show("followed", self.get_followed_runs())
 
         self.__view.populate_tree_content(self.__record)
 
@@ -246,8 +272,9 @@ class swappPluginsController:
         self.__model.give_back(self.__record.run)
         self.__record.show("results", _runs)
 
-        # The runs are asked for once their process has ended: a run which
-        # holds fewer results than files stopped, and will get no more.
+        # The runs are asked for once their process has ended, or was
+        # interrupted: a run which holds fewer results than files stopped, and
+        # will get no more.
         _stopped = list()
         for _run in _runs:
             if _run.is_over() is False:

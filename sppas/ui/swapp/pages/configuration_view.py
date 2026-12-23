@@ -47,6 +47,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.core.config import cfg
 from sppas.ui import _
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 
 # ---------------------------------------------------------------------------
@@ -61,7 +62,8 @@ MSG_FILES = _("What SPPAS writes into the files")
 MSG_INTEROPERABILITY = _("Preserve what the destination format can't hold")
 # Les métadonnées, les vocabulaires contrôlés et les médias sont alors écrits
 # dans un tier nommé DoNotEdit, que SPPAS relit. Sans cela, ils sont perdus.
-MSG_INTEROPERABILITY_SAYS = _("The metadata, the controlled vocabularies and the media are then written into a tier named DoNotEdit, which SPPAS reads back. Without it, they are lost.")
+MSG_INTEROPERABILITY_SAYS = _("The metadata, the controlled vocabularies and the media are then written into a "
+                              "tier named DoNotEdit, which SPPAS reads back. Without it, they are lost.")
 # Enregistrer
 MSG_SAVE = _("Save")
 # Certains changements ne seront effectifs qu'au prochain démarrage de SPPAS.
@@ -79,7 +81,20 @@ MSG_LOG_WARNING = _("Warning")
 # De tout dire à ne signaler que ce qui cloche. Le debug ajoute les messages
 # destinés au développement : utiles dans un message de feedback, encombrants
 # le reste du temps.
-MSG_LOG_SAYS = _("From saying everything to reporting only what goes wrong. Debug adds the messages meant for the development: useful in a feedback message, cluttering the rest of the time.")
+MSG_LOG_SAYS = _("From saying everything to reporting only what goes wrong. Debug adds the messages meant for "
+                 "the development: useful in a feedback message, cluttering the rest of the time.")
+
+# Les traitements longs
+MSG_PROCESS = _("The long processes")
+# Actualiser la progression toutes les (secondes)
+MSG_PROCESS_QUESTION = _("Refresh the progress every (seconds)")
+# SPPAS signale qu'il travaille toujours toutes les (secondes)
+MSG_PROCESS_MOMENT = _("SPPAS reports that it is still working every (seconds)")
+# Considérer le traitement comme interrompu si SPPAS ne signale rien pendant (secondes)
+MSG_PROCESS_INTERRUPTED = _("Consider the process interrupted if SPPAS reports nothing for (seconds)")
+MSG_PROCESS_SAYS = _("If your computer is slow, increase these durations. The third one can't be shorter than "
+                     "three times the second one: if the second one is 10 seconds, the third one is at "
+                     "least 30 seconds.")
 
 # Ce qui se règle ailleurs
 MSG_ELSEWHERE = _("What is set elsewhere")
@@ -89,6 +104,13 @@ MSG_ACCESSIBILITY = _("The display -- colors, contrast, text size -- is set in t
 MSG_FEATURES = _("The installed features are set in the Setup application.")
 
 # ---------------------------------------------------------------------------
+
+# The fields of the durations, each with the name its setting has in swapp.
+PROCESS_DURATIONS = {
+    "configuration_process_question": "process_question_interval",
+    "configuration_process_moment": "process_moment_interval",
+    "configuration_process_interrupted": "process_interrupted_after"
+}
 
 MSG_HEADER = f"SPPAS {sg.__release__} » " + _("Configuration")
 
@@ -189,6 +211,7 @@ class swappConfigurationView(swappBaseView):
 
         self._append_files_section(_form)
         self._append_journal_section(_form)
+        self._append_process_section(_form)
 
         # The confirmation of the last post: an inline message, announced
         # to screen readers when its content changes.
@@ -231,6 +254,7 @@ class swappConfigurationView(swappBaseView):
         """
         _fieldset = TagNode(parent.identifier, None, "fieldset")
         _fieldset.set_attribute("id", "configuration_files")
+        _fieldset.set_attribute("class", "fieldsetsconfig")
         parent.append_child(_fieldset)
 
         _legend = HTMLNode(_fieldset.identifier, None, "legend", value=MSG_FILES)
@@ -272,6 +296,7 @@ class swappConfigurationView(swappBaseView):
         """
         _fieldset = TagNode(parent.identifier, None, "fieldset")
         _fieldset.set_attribute("id", "configuration_journal")
+        _fieldset.set_attribute("class", "fieldsetsconfig")
         if enabled is False:
             _fieldset.set_attribute("disabled", None)
         parent.append_child(_fieldset)
@@ -310,6 +335,46 @@ class swappConfigurationView(swappBaseView):
             _label.append_child(_text)
 
         _says = HTMLNode(_fieldset.identifier, None, "p", value=MSG_LOG_SAYS)
+        _says.set_attribute("class", "details")
+        _fieldset.append_child(_says)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _append_process_section(parent: TagNode):
+        """Append the durations of the follow-up of the long processes.
+
+        :param parent: (TagNode) The form of the page
+
+        """
+        _fieldset = TagNode(parent.identifier, None, "fieldset")
+        _fieldset.set_attribute("id", "configuration_process")
+        _fieldset.set_attribute("class", "fieldsetsconfig")
+        parent.append_child(_fieldset)
+
+        _legend = HTMLNode(_fieldset.identifier, None, "legend", value=MSG_PROCESS)
+        _fieldset.append_child(_legend)
+
+        for ident, message in zip(PROCESS_DURATIONS,
+                                  (MSG_PROCESS_QUESTION, MSG_PROCESS_MOMENT, MSG_PROCESS_INTERRUPTED)):
+            _line = TagNode(_fieldset.identifier, None, "p")
+            _fieldset.append_child(_line)
+
+            _label = HTMLNode(_line.identifier, None, "label", value=message)
+            _label.set_attribute("for", ident)
+            _line.append_child(_label)
+
+            _input = EmptyNode(_line.identifier, ident, "input")
+            _input.set_attribute("id", ident)
+            _input.set_attribute("type", "number")
+            _input.set_attribute("name", ident)
+            _input.set_attribute("min", "1")
+            _input.set_attribute("step", "1")
+            _input.set_attribute("required", None)
+            _input.set_attribute("value", str(getattr(swapp_settings, PROCESS_DURATIONS[ident])))
+            _line.append_child(_input)
+
+        _says = HTMLNode(_fieldset.identifier, None, "p", value=MSG_PROCESS_SAYS)
         _says.set_attribute("class", "details")
         _fieldset.append_child(_says)
 

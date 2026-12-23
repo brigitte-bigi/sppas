@@ -46,7 +46,7 @@ import logging
 from sppas.core import cfg
 from sppas.core.preinstall import sppasInstallerDeps
 
-from ..swapp_base.swapp_process import swappProcess
+from ..services.process import swappProcess
 
 # ---------------------------------------------------------------------------
 
@@ -187,9 +187,21 @@ class swappSetupModel:
         """
         if self.__process is None:
             return False
-        _percent, _header, _text, _finished = self.__process.read()
 
-        return _finished is False
+        return self.__process.is_running()
+
+    # -----------------------------------------------------------------------
+
+    def get_process_name(self) -> str:
+        """Return the name of the process of the installation, which the page follows.
+
+        :return: (str) Empty when no installation is running
+
+        """
+        if self.is_installation_running() is False:
+            return ""
+
+        return self.__process.get_name()
 
     # -----------------------------------------------------------------------
 
@@ -216,7 +228,7 @@ class swappSetupModel:
         self.__errors = ""
         self.__process = swappProcess.start(self.__install_features, ())
 
-        return self.__process.name
+        return self.__process.get_name()
 
     # -----------------------------------------------------------------------
     # The method for the process -- private

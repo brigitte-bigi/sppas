@@ -35,10 +35,11 @@ A click on a checkbox is sent to the server, which changes the model and
 answers the state of each checkbox the page has to show. The JavaScript of
 the page displays that answer and decides nothing.
 
-While the installation goes, the fieldset of the installation holds the
-progress bar and the name of the process: the page follows the installation as
-it follows any process, then asks for the fieldset of the completed
-installation.
+While the installation goes, its progress is shown in the modal dialog of the
+long processes of swapp, over the fieldset of the installation: the dialog holds
+the progress bar and the name of the process, and nothing else of the page
+answers. The page follows the installation as it follows any process, then asks
+for the fieldset of the completed installation, and the dialog is closed.
 
 This architecture ensures a strict separation between transport (HTTP),
 application logic (Controller), data (Model), and presentation (View).

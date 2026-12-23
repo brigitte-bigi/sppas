@@ -178,6 +178,14 @@ class swappSettings:
             # nothing is served locally unless it is said here.
             served_locally=False,
 
+            # The long processes, in seconds: how often a page asks where one
+            # stands, how often it is written that it still goes, and after
+            # how long without anything written it is interrupted. The
+            # service "process" reads them.
+            process_question_interval=1,
+            process_moment_interval=5,
+            process_interrupted_after=180,
+
             # Host and Port to communicate with the wxapp
             shost="127.0.0.1",
             sport=9669

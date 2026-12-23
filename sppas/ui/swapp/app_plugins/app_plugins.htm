@@ -522,8 +522,8 @@
 	<h3>Conceptual model of communication</h3>
 
 		<p>
-			Four actors border this application: a person, and three neighbouring domains
-			it calls. It writes into none of the three.
+			Five actors border this application: a person, three neighbouring domains it
+			calls, and the service of the processes. It writes into none of them.
 		</p>
 
 		<h4>Actors</h4>
@@ -533,6 +533,7 @@
 			<li><b>A2. The domain of the plugins</b> &mdash; holds what is installed, says what each plugin declares of itself, installs one from an archive, removes one, and starts one on a file.</li>
 			<li><b>A3. The provision of files</b> &mdash; gives the files a run works on, and makes what was produced reachable among the files of the person.</li>
 			<li><b>A4. The service of the options</b> &mdash; shows the options a plugin declares and gives back what was set on them.</li>
+			<li><b>A5. The service of the processes</b> &mdash; performs the runs in a process, says where it stands, and says when it was interrupted.</li>
 		</ul>
 
 		<h4>Flows</h4>
@@ -556,6 +557,9 @@
 			<li><b>F16. app &rarr; A1</b> &mdash; which file is being treated, and how many remain [303].</li>
 			<li><b>F17. app &rarr; A1</b> &mdash; one result per file: what was done, what was produced, what went wrong [401], [402], [403].</li>
 			<li><b>F18. app &rarr; A3</b> &mdash; the files which were produced, to be made known [501].</li>
+			<li><b>F19. A5 &rarr; app</b> &mdash; that the process of the runs was interrupted.</li>
+			<li><b>F20. app &rarr; A1</b> &mdash; which runs stopped before their last file.</li>
+			<li><b>F21. app &rarr; A3</b> &mdash; the files the runs were given, which are released.</li>
 		</ul>
 
 		<p>
@@ -674,8 +678,8 @@
 	<h3>Conceptual model of treatments</h3>
 
 		<p>
-			Seven treatments. Six answer a person who asked; the seventh answers the one
-			before it.
+			Eight treatments. Six answer a person who asked; the seventh answers the one
+			before it, and the eighth answers the service of the processes.
 		</p>
 
 		<h4>The events</h4>
@@ -692,6 +696,7 @@
 				<tr><td>E5</td><td>The person starts the runs of the plugins she selected</td><td>external</td><td>F13</td></tr>
 				<tr><td>E6</td><td>A file of the run has been treated</td><td>internal</td><td>T05</td></tr>
 				<tr><td>E7</td><td>Every file of the run has been treated</td><td>internal</td><td>T05</td></tr>
+				<tr><td>E8</td><td>The process of the runs was interrupted</td><td>external</td><td>F19</td></tr>
 			</tbody>
 		</table>
 
@@ -851,6 +856,44 @@
 
 		</section>
 
+		<section>
+		<h4>T08 &mdash; Show what an interrupted run gave</h4>
+
+			<p><b>Purpose:</b> that the person sees what came of the files which were done
+			before the interruption, and finds what was produced for them.</p>
+
+			<table>
+				<thead><tr><th>What</th><th>Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E8</td></tr>
+					<tr><td>Inputs</td><td>The name of the report of the runs, which the page transmits</td></tr>
+					<tr><td>Actions</td><td>Read in the report the results which are written; release every file the runs were given, the ones without a result included; give the files which appeared to the provision of files</td></tr>
+					<tr><td>Result</td><td>The results which are written, plugin by plugin, then file by file (F17). Always; there may be none</td></tr>
+					<tr><td>Result</td><td>The runs which stopped before their last file (F20). When at least one holds fewer results than files</td></tr>
+					<tr><td>Result</td><td>The files of the runs, released (F21). Always</td></tr>
+					<tr><td>Result</td><td>The files which were produced (F18). When at least one appeared</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				The file which was being treated has no result. What the plugin may have
+				written for it stays where the plugin wrote it, and is not given to the
+				provision of files.
+			</p>
+
+			<p>
+				<b>When SPPAS does not answer any more, this treatment does not take
+				place</b>: the page can ask for nothing. The report stays in the folder of the
+				logs.
+			</p>
+
+			<p>
+				Nothing is run again. The person may start the plugins on the same files: they
+				are released.
+			</p>
+
+		</section>
+
 	</section>
 
 </section>
@@ -892,6 +935,7 @@
 				<tr><td>PF5 (T05)</td><td>Runs the selected plugins on the files</td><td>E5</td><td>the domain of the plugins</td><td>her machine</td><td>when she starts a run</td><td>automated</td></tr>
 				<tr><td>PF6 (T06)</td><td>Says what came of one file</td><td>E6</td><td>the app</td><td>her machine</td><td>as soon as a file has been treated</td><td>automated</td></tr>
 				<tr><td>PF7 (T07)</td><td>Makes what was produced reachable</td><td>E7</td><td>the provision of files</td><td>her machine</td><td>when the run is over</td><td>automated</td></tr>
+				<tr><td>PF8 (T08)</td><td>Shows what an interrupted run gave</td><td>E8</td><td>the app, then the provision of files</td><td>her machine</td><td>as soon as the page is told that the process was interrupted</td><td>automated</td></tr>
 			</tbody>
 		</table>
 
@@ -909,6 +953,7 @@
 				<tr><td>PF5 (T05)</td><td>Runs the selected plugins on the files</td><td>E5</td><td>the domain of the plugins</td><td>the server</td><td>when she starts a run</td><td>automated</td></tr>
 				<tr><td>PF6 (T06)</td><td>Says what came of one file</td><td>E6</td><td>the app</td><td>the server</td><td>as soon as a file has been treated</td><td>automated</td></tr>
 				<tr><td>PF7 (T07)</td><td>Makes what was produced reachable</td><td>E7</td><td>the provision of files</td><td>the server</td><td>when the run is over</td><td>automated</td></tr>
+				<tr><td>PF8 (T08)</td><td>Shows what an interrupted run gave</td><td>E8</td><td>the app, then the provision of files</td><td>the server</td><td>as soon as the page is told that the process was interrupted</td><td>automated</td></tr>
 			</tbody>
 		</table>
 
@@ -916,7 +961,7 @@
 			<b>PF2 and PF3 have nothing to do, and the two empty rows are the whole
 			difference.</b> What is offered on a server is what whoever runs that server
 			installed, and a person who reaches SPPAS from a browser is not that one. The
-			five other procedures are the same word for word: a run is a run, and what it
+			six other procedures are the same word for word: a run is a run, and what it
 			says of itself does not depend on the machine it happens on. RO1
 		</p>
 
@@ -961,9 +1006,10 @@
 		</p>
 
 		<p>
-			<b>A run holds the page.</b> While it goes, the page shows its progress and
-			nothing else of the app answers: the items of the nav which leave the page or
-			send something are out of reach, and asking for the help is coming back to
+			<b>A run holds the page.</b> While it goes, its progress is shown in the modal
+			dialog of the long processes of swapp, over the page, with the results already
+			written under it. Nothing else answers: the page and its nav are behind the
+			dialog, and asking for the help is coming back to
 			the progress. A page asked for again while the run goes follows that run.
 		</p>
 
@@ -986,6 +1032,7 @@
 			<li><b>RO8</b> &mdash; Where SPPAS runs on the machine of the person, one run at a time is one run on that machine. Where it answers from a server, several persons run at once, and what bounds the number of runs the machine takes at one time is the business of whoever runs it.</li>
 			<li><b>RO9</b> &mdash; The runs of the selected plugins are performed in one process, one after the other, in the order of the list. The failure of one plugin never stops the next one [305], [306].</li>
 			<li><b>RO10</b> &mdash; Online, what Plugins does is reached at a secret name only, whose address WhakerPy signs. Every request of the page is sent to the address of the page, with what follows its name, <code>ts</code> and <code>sig</code>: a request sent to the name alone is refused.</li>
+			<li><b>RO11</b> &mdash; When the process of the runs was interrupted, the page asks for the results with the request it sends at the end of the runs, which carries the name of the report and the copy of the files. What was obtained is shown, the files are released, and the runs which stopped are named.</li>
 		</ul>
 
 	</section>
@@ -1149,6 +1196,7 @@
 				<tr><td>PF5</td><td>Write the run in its report, its moment and its values, and start its process; then, in the thread of the process, for every file: say on the progress of the process which file is treated, start the plugin, take back what it said, and write the result and what appeared in the report</td><td>The result of one file, with the files which came of it. Not the run</td></tr>
 				<tr><td>PF6</td><td>Read the run and give what it holds</td><td>Nothing: nothing is written</td></tr>
 				<tr><td>PF7</td><td>Give the files which appeared to the provision of files</td><td>Nothing of this application's</td></tr>
+				<tr><td>PF8</td><td>Read the results which are written in the report; release the files of the runs; give the files which appeared to the provision of files; name the runs which hold fewer results than files</td><td>Nothing: the report is read, and nothing is written in it</td></tr>
 			</tbody>
 		</table>
 
@@ -1176,6 +1224,13 @@
 			nothing else is written.
 		</p>
 
+		<p>
+			<b>A process which was interrupted never says it has ended</b>: the application
+			was killed, or the machine was stopped. The service of the processes says that it
+			was interrupted, and its runs are read as the ones of a process which has ended:
+			a run which holds fewer results than files has stopped. T08
+		</p>
+
 	</section>
 
 
@@ -1197,12 +1252,12 @@
 				<tr><th>Module</th><th>What it does</th><th>Procedure</th></tr>
 			</thead>
 			<tbody>
-				<tr><td><code>plugins_model</code></td><td>Holds what is installed and what each plugin declares, installs and removes, starts a run and says where it stands, asks the provision of files for the files of a run, and gives it back what was produced. The only module of this application which speaks to the domain of the plugins</td><td>PF1, PF2, PF3, PF4, PF5, PF6, PF7</td></tr>
+				<tr><td><code>plugins_model</code></td><td>Holds what is installed and what each plugin declares, installs and removes, starts a run and says where it stands, asks the provision of files for the files of a run, and gives it back what was produced. The only module of this application which speaks to the domain of the plugins</td><td>PF1, PF2, PF3, PF4, PF5, PF6, PF7, PF8</td></tr>
 				<tr><td><code>plugins_view</code></td><td>Builds the page and holds its parts</td><td>The view of every procedure</td></tr>
 				<tr><td><code>plugins_controller</code></td><td>Reads the task a request carries, calls what has to be called, hands the options of a plugin to the service of the options and takes back their values, and has the view build its tree</td><td>Every procedure</td></tr>
 				<tr><td><code>plugins_maker</code></td><td>Answers the URL, builds the view, the manager of the provision of files and what dispatches, and bakes the tree</td><td>Every procedure</td></tr>
 				<tr><td><code>plugins_run</code></td><td>A run, the result of one file, and the report the runs are written in and read from</td><td>PF5, PF6</td></tr>
-				<tr><td><code>plugslist</code></td><td>The parts of the page: the plugins one under another, one plugin, and a run with what came of each file</td><td>The view of PF1, PF5, PF6</td></tr>
+				<tr><td><code>plugslist</code></td><td>The parts of the page: the plugins one under another, one plugin, and a run with what came of each file</td><td>The view of PF1, PF5, PF6, PF8</td></tr>
 			</tbody>
 		</table>
 
@@ -1361,15 +1416,15 @@
 				<tr><td><code>PluginsView</code></td><td>populate_tree_content(record)</td><td>The page, and the sections it holds</td></tr>
 				<tr><td><code>PluginsList</code></td><td>&mdash;</td><td>The installed plugins, one line each, in the order the domain of the plugins gives them</td></tr>
 				<tr><td><code>PluginDescription</code></td><td>&mdash;</td><td>The line of one plugin, in columns: what selects it, with its name, what sets its options and what opens its README; then what it says of itself. Its options in the window the service of the options offers, and its README in a dialog of its own, when it has one</td></tr>
-				<tr><td><code>PluginRunPanel</code></td><td>&mdash;</td><td>A run as it advances: the progress bar, named for a screen reader by what it measures, the run, with its header, the plugin, and its text, which file and how many remain; the name of the process, which the page follows; then, plugin by plugin, one line per file which is done, with what was said about it and what appeared</td></tr>
+				<tr><td><code>PluginRunPanel</code></td><td>&mdash;</td><td>A run as it advances, in the modal dialog of the long processes of swapp, <code>swappProgressDialog</code>: the progress bar, named for a screen reader by what it measures, the run, with its header, the plugin, and its text, which file and how many remain; the name of the process, which the page follows; then, plugin by plugin, one line per file which is done, with what was said about it and what appeared. Once the runs are over, these results, in the page</td></tr>
 			</tbody>
 		</table>
 
 		<p>
 			The page holds three sections, in this order: the files, where the container
 			of the provision of files is placed; the plugins, one line each, where each
-			one is selected and set; and the run, its progress then its results, plugin
-			by plugin.
+			one is selected and set; and the results of the runs, plugin
+			by plugin. While a run goes, its progress is over the page, in its dialog.
 		</p>
 
 		<p>
@@ -1392,6 +1447,7 @@
 			<thead><tr><th>Tie</th><th>Legs</th><th>What it is</th></tr></thead>
 			<tbody>
 				<tr><td>holds</td><td><code>PluginsView</code> 1 &mdash; 1 <code>PluginsList</code>, 1 <code>PluginRunPanel</code></td><td>A composition: a section exists inside the page it is a part of</td></tr>
+				<tr><td>holds</td><td><code>PluginRunPanel</code> 1 &mdash; 0..1 <code>swappProgressDialog</code></td><td>A composition: it is there only while a run goes</td></tr>
 				<tr><td>holds</td><td><code>PluginsList</code> 1 &mdash; 0..n <code>PluginDescription</code></td><td>A composition: one per installed plugin, and none where nothing is installed</td></tr>
 				<tr><td>uses</td><td><code>PluginsView</code> &rarr; <code>PluginsRecord</code></td><td>A dependency: it is given what is to be shown and reads nothing else</td></tr>
 			</tbody>
@@ -1401,6 +1457,7 @@
 
 		<pre class="dark"><code>[PluginsView|populate_tree_content()]++1-1&gt;[PluginsList]
 [PluginsView]++1-1&gt;[PluginRunPanel]
+[PluginRunPanel]++1-0..1&gt;[swappProgressDialog]
 [PluginsList]++1-0..*&gt;[PluginDescription]
 
 [PluginsView]-.-&gt;[PluginsRecord]</code></pre>
@@ -1461,15 +1518,15 @@
 			<caption>A run</caption>
 			<thead><tr><th>State</th><th>When</th><th>What is shown</th></tr></thead>
 			<tbody>
-				<tr><td>running</td><td>Its process has not ended</td><td>Which file, and how many remain</td></tr>
-				<tr><td>over</td><td>Its process has ended, and it holds one result per file it was given</td><td>Every result, and what was produced</td></tr>
-				<tr><td>stopped</td><td>Its process has ended, and it holds fewer results than files</td><td>The results it holds, and that it will get no more</td></tr>
+				<tr><td>running</td><td>Its process has not ended, and was not interrupted</td><td>Which file, and how many remain</td></tr>
+				<tr><td>over</td><td>Its process has ended, or was interrupted, and it holds one result per file it was given</td><td>Every result, and what was produced</td></tr>
+				<tr><td>stopped</td><td>Its process has ended, or was interrupted, and it holds fewer results than files</td><td>The results it holds, and that it will get no more</td></tr>
 			</tbody>
 		</table>
 
 		<p>
 			<i>Running</i> and <i>stopped</i> hold the same data, and what tells them
-			apart is not in the data: it is whether the process of the run has ended. A
+			apart is not in the data: it is whether the process of the run has ended, or was interrupted. A
 			run is in one of the three and never in two.
 		</p>
 
@@ -1487,16 +1544,31 @@
 			<li>The person opens the README which comes with a plugin, and closes it. Nothing else happens.</li>
 			<li>She chooses her files in the panel of the provision of files, and is told how many there are.</li>
 			<li>She sets the options of a plugin: they are handed to the service which shows them, and its container is placed in the window that service offers for that plugin, without leaving the page. Applying them keeps their values for that plugin, validates it, selects it, and closes the dialog; closing it keeps what they held, invalidates the plugin, and unselects it. She selects the plugins she wants to run: nothing opens, and nothing is asked of the server. What starts the runs is disabled while no plugin is selected, and what says so is shown.</li>
-			<li>She starts the runs: the plugins she selected and the files she chose are read. When there are none, or when a selected plugin has not had its options applied, it is said, naming those plugins, and nothing starts. Otherwise one run per selected plugin, in the order of the list, is written in the report with its moment and its values, its process is started, the page is given the names of its process and of its report, and it shows its progress and nothing else.</li>
+			<li>She starts the runs: the plugins she selected and the files she chose are read. When there are none, or when a selected plugin has not had its options applied, it is said, naming those plugins, and nothing starts. Otherwise one run per selected plugin, in the order of the list, is written in the report with its moment and its values, its process is started, the page is given the names of its process and of its report, and it shows its progress in a modal dialog.</li>
 			<li>In the thread of the process, the first plugin is started on the first file; what it said is written in the report as the result of that file, with the files which appeared, and where the run stands is written in the file of the process.</li>
 			<li>Her page asks where the run stands, by the name of its process, and is answered: the plugin, the file, and how many remain.</li>
 			<li>Steps 6 and 7 happen again, at their own pace, file after file and plugin after plugin, until every file of every run has a result and the process says it has ended.</li>
-			<li>The page asks for the results with its form: they are read in the report, and shown plugin by plugin. What was produced is given to the provision of files, and is found among her own files.</li>
+			<li>The page asks for the results with its form: they are read in the report, and shown plugin by plugin, and the dialog is closed. What was produced is given to the provision of files, and is found among her own files.</li>
 		</ol>
 
 		<p>
 			Steps 1 to 4 happen in any order and any number of times. Step 5 happens once
 			per run, and refuses while a run of that person is still going.
+		</p>
+
+		<h4>When the process is interrupted</h4>
+
+		<ol>
+			<li>SPPAS stops while the runs go, and is started again. The page asks where the process stands, and is answered that it was interrupted.</li>
+			<li>The service of the processes closes the dialog of the progress, says it in the dialog of the errors, and tells the page.</li>
+			<li>The page asks for the results with its form, as at the end of the runs.</li>
+			<li>The results which are written are read in the report, the files of the runs are released, and what was produced is given to the provision of files.</li>
+			<li>The page shows these results, plugin by plugin, and names in the dialog of the errors the runs which stopped before their last file.</li>
+		</ol>
+
+		<p>
+			When SPPAS is not started again, the page is not answered: the service of the
+			processes says so, and steps 3 to 5 do not happen.
 		</p>
 
 	</section>
@@ -1515,6 +1587,7 @@
 				<tr><td>2</td><td>One file is concerned: the plugin failed on it, or said something which is not a success</td><td>That file has its result, what the plugin said stands beside it, and the run goes on to the next file</td></tr>
 				<tr><td>3</td><td>The archive cannot be installed &mdash; it is not one, the plugin is already there, or it cannot be run on this machine &mdash; or the plugin cannot be removed</td><td>What the domain of the plugins refused is said in the words of what was attempted, and nothing of the list changes</td></tr>
 				<tr><td>4</td><td>Whoever runs the machine has to know: a run which cannot be written, a plugin which cannot be read, the domain of the plugins which cannot be created</td><td>Said where he reads it, and the person is told that the run could not be started, or, for the domain, that no plugin can be listed</td></tr>
+				<tr><td>5</td><td>The process of the runs was interrupted</td><td>The results which are written are shown, the files are released, and the runs which stopped are named. Nothing is raised. T08</td></tr>
 			</tbody>
 		</table>
 
@@ -1585,10 +1658,10 @@
 				<tr><td>Give the options of a plugin to be set</td><td>pre: a plugin which is installed. post: copies of the options that plugin declares, each one with its value by default, but the ones which name the input file of the plugin. What is set on them changes nothing of the plugin which is installed</td></tr>
 				<tr><td>Give the README of a plugin</td><td>pre: a plugin which is installed. post: the text of its README, empty when it has none</td></tr>
 				<tr><td>Ask for an archive</td><td>pre: where SPPAS runs on the machine of the person [025]. post: the archive chosen in the file chooser of the machine, empty when none was; why none came back is said apart, when the file chooser could not be opened</td></tr>
-				<tr><td>Start the runs</td><td>pre: plugins which are listed and selected, files which are not none, and the values as they stand. post: one run per selected plugin exists, in the order of the list, each one holding its moment, its plugin, its values and its files, and holding no result yet; it is given a domain of the plugins made for it, on whose plugin the values are set before the first file; and they are started as one long process of swapp, whose thread advances them one after the other, one file at a time, and writes them in its report; the names of its process and of its report are given back. When the request carries the name of a process which has not ended, nothing is started and the refusal says so</td></tr>
-				<tr><td>Say whether a run is going</td><td>pre: the name of its process. post: true while the file of that process does not say it has ended, false afterward, and false for a name no process bears. It is what tells a run which stopped from a run which is slow</td></tr>
+				<tr><td>Start the runs</td><td>pre: plugins which are listed and selected, files which are not none, and the values as they stand. post: one run per selected plugin exists, in the order of the list, each one holding its moment, its plugin, its values and its files, and holding no result yet; it is given a domain of the plugins made for it, on whose plugin the values are set before the first file; and they are started as one long process of swapp, whose thread advances them one after the other, one file at a time, and writes them in its report; the names of its process and of its report are given back. When the request carries the name of a process which goes, nothing is started and the refusal says so</td></tr>
+				<tr><td>Say whether a run is going</td><td>pre: the name of its process. post: true while the file of that process does not say it has ended, false afterward, false when that process was interrupted, and false for a name no process bears. It is what tells a run which stopped from a run which is slow</td></tr>
 				<tr><td>Give the run</td><td>pre: the name of its report. post: the run as its report holds it, with the results written so far, which file is being treated and how many remain. Answered while the run goes, and answered after it is over. A run read twice in a row gives what it had each time, and never less</td></tr>
-				<tr><td>Give back what was produced</td><td>pre: the name of the report of the runs, which the request asking for the results carries with the copy of the files. post: the files of the runs are released; the files which appeared are known among the files of the person, and reachable as her own; that the runs have finished is said. Raises when the name is not the one of a report of Plugins. This application holds none of them</td></tr>
+				<tr><td>Give back what was produced</td><td>pre: the name of the report of the runs, which the request asking for the results carries with the copy of the files. post: the files of the runs are released; the files which appeared are known among the files of the person, and reachable as her own; that the runs have finished is said. It is the same when their process was interrupted: every file is released, the ones without a result included, and what appeared is what the results which are written name. Raises when the name is not the one of a report of Plugins. This application holds none of them</td></tr>
 				<tr><td>Give the address of what was produced</td><td>pre: produced files. post: the address one file is reached at, or the one of an archive holding them all; empty when there is none</td></tr>
 			</tbody>
 		</table>
@@ -1596,7 +1669,7 @@
 		<p>
 			The run is advanced by the thread of its process, which is a daemon: it holds
 			nothing alive, and an application which is killed kills it. A run whose
-			process has ended and which holds fewer results than files has stopped, and
+			process has ended, or was interrupted, and which holds fewer results than files has stopped, and
 			says so rather than being repaired.
 		</p>
 
@@ -1628,7 +1701,7 @@
 				<tr><td>Populate the tree</td><td>pre: a record. post: what the record says and nothing more &mdash; no plugin it invented, no result it counted, no text it wrote</td></tr>
 				<tr><td><code>PluginsList</code></td><td>post: one line, a <code>PluginDescription</code>, per installed plugin, in the order the domain of the plugins gives them, and none at all when nothing is installed</td></tr>
 				<tr><td><code>PluginDescription</code></td><td>post: what selects that plugin, checked when the record says it is selected; its name; what sets its options and what opens its README; what it says of itself; and the window of its options the service of the options offers, which holds the container of that service when the record says they are set</td></tr>
-				<tr><td><code>PluginRunPanel</code></td><td>post: the progress bar, named for a screen reader by the run it measures, with which plugin is running as its header and which file is being treated and how many remain as its text; the name of the process, which the page follows; nothing at all when no run is going</td></tr>
+				<tr><td><code>PluginRunPanel</code></td><td>post: in the modal dialog of the long processes of swapp, the progress bar, named for a screen reader by the run it measures, with which plugin is running as its header and which file is being treated and how many remain as its text; the name of the process, which the page follows; nothing at all when no run is going</td></tr>
 				<tr><td>the same, a run being over</td><td>post: one line per file which is done, with what the plugin said about it and the files which appeared. A file which is not done has no line</td></tr>
 			</tbody>
 		</table>
@@ -1764,6 +1837,8 @@
 				<tr><td>TE26</td><td>Two selected plugins are run one after the other, in the order of the list, each one a run of the report</td><td>[305], RO9</td></tr>
 				<tr><td>TE27</td><td>A plugin which fails on every file does not keep the next one from running</td><td>[306], RO9</td></tr>
 				<tr><td>TE28</td><td>The results are given plugin by plugin, then file by file</td><td>[404]</td></tr>
+				<tr><td>TE31</td><td>The results of runs whose process was interrupted are asked for as at the end: the page shows the ones which are written, and names the runs which stopped before their last file</td><td>T08, RO11</td></tr>
+				<tr><td>TE32</td><td>Once these results were asked for, no file of the runs is locked, what was produced is among the files of the person, and the plugins can be started again on the same files</td><td>T08, RO11</td></tr>
 			</tbody>
 		</table>
 
@@ -1790,7 +1865,7 @@
 
 		<p>
 			The tests stand where the project puts its own, in <code>tests/swapp/</code>.
-			Fourteen of the thirty need no run at all.
+			Fourteen of the thirty-two need no run at all.
 		</p>
 
 	</section>
@@ -1967,12 +2042,13 @@
             </dialog>
   </section>
 
-		<p>A run which goes: the progress bar, named by what it measures, with the plugin
+		<p>A run which goes, in its modal dialog, over the page: the progress bar, named by what it measures, with the plugin
 		as its header and the file being treated as its text; the name of its process,
 		which the page follows; and the results already written. Nothing else of the
 		application answers while it goes.</p>
 
   <section aria-hidden="true" inert>
+    <dialog open aria-labelledby="mockup_progress_header">
     <section>
         <h3 id="mockup_progress_header">
                     hello
@@ -2017,6 +2093,7 @@
             </tbody>
         </table>
     </section>
+    </dialog>
   </section>
 
 		<p>The runs once over: plugin by plugin, one line per file, what the plugin said

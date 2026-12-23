@@ -1,9 +1,9 @@
 const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 import SwappManager from './swapp_manager.js';
-import SwappProcess from './swapp_process.js';
+import SwappProgressDialog from './swapp_progress_dialog.js';
 
-const PROCESS_FIELD = 'swapp_process';
+const DATA_PROGRESS = 'progress';
 
 /**
  * :filename: sppas.ui.swapp.statics.js.setup_manager.js
@@ -102,19 +102,18 @@ export default class SetupManager extends SwappManager {
      * Follow the installation until it has ended, then ask for the completed installation.
      *
      * The installation is a process of swapp: it is followed as every process
-     * is, by the name the fieldset of the installation holds. The end of the
+     * is, by the name the dialog of the progress holds. The end of the
      * process is the only sender of the 'complete' event leading to the
      * completed page.
      *
+     * @param {SwappProgressDialog} progress - The dialog of the progress, which the page holds.
      * @returns {void}
      */
-    #startProgressPolling() {
-        const process = document.querySelector(`input[name="${PROCESS_FIELD}"]`);
-        if (process === null) {
-            WexaLogger.error('SetupManager: the name of the process of the installation was not found.');
-            return;
-        }
-        new SwappProcess(1000).follow(process.value, async () => this.#submitCompleteForm());
+    #startProgressPolling(progress) {
+        progress.follow(async () => {
+            this.#submitCompleteForm();
+            return false;
+        });
     }
 
     // ------------------------------------------------------------------------
@@ -128,8 +127,9 @@ export default class SetupManager extends SwappManager {
      * @returns {void}
      */
     #resumeProgressPolling() {
-        if (document.getElementById('percent_progress') !== null) {
-            this.#startProgressPolling();
+        const progress = new SwappProgressDialog();
+        if (progress.isShown() === true) {
+            this.#startProgressPolling(progress);
         }
     }
 
@@ -269,7 +269,6 @@ export default class SetupManager extends SwappManager {
         this._hideDialog("error_dialog")
         this._hideDialog("info_dialog")
         const response = await this.postEvents(events);
-        let start_progress = false;
 
         if (response) {
             if (typeof response !== 'object') {
@@ -289,19 +288,14 @@ export default class SetupManager extends SwappManager {
                     if (fresh !== null && window.Wexa && window.Wexa.icons) {
                         window.Wexa.icons.run(fresh);
                     }
-
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
-                    if (doc.getElementById('install_field') !== null) {
-                        start_progress = true;
-                    }
                 }
                 this.#attachListeners();
                 this.#attachCheckboxListeners();
+                const progress = new SwappProgressDialog();
+                if (DATA_PROGRESS in response && progress.place(response[DATA_PROGRESS]) === true) {
+                    this.#startProgressPolling(progress);
+                }
             }
-        }
-        if (start_progress) {
-            this.#startProgressPolling();
         }
     }
 

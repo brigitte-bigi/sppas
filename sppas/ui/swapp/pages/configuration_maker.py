@@ -53,6 +53,7 @@ from ..swapp_core.swappsg import swapp_settings
 from ..swapp_base.swapp_response import swappBaseResponse
 
 from .configuration_view import swappConfigurationView
+from .configuration_view import PROCESS_DURATIONS
 
 # ---------------------------------------------------------------------------
 
@@ -61,6 +62,9 @@ MSG_TITLE = f"SPPAS {sg.__release__} Configuration"
 MSG_CONFIGURATION = _("Configuration")
 # Les choix sont enregistrés.
 MSG_SAVED = _("The choices are saved.")
+# Une durée est un nombre entier de secondes, au moins égal à 1. Les durées n'ont pas été modifiées.
+MSG_DURATIONS_REFUSED = _("A duration is a whole number of seconds, equal to 1 at least. The durations were not "
+                          "changed.")
 
 # ---------------------------------------------------------------------------
 
@@ -155,10 +159,14 @@ class swappConfigurationResponseRecipe(swappBaseResponse):
                         lgs.set_log_level(level)
                     cfg.save()
                     self.__status_message = MSG_SAVED
+                    if swappConfigurationResponseRecipe.__save_durations(events) is False:
+                        self.__status_message = MSG_DURATIONS_REFUSED
             events.pop("event_bake")
 
         events.pop("configuration_interoperability", None)
         events.pop("configuration_log_level", None)
+        for field in PROCESS_DURATIONS:
+            events.pop(field, None)
 
         if len(events) > 0:
             logging.error(f"Unknown events={events}")
@@ -177,3 +185,36 @@ class swappConfigurationResponseRecipe(swappBaseResponse):
         enabled = swapp_settings.served_locally is True
         self.__view.update_accessibility()
         self.__view.populate_tree_content(self.__status_message, enabled)
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __save_durations(events: dict) -> bool:
+        """Save the durations of the long processes the events carry.
+
+        None is changed if one of them can't be a duration.
+
+        :param events: (dict) key=event_name, value=event_value
+        :return: (bool) False if one of them was refused
+
+        """
+        durations = dict()
+        for field, setting in PROCESS_DURATIONS.items():
+            if field in events:
+                try:
+                    durations[setting] = int(events[field])
+                except ValueError:
+                    logging.error(f"Not a duration: {field}={events[field]}")
+                    return False
+                if durations[setting] < 1:
+                    logging.error(f"Not a duration: {field}={events[field]}")
+                    return False
+
+        if len(durations) > 0:
+            for setting, seconds in durations.items():
+                swapp_settings.set(setting, seconds)
+            swapp_settings.save()
+
+        return True

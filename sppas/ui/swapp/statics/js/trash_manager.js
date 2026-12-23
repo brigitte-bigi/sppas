@@ -2,7 +2,7 @@ const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 const { SortaTable } = await import(`${wexa_statics_js}/extras/sortatable.js`);
 import SwappManager from './swapp_manager.js';
-import SwappProcess from './swapp_process.js';
+import SwappProgressDialog from './swapp_progress_dialog.js';
 
 /**
  * :filename: sppas.ui.swapp.statics.js.trash_manager.js
@@ -47,7 +47,6 @@ import SwappProcess from './swapp_process.js';
 
 const ID_TABLE = 'trash_table';
 const ID_ERROR_DIALOG = 'error_dialog';
-const ID_PROGRESS = 'progress_section';
 const EVENT_BAKE = 'event_bake';
 const TASK_EMPTIED = 'handle_trash_emptied';
 const PROCESS_FIELD = 'swapp_process';
@@ -66,19 +65,12 @@ const PROCESS_FIELD = 'swapp_process';
  */
 export default class TrashManager extends SwappManager {
 
-    /** How often the page asks where the process stands, in milliseconds. */
-    #intervalMs;
-
     // ------------------------------------------------------------------------
     // Constructor
     // ------------------------------------------------------------------------
 
-    /**
-     * @param {number} intervalMs - How often the page asks where the process stands, in milliseconds.
-     */
-    constructor(intervalMs) {
+    constructor() {
         super();
-        this.#intervalMs = intervalMs;
     }
 
     // ------------------------------------------------------------------------
@@ -121,8 +113,9 @@ export default class TrashManager extends SwappManager {
             this._dialog.open(ID_ERROR_DIALOG, true);
         }
 
-        if (document.getElementById(ID_PROGRESS) !== null) {
-            this.#follow();
+        const progress = new SwappProgressDialog();
+        if (progress.isShown() === true) {
+            this.#follow(progress);
         }
     }
 
@@ -131,9 +124,10 @@ export default class TrashManager extends SwappManager {
     /**
      * Follow the process until it has ended, then ask for the page of what the trash contains.
      *
+     * @param {SwappProgressDialog} progress - The dialog of the progress, which the page holds.
      * @returns {void}
      */
-    #follow() {
+    #follow(progress) {
         const process = document.querySelector(`input[name="${PROCESS_FIELD}"]`);
         if (process === null) {
             WexaLogger.error('TrashManager: the name of the process which empties the trash was not found.');
@@ -142,6 +136,9 @@ export default class TrashManager extends SwappManager {
         const fields = {};
         fields[EVENT_BAKE] = TASK_EMPTIED;
         fields[PROCESS_FIELD] = process.value;
-        new SwappProcess(this.#intervalMs).follow(process.value, async () => this.submitFields(fields));
+        progress.follow(async () => {
+            this.submitFields(fields);
+            return false;
+        });
     }
 }

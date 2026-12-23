@@ -49,10 +49,13 @@ from sppas.ui import _
 
 from ..swapp_base.swapp_view import swappBaseView
 from ..swapp_core.swappsg import swapp_settings
+from ..services.process import swappProcessManager
+from ..services.process import swappProgressDialog
 
 from .plugins_record import swappPluginsRecord
 from .plugslist import swappPluginsList
 from .plugslist import swappPluginRunPanel
+from .plugslist import MSG_PROGRESS
 
 # ---------------------------------------------------------------------------
 
@@ -86,11 +89,6 @@ MSG_INTRO = _("Plugins runs on your files programs added to SPPAS. Add the files
               "set their options, then click Let's go!. What each plugin did with each file is given in "
               "the results.")
 
-# How often the page asks where the runs stand, in milliseconds: the local
-# server answers at once, a distant one is asked less often.
-INTERVAL_LOCAL_MS = 200
-INTERVAL_DISTANT_MS = 1000
-
 # The script of the page, filled in with the folder of the scripts.
 BODY_SCRIPT = """
         import {{ PluginsManager, SwappOptions }} from '/{js}sppas.js';
@@ -105,7 +103,7 @@ BODY_SCRIPT = """
             // offers: their listeners are attached before the ones of the page.
             const swappOptions = new SwappOptions('plugins_form', 'plugins_options_');
             swappOptions.handleSwappOptionsOnLoad();
-            const pluginsManager = new PluginsManager({interval});
+            const pluginsManager = new PluginsManager();
             pluginsManager.handlePluginsManagerOnLoad();
         }}
 """
@@ -145,6 +143,8 @@ class swappPluginsView(swappBaseView):
         # The section of the runs, None when there is none; and what is said
         # in the dialog of information and in the one of the errors.
         self.__run = None
+        # The dialog of the progress of the runs, None when they are not going.
+        self.__progress = None
         self.__info = ""
         self.__error = ""
         super(swappPluginsView, self).__init__(tree, MSG_HEADER)
@@ -174,17 +174,9 @@ class swappPluginsView(swappBaseView):
     # -----------------------------------------------------------------------
 
     def populate_body_script(self):
-        """Override. Populate the script body section.
-
-        The page asks where the runs stand at the interval of the server
-        which serves it.
-
-        """
-        _interval = INTERVAL_DISTANT_MS
-        if swapp_settings.served_locally is True:
-            _interval = INTERVAL_LOCAL_MS
+        """Override. Populate the script body section."""
         self._htree.body_script.add_attribute("type", "module")
-        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, interval=_interval))
+        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js))
 
     # -----------------------------------------------------------------------
 
@@ -274,15 +266,17 @@ class swappPluginsView(swappBaseView):
         # one is: selecting a plugin in the page makes no request.
         _plugins.append_child(HTMLNode(_plugins.identifier, None, "p", value=MSG_RUN_MISSING,
                                        attributes={"id": "plugins_run_state", "class": _class}))
-        # The runs: while they go, their progress and the names the page
-        # follows them by; once over, their results, plugin by plugin.
+        # The runs, once they are over: their results, plugin by plugin.
         self.__run = None
-        if _shown.get("running", False) is True or "results" in _shown:
+        if "results" in _shown:
             self.__run = self.__append_section("plugins_run_section", MSG_RUNS)
-            self.__run.append_child(swappPluginRunPanel(self.__run.identifier, self.__form_id, record.run,
-                                                        _shown.get("process", ""),
-                                                        _shown.get("results", list()),
+            self.__run.append_child(swappPluginRunPanel(self.__run.identifier, _shown["results"],
                                                         _shown.get("addresses", dict())))
+
+        # While they go: the dialog of their progress, over the page.
+        self.__progress = None
+        if _shown.get("running", False) is True:
+            self.__append_progress(_shown["process"], record.run, _shown.get("followed", list()))
 
         # What stands in the way of a start is said in the dialog of
         # information, and so is what came of installing or deleting a
@@ -371,6 +365,23 @@ class swappPluginsView(swappBaseView):
 
     # -----------------------------------------------------------------------
 
+    def get_progress(self) -> swappProgressDialog | None:
+        """Return the dialog of the progress of the runs, None when they are not going."""
+        return self.__progress
+
+    # -----------------------------------------------------------------------
+
+    def get_results(self, runs: list) -> str:
+        """Return the results which are already written alone, in HTML.
+
+        :param runs: (list of swappPluginRun) The runs the page follows
+        :return: (str)
+
+        """
+        return swappPluginRunPanel(self._htree.body_main.identifier, runs, dict()).serialize()
+
+    # -----------------------------------------------------------------------
+
     def get_info(self) -> str:
         """Return what is said in the dialog of information, empty if nothing (str)."""
         return self.__info
@@ -383,6 +394,26 @@ class swappPluginsView(swappBaseView):
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    def __append_progress(self, process: str, report: str, runs: list) -> None:
+        """Append the dialog of the progress of the runs, with the results which are already written.
+
+        :param process: (str) Name of the process of the runs
+        :param report: (str) Name of the report of the runs, which the form of the page transmits
+        :param runs: (list of swappPluginRun) The runs which have a result
+
+        """
+        _main = self._htree.body_main
+        self.__progress = swappProcessManager(_main.identifier, self.__form_id).container(process, MSG_PROGRESS)
+        _main.append_child(self.__progress)
+
+        _place = self.__progress.get_place()
+        _place.append_child(EmptyNode(_place.identifier, None, "input",
+                                      attributes={"type": "hidden", "form": self.__form_id,
+                                                  "name": "plugins_report", "value": report}))
+        _place.append_child(swappPluginRunPanel(_place.identifier, runs, dict()))
+
     # -----------------------------------------------------------------------
 
     def __append_delete(self, parent: TagNode, plugins: list) -> None:
@@ -445,5 +476,6 @@ class swappPluginsView(swappBaseView):
     values = property(get_values, None)
     plugins = property(get_plugins, None)
     run = property(get_run, None)
+    progress = property(get_progress, None)
     info = property(get_info, None)
     error = property(get_error, None)

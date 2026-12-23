@@ -3,7 +3,7 @@ const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 import SwappManager from './swapp_manager.js';
 const { SortaTable } = await import(`${wexa_statics_js}/extras/sortatable.js`);
 const { ToggleSelector } = await import(`${wexa_statics_js}/toggleselect.js`);
-import SwappProcess from './swapp_process.js';
+import SwappProgressDialog from './swapp_progress_dialog.js';
 
 /**
  * :filename: sppas.ui.swapp.statics.js.convert_manager.js
@@ -54,6 +54,7 @@ const SECTION_ID = 'convert_section';
 const DESTINATION_SECTION_ID = 'convert_destination_section';
 const ID_DESTINATION = 'convert_destination';
 const FORM_ID = 'convert_form';
+const ID_ERROR_DIALOG = 'error_dialog';
 const ID_INFO_DIALOG = 'info_dialog';
 const HIDDEN_CLASS = 'hidden';
 const ID_COMPARE_OPEN = 'convert_compare_open';
@@ -69,9 +70,8 @@ const MAIN_ID = 'main-content';
 const DATA_CONVERT = 'convert';
 const DATA_DESTINATION = 'destination';
 const DATA_CONTAINER = 'container';
-const ID_PROGRESS = 'progress_section';
+const DATA_PROGRESS = 'progress';
 const DEPOSIT_CONTAINER_ID = 'files_deposit';
-const PROCESS_FIELD = 'swapp_process';
 
 /**
  * This class shows, among what the server wrote, the part of the format chosen.
@@ -84,8 +84,8 @@ const PROCESS_FIELD = 'swapp_process';
  * nothing is replaced, and nothing is sent.
  *
  * A task of the conversion is sent with the fields of the form, without
- * reloading the page. While the conversion runs, where it stands is asked at
- * regular intervals and shown by the progress bar; once it has ended, its
+ * reloading the page. While the conversion runs, its progress is shown in the
+ * modal dialog of the long processes of swapp; once it has ended, its
  * results are asked for, and what the server wrote replaces the section of
  * the conversion and the container of the provision of files, whose
  * listeners are attached again. Once started over, the page is back at its
@@ -105,16 +105,12 @@ export default class ConvertManager extends SwappManager {
 
     #files;
 
-    #intervalMs;
-
     /**
      * @param {Object|null} swappFiles - The manager of the container of the provision of files.
-     * @param {number} intervalMs - How often the page asks where a conversion stands, in milliseconds.
      */
-    constructor(swappFiles = null, intervalMs) {
+    constructor(swappFiles = null) {
         super();
         this.#files = swappFiles;
-        this.#intervalMs = intervalMs;
     }
 
     // ------------------------------------------------------------------------
@@ -140,7 +136,7 @@ export default class ConvertManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Listen to the section, and open the dialog of information if it was filled in.
+     * Listen to the section, and open the dialog of the errors, or the one of information, if it was filled in.
      *
      * @returns {void}
      */
@@ -148,9 +144,29 @@ export default class ConvertManager extends SwappManager {
         this.#attachListeners();
         this.#attachCompare();
 
-        const infoDlg = document.getElementById(ID_INFO_DIALOG);
-        if (infoDlg instanceof HTMLDialogElement && infoDlg.textContent.trim().length > 0) {
-            this._dialog.open(ID_INFO_DIALOG, true);
+        this.#say();
+
+        // A page asked for while the conversion goes follows it.
+        const progress = new SwappProgressDialog();
+        if (progress.isShown() === true) {
+            this.#follow(progress);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Open the dialog of the errors, or else the one of information, when the server wrote in it.
+     *
+     * @returns {void}
+     */
+    #say() {
+        for (const id of [ID_ERROR_DIALOG, ID_INFO_DIALOG]) {
+            const dialog = document.getElementById(id);
+            if (dialog instanceof HTMLDialogElement && dialog.textContent.trim().length > 0) {
+                this._dialog.open(id, true);
+                return;
+            }
         }
     }
 
@@ -348,8 +364,9 @@ export default class ConvertManager extends SwappManager {
             return false;
         }
         this.#replace(answered);
-        if (document.getElementById(ID_PROGRESS) !== null) {
-            this.#follow();
+        const progress = new SwappProgressDialog();
+        if (DATA_PROGRESS in answered && progress.place(answered[DATA_PROGRESS]) === true) {
+            this.#follow(progress);
         }
         return true;
     }
@@ -424,25 +441,26 @@ export default class ConvertManager extends SwappManager {
      * Ask where the conversion stands until it has ended, then ask for its results.
      *
      * The conversion is a process of swapp: it is followed as every process
-     * is, by the name the form transmits. The results are asked for with the
+     * is, in the dialog of its progress. The results are asked for with the
      * fields of the form, the name of the report included, as a navigation:
-     * the page answered holds the links of the produced files, signed.
+     * the page answered holds the links of the produced files, signed. The
+     * same request is sent when the process was interrupted: the results
+     * which are already written are shown.
      *
+     * @param {SwappProgressDialog} progress - The dialog of the progress, which the page holds.
      * @returns {void}
      */
-    #follow() {
+    #follow(progress) {
         const form = document.getElementById(FORM_ID);
         if (form === null) {
             WexaLogger.error('ConvertManager: the form of the conversion was not found.');
             return;
         }
-        const process = form.elements.namedItem(PROCESS_FIELD);
-        if (process === null) {
-            WexaLogger.error('ConvertManager: the name of the process of the conversion was not found.');
-            return;
-        }
         const completed = this.#fieldsOf(form, null);
         completed[EVENT_BAKE] = TASK_COMPLETE;
-        new SwappProcess(this.#intervalMs).follow(process.value, async () => this.submitFields(completed));
+        progress.follow(async () => {
+            this.submitFields(completed);
+            return false;
+        }, null, async () => this.submitFields(completed));
     }
 }

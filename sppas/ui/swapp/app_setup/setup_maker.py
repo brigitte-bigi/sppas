@@ -50,6 +50,7 @@ from sppas.ui import _
 
 from ..swapp_base.swapp_response import swappBaseResponse
 from ..swapp_base.swapp_help import BACK_TASK
+from ..services.process import swappProgressDialog
 from ..nodes.feedback.hstatus_node import swappHTMLTreeError410
 
 from .setup_model import swappSetupModel
@@ -307,6 +308,11 @@ class swappSetupResponseRecipe(swappBaseResponse):
         actions = self._htree.body_main.get_child("actions_section")
         actions_id = None if actions is None else actions.identifier
         self._data[actions_id] = self._htree.body_main.get_child(actions_id).serialize()
+
+        # The dialog of the progress, when the installation was started
+        _dialog = self._htree.body_main.get_child(swappProgressDialog.ID)
+        if _dialog is not None:
+            self._data["progress"] = _dialog.serialize()
 
     # -----------------------------------------------------------------------
 

@@ -23,8 +23,8 @@ package.
 - `swapp_base/` holds the base classes common to every app: `swapp_bakery.py`,
   `swapp_response.py`, `swapp_view.py`, `swapp_head.py`, and `swapp_help.py`
   and `swapp_help_button.py`, the view of the help of any app and the button
-  of its nav, and `swapp_process.py` and `swapp_process_progress.py`, a long
-  process of any app and the progress it is given, and `swapp_redirect.py`,
+  of its nav, and `swapp_process.py` and `swapp_process_progress.py`, the long
+  process of Tailorphon and the progress it is given, and `swapp_redirect.py`,
   the page which leads to a secret name of an app online, and
   `swapp_provision.py`, the base of the only class of an app which calls the
   provision of files;
@@ -49,11 +49,11 @@ is designed and not written yet raises `NotImplementedError` where it is to be
 written. A place is kept that way, and nothing is patched in later.
 
 - `app_annotate/`: holds its code;
-- `app_plugins/`: the design document, and the shell of the app: a page which
-  shows its nav and its help, and nothing else yet;
+- `app_plugins/`: holds its code;
 - `app_convert/`: holds its code; the remediation of what a format cannot
   hold is designed and not written;
-- `services/deposit/`, `services/files/`, `services/filters/`: hold their code;
+- `services/deposit/`, `services/files/`, `services/filters/`,
+  `services/process/`: hold their code;
 - `services/options/`: holds the code of what the options panel of the
   desktop interface does -- one field per option, suited to its kind, and the
   values handed back to the app. The description on demand, the way back to
@@ -61,9 +61,10 @@ written. A place is kept that way, and nothing is patched in later.
   a refused value, and the file of an option where SPPAS answers from a
   server, are designed and not written;
 - `app_wkps/` is being reworked;
-- every app which has a long process: the modal dialog of its progress is
-  designed and not written. The page shows the progress in place of the rest,
-  which the stylesheet hides, and the boot makes the items of the nav `inert`.
+- `app_tailorphon/`: its long process is not connected to `services/process/`.
+  It is a `swappProcess` of `swapp_base/swapp_process.py`, its progress is in
+  the page, and `statics/js/swapp_process.js` follows it. The boot makes the
+  items of the nav `inert` while the progress bar is in the page.
 
 A service has no page of its own: it is tried alone on a page of `app_test/`,
 `test_files.html` for the provision of files, `test_options.html` for the
@@ -182,7 +183,8 @@ every app of swapp, and the ones to come.
 A service is not decided by the criterion above: it shows no content of its
 own. Each one has its design document in `services/`.
 
-Examples: the deposit, the provision of files, the options, the filters.
+Examples: the deposit, the provision of files, the options, the filters, the
+long process.
 
 
 ## Serving mechanism
@@ -395,26 +397,38 @@ its bakery is not a `swappBaseResponse`.
 ### How a long process of an app is followed
 
 A process of an app lasts longer than the request which started it: the
-conversion of Convert, the run of Annotate, the installation of Setup. It is
-a `swappProcess` (`swapp_base/swapp_process.py`), the same for every app. It
+conversion of Convert, the run of Annotate, the runs of Plugins, the
+installation of Setup, the emptying of the trash. `services/process/` starts
+it, says where it stands, and shows its progress; its design document is
+`process.html`. The process is a `swappProcess`, the same for every app. It
 performs what the app gives it in a thread, and where it stands is written in
 a file of the folder of the logs of SPPAS, and nowhere else: the file is
 written again at once each time, and whatever answers a request reads it
 there, by the name the page transmits. Nothing of the process is held by the
-server between two requests.
+server between two requests, but by Setup, which holds its installation.
 
 What performs the process -- the app, or the API -- is given a
-`swappProcessProgress` (`swapp_base/swapp_process_progress.py`): it is a
-`sppasBaseProgress`, set as any other one, and each time it is set it writes
-the file. That is how a process is laid over an API which knows nothing of
-swapp: the API is given a progress, as it always was.
+`swappProcessProgress`: it is a `sppasBaseProgress`, set as any other one, and
+each time it is set it writes the file. That is how a process is laid over an
+API which knows nothing of swapp: the API is given a progress, as it always was.
 
 The page asks where the process stands with `event_name=swapp_progress`, and
 the name of the process in the field `swapp_process`. It is answered by
-`bake()` of `swappBaseResponse`, whatever the app, as the help is: 202 while
-the process goes, 200 and the hundred once it has ended. The client is one
-module, `statics/js/swapp_process.js`: an app gives it the name and what it
-does once the process has ended.
+`bake()` of `swappBaseResponse`, whatever the app, as the help is, with what
+`swappProcessManager` gives: 202 while the process goes, 200 once it has ended
+or was interrupted. The client is one module,
+`statics/js/swapp_progress_dialog.js`: an app gives it what it does once the
+process has ended, what it does at each answer, if there is something, and what
+it does when the process was interrupted, if there is something. Plugins,
+Convert and Annotate then ask for the results as at the end: what is already
+done is shown, the files are released, and that it stopped is said.
+
+A process writes the moment in its file at regular intervals. When it has
+written nothing for longer than the interruption delay, it was interrupted. When
+the server does not answer for as long, SPPAS does not answer any more. The
+dialog is then closed, and the person is told which one happened. How often the
+page asks, how often the moment is written and the interruption delay are set in
+Configuration, and nowhere else.
 
 Until when the files of a person stay on the server is shown the same way for
 every app. `swappDepositManager` (`services/deposit/deposit_manager.py`) gives
@@ -447,47 +461,44 @@ the thread of the process, and it is given the progress of the process.
 ### How a long process holds the page
 
 A long process of an app is modal: while it goes, its progress is shown in a
-modal dialog, over the page, and nothing else answers. The page stays as it was
-behind it. The sign of the process is the progress bar, `percent_progress`,
-which the server writes in this dialog while the process goes, and only then.
+modal dialog, over the page, and nothing else answers.
 
 The dialog is one node, the same for every app: `swappProgressDialog`, in
-`nodes/feedback/`. It holds the `swappProgressBar` -- its header, which names the
-dialog, the bar and the text -- and the name of the process. Under them, an app
-places what can be followed while the process goes, if it has something:
-Annotate, the report of the run, folded; Plugins, the results already written.
-Nothing in it closes it.
+`services/process/`. `swappProcessManager` makes it, with the name of the
+process and what the bar measures, and the view of the app appends it to the
+main content. It holds the `swappProgressBar` -- its header, which names the
+dialog, the bar and the text -- and the name of the process, a field of the form
+of the app. Under them, an app places what can be followed while the process
+goes, if it has something: Annotate, the report of the run, folded; Plugins, the
+results already written. Nothing in it closes it.
 
-The boot shared by all the pages shows the dialog. It watches the main content,
-because a process starts and ends without the page being loaded again: the
-dialog is shown as soon as it is there, by the element itself, with
-`showModal()`, and not by the DialogManager, which adds a closing cross to what
-it opens. The browser puts the rest of the page out of reach of the mouse, of
-the keyboard and of a screen reader, the nav included. The shortcuts of the
-page, which are registered on the document, do nothing. Nothing dismisses the
-dialog while the process goes: Escape is refused, and a close shows it again.
-What changes the look of the page -- the pin of the menu, the theme, the
-contrast, the color -- is behind the dialog as well: it is out of reach until
-the process has ended.
+The script of the app has `SwappProgressDialog` show the dialog. The request
+which starts a process is answered with the dialog, which the script puts in the
+page; when the whole page is answered, the dialog is already in it. It is shown
+by the element itself, with `showModal()`, and not by the DialogManager, which
+adds a closing cross to what it opens. The browser puts the rest of the page out
+of reach of the mouse, of the keyboard and of a screen reader, the nav included.
+The shortcuts of the page do nothing. Nothing dismisses the dialog while the
+process goes: Escape is refused, and a close shows it again. What changes the
+look of the page -- the pin of the menu, the theme, the contrast, the color --
+is out of reach as well, until the process has ended.
 
-Once the process has ended, the app puts in the page what the process gave,
-then the dialog is closed: the browser gives the focus back to what had it. An
-app which shows something new puts the focus there itself, as Annotate does with
-the title of the panel of the report. When the page is asked for again, the
-dialog goes with the former one.
+Once the process has ended, the app either puts in the page what the process
+gave, and the dialog is closed: the browser gives the focus back to what had it.
+Or it asks for the whole page, and the dialog goes with the former one: Annotate,
+Convert, Plugins, Setup and the Trash page do so.
 
 Whether a process goes is said by `is_running()` of `swappBaseResponse`: by
 default, it is read in the file of the process the request names, and it is
-False when the request names none. Annotate and Setup override it: Annotate
-holds its run, as its document requires, Setup holds its installation, and
-each reads whether it goes in the file of its process. While a process goes, the help
-is not answered:
-asking for it is going back to the default view of the app, which then shows
-the dialog of the progress.
+False when the request names none. Setup overrides it: it holds its
+installation, and reads whether it goes in the file of its process. While a
+process goes, the help is not answered: asking for it is going back to the
+default view of the app, which then shows the dialog of the progress.
 
-A page of Annotate, of Setup or of Plugins asked for while it goes, after a
-reload for instance, is written with the dialog of the progress, and follows the
-process. A page of Convert is not: it has lost the name of the process.
+A page asked for with the name of a process which goes is written with the
+dialog of the progress, and follows the process: the form of the app transmits
+that name. A page asked for without it, by its address for instance, has lost
+the process. A page of Setup never does: Setup knows its installation.
 
 ### How a page is shown
 
@@ -577,7 +588,7 @@ The store is fed by two producers:
   added to the root logger at startup. It stays there whatever a page does
   with the destination of the logs: `sppasLogSetup` removes the handlers it
   added itself, and only them, so that changing the log file does not empty
-  the Journal in silence;
+  the Journal without saying it;
 - the wx interface, through the communication socket (its python logging
   records are sent by a dedicated handler).
 

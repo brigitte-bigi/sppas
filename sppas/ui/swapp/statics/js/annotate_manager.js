@@ -2,12 +2,11 @@ const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 const { DialogManager } = await import(`${wexa_statics_js}/dialog.js`);
 import SwappManager from './swapp_manager.js';
-import SwappProcess from './swapp_process.js';
+import SwappProgressDialog from './swapp_progress_dialog.js';
 const dialogManager = new DialogManager();
 
 const ID_ERROR_DIALOG = 'error_dialog';
 const ID_INFO_DIALOG = 'info_dialog';
-const ID_PROGRESS = 'percent_progress';
 const ID_LOG_TITLE = 'annotate_log_h';
 const EVENT_NAME = 'event_name';
 const TASK_PERFORM = 'annotate_perform';
@@ -16,7 +15,6 @@ const TASK_REPORT = 'annotate_report';
 const ID_REPORT = 'annotate_report';
 const FIELD_FOLLOWED = 'annotate_followed';
 const ID_FORM = 'annotate_form';
-const PROCESS_FIELD = 'swapp_process';
 const ID_FILES_PANEL = 'annotate_files_panel';
 const EVENT_BAKE = 'event_bake';
 const ID_SHOW_STATE = 'annotate_show_state';
@@ -81,16 +79,12 @@ export default class AnnotateManager extends SwappManager {
 
     #files;
 
-    #intervalMs;
-
     /**
      * @param {Object|null} swappFiles - The manager of the container of the provision of files.
-     * @param {number} intervalMs - How often the page asks where a run stands, in milliseconds.
      */
-    constructor(swappFiles = null, intervalMs) {
+    constructor(swappFiles = null) {
         super();
         this.#files = swappFiles;
-        this.#intervalMs = intervalMs;
     }
 
     // ------------------------------------------------------------------------
@@ -127,9 +121,7 @@ export default class AnnotateManager extends SwappManager {
         this.#say();
 
         // A page asked for while a run goes follows it.
-        if (document.getElementById(ID_PROGRESS) !== null) {
-            this.#follow();
-        }
+        this.#follow();
     }
 
     // ------------------------------------------------------------------------
@@ -192,9 +184,7 @@ export default class AnnotateManager extends SwappManager {
      */
     async #perform(fields) {
         await this.#post(fields);
-        if (document.getElementById(ID_PROGRESS) !== null) {
-            this.#follow();
-        }
+        this.#follow();
     }
 
     // ------------------------------------------------------------------------
@@ -202,27 +192,22 @@ export default class AnnotateManager extends SwappManager {
     /**
      * Ask where the run stands until it has ended, then ask for its results.
      *
-     * The run is a process of swapp: it is followed as every process is, by
-     * the name the form transmits. At each refresh, the report is asked for
-     * as it is written, when it is unfolded.
+     * Nothing is done when the page holds no dialog of a progress: no run goes.
+     * The run is a process of swapp: it is followed as every process is, in
+     * the dialog of its progress. At each refresh, the report is asked for
+     * as it is written, when it is unfolded. The same request is sent when
+     * the process was interrupted: the report is shown as far as it was written.
      *
      * @private
      * @returns {void}
      */
     #follow() {
-        const form = document.getElementById(ID_FORM);
-        if (!(form instanceof HTMLFormElement)) {
-            WexaLogger.error('AnnotateManager: the form of the page was not found.');
+        const progress = new SwappProgressDialog();
+        if (progress.isShown() === false) {
             return;
         }
-        const process = form.elements.namedItem(PROCESS_FIELD);
-        if (process === null) {
-            WexaLogger.error('AnnotateManager: the name of the process of the run was not found.');
-            return;
-        }
-        new SwappProcess(this.#intervalMs).follow(process.value,
-                                                  async () => await this.#complete(),
-                                                  async () => await this.#askReport());
+        progress.follow(async () => this.#complete(), async () => await this.#askReport(),
+            async () => this.#complete());
     }
 
     // ------------------------------------------------------------------------
@@ -259,14 +244,15 @@ export default class AnnotateManager extends SwappManager {
      * Ask for the results of the run, with the fields of the form of the page.
      *
      * @private
-     * @returns {Promise<void>}
+     * @returns {boolean} False: the whole page is asked for.
      */
-    async #complete() {
+    #complete() {
         // A navigation: the page answered holds the links of the produced
         // files, signed.
         const fields = this.#fieldsOf(document.getElementById(ID_FORM), null);
         fields[EVENT_BAKE] = TASK_COMPLETE;
         this.submitFields(fields);
+        return false;
     }
 
     // ------------------------------------------------------------------------

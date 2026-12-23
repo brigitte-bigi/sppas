@@ -45,7 +45,7 @@ from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
 from ..services.files import swappFilesManager
-from ..swapp_base.swapp_process import swappProcess
+from ..services.process import swappProcess
 
 from .convert_formats import swappModelFormats
 from .convert_conversion import swappModelConversion
@@ -143,7 +143,7 @@ class swappConvertModel:
         _report.write(len(_filenames), list())
         self.__provision.lock(_filenames)
         _process = swappProcess.start(self.convert, (batch, conversion, _report))
-        return _report.name, _process.name
+        return _report.name, _process.get_name()
 
     # -----------------------------------------------------------------------
 

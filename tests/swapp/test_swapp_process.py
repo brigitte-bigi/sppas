@@ -50,11 +50,13 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 import time
 import base64
 import unittest
 from unittest import mock
 
+from sppas.core.config import paths
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
@@ -64,10 +66,12 @@ from sppas.ui.swapp.services.deposit.deposit_space import swappDepositSpace
 from sppas.ui.swapp.swapp_base.swapp_process import swappProcess
 from sppas.ui.swapp.swapp_base.swapp_process import PROGRESS_EVENT
 from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
+from sppas.ui.swapp.services.process import swappProcessFile
 from sppas.ui.swapp.app_annotate import annotate_run
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_annotate.annotate_panels import MSG_STEP_RUN
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
+from sppas.ui.swapp.app_convert.convert_model import swappConvertModel
 from sppas.ui.swapp.app_convert.convert_view import MSG_PROGRESS as MSG_CONVERSION
 from sppas.ui.swapp.app_convert.convert_view import MSG_MISSING
 from sppas.ui.swapp.app_dashboard.dashboard_maker import swappDashboardResponseRecipe
@@ -166,6 +170,63 @@ def follow(recipe, name: str, seconds: float = 10.) -> tuple:
         _answer, _status = progress_of(recipe, name)
 
     return _answer, _status
+
+# ---------------------------------------------------------------------------
+
+
+def interrupted_process() -> swappProcess:
+    """Return a process which was interrupted: it has not ended, and nothing is written of it any more.
+
+    Its file is written in the folder of the logs, with a moment older than
+    the interruption delay.
+
+    :return: (swappProcess)
+
+    """
+    _name = swappProcessFile.create().get_name()
+    _moment = time.time() - swapp_settings.process_interrupted_after - 60
+    with open(os.path.join(paths.logs, _name), "w", encoding="utf-8") as fp:
+        json.dump({"percent": 50, "header": "Step", "text": "", "finished": False, "moment": _moment}, fp)
+
+    return swappProcess(_name)
+
+# ---------------------------------------------------------------------------
+
+
+def with_locked_files(events: dict) -> dict:
+    """Return what a page sends when the files of its record are the ones an app took.
+
+    :param events: (dict) What the page sends, the record of the provision of files included
+    :return: (dict)
+
+    """
+    _events = dict(events)
+    _workspace = json.loads(_events["workspace"])
+    for _path in _workspace["paths"]:
+        for _root in _path["roots"]:
+            for _file in _root["files"]:
+                _file["state"] = States().LOCKED
+    _events["workspace"] = json.dumps(_workspace)
+
+    return _events
+
+# ---------------------------------------------------------------------------
+
+
+def files_states(container: str) -> dict:
+    """Return the state of each file of the record a container of the provision of files holds.
+
+    :param container: (str) The HTML of the container, as the server answered it
+    :return: (dict) key=name of a file without its path, value=its state
+
+    """
+    _states = dict()
+    for _path in json.loads(swappPageFields(container).hidden()["workspace"])["paths"]:
+        for _root in _path["roots"]:
+            for _file in _root["files"]:
+                _states[_file["id"]] = _file["state"]
+
+    return _states
 
 # ---------------------------------------------------------------------------
 
@@ -281,7 +342,8 @@ class TestProgressAnswer(unittest.TestCase):
                 time.sleep(0.1)
                 answer, status = progress_of(recipe, process.name)
                 self.assertEqual(202, status)
-                self.assertEqual({"percent": 40, "header": "", "text": "two of five"}, answer)
+                self.assertEqual({"percent": 40, "header": "", "text": "two of five",
+                                  "finished": False, "interrupted": False}, answer)
 
                 answer, status = follow(recipe, process.name)
                 self.assertEqual(200, status)
@@ -356,13 +418,14 @@ class TestConvertIsAProcess(unittest.TestCase):
                                 self.recipe._data["container"])
         events["convert_destination"] = ".eaf"
         self.recipe.bake(events)
-        return self.recipe._data["convert"]
+        return self.recipe._data["convert"] + self.recipe._data["progress"]
 
     # -----------------------------------------------------------------------
 
     def test_the_page_names_the_process_and_the_report(self):
-        """The section of the conversion shows the progress, and carries both names in the form."""
+        """TE17 of the process. The dialog shows the progress, and the form carries both names."""
         section = self.convert()
+        self.assertIn('id="progress_dialog"', section)
         self.assertIn('id="percent_progress"', section)
         # The bar is named by what it measures, for a screen reader only.
         self.assertNotIn('for="percent_progress"', section)
@@ -388,6 +451,29 @@ class TestConvertIsAProcess(unittest.TestCase):
         self.recipe.bake(events)
         self.assertIn("sample.eaf", self.recipe._data["convert"])
         self.assertTrue(os.path.exists(os.path.join(self.folder, "sample.eaf")))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_page_asked_for_while_it_converts(self):
+        """TE17 of the process. The page asked for with the name of the process holds the dialog, and starts nothing."""
+        gate = threading.Event()
+        process = swappProcess.start(TestConvertIsAProcess.waits, (gate,))
+        try:
+            for task in ("convert", "complete"):
+                with self.subTest(task=task), mock.patch.object(swappConvertModel, "start") as start:
+                    page = main_of(self.recipe.bake({"event_bake": task, PROCESS_FIELD: process.name}))
+                    start.assert_not_called()
+                    self.assertIn('id="progress_dialog"', page)
+                    self.assertEqual(process.name, swappPageFields(page).fields_of("convert_form")[PROCESS_FIELD])
+        finally:
+            gate.set()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def waits(gate: threading.Event, progress=None) -> None:
+        """A process which goes until the gate is opened."""
+        gate.wait(10.)
 
     # -----------------------------------------------------------------------
 
@@ -455,7 +541,7 @@ class TestConvertOnline(unittest.TestCase):
                                 self.recipe._data["container"])
         events["convert_destination"] = ".eaf"
         self.recipe.bake(events)
-        section = self.recipe._data["convert"]
+        section = self.recipe._data["convert"] + self.recipe._data["progress"]
         hidden = swappPageFields(section).hidden()
         answer, status = follow(self.recipe, hidden[PROCESS_FIELD])
         self.assertEqual(200, status)
@@ -516,8 +602,12 @@ class TestAnnotateIsAProcess(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_the_page_names_the_process(self):
-        """The progress is shown, and the form carries the name of the process and of the report."""
+        """TE17 of the process. The dialog shows the progress and the report, and the form carries both names."""
         main = self.perform()
+        dialog = main[main.find('id="progress_dialog"'):]
+        self.assertIn('id="annotate_report"', dialog)
+        self.assertIn('id="annotate_panels"', main)
+        self.assertNotIn('id="annotate_log_panel"', main)
         self.assertIn('id="percent_progress"', main)
         # The bar is named by what it measures, for a screen reader only.
         self.assertNotIn('for="percent_progress"', main)
@@ -558,6 +648,7 @@ class TestAnnotateIsAProcess(unittest.TestCase):
         events["event_bake"] = "swapp_help"
         helped = main_of(self.recipe.bake(events))
         self.assertNotIn('id="swapp_help"', helped)
+        self.assertIn('id="progress_dialog"', helped)
         self.assertIn('id="percent_progress"', helped)
 
     # -----------------------------------------------------------------------
@@ -610,7 +701,7 @@ class TestSetupIsAProcess(unittest.TestCase):
     def install(self) -> str:
         """Accept, then go forward as the page does until the installation starts.
 
-        :return: (str) The fieldset of the installation the server answered
+        :return: (str) The dialog of the progress the server answered with the fieldset of the installation
 
         """
         # The checkbox of what is accepted is clicked, as the page sends it.
@@ -621,18 +712,20 @@ class TestSetupIsAProcess(unittest.TestCase):
         _index = 0
         while _index < 10:
             self.recipe.bake({"event_name": "next_fieldset", "event_value": str(_index)})
-            for _written in json.loads(self.recipe.get_data()).values():
+            _answered = json.loads(self.recipe.get_data())
+            for _written in _answered.values():
                 if 'id="install_field"' in str(_written):
                     self.assertEqual(202, self.recipe._status.code)
-                    return str(_written)
+                    return _answered["progress"]
             _index += 1
         self.fail("The fieldset of the installation was never answered.")
 
     # -----------------------------------------------------------------------
 
     def test_the_fieldset_names_the_process(self):
-        """The progress is shown, and the fieldset holds the name of the process."""
+        """TE17 of the process. The dialog shows the progress, and holds the name of the process."""
         installing = self.install()
+        self.assertIn('id="progress_dialog"', installing)
         self.assertIn('id="percent_progress"', installing)
         self.assertIn('id="progress_header"', installing)
         self.assertIn('id="progress_text"', installing)
@@ -670,10 +763,18 @@ class TestSetupIsAProcess(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_an_installation_which_ends_at_once(self):
+        """The dialog is answered even if the installation has already ended: the page asks for the end."""
+        with mock.patch.object(self.model, "is_installation_running", return_value=False):
+            self.assertIn('id="progress_dialog"', self.install())
+
+    # -----------------------------------------------------------------------
+
     def test_a_page_asked_for_while_it_installs(self):
-        """A page loaded again while the installation goes follows it: the same process."""
+        """TE17 of the process. A page loaded again while the installation goes follows it: the same process."""
         name = swappPageFields(self.install()).hidden()[PROCESS_FIELD]
         again = self.recipe.bake({})
+        self.assertIn('id="progress_dialog"', again)
         self.assertIn('id="percent_progress"', again)
         self.assertEqual(name, swappPageFields(main_of(again)).hidden()[PROCESS_FIELD])
 

@@ -807,6 +807,12 @@ label.switch + label {
     color: var(--text-error-color);
 }
 
+/* ── Fieldsets of the Configuration page ─────────────────── */
+
+.fieldsetsconfig {
+    margin-top: var(--typography-spacing-vertical);
+}
+
 /* ── Inline status messages of the pages -- never a dialog ── */
 
 .status-message {

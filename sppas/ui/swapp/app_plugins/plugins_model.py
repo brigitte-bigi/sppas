@@ -42,7 +42,6 @@ from __future__ import annotations
 import os
 from datetime import datetime
 
-from sppas.core.config import paths
 from sppas.core.coreutils import sppasLogFile
 from sppas.src.plugins import sppasPluginsManager
 from sppas.src.structs import sppasOption
@@ -51,7 +50,7 @@ from sppas.src.wkps import States
 
 from ..services.files import swappFilesManager
 from ..services.files.files_chooser import swappFileChooser
-from ..swapp_base.swapp_process import swappProcess
+from ..services.process import swappProcess
 
 from .plugins_run import swappFileResult
 from .plugins_run import swappPluginRun
@@ -253,7 +252,7 @@ class swappPluginsModel:
         self.__files.lock(_filenames)
         _process = swappProcess.start(self.run, (_runs, _report))
 
-        return _report.name, _process.name
+        return _report.name, _process.get_name()
 
     # -----------------------------------------------------------------------
 
@@ -311,21 +310,16 @@ class swappPluginsModel:
 
     @staticmethod
     def is_running(process: str) -> bool:
-        """Return True while the process of the given name has not ended.
+        """Return True while the process of the given name goes.
 
         :param process: (str) Name of the process, without its path
         :return: (bool) False for a name no process bears
 
         """
         try:
-            _process = swappProcess(process)
+            return swappProcess(process).is_running()
         except ValueError:
             return False
-        if os.path.exists(os.path.join(paths.logs, process)) is False:
-            return False
-        _percent, _header, _text, _finished = _process.read()
-
-        return _finished is False
 
     # -----------------------------------------------------------------------
 

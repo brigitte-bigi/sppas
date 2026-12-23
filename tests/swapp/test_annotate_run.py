@@ -54,6 +54,7 @@ import unittest
 from threading import Thread
 from unittest.mock import patch
 
+from sppas.core.config import paths
 from sppas.core.config import sg
 from sppas.src.annotations import sppasParam
 from sppas.src.wkps import sppasWorkspace
@@ -62,8 +63,7 @@ from sppas.src.wkps import States
 from sppas.ui.swapp.app_annotate import annotate_run
 from sppas.ui.swapp.app_annotate.annotate_run import swappModelRun
 from sppas.ui.swapp.app_annotate.annotate_run import swappAnnotateProgress
-from sppas.ui.swapp.swapp_base import swapp_process
-from sppas.ui.swapp.swapp_base.swapp_process import swappProcess
+from sppas.ui.swapp.services.process import swappProcess
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from tests.swapp.test_annotate_reports import PathsForTests
@@ -201,7 +201,7 @@ class TestWithARun(unittest.TestCase):
         self.patchers = [patch.object(annotate_run, "sppasAnnotationsManager", ManagerForTests),
                          patch.object(annotate_run, "sppasLogFile", LogFileForTests),
                          patch.object(annotate_run, "paths", PathsForTests),
-                         patch.object(swapp_process, "paths", PathsForTests),
+                         patch.dict(paths.__dict__, {"logs": self.folder}),
                          patch.object(swapp_settings, "served_locally", True)]
         for _patcher in self.patchers:
             _patcher.start()
@@ -443,6 +443,10 @@ class TestAnnotateProgress(unittest.TestCase):
         self.assertEqual((50, "textnorm", "sample (1/2)", False), process.read())
         time.sleep(0.3)
         self.assertEqual((100, "textnorm", "Completed.", False), process.read())
+
+        # A process which still goes would write in the folder of the next test.
+        while process.is_running() is True:
+            time.sleep(0.05)
 
 
 if __name__ == "__main__":

@@ -50,17 +50,19 @@ from sppas.core.config import sg
 from sppas.ui import _
 
 from ..swapp_base.swapp_view import swappBaseView
-from ..swapp_base.swapp_process import PROCESS_FIELD
 from ..swapp_core.swappsg import swapp_settings
+from ..services.process import swappProcessManager
 
 from .annotate_record import swappAnnotateRecord
 from .annotate_panels import swappActionAnnotatePanel
 from .annotate_panels import swappAnnotationsPanel
 from .annotate_panels import swappFilesAnnotatePanel
+from .annotate_panels import swappFollowedReport
 from .annotate_panels import swappLogAnnotatePanel
 from .annotate_panels import swappReportsPanel
 from .annotate_panels import swappResultsPanel
 from .annotate_panels import get_report_node
+from .annotate_panels import MSG_STEP_RUN
 
 # ---------------------------------------------------------------------------
 
@@ -74,13 +76,9 @@ MSG_MISSING = {"annotation": _("No annotation is selected."),
                "batch": _("No file is selected.")}
 MSG_GOING = _("The annotations are running: nothing else can be started until they end.")
 MSG_NOT_PERFORMED = _("The annotations could not be performed.")
+MSG_STOPPED = _("The annotations stopped before their end. The report says what was done.")
 
-# How often the page asks where a long treatment stands, in milliseconds: the
-# local server answers at once, a distant one is asked less often.
-INTERVAL_LOCAL_MS = 200
-INTERVAL_DISTANT_MS = 1000
-
-# The script of the page, filled in with the folder of the scripts and the interval.
+# The script of the page, filled in with the folder of the scripts.
 BODY_SCRIPT = """
         import {{ AnnotateManager, SwappOptions }} from '/{js}sppas.js';
         import SwappFiles from '/{js}swapp_files.js';
@@ -91,7 +89,7 @@ BODY_SCRIPT = """
         const swappOptions = new SwappOptions('annotate_form', 'annotate_options_');
         swappOptions.handleSwappOptionsOnLoad();
 
-        const annotateManager = new AnnotateManager(swappFiles, {interval});
+        const annotateManager = new AnnotateManager(swappFiles);
         annotateManager.handleAnnotateManagerOnLoad();
 
         // The container of the provision of files stands in the panel of the
@@ -159,17 +157,9 @@ class swappAnnotateView(swappBaseView):
     # -----------------------------------------------------------------------
 
     def populate_body_script(self):
-        """Override. Populate the script body section.
-
-        The page asks where a run stands at the interval of the server
-        which serves it.
-
-        """
-        _interval = INTERVAL_DISTANT_MS
-        if swapp_settings.served_locally is True:
-            _interval = INTERVAL_LOCAL_MS
+        """Override. Populate the script body section."""
         self._htree.body_script.add_attribute("type", "module")
-        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, interval=_interval))
+        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js))
 
     # -----------------------------------------------------------------------
     # Update the tree -- for baking the page
@@ -213,6 +203,11 @@ class swappAnnotateView(swappBaseView):
             _dialog = self._htree.body_main.get_child("error_dialog")
             _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=MSG_NOT_PERFORMED))
 
+        # The process of the run was interrupted.
+        if _shown.get("stopped", False) is True:
+            _dialog = self._htree.body_main.get_child("error_dialog")
+            _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=MSG_STOPPED))
+
         # What is missing before the annotations can be performed, or the
         # run which stands in the way, is said in the one of the
         # information.
@@ -234,6 +229,10 @@ class swappAnnotateView(swappBaseView):
         self._htree.body_main.append_child(_form)
         # The names the written panel shows as fields.
         _fields = list()
+
+        # While a run goes, the six steps are shown, whatever was asked, and
+        # the progress over them.
+        _running = _shown.get("running", False) is True
 
         # The panel which was asked for takes the whole page: the annotations
         # of one type, the files, or the procedure outcome report. The six
@@ -261,18 +260,12 @@ class swappAnnotateView(swappBaseView):
             for _annotation in _shown["annotations"]:
                 _fields.append("annotate_ann_" + _annotation.get_key())
                 _fields.append("annotate_lang_" + _annotation.get_key())
-        elif record.task == "annotate_files":
+        elif record.task == "annotate_files" and _running is False:
             self.__files = swappFilesAnnotatePanel(self._htree.body_main.identifier)
             self._htree.body_main.append_child(self.__files)
         elif "report" in _shown:
-            # While a run goes, its report is the one the page follows;
-            # otherwise, it is the checked one.
-            _running = _shown.get("running", False)
-            _name = record.report
-            if _running is True:
-                _name = record.followed
-            _log = swappLogAnnotatePanel(self._htree.body_main.identifier, _name, _shown["report"],
-                                         _shown.get("unavailable", ""), _running,
+            _log = swappLogAnnotatePanel(self._htree.body_main.identifier, record.report, _shown["report"],
+                                         _shown.get("unavailable", ""),
                                          _shown.get("report_address", ""))
             self._htree.body_main.append_child(_log)
             # Once the annotations have been performed, what came of every
@@ -300,12 +293,14 @@ class swappAnnotateView(swappBaseView):
                 _form.append_child(EmptyNode(_form.identifier, None, "input",
                                              attributes={"type": "hidden", "name": _name, "value": _value}))
 
-        # While a run goes, the form carries the name of its process: the page
-        # asks where it stands by it.
-        if _shown.get("running", False) is True:
-            _form.append_child(EmptyNode(_form.identifier, None, "input",
-                                         attributes={"type": "hidden", "name": PROCESS_FIELD,
-                                                     "value": _shown.get("process", "")}))
+        # The progress of the run, in the modal dialog of the long processes,
+        # and the report the page follows, folded under it.
+        if _running is True:
+            _main = self._htree.body_main
+            _dialog = swappProcessManager(_main.identifier, self.__form_id).container(_shown["process"], MSG_STEP_RUN)
+            _main.append_child(_dialog)
+            _place = _dialog.get_place()
+            _place.append_child(swappFollowedReport(_place.identifier, record.followed, _shown["followed_report"]))
 
     # -----------------------------------------------------------------------
 

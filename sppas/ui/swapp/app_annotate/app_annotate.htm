@@ -1609,7 +1609,7 @@
 			<section>
 			<h4>Conceptual model of communication</h4>
 
-				<p>Four actors border Annotate, and only one of them is a person. Three are
+				<p>Five actors border Annotate, and only one of them is a person. Four are
 				neighbouring systems.</p>
 
 				<h5>Actors</h5>
@@ -1630,6 +1630,8 @@
 				gone, writes the report, and names the report of each run.</li>
 				<li><b>A4. The service of the options</b> &mdash; it shows the options of
 				one annotation and gives back the values which were fixed.</li>
+				<li><b>A5. The service of the processes</b> &mdash; it performs a run in a
+				process, says where it stands, and says when it was interrupted.</li>
 				</ul>
 
 				<h5>Flows</h5>
@@ -1660,6 +1662,8 @@
 				<li><b>F23. A1 &rarr; Annotate</b> &mdash; delete the checked report, or every report which is not checked [704], [705], [708].</li>
 				<li><b>F25. Annotate &rarr; A1</b> &mdash; the results: for each root of the batch, its status and the files produced under it, reached without her knowing where they were written; online, the address of each of them, and of one archive holding all of them, the report included [801] to [803].</li>
 				<li><b>F26. A1 &rarr; Annotate</b> &mdash; reset the page [902].</li>
+				<li><b>F27. A5 &rarr; Annotate</b> &mdash; that the process of the run was interrupted.</li>
+				<li><b>F28. Annotate &rarr; A1</b> &mdash; that the run stopped before its end.</li>
 				</ul>
 
 				<p><b>F15 carries the whole of what was decided, and not one annotation.</b>
@@ -1803,9 +1807,9 @@
 			<section>
 			<h4>Conceptual model of treatments</h4>
 
-				<p>Thirteen treatments. Six are the decisions, one is the batch, two are the
-				run and what it produced, two are the reports, and the last two
-				start again. Each one says on which event it runs, what it does, and under
+				<p>Fourteen treatments. Six are the decisions, one is the batch, two are the
+				run and what it produced, two are the reports, two start again, and the
+				last one answers the service of the processes. Each one says on which event it runs, what it does, and under
 				which condition each of its results is emitted.</p>
 
 				<h5>The events</h5>
@@ -1829,6 +1833,7 @@
 				  <tr><td>E12</td><td>The user comes back to the six steps, a run having ended</td><td>external</td><td>F14</td></tr>
 				  <tr><td>E13</td><td>A decision has changed</td><td>internal</td><td>T02 to T07, T12, T13</td></tr>
 				  <tr><td>E14</td><td>The user resets the page</td><td>external</td><td>F26</td></tr>
+				  <tr><td>E15</td><td>The process of the run was interrupted</td><td>external</td><td>F27</td></tr>
 				</tbody>
 				</table>
 
@@ -2213,6 +2218,45 @@
 				<li><strong>Emission</strong>: F2, always; F11, always; E13, always.</li>
 				</ul>
 
+				<h5>T14 &mdash; Show what an interrupted run gave</h5>
+				<ul class="mct">
+				<li><strong>Event</strong>: E15.</li>
+				<li><strong>Purpose</strong>: that the user reads what was done before the
+				interruption, and gets the files of the batch back.</li>
+				<li><strong>Inputs</strong>: the names of <code>report</code> and of the
+				results, and the copy of the files, which the page transmits.</li>
+				<li><strong>Outputs</strong>: the report, shown as far as it was written; the
+				batch, released.</li>
+				<li><strong>Preconditions</strong>: SPPAS answers.</li>
+				<li><strong>Postconditions</strong>: the report of this run is the one which is
+				read and, locally, the one which is checked; no file of the batch is
+				locked.</li>
+				<li><strong>Rules</strong>:
+				  <ul>
+					<li>the report is shown as T10 shows any report: it was written line by
+					line, and it holds what was done until the interruption;</li>
+					<li>locally, it is added at the top of the list of the reports, and
+					checked;</li>
+					<li>online, it is given back to the provision of files, and it is
+					downloaded on its own [605];</li>
+					<li>every file of the batch is released;</li>
+					<li>there is no result per root: the results are written once, at the end
+					of a run, and this end did not come;</li>
+					<li>for the same reason, the files the annotations wrote before the
+					interruption are not given back to the provision of files. They stay where
+					they were written, beside the files of the batch, and nothing removes
+					them;</li>
+					<li>nothing is performed again: the user may perform the annotations again
+					on the same files;</li>
+					<li>when SPPAS does not answer any more, this treatment does not take
+					place: the page can ask for nothing. Locally, the report is in the list the
+					next time the page is asked for.</li>
+				  </ul>
+				</li>
+				<li><strong>Emission</strong>: F20, always; F28, always; F21, locally; F19,
+				always. F25 is not emitted.</li>
+				</ul>
+
 			</section>
 
 		</section>
@@ -2255,6 +2299,7 @@
 			  <tr><td>PF11 (T11)</td><td>Deletes reports</td><td>E11</td><td>the server</td><td>the server</td><td>when she asks, locally</td><td>conversational</td></tr>
 			  <tr><td>PF12 (T12)</td><td>Annotates another batch</td><td>E12</td><td>the server</td><td>the server</td><td>when she asks</td><td>automated</td></tr>
 			  <tr><td>PF13 (T13)</td><td>Resets the page</td><td>E14</td><td>the server</td><td>the server</td><td>when she asks</td><td>automated</td></tr>
+			  <tr><td>PF14 (T14)</td><td>Shows what an interrupted run gave</td><td>E15</td><td>the server, then the provider of files</td><td>the server</td><td>as soon as the page is told that the process was interrupted</td><td>automated</td></tr>
 			</tbody>
 			</table>
 
@@ -2421,6 +2466,10 @@
 			<li><b>RO11</b> &mdash; The options of an annotation are shown and checked by the
 			service of the options. Annotate hands them over and takes the values back; how
 			that is done, and where, is that service's to say.</li>
+			<li><b>RO12</b> &mdash; When the process of a run was interrupted, the page asks
+			for the results with the request it sends at the end of a run. The report is shown
+			as far as it was written, the batch is released, and that the run stopped before
+			its end is said.</li>
 			</ul>
 
 			<p>RO6 is written because a page offers everything at once. The dialog which
@@ -2647,6 +2696,7 @@
 			  <tr><td>PF11</td><td>Put into the trash of SPPAS the checked report, or each report which is not checked, one after another</td><td>The deletion of one report</td></tr>
 			  <tr><td>PF12</td><td>Rebuild; ask the provision of files to start over; answer the page with the decisions as they were</td><td>Nothing</td></tr>
 			  <tr><td>PF13</td><td>Rebuild nothing; ask the provision of files to start over; answer the page as PF1 does</td><td>Nothing</td></tr>
+			  <tr><td>PF14</td><td>Read the report as far as it was written; locally, add it to the list and check it; release the batch, give the report back online, and say it has finished; write the section of the report, and say that the run stopped before its end</td><td>Nothing: nothing of the run is written again</td></tr>
 			</tbody>
 			</table>
 
@@ -2659,7 +2709,8 @@
 
 			<p><b>A run which stops is not repaired.</b> Nothing more is written
 			and nothing more is said. The report was written line by line: it holds what
-			was done until then, and it is read as any other [603].</p>
+			was done until then, and it is read as any other [603]. When the process was
+			interrupted, the page shows it without being asked. T14</p>
 
 			<h4>The order is not this application's</h4>
 
@@ -2691,9 +2742,9 @@
 			</thead>
 			<tbody>
 			  <tr><td>annotations</td><td>Knows which annotations there are and what each declares, which kinds of output file there are and their extensions; says which annotation is of which type and which languages the page offers. Reads no file of the user</td><td>PF1</td></tr>
-			  <tr><td>run</td><td>Names the report and the results, writes what was decided in what the API is performed with, creates the manager, starts the process in whose thread the manager runs the annotations, says whether the process of a run has ended, gives the batch back once it has, and gives the results of a run, read by their name</td><td>PF8</td></tr>
-			  <tr><td>reports</td><td>Lists the reports, gives back the text of one as it was written, and puts into the trash of SPPAS those which are named</td><td>PF9, PF10, PF11</td></tr>
-			  <tr><td>provision</td><td>Reads the batch the provision of files hands, says what it locks and releases, gives back what was produced, asks for the addresses, and says when it has finished. Alters nothing of the batch</td><td>PF7, PF8, PF9</td></tr>
+			  <tr><td>run</td><td>Names the report and the results, writes what was decided in what the API is performed with, creates the manager, starts the process in whose thread the manager runs the annotations, says whether the process of a run has ended, gives the batch back once it has, and gives the results of a run, read by their name</td><td>PF8, PF14</td></tr>
+			  <tr><td>reports</td><td>Lists the reports, gives back the text of one as it was written, and puts into the trash of SPPAS those which are named</td><td>PF9, PF10, PF11, PF14</td></tr>
+			  <tr><td>provision</td><td>Reads the batch the provision of files hands, says what it locks and releases, gives back what was produced, asks for the addresses, and says when it has finished. Alters nothing of the batch</td><td>PF7, PF8, PF9, PF14</td></tr>
 			  <tr><td>decisions</td><td>Rebuilds what was decided from what the page transmitted, and says what is still missing</td><td>PF12, PF13, and the beginning of every other</td></tr>
 			  <tr><td>presentation</td><td>Renders the state, collects the decisions, triggers the events</td><td>The view of every procedure; PF2 to PF5, which happen in the page</td></tr>
 			</tbody>
@@ -2820,7 +2871,8 @@
 			<li><strong>report</strong> &mdash; transmitted: the run which is followed.
 			Triggers: nothing. Produces: the report of that run as it is written, alone.</li>
 			<li><strong>complete</strong> &mdash; transmitted: the decisions. Triggers:
-			T09. Produces: the report, the results and, online, the addresses.</li>
+			T09, or T14 when the process was interrupted. Produces: the report, the results
+			and, online, the addresses; for T14, the report, and its address online.</li>
 			<li><strong>annotations</strong> &mdash; transmitted: the decisions, and the
 			type which is asked for. Preconditions: none. Triggers: T01. Produces: the
 			panel of the annotations of that type.</li>
@@ -3266,6 +3318,7 @@
 			  <tr><td>none</td><td>No thread is alive: the page shows the six steps</td></tr>
 			  <tr><td>going</td><td>The thread is alive: the page shows the progress in a modal dialog, and nothing behind it answers</td></tr>
 			  <tr><td>ended</td><td>The thread is no longer alive: the page shows the report</td></tr>
+			  <tr><td>interrupted</td><td>The service of the processes says that it was interrupted: the page shows the report as far as it was written, no result, and that the run stopped before its end</td></tr>
 			</tbody>
 			</table>
 
@@ -3311,6 +3364,23 @@
 			<p>Steps 3 to 5 happen in any order, and any of them may happen twice. The only
 			thing which requires them is step 6.</p>
 
+			<h4>When the process is interrupted</h4>
+
+			<ol>
+			<li>SPPAS stops while the run goes, and is started again. The page asks where the
+			process stands, and is answered that it was interrupted.</li>
+			<li>The service of the processes closes the dialog of the progress, says it in the
+			dialog of the errors, and tells the page.</li>
+			<li>The page asks for the results, as at the end of a run.</li>
+			<li>The report is read as far as it was written, and the batch is released.
+			Online, the report is given back to the provision of files.</li>
+			<li>The page shows the report, and says in <code>error_dialog</code> that the run
+			stopped before its end.</li>
+			</ol>
+
+			<p>When SPPAS is not started again, the page is not answered: the service of the
+			processes says so, and steps 3 to 5 do not happen.</p>
+
 		</section>
 
 		<!-- ------------------------------------------------------- -->
@@ -3325,6 +3395,7 @@
 			  <tr><td>2</td><td>One annotation is concerned: it failed</td><td>Nothing of this application's: the API writes it in the report, with the state of the line which says it, and goes on to the next</td></tr>
 			  <tr><td>3</td><td>A report cannot be read, or cannot be deleted</td><td>It is said in <code>error_dialog</code>, with the reason, and a report which cannot be read is said in the panel of the report as well; a report which cannot be deleted stays in the list, and the others are deleted all the same</td></tr>
 			  <tr><td>4</td><td>Whoever runs the machine has to know: the annotations cannot be read, a run cannot be started</td><td>Said where he reads it, the log of the server, and the person is told in <code>error_dialog</code> that the annotations could not be performed: the response catches what the controller raised, and has the controller say it, <code>say_not_performed()</code></td></tr>
+			  <tr><td>5</td><td>The process of a run was interrupted</td><td>The report is shown as far as it was written, the batch is released, and it is said in <code>error_dialog</code> that the run stopped before its end. Nothing is raised. T14</td></tr>
 			</tbody>
 			</table>
 
@@ -3418,9 +3489,9 @@
 			<tbody>
 			  <tr><td>Start</td><td>pre: the preconditions of the run are verified. post: the report is named, under a name no report bore before, beside the files of the batch online; the results are named, and written with none; a <code>sppasParam</code> holds what was decided and that only &mdash; the selected annotations activated and no other, the language and the options of each, the extensions, the workspace, the name of the report; the batch is locked; a <code>sppasAnnotationsManager</code> is created with the merge option, and a process of swapp is started, in whose thread the manager performs the annotations, with that <code>sppasParam</code> and the progress of the process, in the order of the API; the names of the report, of the results and of the process are given back. C14, C15, C17</td></tr>
 			  <tr><td>Write the results</td><td>pre: the manager has performed the annotations, in the thread of the process. post: whatever each annotation did, the results are written &mdash; one per root of the batch, in its order, with the files the API says it wrote under it &mdash;, and the run is said to have ended; done once, by the process. C16, C25</td></tr>
-			  <tr><td>Give back the batch</td><td>pre: the name of the results of a run, which the request asking for the results carries with the copy of the files. post: the files of the batch are released, what was produced is given back, the report included online, and that it has finished is said. Raises when the name is not the one of the results of a run of Annotate. C22, C23</td></tr>
-			  <tr><td>Give the results</td><td>pre: the name of the results of a run. post: one result per root of the batch of that run, in the order of the batch, as the results say it; none while it goes. Raises when the name is not the one of the results of a run of Annotate. C25</td></tr>
-			  <tr><td>Say whether a run is going</td><td>pre: the name of a process. post: true while that process has not ended, as its file says it; false for a name no process bears</td></tr>
+			  <tr><td>Give back the batch</td><td>pre: the name of the results of a run, which the request asking for the results carries with the copy of the files. post: the files of the batch are released, what was produced is given back, the report included online, and that it has finished is said. When the process was interrupted, the files are released as well, and the report is the only file which is given back, online: the results hold none. Raises when the name is not the one of the results of a run of Annotate. C22, C23, T14</td></tr>
+			  <tr><td>Give the results</td><td>pre: the name of the results of a run. post: one result per root of the batch of that run, in the order of the batch, as the results say it; none while it goes, and none when its process was interrupted. Raises when the name is not the one of the results of a run of Annotate. C25</td></tr>
+			  <tr><td>Say whether a run is going</td><td>pre: the name of a process. post: true while that process has not ended, as its file says it; false when it was interrupted, and false for a name no process bears</td></tr>
 			</tbody>
 			</table>
 
@@ -3556,8 +3627,8 @@
 		<section class="subssection">
 		<h3>The models and the view</h3>
 
-			<p>Thirty-eight tests: thirty-three for the sub-models and what was decided,
-			and five for the view. The controller is not covered here and is owed.</p>
+			<p>Fifty tests: twenty-eight for the sub-models and what was decided,
+			and twenty-two for the view. The controller is not covered here and is owed.</p>
 
 			<h4>ModelAnnotations, with the API and no file</h4>
 
@@ -3627,6 +3698,7 @@
 			  <tr><td>TE31</td><td>The files of the batch are locked from the start, and none is still locked once the request which asks for the results gave them back</td><td>T08</td></tr>
 			  <tr><td>TE32</td><td>What was produced is given back once, by the request which asks for the results, and not at each annotation</td><td>T09</td></tr>
 			  <tr><td>TE33</td><td>Online, the report is among what the archive holds</td><td>[803], C22</td></tr>
+			  <tr><td>TE56</td><td>Once the results of an interrupted run were asked for, no file of the batch is locked, and the annotations can be performed again on the same files; online, the report is given back</td><td>T14, RO12</td></tr>
 			</tbody>
 			</table>
 
@@ -3656,6 +3728,7 @@
 			  <tr><td>TE50</td><td>Online, the buttons of the types SPEAKER and INTERACTION are disabled, and the one of the type STANDALONE is not; locally, no button of a type is disabled</td><td>[311], C27</td></tr>
 			  <tr><td>TE51</td><td>Applying the options of an annotation selects it; closing them without applying unselects it, and its options hold what they held</td><td>[309]</td></tr>
 			  <tr><td>TE54</td><td>The reports deleted with each of the two buttons are in the trash of SPPAS, and the page lists the ones which are left</td><td>[704], [705], [708]</td></tr>
+			  <tr><td>TE55</td><td>The results of a run whose process was interrupted are asked for as at the end: the page shows the report as far as it was written, no result, and says in <code>error_dialog</code> that the run stopped before its end</td><td>T14, RO12</td></tr>
 			</tbody>
 			</table>
 
@@ -3682,9 +3755,9 @@
 			not on a fragment of it.</li>
 			</ul>
 
-			<p>Six of the thirty-eight need nothing at all, eleven need nothing but the
-			API, seven need annotations written for the tests, five need a disk, four need
-			the neighbouring domain, and five the view.</p>
+			<p>Eleven of the fifty need nothing but the API, seven need annotations written
+			for the tests, five need a disk, five need the neighbouring domain, and
+			twenty-two the view.</p>
 
 			<p>They stand where the project puts its own: in <code>tests/swapp/</code>,
 			which follows the shape of the sources.</p>

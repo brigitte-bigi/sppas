@@ -56,6 +56,7 @@ import zipfile
 from unittest import mock
 
 import sppas.src.plugins.manager
+from sppas.core.config import paths
 from sppas.src.plugins.pluginsexc import CommandSystemError
 from sppas.src.structs import sppasOption
 from sppas.src.wkps import sppasWorkspace
@@ -75,17 +76,22 @@ from sppas.ui.swapp.app_plugins.plugins_run import swappFileResult
 from sppas.ui.swapp.app_plugins.plugins_view import MSG_NOT_PERFORMED
 from sppas.ui.swapp.app_plugins.plugins_view import MSG_NO_DOMAIN
 from sppas.ui.swapp.app_plugins.plugins_view import MSG_MISSING
-from sppas.ui.swapp.swapp_base import swapp_process
-from sppas.ui.swapp.swapp_base.swapp_process import swappProcess
-from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
-from sppas.ui.swapp.swapp_base.swapp_process import PROGRESS_EVENT
+from sppas.ui.swapp.services.process import swappProcess
+from sppas.ui.swapp.services.process import PROCESS_FIELD
+from sppas.ui.swapp.services.process import PROGRESS_EVENT
 from sppas.ui.swapp.swapp_base.swapp_help import HELP_TASK
 from sppas.ui.swapp.swapp_base.swapp_help import BACK_TASK
 from sppas.ui.swapp.services.files.files_chooser import swappFileChooser
 from sppas.ui.swapp.services.files.files_chooser import MSG_NO_CHOOSER
 
+from tests.swapp.page_requests import files_request
 from tests.swapp.page_requests import main_of
 from tests.swapp.page_requests import swappPageFields
+from tests.swapp.page_requests import with_container
+from tests.swapp.test_swapp_process import files_states
+from tests.swapp.test_swapp_process import interrupted_process
+from tests.swapp.test_swapp_process import progress_of
+from tests.swapp.test_swapp_process import with_locked_files
 
 # ---------------------------------------------------------------------------
 
@@ -646,9 +652,8 @@ class TestRuns(unittest.TestCase):
         os.mkdir(PathsForTests.plugins)
         os.mkdir(PathsForTests.logs)
         self.patchers = [mock.patch.object(sppas.src.plugins.manager, "paths", PathsForTests),
-                         mock.patch.object(plugins_model, "paths", PathsForTests),
                          mock.patch.object(plugins_run, "paths", PathsForTests),
-                         mock.patch.object(swapp_process, "paths", PathsForTests)]
+                         mock.patch.dict(paths.__dict__, {"logs": PathsForTests.logs})]
         for _patcher in self.patchers:
             _patcher.start()
         install_script_for_tests(PathsForTests.plugins, "writer", WRITER,
@@ -745,10 +750,11 @@ class TestRuns(unittest.TestCase):
             recipe = swappPluginsResponseRecipe()
             for task in (HELP_TASK, BACK_TASK):
                 page = main_of(recipe.bake({"event_bake": task, PROCESS_FIELD: process.name}))
-                self.assertIn('id="progress_section"', page)
-                # As the installation of Setup: the section names the runs, and the
-                # header of the progress is the node the plugin which is running is written in.
-                self.assertIsNotNone(re.search(r'<section id="plugins_run_section"[^>]*>\s*<h2>\s*Run of the plugins\s*</h2>', page))
+                # The header of the progress is the node the plugin which is running
+                # is written in; the results which are already written are under it.
+                self.assertIn('id="progress_dialog"', page)
+                self.assertNotIn('id="plugins_run_section"', page)
+                self.assertIn('id="plugins_results"', page)
                 self.assertIn('<h3 id="progress_header">', page)
                 self.assertIsNotNone(re.search(r'<input [^>]*name="' + PROCESS_FIELD + '" value="' + re.escape(process.name) + '"', page))
         finally:
@@ -760,7 +766,7 @@ class TestRuns(unittest.TestCase):
             time.sleep(0.05)
             _waited += 0.05
         page = main_of(swappPluginsResponseRecipe().bake({"event_bake": HELP_TASK, PROCESS_FIELD: process.name}))
-        self.assertNotIn('id="progress_section"', page)
+        self.assertNotIn('id="progress_dialog"', page)
 
     # -----------------------------------------------------------------------
 
@@ -780,6 +786,61 @@ class TestRuns(unittest.TestCase):
         self.assertIn("These runs stopped before their last file: Writer", errors)
         self.assertIn("written a.txt", recipe._data["run"])
         self.assertIsNotNone(re.search(r'<h2>\s*Run of the plugins\s*</h2>', recipe._data["run"]))
+
+    # -----------------------------------------------------------------------
+
+    def test_te31_te32_the_results_of_interrupted_runs(self):
+        """TE31, TE32. The results which are written are shown, the runs which stopped are named, the files are released, and the plugins are started again on them. T08, RO11"""
+        recipe = swappPluginsResponseRecipe()
+        page = recipe.bake({})
+        with mock.patch.object(swapp_settings, "served_locally", True):
+            for filename in self.filenames:
+                recipe.bake(files_request(recipe._data["container"], "designate", {"designate": filename}))
+            fields = with_container(swappPageFields(main_of(page)).fields_of("plugins_form"),
+                                    recipe._data["container"])
+            for key in ("writer", "failer"):
+                fields["plugins_sel_" + key] = "True"
+                fields["plugins_applied_" + key] = "True"
+            fields["event_bake"] = "plugins_run"
+
+            # The first plugin of the list had one of its two files done, the
+            # second one had not started.
+            process = interrupted_process()
+            with mock.patch.object(swappProcess, "start", return_value=process):
+                page = recipe.bake(fields)
+            started = swappPageFields(main_of(page)).fields_of("plugins_form")
+            self.assertEqual(process.name, started[PROCESS_FIELD])
+            report = swappPluginsReport(started["plugins_report"])
+            runs = report.read()
+            self.assertEqual(2, len(runs))
+            self.assertEqual(self.filenames, runs[0].files)
+            produced = os.path.join(self.data, "a-hello.txt")
+            with open(produced, "w", encoding="utf-8") as fp:
+                fp.write("a")
+            runs[0].add(swappFileResult(self.filenames[0], True, "written a.txt", [produced]))
+            report.write(runs)
+
+            answer, status = progress_of(recipe, process.name)
+            self.assertTrue(answer["interrupted"])
+            completed = with_locked_files(started)
+            completed["event_bake"] = "plugins_complete"
+            page = recipe.bake(completed)
+
+            self.assertNotIn('id="progress_dialog"', page)
+            self.assertIn("written a.txt", recipe._data["run"])
+            self.assertIn("These runs stopped before their last file: ", recipe._data["error"])
+            self.assertIn("Writer", recipe._data["error"])
+            self.assertIn("Failer", recipe._data["error"])
+            checked = States().CHECKED
+            self.assertEqual({"a.txt": checked, "a-hello.txt": checked, "b.txt": checked},
+                             files_states(recipe._data["container"]))
+
+            # The same files are run again: nothing goes any more.
+            again = with_container(completed, recipe._data["container"])
+            again["event_bake"] = "plugins_run"
+            with mock.patch.object(swappProcess, "start", return_value=process) as start:
+                recipe.bake(again)
+            start.assert_called_once()
 
     # -----------------------------------------------------------------------
 
@@ -863,18 +924,23 @@ class TestRuns(unittest.TestCase):
                     mock.patch.object(swappPluginsModel, "start", return_value=(report.name, process.name)):
                 recipe.bake(fields)
             # The page shows the progress, and carries the names of the process and of the report.
-            self.assertIn('id="progress_section"', recipe._data["run"])
-            carried = swappPageFields(recipe._data["run"]).fields_of("plugins_form")
+            self.assertIn('id="progress_dialog"', recipe._data["progress"])
+            self.assertNotIn("run", recipe._data)
+            carried = swappPageFields(recipe._data["progress"]).fields_of("plugins_form")
             self.assertEqual(process.name, carried[PROCESS_FIELD])
             self.assertEqual(report.name, carried["plugins_report"])
 
             # Where the runs stand is answered from the file of the process.
             _waited = 0.
-            while swappProcess(process.name).read()[1] != "writer" and _waited < 10.:
+            while swappProcess(process.name).read()[2] != "a.txt (1/1)" and _waited < 10.:
                 time.sleep(0.05)
                 _waited += 0.05
             recipe.bake({"event_name": PROGRESS_EVENT, PROCESS_FIELD: process.name})
-            self.assertEqual({"percent": 0, "header": "writer", "text": "a.txt (1/1)"}, recipe._data)
+            self.assertEqual({"percent": 0, "header": "writer", "text": "a.txt (1/1)",
+                              "finished": False, "interrupted": False}, recipe._data)
+
+            # The results which are already written are answered alone.
+            self.assertIn("written a.txt", TestRuns.results_of(recipe, report.name))
         finally:
             gate.set()
 
@@ -888,7 +954,7 @@ class TestRuns(unittest.TestCase):
         completed["event_bake"] = "plugins_complete"
         recipe.bake(completed)
         self.assertIn("written a.txt", recipe._data["run"])
-        self.assertNotIn('id="progress_section"', recipe._data["run"])
+        self.assertNotIn("progress", recipe._data)
 
     # -----------------------------------------------------------------------
 
@@ -908,7 +974,7 @@ class TestRuns(unittest.TestCase):
 
         fields["event_bake"] = "plugins_run"
         with mock.patch.object(swappPluginsModel, "files_for", return_value=self.filenames), \
-                mock.patch.object(swappPluginsModel, "start", return_value=("a_report", "a_process")) as start:
+                mock.patch.object(swappPluginsModel, "start", return_value=("a_report", "sppas_process_test.json")) as start:
             recipe.bake(fields)
         self.assertEqual("-greet", start.call_args[0][1]["writer"][0].get_value())
 
@@ -917,6 +983,14 @@ class TestRuns(unittest.TestCase):
         recipe.bake(fields)
         option = re.search(r'<input [^>]*id="option_-o"[^>]*>', recipe._data["options"]).group(0)
         self.assertIn('value="-greet"', option)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def results_of(recipe, name: str) -> str:
+        """Return the results which are already written, as the page asks for them while the runs go."""
+        recipe.bake({"event_name": "plugins_results", "plugins_report": name})
+        return recipe._data["plugins_results"]
 
     # -----------------------------------------------------------------------
 

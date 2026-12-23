@@ -182,6 +182,7 @@ class TestTrashPage(unittest.TestCase):
         for i in range(5):
             self.write("{:d}-Wed-23-Dec-2026_143012_0000.wav".format(i), 10)
         going, ended = self.empty()
+        self.assertIn('id="progress_dialog"', main_of(going))
         self.assertIn('id="percent_progress"', main_of(going))
         self.assertIn('aria-label="Emptying the trash"', main_of(going))
 

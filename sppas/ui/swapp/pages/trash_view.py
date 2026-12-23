@@ -43,13 +43,11 @@ import html
 
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
-from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
 from sppas.ui import _
-from sppas.ui.swapp.nodes import swappProgressBar
-from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
+from sppas.ui.swapp.services.process import swappProcessManager
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
@@ -85,9 +83,6 @@ ID_CONTENT = "trash_content"
 ID_SUMMARY = "trash_summary"
 ID_TABLE = "trash_table"
 
-# How often the page asks where the process stands, in milliseconds.
-INTERVAL_MS = 200
-
 # ---------------------------------------------------------------------------
 
 MSG_HEADER = f"SPPAS {sg.__release__} » " + _("Trash")
@@ -95,7 +90,7 @@ MSG_HEADER = f"SPPAS {sg.__release__} » " + _("Trash")
 BODY_SCRIPT = f"""
         import {{ TrashManager }} from '/{swapp_settings.js}sppas.js';
 
-        const trashManager = new TrashManager({INTERVAL_MS});
+        const trashManager = new TrashManager();
         trashManager.handleTrashManagerOnLoad();
 """
 
@@ -206,7 +201,7 @@ class swappTrashView(swappBaseView):
         self.__append_table(_content, content)
 
         if len(process_name) > 0:
-            self.__append_progress(_form, process_name)
+            self.__append_progress(self._htree.body_main, process_name)
 
     # -----------------------------------------------------------------------
     # Private
@@ -233,20 +228,14 @@ class swappTrashView(swappBaseView):
 
     @staticmethod
     def __append_progress(parent: HTMLNode, process_name: str) -> None:
-        """Append the progress of the process, and its name, which the page follows.
+        """Append the modal dialog of the progress of the process, which the page follows.
 
-        :param parent: (HTMLNode) The node the progress is appended to
+        :param parent: (HTMLNode) The node the dialog is appended to
         :param process_name: (str) Name of the process which is emptying the trash
 
         """
-        _progress = swappProgressBar(parent.identifier)
-        _progress.set_header(MSG_EMPTYING)
-        _progress.set_text("")
-        _bar = _progress.get_node()
-        _bar.get_child("percent_progress").add_attribute("aria-label", MSG_EMPTYING)
-        parent.append_child(_bar)
-        parent.append_child(EmptyNode(parent.identifier, None, "input",
-                                      attributes={"type": "hidden", "name": PROCESS_FIELD, "value": process_name}))
+        _manager = swappProcessManager(parent.identifier, ID_FORM)
+        parent.append_child(_manager.container(process_name, MSG_EMPTYING))
 
     # -----------------------------------------------------------------------
 

@@ -41,7 +41,6 @@
 
 from __future__ import annotations
 
-import logging
 import os
 from http.client import HTTPMessage
 from whakerpy.htmlmaker import HTMLNode
@@ -51,6 +50,8 @@ from ..swapp_core.swappsg import swapp_settings
 from ..swapp_core.swappsg import swapp_wxstate
 from ..swapp_core.swappsg import swapp_wkps
 from ..services.deposit import swappDepositManager
+from ..services.process import swappProcessManager
+from ..services.process import PROCESS_FIELD
 from ..services.files import swappFilesManager
 from ..services.files import swappWorkspaceFiles
 from .swapp_head import swappHeadNode
@@ -65,9 +66,6 @@ from .swapp_help import BACK_TASK
 from .swapp_help_button import swappHelpButton
 from .swapp_help_button import HELP_BUTTON_ID
 from .swapp_view import NAV_COMMON_ID
-from .swapp_process import swappProcess
-from .swapp_process import PROGRESS_EVENT
-from .swapp_process import PROCESS_FIELD
 
 # ---------------------------------------------------------------------------
 
@@ -169,14 +167,7 @@ class swappBaseResponse(BaseResponseRecipe):
         which holds its process in another way overrides it.
 
         """
-        if len(self.__process_name) == 0:
-            return False
-        try:
-            _percent, _header, _text, _finished = swappProcess(self.__process_name).read()
-        except ValueError:
-            return False
-
-        return _finished is False
+        return len(swappProcessManager.get_running_name({PROCESS_FIELD: self.__process_name})) > 0
 
     # -----------------------------------------------------------------------
 
@@ -287,7 +278,7 @@ class swappBaseResponse(BaseResponseRecipe):
 
         The help of an app is answered here too, whatever the app: it is a
         view the app is not asked for -- see swapp_help.py. So is where a long
-        process stands -- see swapp_process.py --, and how long the files of a
+        process stands -- see services/process --, and how long the files of a
         person stay on the server -- see services/deposit.
 
         :param events: (dict) The requested events to be processed
@@ -303,22 +294,13 @@ class swappBaseResponse(BaseResponseRecipe):
             return self._htree.serialize()
 
         # Where a long process stands, asked for by the periodic call of the
-        # page which follows it, whatever the app: it is read in the file of
-        # the process, and nothing else is asked of the app. The hundred is
-        # answered once it has ended, or when the name is not the one of a
-        # process.
+        # page which follows it, whatever the app: the service of the long
+        # processes answers, and the app is asked nothing.
         self.__process_name = str(events.get(PROCESS_FIELD, ""))
-        if events.get("event_name") == PROGRESS_EVENT:
-            try:
-                _percent, _header, _text, _finished = swappProcess(self.__process_name).read()
-            except ValueError as e:
-                logging.error(str(e))
-                _percent, _header, _text, _finished = 100, "", "", True
-            if _finished is True:
-                _percent = 100
-            self._data = {"percent": _percent, "header": _header, "text": _text}
+        if swappProcessManager.is_a_task(events) is True:
+            self._data = swappProcessManager(self._htree.body_main.identifier, self.form_id()).answer(events)
             self._status.code = 202
-            if _finished is True:
+            if self._data["finished"] is True or self._data["interrupted"] is True:
                 self._status.code = 200
             return self._htree.serialize()
 

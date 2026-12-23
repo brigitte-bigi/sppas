@@ -46,7 +46,7 @@ from sppas.core.coreutils import sppasTypeError
 from sppas.src.wkps import States
 
 from ..swapp_core.swappsg import swapp_settings
-from ..swapp_base.swapp_process import PROCESS_FIELD
+from ..services.process import PROCESS_FIELD
 from ..services.options import swappOptionsManager
 
 from .annotate_record import swappAnnotateRecord
@@ -173,6 +173,10 @@ class swappAnnotateController:
             self.__record.report = self.__record.followed
             self.__model.give_back(self.__record.results)
             self.__show_results()
+            # The results are written at the end of a run: there is none
+            # when its process was interrupted, and it is said.
+            if _running is False and ("results" in self.__record.to_be_shown) is False:
+                self.__record.show("stopped", True)
 
         # While the process of the run goes, the page shows its progress.
         if _running is True:
@@ -232,8 +236,8 @@ class swappAnnotateController:
     def populate_view(self) -> None:
         """Have the view build its tree from the record.
 
-        What the page shows is asked to the model at every request: the
-        progress while a run goes; the annotations of one type when
+        What the page shows is asked to the model at every request: while a
+        run goes, its progress over the six steps; the annotations of one type when
         the task asks for them, with the options of one of them when it is
         configured; the report once the annotations have been performed, or
         when it is asked for; the six steps otherwise, and the reports beside.
@@ -253,12 +257,14 @@ class swappAnnotateController:
             self.__record.show("configured", _key)
             self.__record.show("options", self.__options.container())
 
-        # While the annotations are performed, the page shows the progress,
-        # and the report under it as it fills: what is not written yet is
-        # not there to be read.
-        if self.__record.to_be_shown.get("running", False) is True:
-            self.__record.show("report", self.get_followed_report())
-        elif len(_type) > 0:
+        # While the annotations are performed, the page shows the progress
+        # over the six steps, and the report under it as it fills: what is
+        # not written yet is not there to be read.
+        _running = self.__record.to_be_shown.get("running", False) is True
+        if _running is True:
+            self.__record.show("followed_report", self.get_followed_report())
+
+        if len(_type) > 0 and _running is False:
             _annotations = list()
             _disabled = list()
             _reasons = dict()
@@ -283,7 +289,7 @@ class swappAnnotateController:
             self.__record.show("reasons", _reasons)
             self.__record.show("required", _required)
             self.__record.show("filetypes", _filetypes)
-        elif self.__record.task in ("annotate_show", "annotate_complete"):
+        elif self.__record.task in ("annotate_show", "annotate_complete") and _running is False:
             try:
                 self.__record.show("report", self.__model.read_report(self.__record.report))
             except Exception as e:
@@ -319,9 +325,14 @@ class swappAnnotateController:
     # -----------------------------------------------------------------------
 
     def __show_results(self) -> None:
-        """Show what came of every root of the batch, and where each produced file is reached."""
+        """Show what came of every root of the batch, and where each produced file is reached.
+
+        Nothing is shown of the roots when no result is written.
+
+        """
         _results = self.__model.get_results(self.__record.results)
-        self.__record.show("results", _results)
+        if len(_results) > 0:
+            self.__record.show("results", _results)
 
         # Where the person is not on the machine which wrote them, each
         # produced file is reached at an address: the page leads to it.

@@ -48,7 +48,6 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
-from ..nodes import swappProgressBar
 from ..services.options import swappOptionsDialog
 
 from .annotate_annotations import LANG_NONE
@@ -667,54 +666,55 @@ class swappFilesAnnotatePanel(TagNode):
 # ---------------------------------------------------------------------------
 
 
+class swappFollowedReport(TagNode):
+    """The procedure outcome report of the run which goes, folded.
+
+    It stands in the dialog of the progress of the run, under the progress:
+    the person unfolds it to watch it fill.
+
+    """
+
+    def __init__(self, parent: str, name: str, report: list):
+        """Create the folded report.
+
+        :param parent: (str) Identifier of the node the report is appended to
+        :param name: (str) Name of the report
+        :param report: (list of swappReportLine) The lines which are already written
+
+        """
+        super(swappFollowedReport, self).__init__(parent, None, "details")
+        self.append_child(HTMLNode(self.identifier, None, "summary",
+                                   value=MSG_REPORT_FILE + " " + html.escape(name),
+                                   attributes={"id": "annotate_report_file"}))
+        self.append_child(get_report_node(self.identifier, report, ""))
+
+# ---------------------------------------------------------------------------
+
+
 class swappLogAnnotatePanel(TagNode):
     """The button which comes back to the six steps, the title, and the procedure outcome report.
 
     The report is written line for line as the API wrote it, in a font of one
     width, the mark of the state a line bears in the class of that state.
 
-    One panel, and two moments. While a run goes, the way back is
-    offered and not available; under the title stand the nodes of the
-    progress, which the page fills with what the API sets, and the report
-    under them, folded. Once it has ended, the report is what the panel shows.
-
     """
 
-    def __init__(self, parent: str, name: str, report: list, unavailable: str, running: bool, address: str):
+    def __init__(self, parent: str, name: str, report: list, unavailable: str, address: str):
         """Create the panel of the procedure outcome report.
 
         :param parent: (str) Identifier of the node the panel is appended to
         :param name: (str) Name of the report
         :param report: (list of swappReportLine) The lines of the report
         :param unavailable: (str) Why the report is not available, empty if it is
-        :param running: (bool) A run is going
         :param address: (str) The address the report is reached at online, empty locally
 
         """
         super(swappLogAnnotatePanel, self).__init__(parent, "annotate_log_panel", "section",
                                                     attributes={"id": "annotate_log_panel",
                                                                 "aria-labelledby": "annotate_log_h"})
-        append_head(self, "annotate_log_h", MSG_LOG_TITLE, running is False)
+        append_head(self, "annotate_log_h", MSG_LOG_TITLE, True)
 
-        _holder = self
-        if running is True:
-            # The text of the progress is given its node. The bar measures the
-            # whole run, and it is named so for a screen reader only. The
-            # header is given its node as well: it holds the annotation which
-            # is running, and nothing before the first one.
-            _progress = swappProgressBar(self.identifier)
-            _progress.update(message="")
-            _bar = _progress.get_node()
-            _bar.get_child("percent_progress").add_attribute("aria-label", MSG_STEP_RUN)
-            _bar.insert_child(0, HTMLNode(_bar.identifier, "progress_header", "h3",
-                                          attributes={"id": "progress_header"}))
-            self.append_child(_bar)
-            _holder = TagNode(self.identifier, None, "details")
-            self.append_child(_holder)
-            _holder.append_child(HTMLNode(_holder.identifier, None, "summary",
-                                          value=MSG_REPORT_FILE + " " + html.escape(name),
-                                          attributes={"id": "annotate_report_file"}))
-        elif len(address) > 0:
+        if len(address) > 0:
             # Online, the name of the report leads to it, and the browser is
             # told to keep it under that name instead of showing it.
             _p = TagNode(self.identifier, None, "p", attributes={"id": "annotate_report_file"})
@@ -726,7 +726,7 @@ class swappLogAnnotatePanel(TagNode):
             self.append_child(HTMLNode(self.identifier, None, "p", value=MSG_REPORT_FILE + " " + html.escape(name),
                                        attributes={"id": "annotate_report_file"}))
 
-        _holder.append_child(get_report_node(_holder.identifier, report, unavailable))
+        self.append_child(get_report_node(self.identifier, report, unavailable))
 
 # ---------------------------------------------------------------------------
 

@@ -49,9 +49,10 @@ from sppas.core.coreutils import sppasTrash
 from sppas.ui import _
 
 from ..swapp_core.swappsg import swapp_settings
-from ..swapp_base.swapp_process import swappProcess
-from ..swapp_base.swapp_process import PROCESS_FIELD
-from ..swapp_base.swapp_process_progress import swappProcessProgress
+from ..services.process import swappProcess
+from ..services.process import swappProcessManager
+from ..services.process import swappProcessProgress
+from ..services.process import PROCESS_FIELD
 from ..swapp_base.swapp_response import swappBaseResponse
 
 from .trash_view import swappTrashView
@@ -144,6 +145,7 @@ class swappTrashResponseRecipe(swappBaseResponse):
         self._status.code = 200
         self.__process_name = ""
         self.__error = ""
+        running = swappProcessManager.get_running_name(events)
 
         task = events.pop("event_bake", "")
         process_name = events.pop(PROCESS_FIELD, "")
@@ -153,6 +155,9 @@ class swappTrashResponseRecipe(swappBaseResponse):
             # cannot get past.
             if len(task) > 0:
                 logging.warning("The trash was asked to change, and this is a web service.")
+        elif len(running) > 0:
+            # While the page follows a process, it is shown, and no other one is started.
+            self.__process_name = running
         elif task == TASK_EMPTY:
             if sppasTrash().is_empty() is False:
                 self.__process_name = swappProcess.start(swappTrashResponseRecipe.__empty_trash, ()).name

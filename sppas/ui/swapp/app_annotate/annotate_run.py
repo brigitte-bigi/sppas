@@ -52,7 +52,7 @@ from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
 from ..swapp_core.swappsg import swapp_settings
-from ..swapp_base.swapp_process import swappProcess
+from ..services.process import swappProcess
 
 from .annotate_provision import swappModelProvision
 
@@ -310,13 +310,13 @@ class swappModelRun:
         _process = swappProcess.start(self.__perform,
                                       (batch, parameters, _manager, _filenames, _roots, _given_back, _results))
 
-        return os.path.basename(_report), _results.name, _process.name
+        return os.path.basename(_report), _results.name, _process.get_name()
 
     # -----------------------------------------------------------------------
 
     @staticmethod
     def is_running(process: str) -> bool:
-        """Return True while the process of the given name has not ended.
+        """Return True while the process of the given name goes.
 
         It is read in the file of the process, which says it has ended once
         the batch was given back.
@@ -326,14 +326,9 @@ class swappModelRun:
 
         """
         try:
-            _process = swappProcess(process)
+            return swappProcess(process).is_running()
         except ValueError:
             return False
-        if os.path.exists(os.path.join(paths.logs, process)) is False:
-            return False
-        _percent, _header, _text, _finished = _process.read()
-
-        return _finished is False
 
     # -----------------------------------------------------------------------
 

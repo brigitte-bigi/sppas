@@ -63,6 +63,7 @@ MSG_TITLE = f"SPPAS {sg.__release__} " + _("Convert")
 DATA_CONVERT = "convert"
 DATA_DESTINATION = "destination"
 DATA_CONTAINER = "container"
+DATA_PROGRESS = "progress"
 DATA_INFO = "info"
 
 # ---------------------------------------------------------------------------
@@ -226,10 +227,13 @@ class swappConvertResponseRecipe(swappBaseResponse):
         _container = self.__manager.container()
         self._htree.body_main.append_child(_container)
         self.__view.populate_conversion()
+        self.__view.populate_progress()
 
         if self.__refused is False:
             self._data[DATA_CONTAINER] = _container.serialize()
         self._data[DATA_DESTINATION] = self.__view.destination.serialize()
         self._data[DATA_CONVERT] = self.__view.section.serialize()
+        if self.__view.progress is not None:
+            self._data[DATA_PROGRESS] = self.__view.progress.serialize()
         if len(self.__view.info) > 0:
             self._data[DATA_INFO] = self.__view.info

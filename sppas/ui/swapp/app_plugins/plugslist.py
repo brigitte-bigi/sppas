@@ -47,9 +47,7 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
-from ..nodes import swappProgressBar
 from ..services.options import swappOptionsDialog
-from ..swapp_base.swapp_process import PROCESS_FIELD
 
 # ---------------------------------------------------------------------------
 
@@ -209,45 +207,27 @@ class swappPluginDescription(TagNode):
 
 
 class swappPluginRunPanel(TagNode):
-    """The runs of the selected plugins: their progress while they go, then their results.
+    """The results of the runs of the selected plugins.
 
-    While the runs go: the progress bar, named for a screen reader by what it
-    measures, and the names the page follows them by. Once they are over:
-    plugin by plugin, one line per file which is done, with what the plugin
-    said about it, as it said it, and the files which appeared.
+    Plugin by plugin, one line per file which is done, with what the plugin
+    said about it, as it said it, and the files which appeared. While the
+    runs go, it stands in the dialog of their progress, with the results
+    which are already written; once they are over, it stands in the page.
 
     """
 
-    def __init__(self, parent: str, form_id: str, report: str, process: str, runs: list, addresses: dict):
+    ID = "plugins_results"
+
+    def __init__(self, parent: str, runs: list, addresses: dict):
         """Create the panel of the runs.
 
         :param parent: (str) Identifier of the node the panel is appended to
-        :param form_id: (str) Identifier of the form the names of the runs belong to
-        :param report: (str) Name of the report of the runs
-        :param process: (str) Name of the process of the runs, empty when they are not going
-        :param runs: (list of swappPluginRun) The runs, with their results; empty while they go
+        :param runs: (list of swappPluginRun) The runs, with their results
         :param addresses: (dict) The address of a produced file, by name, when the person is not on the machine which wrote it
 
         """
-        super(swappPluginRunPanel, self).__init__(parent, None, "section")
-
-        # The bar measures the whole runs, and it is named so for a screen
-        # reader only. The header is given its node: it holds the plugin
-        # which is running, and the text which file is treated.
-        if len(process) > 0:
-            _progress = swappProgressBar(self.identifier)
-            _progress.set_header("")
-            _progress.set_text("")
-            _bar = _progress.get_node()
-            _bar.get_child("percent_progress").add_attribute("aria-label", MSG_PROGRESS)
-            _bar.insert_child(0, HTMLNode(_bar.identifier, "progress_header", "h3",
-                                          attributes={"id": "progress_header"}))
-            self.append_child(_bar)
-            for _name, _value in (("plugins_report", report), (PROCESS_FIELD, process)):
-                self.append_child(EmptyNode(self.identifier, None, "input",
-                                            attributes={"type": "hidden", "form": form_id,
-                                                        "name": _name, "value": _value}))
-
+        super(swappPluginRunPanel, self).__init__(parent, swappPluginRunPanel.ID, "section",
+                                                  attributes={"id": swappPluginRunPanel.ID})
         for _run in runs:
             swappPluginRunPanel.__append_run(self, _run, addresses)
 

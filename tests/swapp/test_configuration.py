@@ -129,6 +129,21 @@ class TestLogLevel(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+class TestConfigurationFieldsets(unittest.TestCase):
+    """The fieldsets of the page have the class which gives them their margin."""
+
+    def test_the_class_of_every_fieldset(self):
+        """Every fieldset of the page has the class fieldsetsconfig."""
+        page = swappConfigurationResponseRecipe().bake({})
+        fieldsets = swappFieldsetReader(page).fieldsets
+        self.assertEqual({"configuration_files", "configuration_journal", "configuration_process"}, set(fieldsets))
+        self.assertEqual(page.count("<fieldset"), len(fieldsets))
+        for ident in fieldsets:
+            self.assertEqual("fieldsetsconfig", fieldsets[ident]["class"])
+
+# ---------------------------------------------------------------------------
+
+
 class TestConfigurationOnline(unittest.TestCase):
     """Served by the web service, the configuration cannot be saved."""
 

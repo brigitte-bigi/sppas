@@ -43,6 +43,8 @@ import logging
 from sppas.core.config import annots
 from sppas.core.coreutils import sppasTypeError
 
+from ..services.process import swappProcessManager
+
 from .convert_model import swappConvertModel
 from .convert_record import swappConvertRecord
 from .convert_view import swappConvertView
@@ -89,7 +91,14 @@ class swappConvertController:
         _record.parse(data)
         self.__set_destination(_record)
 
-        if _record.task == "convert":
+        # While the page follows a conversion, it is shown, whatever was
+        # asked, and no other one is started.
+        _running = swappProcessManager.get_running_name(data)
+        if len(_running) > 0:
+            _record.show("converting", True)
+            _record.show("process", _running)
+
+        elif _record.task == "convert":
             self.__start(_record)
 
         elif _record.task == "complete":
@@ -174,6 +183,10 @@ class swappConvertController:
     def __complete(self, record: swappConvertRecord) -> None:
         """Show the results of the conversion, as its report gives them.
 
+        A conversion whose process was interrupted holds fewer results than
+        files: the ones which are written are shown, and it is said that it
+        stopped.
+
         :param record: (swappConvertRecord) The record of the request
 
         """
@@ -187,6 +200,8 @@ class swappConvertController:
         # carries.
         self.__model.give_back(record.report)
         record.show("results", _results)
+        if len(_results) < _total:
+            record.show("stopped", True)
 
         # Where the person is not on the machine which wrote them, each
         # produced file is reached at an address: the page leads to it.

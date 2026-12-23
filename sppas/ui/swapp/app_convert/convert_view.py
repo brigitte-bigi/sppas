@@ -47,9 +47,9 @@ from sppas.core.config import sg
 from sppas.ui import _
 
 from ..swapp_base.swapp_view import swappBaseView
-from ..swapp_base.swapp_process import PROCESS_FIELD
 from ..swapp_core.swappsg import swapp_settings
-from ..nodes import swappProgressBar
+from ..services.process import swappProcessManager
+from ..services.process import swappProgressDialog
 
 from .convert_record import swappConvertRecord
 from sppas.ui.swapp.services.files.files_view import MSG_ADD_FILES
@@ -75,13 +75,9 @@ MSG_INTRO = _("Convert writes annotated files into another format. Choose the de
               "format, add the files to convert, then convert. What the chosen format does not "
               "support is said beside the list of formats.")
 MSG_MISSING = {"batch": _("No file is checked to be converted.")}
+MSG_STOPPED = _("The conversion stopped before its last file.")
 
-# How often the page asks where a long treatment stands, in milliseconds: the
-# local server answers at once, a distant one is asked less often.
-INTERVAL_LOCAL_MS = 200
-INTERVAL_DISTANT_MS = 1000
-
-# The script of the page, filled in with the folder of the scripts, the interval,
+# The script of the page, filled in with the folder of the scripts
 # and the identifier of the section of the conversion.
 BODY_SCRIPT = """
         import {{ ConvertManager }} from '/{js}sppas.js';
@@ -93,7 +89,7 @@ BODY_SCRIPT = """
         if (document.getElementById('{section}') !== null) {{
             const swappFiles = new SwappFiles();
             swappFiles.handleSwappFilesOnLoad();
-            const convertManager = new ConvertManager(swappFiles, {interval});
+            const convertManager = new ConvertManager(swappFiles);
             convertManager.handleConvertManagerOnLoad();
         }}
 """
@@ -123,6 +119,7 @@ class swappConvertView(swappBaseView):
                             "Got {} instead.".format(type(tree)))
         self.__section = None
         self.__destination = None
+        self.__progress = None
         self.__info = ""
         # Set before the base view populates the nav with it.
         self.__form_id = form_id
@@ -155,6 +152,16 @@ class swappConvertView(swappBaseView):
         return self.__destination
 
     # -----------------------------------------------------------------------
+
+    def get_progress(self) -> swappProgressDialog:
+        """Return the dialog of the progress of the conversion, as it was last built.
+
+        :return: (swappProgressDialog) None when no conversion goes
+
+        """
+        return self.__progress
+
+    # -----------------------------------------------------------------------
     # Populate the tree
     # -----------------------------------------------------------------------
 
@@ -182,18 +189,9 @@ class swappConvertView(swappBaseView):
     # -----------------------------------------------------------------------
 
     def populate_body_script(self):
-        """Override. Populate the script body section.
-
-        The page asks where a conversion stands at the interval of the
-        server which serves it.
-
-        """
-        _interval = INTERVAL_DISTANT_MS
-        if swapp_settings.served_locally is True:
-            _interval = INTERVAL_LOCAL_MS
+        """Override. Populate the script body section."""
         self._htree.body_script.add_attribute("type", "module")
-        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, interval=_interval,
-                                                             section=ID_SECTION))
+        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, section=ID_SECTION))
 
     # -----------------------------------------------------------------------
     # Update the tree -- for baking the page
@@ -230,6 +228,13 @@ class swappConvertView(swappBaseView):
 
     # -----------------------------------------------------------------------
 
+    def populate_progress(self) -> None:
+        """Append the dialog of the progress, at the end of the main content, while a conversion goes."""
+        if self.__progress is not None:
+            self._htree.body_main.append_child(self.__progress)
+
+    # -----------------------------------------------------------------------
+
     def populate_tree_content(self, record: swappConvertRecord) -> None:
         """Append the panel of the destination format, and build the one of the conversion.
 
@@ -246,6 +251,10 @@ class swappConvertView(swappBaseView):
         self.append_alert_dialogs(self._htree.body_main)
 
         _shown = record.to_be_shown
+        if _shown.get("stopped", False) is True:
+            _dialog = self._htree.body_main.get_child("error_dialog")
+            _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=MSG_STOPPED))
+
         _conversion = record.conversion
         _destination = TagNode(self._htree.body_main.identifier, ID_DESTINATION_SECTION, "section",
                                attributes={"id": ID_DESTINATION_SECTION, "class": "panel"})
@@ -268,29 +277,16 @@ class swappConvertView(swappBaseView):
 
         _section.append_child(swappGeneralPanel(_section.identifier, _conversion.override, _conversion.heuristic))
 
-        # While the conversion runs, the page follows it: the progress, the
-        # name of the process it asks where the conversion stands, and the
-        # name of the report the results are read in, which the form transmits.
+        # While the conversion runs, the page follows it: the dialog of its
+        # progress, and the name of the report the results are read in, which
+        # the form transmits.
+        self.__progress = None
         if _shown.get("converting", False) is True:
-            # The bar measures the whole conversion, and it is named so for a
-            # screen reader only. The header is given its node: it holds the
-            # file which is converted, and nothing before the first one; the
-            # text says how many files have their result.
-            _progress = swappProgressBar(_section.identifier)
-            _progress.set_header("")
-            _progress.set_text("")
-            _bar = _progress.get_node()
-            _bar.get_child("percent_progress").add_attribute("aria-label", MSG_PROGRESS)
-            _bar.insert_child(0, HTMLNode(_bar.identifier, "progress_header", "h3",
-                                          attributes={"id": "progress_header"}))
-            _section.append_child(_bar)
+            _manager = swappProcessManager(self._htree.body_main.identifier, ID_FORM)
+            self.__progress = _manager.container(_shown["process"], MSG_PROGRESS)
             _section.append_child(EmptyNode(_section.identifier, None, "input",
                                             attributes={"type": "hidden", "form": ID_FORM,
                                                         "name": "convert_report", "value": record.report}))
-            _section.append_child(EmptyNode(_section.identifier, None, "input",
-                                            attributes={"type": "hidden", "form": ID_FORM,
-                                                        "name": PROCESS_FIELD,
-                                                        "value": _shown.get("process", "")}))
 
         if "results" in _shown:
             _section.append_child(swappResultsPanel(_section.identifier, _shown["results"],
@@ -330,4 +326,5 @@ class swappConvertView(swappBaseView):
 
     section = property(get_section, None)
     destination = property(get_destination, None)
+    progress = property(get_progress, None)
     info = property(get_info, None)

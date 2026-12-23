@@ -37,7 +37,7 @@
 
     -------------------------------------------------------------------------
 
-    TE34 to TE38, TE40 to TE42, TE44, TE46, TE48 to TE50 of the dossier "Annotate - an app of SPPAS":
+    TE34 to TE38, TE40 to TE42, TE44, TE46, TE48 to TE50, TE55, TE56 of the dossier "Annotate - an app of SPPAS":
     AnnotateView, the page as the server writes it. The page is the one the response bakes.
 
 """
@@ -57,10 +57,12 @@ from unittest.mock import patch
 
 import sppas.src.annotations
 from sppas.core.config import annots
+from sppas.core.config import paths
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.core.coreutils import sppasTrash
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.param import annotationParam
+from sppas.src.wkps import States
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base import swapp_process
@@ -73,6 +75,8 @@ from sppas.ui.swapp.app_annotate import annotate_run
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_annotate.annotate_record import swappAnnotateRecord
 from sppas.ui.swapp.app_annotate.annotate_view import MSG_GOING
+from sppas.ui.swapp.app_annotate.annotate_view import MSG_STOPPED
+from sppas.ui.swapp.services.process import swappProcess
 
 from tests.swapp.page_requests import swappPageFields
 from tests.swapp.page_requests import files_request
@@ -81,7 +85,11 @@ from tests.swapp.test_annotate_run import ManagerForTests
 from tests.swapp.test_annotate_run import LogFileForTests
 from tests.swapp.test_annotate_reports import PathsForTests
 from tests.swapp.test_swapp_process import TEXTGRID
+from tests.swapp.test_swapp_process import files_states
 from tests.swapp.test_swapp_process import follow
+from tests.swapp.test_swapp_process import interrupted_process
+from tests.swapp.test_swapp_process import progress_of
+from tests.swapp.test_swapp_process import with_locked_files
 
 # ---------------------------------------------------------------------------
 
@@ -144,6 +152,7 @@ class TestAnnotateView(unittest.TestCase):
                          patch.object(annotate_model, "paths", PathsForTests),
                          patch.object(annotate_reports, "paths", PathsForTests),
                          patch.object(annotate_run, "paths", PathsForTests),
+                         patch.dict(paths.__dict__, {"logs": self.logs}),
                          patch.object(swapp_process, "paths", PathsForTests),
                          patch.object(annotate_run, "sppasLogFile", LogFileForTests),
                          patch.object(annotate_run, "sppasAnnotationsManager", ManagerForTests)]
@@ -363,6 +372,69 @@ class TestAnnotateView(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def interrupt(self) -> dict:
+        """Perform the annotations on two files, their process being interrupted once a line of the report is written.
+
+        :return: (dict) What the form of the page sends next
+
+        """
+        _names = list()
+        for _name in ("first.txt", "second.txt"):
+            _names.append(os.path.join(self.folder, _name))
+            with open(_names[-1], "w") as fp:
+                fp.write("")
+        _files = self.designate(_names)
+        with patch.object(swappProcess, "start", return_value=interrupted_process()):
+            _main = self.perform(_files)
+        _form = swappPageFields(_main).fields_of("annotate_form")
+        with open(os.path.join(self.logs, _form["annotate_followed"]), "w") as fp:
+            fp.write("textnorm: done\n")
+        return _form
+
+    # -----------------------------------------------------------------------
+
+    def test_te55_the_page_of_an_interrupted_run(self):
+        """TE55. The report as far as it was written, no result, and that the run stopped before its end. T14, RO12"""
+        _form = self.interrupt()
+        _answer, _status = progress_of(self.recipe, _form[PROCESS_FIELD])
+        self.assertTrue(_answer["interrupted"])
+
+        _events = with_locked_files(_form)
+        _events["event_bake"] = "annotate_complete"
+        _page = self.recipe.bake(_events)
+
+        self.assertNotIn('id="progress_dialog"', _page)
+        self.assertIn('id="annotate_log_panel"', _page)
+        self.assertIn("textnorm: done", _page)
+        self.assertNotIn('id="annotate_results_h"', _page)
+        self.assertIn(MSG_STOPPED, errors_said(_page))
+        # The report of this run is the one which is checked.
+        self.assertEqual(_form["annotate_followed"], swappPageFields(_page).fields_of("annotate_form")["annotate_report"])
+
+    # -----------------------------------------------------------------------
+
+    def test_te56_the_batch_of_an_interrupted_run(self):
+        """TE56. No file of the batch is locked, and the annotations are performed again on the same files. T14, RO12"""
+        _form = self.interrupt()
+        _events = with_locked_files(_form)
+        _events["event_bake"] = "annotate_complete"
+        _page = self.recipe.bake(_events)
+        _manager = self.recipe._swappAnnotateResponseRecipe__manager
+        _manager.populate_view()
+        _checked = States().CHECKED
+        self.assertEqual({"first.txt": _checked, "second.txt": _checked},
+                         files_states(_manager.container().serialize()))
+
+        # Nothing goes any more: Let's go starts another run.
+        _events = swappPageFields(_page).fields_of("annotate_form")
+        _events[PROCESS_FIELD] = _form[PROCESS_FIELD]
+        _events["event_bake"] = "annotate_perform"
+        self.recipe.bake(_events)
+        self.assertEqual(2, len(ManagerForTests.created))
+        self.assertIn('id="progress_dialog"', self.recipe._data["main-content"])
+
+    # -----------------------------------------------------------------------
+
     def test_te53_whatever_the_process_which_answers(self):
         """TE53. The files designated with one process of the server are the batch another one runs, and the first one gives the results: the page transmits everything. RO9, C24"""
         _names = list()
@@ -387,6 +459,7 @@ class TestAnnotateView(unittest.TestCase):
         _steps = _other.bake(_events)
         _other.bake(swappPageFields(_steps).submitted("event_bake", "annotate_perform"))
         _main = _other._data["main-content"]
+        self.assertIn('id="progress_dialog"', _main)
         self.assertIn('id="percent_progress"', _main)
         self.assertEqual(1, len(ManagerForTests.created))
 
@@ -650,6 +723,30 @@ class TestAnnotateOnline(unittest.TestCase):
             _names = [os.path.basename(_name) for _name in _zip.namelist()]
         self.assertIn(_report, _names)
         self.assertIn("sample-token.xra", _names)
+
+    # -----------------------------------------------------------------------
+
+    def test_te56_online_the_report_of_an_interrupted_run(self):
+        """TE56. Online, the report of a run whose process was interrupted is given back, and downloaded on its own. T14, [605]"""
+        _files = self.send()
+        _provision = self.recipe._swappAnnotateResponseRecipe__manager
+        _folder = _provision.files_for_app().get_paths()[0].get_id()
+        with patch.object(swappProcess, "start", return_value=interrupted_process()):
+            _main = self.perform(_files)
+        _form = swappPageFields(_main).fields_of("annotate_form")
+        _report = _form["annotate_followed"]
+        with open(os.path.join(_folder, _report), "w") as fp:
+            fp.write("textnorm: done\n")
+
+        _events = with_locked_files(_form)
+        _events["event_bake"] = "annotate_complete"
+        self.recipe.bake(_events)
+        _done = self.recipe._data["main-content"]
+        self.assertIn(MSG_STOPPED, errors_said(_done))
+        self.assertIn("textnorm: done", _done)
+        self.assertIsNotNone(re.search(r'<a href="[^"]*/' + re.escape(_report) + r'" download="' + re.escape(_report) + r'"',
+                                       _done))
+        self.assertNotIn('id="annotate_results_h"', _done)
 
     # -----------------------------------------------------------------------
 

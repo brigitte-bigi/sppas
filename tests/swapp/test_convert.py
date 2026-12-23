@@ -64,12 +64,15 @@ from sppas.src.anndata.aio.readwrite import FileFormatProperty
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 from sppas.core.config import annots
+from sppas.core.config import paths
 
 from whakerpy.htmlmaker import HTMLTree
 
 from sppas.ui.swapp.app_convert.convert_model import swappConvertModel
 from sppas.ui.swapp.app_convert.convert_formats import swappModelFormats
 from sppas.ui.swapp.app_convert.convert_remediation import swappModelRemediation
+from sppas.ui.swapp.app_convert.convert_conversion import swappConversionReport
+from sppas.ui.swapp.app_convert.convert_conversion import swappFileResult
 from sppas.ui.swapp.app_convert.convert_conversion import swappModelConversion
 from sppas.ui.swapp.app_convert.convert_provision import swappModelProvision
 from sppas.ui.swapp.app_convert.convert_record import swappConversion
@@ -77,11 +80,21 @@ from sppas.ui.swapp.app_convert.convert_panels import GENERAL_OPTIONS
 from sppas.ui.swapp.app_convert.convert_panels import get_holds_id
 from sppas.ui.swapp.app_convert.convert_panels import get_unsupported_properties
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
+from sppas.ui.swapp.app_convert.convert_view import MSG_STOPPED
 from sppas.ui.swapp.services.files import swappFilesManager
 from sppas.ui.swapp.services.files import swappWorkspaceFiles
 from sppas.ui.swapp.services.files.files_view import MSG_TREATED
+from sppas.ui.swapp.services.process import swappProcess
+from sppas.ui.swapp.services.process import PROCESS_FIELD
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from tests.swapp.page_requests import files_request
+from tests.swapp.page_requests import swappPageFields
+from tests.swapp.page_requests import with_container
+from tests.swapp.test_swapp_process import files_states
+from tests.swapp.test_swapp_process import interrupted_process
+from tests.swapp.test_swapp_process import progress_of
+from tests.swapp.test_swapp_process import with_locked_files
 
 # ---------------------------------------------------------------------------
 
@@ -808,12 +821,116 @@ class TestConvertProgress(unittest.TestCase):
     def test_the_progress_has_a_header(self):
         """The progress is given the node of its header, where the file which is converted is written."""
         with patch.object(swappConversion, "get_missing", return_value=list()), \
-                patch.object(swappConvertModel, "start", return_value=("a_report", "a_process")):
+                patch.object(swappConvertModel, "start", return_value=("a_report", "sppas_process_test.json")):
             page = swappConvertResponseRecipe().bake({"event_bake": "convert"})
-        section = page[page.find('id="convert_section"'):]
+        section = page[page.find('id="progress_dialog"'):]
         self.assertIn('<section id="progress_section">', section)
         self.assertIn('<h3 id="progress_header">', section)
         self.assertLess(section.find('<h3 id="progress_header">'), section.find('id="percent_progress"'))
+
+# ---------------------------------------------------------------------------
+
+
+class TestConvertInterrupted(unittest.TestCase):
+    """TE31 and TE32. The process of the conversion was interrupted once a file of two had its result."""
+
+    def setUp(self):
+        _local = patch.object(swapp_settings, "served_locally", True)
+        _local.start()
+        self.addCleanup(_local.stop)
+        self.root = tempfile.mkdtemp(prefix="test_convert_")
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _logs = os.path.join(self.root, "logs")
+        os.mkdir(_logs)
+        _paths = patch.dict(paths.__dict__, {"logs": _logs})
+        _paths.start()
+        self.addCleanup(_paths.stop)
+
+        # The files are designated in the page, as it sends them.
+        self.files = list()
+        self.recipe = swappConvertResponseRecipe()
+        _page = self.recipe.bake(dict())
+        for name in ("a.xra", "b.xra"):
+            path = os.path.join(self.root, name)
+            sppasTrsRW(path).write(one_tier())
+            self.recipe.bake(files_request(self.recipe._data["container"], "designate", {"designate": path}))
+            self.files.append(path)
+        self.produced = os.path.join(self.root, "a.TextGrid")
+        sppasTrsRW(self.produced).write(one_tier())
+
+        # The conversion is asked for, and its process is interrupted.
+        self.process = interrupted_process()
+        self.started = self.convert(_page)
+        swappConversionReport(self.started["convert_report"]).write(
+            2, [swappFileResult(self.files[0], "written", "", [self.produced])])
+
+    # -----------------------------------------------------------------------
+
+    def convert(self, page: str) -> dict:
+        """Press Convert in the given page, without any process being started.
+
+        :param page: (str) The page, whose container is the one the server answered last
+        :return: (dict) What the form of the conversion sends next
+
+        """
+        _events = with_container(swappPageFields(page).submitted("event_bake", "convert"),
+                                 self.recipe._data["container"])
+        with patch.object(swappProcess, "start", return_value=self.process):
+            _page = self.recipe.bake(_events)
+        self.assertIn('id="progress_dialog"', self.recipe._data["progress"])
+        return swappPageFields(_page).fields_of("convert_form")
+
+    # -----------------------------------------------------------------------
+
+    def ask_results(self) -> str:
+        """Learn that the process was interrupted, then ask for the results as the page does.
+
+        :return: (str) The page the server answered
+
+        """
+        _answer, _status = progress_of(self.recipe, self.started[PROCESS_FIELD])
+        self.assertTrue(_answer["interrupted"])
+        _events = with_locked_files(self.started)
+        _events["event_bake"] = "complete"
+        return self.recipe.bake(_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_te31_the_batch_is_released(self):
+        """TE31. No file is locked, what was produced is given back, and the same files are converted again. T10, RO10"""
+        _page = self.ask_results()
+        _checked = States().CHECKED
+        self.assertEqual({"a.xra": _checked, "a.TextGrid": _checked, "b.xra": _checked},
+                         files_states(self.recipe._data["container"]))
+
+        _again = self.convert(_page)
+        self.assertNotEqual(self.started["convert_report"], _again["convert_report"])
+        _total, _results, _finished = swappConversionReport(_again["convert_report"]).read()
+        self.assertEqual(3, _total)
+        self.assertEqual(0, len(_results))
+
+    # -----------------------------------------------------------------------
+
+    def test_te32_the_page_of_an_interrupted_conversion(self):
+        """TE32. The results which are written, one line per file which has its result, and that it stopped. T10, RO10"""
+        _page = self.ask_results()
+        self.assertNotIn('id="progress_dialog"', _page)
+        _start = _page.find('id="error_dialog"')
+        self.assertIn(MSG_STOPPED, _page[_start:_page.find("</dialog>", _start)])
+
+        _section = self.recipe._data["convert"]
+        self.assertIn("a.xra", _section)
+        self.assertIn("a.TextGrid", _section)
+        self.assertNotIn("b.xra", _section)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_conversion_which_ended(self):
+        """Nothing says that a conversion stopped when every file has its result."""
+        swappConversionReport(self.started["convert_report"]).write(
+            2, [swappFileResult(self.files[0], "written", "", [self.produced]),
+                swappFileResult(self.files[1], "skipped", "", list())], finished=True)
+        self.assertNotIn(MSG_STOPPED, self.ask_results())
 
 # ---------------------------------------------------------------------------
 

@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <title>B. Bigi - A long process of an app</title>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="../../statics/icons/sppas5.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/wexa.css" type="text/css" media="screen" />
+    <link rel="stylesheet" id="wexa-theme" href="../../whakerexa/wexa_statics/css/themes/wexa_theme.css" type="text/css" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/print.css" type="text/css" media="print" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/menu.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/layout.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../../whakerexa/wexa_statics/css/extras/book.css" type="text/css" media="all" />
+
+    <style>
+        :root {
+            --toc-width: 18rem;
+        }
+    </style>
+</head>
+
+<body>
+
+<header id="header-content">
+
+	<a class="skip" href="#main-content" aria-label="skip to main content">Skip to main content</a>
+
+	<h1>A long process of an app</h1>
+	<h2>Brigitte Bigi</h2>
+
+</header>
+
+
+
+<nav class="nav-wexa top" aria-label="Accessibilité">
+	<button id="btn-css-theme" class="menuitem" type="button"
+			aria-label="Switch CSS theme" title="Switch CSS theme"
+			onclick="window.themes && window.themes.next()">
+	</button>
+	<button id="btn-contrast" class="menuitem accessibility"
+			aria-label="contrast" aria-pressed="false"
+			onclick="Wexa.accessibility.switchContrastScheme()"></button>
+	<button id="btn-color" class="menuitem accessibility"
+			aria-label="color" aria-pressed="false"
+			onclick="Wexa.accessibility.switchColorScheme()"></button>
+</nav>
+
+
+
+<nav class="book-toc" aria-label="Table of contents">
+	<h1>A long process of an app</h1>
+	<ul id="toc"></ul>
+</nav>
+
+
+
+<main id="main-content">
+
+
+<!-- ====================== USER MANUAL ============================ -->
+
+
+<section class="chapter">
+<h1>User manual</h1>
+
+<!-- =============================================================== -->
+
+	<p>
+		<b>Not written yet.</b> This chapter is the help of the person who waits for the
+		end of a process: what the dialog of the progress shows, and what they find once
+		it is closed. This service has no page of its own: the dialog is shown over the
+		page of an app.
+	</p>
+
+</section>
+
+
+<!-- ====================== DEVELOPER MANUAL ======================= -->
+
+
+<section class="chapter">
+<h1>Developer manual</h1>
+
+<!-- =============================================================== -->
+
+	<p>
+		<b>Not written yet.</b> This chapter is for whoever reads or changes the code: how
+		it is organized, and what an app has to do to use this service.
+	</p>
+
+</section>
+
+
+
+
+<!-- ====================== MODELING ============================== -->
+
+
+<section class="chapter">
+<h1>Modeling</h1>
+
+<!-- =============================================================== -->
+
+
+<!-- ====================== PROBLEM AND SCOPE ====================== -->
+
+
+<section class="ssection">
+<h2>Problem and scope</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.1 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Description</h3>
+
+		<p>
+			Some of what an app of SPPAS does lasts: annotating a corpus, converting files,
+			running plugins, installing features, loading a dictionary. It lasts longer than
+			the request which asked for it, and a person waits for its end.
+		</p>
+
+		<p>
+			This service is what an app uses then. It starts the process, it says where the
+			process stands, it shows the progress in a modal dialog over the page, and it
+			closes this dialog at the end. When the process is interrupted, it says so, and
+			closes the dialog as well. It is nothing else.
+		</p>
+
+		<p>
+			It does not know what is performed, nor what comes of it. An app gives it
+			something to perform; whether it is a conversion or an installation is not known
+			here. The result belongs to the app: the service leaves it a place in the dialog,
+			for what can be followed while the process goes, and tells it when the process has
+			ended.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.2 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Defining the needs</h3>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Problem statement and objectives</h4>
+
+			<p>
+				Five apps have a long process: Annotate, Convert, Plugins, Setup and
+				Tailorphon. What performs it in a thread and says where it stands is common to
+				them. What the person sees is not: each app builds the progress itself, puts it
+				where it wants in its page, looks for the name of the process, and decides what
+				to do at the end.
+			</p>
+
+			<table>
+				<caption>What each app writes for itself</caption>
+				<thead>
+					<tr><th scope="col">What is written</th><th scope="col">Apps which write it</th></tr>
+				</thead>
+				<tbody>
+					<tr><th scope="row">The nodes of the progress, with the name of what is measured</th><td>All five</td></tr>
+					<tr><th scope="row">The field which carries the name of the process</th><td>All five, each one at another place of its page</td></tr>
+					<tr><th scope="row">The script which finds this name and follows the process</th><td>All five</td></tr>
+					<tr><th scope="row">Whether the process goes</th><td>All but Convert, and the base of the responses as well</td></tr>
+					<tr><th scope="row">How often the page asks where the process stands</th><td>All five: four hold the same two values, one served locally and one online, and Setup holds a single one</td></tr>
+				</tbody>
+			</table>
+
+			<p>The central problem addressed here is thus:</p>
+
+			<blockquote role="region" aria-label="Key Idea" class="info">
+				<p>how to let a person wait for the end of what they asked for, the same way in
+				every app, knowing at any moment that it goes and how far it has gone.</p>
+			</blockquote>
+
+			<p>The objectives follow:</p>
+
+			<ul>
+				<li>to show the progress of every long process the same way, whatever the app;</li>
+				<li>to leave the page as the person left it, while the process goes and after;</li>
+				<li>to keep the person from acting on a page which would not answer;</li>
+				<li>to let an app show what can be followed before the end;</li>
+				<li>to guarantee accessibility, of what is shown and of what is operated.</li>
+			</ul>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Expressing the needs</h4>
+
+			<h5>Knowing that it goes, and how far it has gone</h5>
+
+			<p>
+				A person who asked for something which lasts has to see at once that it has
+				started. Then they have to know what is being done, and how far it has gone:
+				this is how they decide to wait, or to do something else and come back. A page
+				which says nothing for ten minutes cannot be told from a page which failed.
+			</p>
+
+			<h5>Not being offered what would not answer</h5>
+
+			<p>
+				While the process goes, the page must not be changed: what was chosen is what is
+				being processed. A button which is shown and does nothing is a trap, and a
+				button which leaves the page loses the progress. The person has to see, without
+				trying, that the page waits.
+			</p>
+
+			<h5>Finding the page as it was</h5>
+
+			<p>
+				What the person chose, wrote and unfolded in the page is their work. A process
+				must not take its place: they see it behind the dialog, and they find it once the
+				dialog is closed, where they were.
+			</p>
+
+			<h5>Following what is already done</h5>
+
+			<p>
+				Some processes give something before their end: the report of a run of Annotate
+				fills, the results of the plugins arrive one file after the other. A person who
+				waits wants to read them, and to see early that something goes wrong.
+			</p>
+
+			<h5>Learning that it was interrupted</h5>
+
+			<p>
+				SPPAS may stop while a process goes, and the process stops with it. A person who
+				is shown a progress which will never go on waits for nothing. They have to be
+				told that it was interrupted, and to have their page back.
+			</p>
+
+			<h5>Waiting on a slow machine</h5>
+
+			<p>
+				A machine may be too slow to process and to answer at the same time. The person
+				who has such a machine must be able to have SPPAS ask less often, and wait longer
+				before it says that a process was interrupted.
+			</p>
+
+			<h5>Finding the progress again</h5>
+
+			<p>
+				A page is asked for again, by mistake or not, while the process goes. The person
+				has to find its progress again: the process did not stop because the page was
+				loaded.
+			</p>
+
+			<h5>Recognizing it from one app to the next</h5>
+
+			<p>
+				The person who learned to wait in Convert must not have to learn it again in
+				Annotate. The progress is at the same place, says the same things in the same
+				order, and goes away the same way.
+			</p>
+
+			<h5>Accessibility</h5>
+
+			<p>
+				A progress which is only seen is not a progress for everybody. What is being done
+				and how far it has gone have to be read by a screen reader; that the page waits
+				has to be true for the keyboard as for the mouse; and the focus has to be where
+				the person expects it, when the dialog is shown and when it is closed.
+			</p>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Eliciting the needs</h4>
+
+			<h5>Concepts manipulated by this domain</h5>
+
+			<dl>
+			<dt>Process</dt>
+			<dd>What an app has performed, and which lasts longer than the request which asked
+			for it. It goes, then it has ended.</dd>
+
+			<dt>Where a process stands</dt>
+			<dd>The header, which says what it is doing; the percent, which says how far it has
+			gone; the text, which says more about it; and whether it has ended.</dd>
+
+			<dt>Interrupted process</dt>
+			<dd>A process which did not end, and which nothing performs any more: the server
+			which performed it has stopped.</dd>
+
+			<dt>Moment</dt>
+			<dd>The last time it was written that a process still goes. It is written at
+			regular intervals, whether the process says something or not.</dd>
+
+			<dt>Label</dt>
+			<dd>The few words which say what the percent measures: the conversion, the run, the
+			installation. The app gives it.</dd>
+
+			<dt>Dialog of the progress</dt>
+			<dd>The modal dialog which shows where the process stands, over the page of the
+			app.</dd>
+
+			<dt>Place of the app</dt>
+			<dd>What the dialog leaves to the app, under the progress, for what can be followed
+			before the end. It is empty when the app has nothing to show there.</dd>
+			</dl>
+
+			<h5>What the dialog shows, always in this order</h5>
+
+			<ol>
+				<li>the header: what is being done. As long as the process has said nothing, it
+				is the label;</li>
+				<li>the progress bar: how far it has gone;</li>
+				<li>the text: what is said more, as which file, or how many remain;</li>
+				<li>the place of the app.</li>
+			</ol>
+
+			<p>
+				Nothing in it closes it, and nothing in it stops the process.
+			</p>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Organizing the needs</h4>
+
+			<h5>[010] Starting</h5>
+			<ul class="req">
+			<li>[011] The system shows the progress as soon as the process is started.</li>
+			</ul>
+
+			<h5>[100] Following</h5>
+			<ul class="req">
+			<li>[101] The system shows what the process is doing.</li>
+			<li>[102] The system shows how far the process has gone.</li>
+			<li>[103] The system shows what the app gives to follow while the process goes.</li>
+			<li>[104] The person finds the progress again when the page is asked for again while the process goes.</li>
+			</ul>
+
+			<h5>[200] Waiting</h5>
+			<ul class="req">
+			<li>[201] The system shows the progress over the page, which stays as it was.</li>
+			<li>[202] The page does not answer while the process goes.</li>
+			<li>[203] The person cannot close the progress while the process goes.</li>
+			</ul>
+
+			<h5>[300] The end</h5>
+			<ul class="req">
+			<li>[301] The system closes the progress once the process has ended or was interrupted, and not before.</li>
+			<li>[302] The person sees what the process gave as soon as the progress is closed.</li>
+			<li>[303] The system closes the progress of a process which failed, as it does for any other.</li>
+			<li>[304] The system tells the person that the process was interrupted, when it was.</li>
+			<li>[305] The system tells the person that SPPAS does not answer any more, when it does not.</li>
+			</ul>
+
+			<h5>[400] From one app to the next</h5>
+			<ul class="req">
+			<li>[401] The system shows the progress of a long process the same way in every app.</li>
+			</ul>
+
+			<h5>[500] Configuration</h5>
+			<ul class="req">
+			<li>[501] The person can set, in Configuration, how often the page asks where a process stands.</li>
+			<li>[502] The person can set, in Configuration, how often it is written that a process still goes.</li>
+			<li>[503] The person can set, in Configuration, how long SPPAS waits before it says that a process was interrupted, or that it does not answer any more.</li>
+			</ul>
+
+			<h5>[1000] Accessibility</h5>
+			<ul class="req">
+			<li>[1001] The system holds to the WCAG rules.</li>
+			</ul>
+
+		</section>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.3 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Scope</h3>
+
+		<p>
+			This document covers how a long process of an app is started, how it is said where
+			it stands, how its progress is shown in a modal dialog, and how this dialog is
+			closed at the end.
+		</p>
+
+		<p>What is not covered, and belongs to the app:</p>
+
+		<ul>
+			<li>what is performed, and whether it can be started: what is missing is said by
+			the app, before it starts anything;</li>
+			<li>the result: where it is written, how it is read, how it is shown;</li>
+			<li>what the person is told of a process which failed: the app reads it in its
+			result.</li>
+		</ul>
+
+		<p>
+			What is not covered, and belongs to the base of the responses of swapp: receiving
+			the request of the page which asks where the process stands. The base answers it
+			before the app is asked anything, with what this service gives it, as it does for
+			the deposit.
+		</p>
+
+		<p>
+			<code>sppasBaseProgress</code>, the progress the API of SPPAS is given, is
+			established. It is used here, and not modeled.
+		</p>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== CONCEPTUAL ============================= -->
+
+
+<section class="ssection">
+<h2>Conceptual level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.4 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Data dictionary</h3>
+
+		<ul>
+			<li><b>D1. Name of a process</b> &mdash; what tells one process from another, and
+			what the page transmits to ask where it stands.</li>
+			<li><b>D2. Header</b> &mdash; what the process is doing. Empty as long as nothing was said.</li>
+			<li><b>D3. Percent</b> &mdash; how far the process has gone, between 0 and 100.</li>
+			<li><b>D4. Text</b> &mdash; what is said more of what the process is doing. It may be empty.</li>
+			<li><b>D5. Ended</b> &mdash; whether the process has ended.</li>
+			<li><b>D6. Label</b> &mdash; what the percent measures, in the words of the app.</li>
+			<li><b>D7. Moment</b> &mdash; the last time it was written that the process still goes.</li>
+			<li><b>D8. Interval of the questions</b> &mdash; how often the page asks where the process stands. Set in Configuration: 1 second by default.</li>
+			<li><b>D9. Interval of the moments</b> &mdash; how often the moment is written. Set in Configuration: 5 seconds by default.</li>
+			<li><b>D10. Interruption delay</b> &mdash; how long nothing was written of a process, or nothing was answered to the page, before it is said. Set in Configuration: 180 seconds by default.</li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.5 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Conceptual model of communication</h3>
+
+		<h4>Actors</h4>
+
+		<ul>
+			<li><b>A1. The person</b> &mdash; waits, and reads where the process stands.</li>
+			<li><b>A2. An app</b> &mdash; gives what is to be performed, and shows the result.</li>
+			<li><b>A3. What performs the process</b> &mdash; the API of SPPAS, or the app itself: it says where it stands.</li>
+			<li><b>A4. Configuration</b> &mdash; where the person sets the two intervals and the interruption delay, and which holds them.</li>
+		</ul>
+
+		<h4>Flows</h4>
+
+		<ul>
+			<li><b>F1. A2 &rarr; domain</b> &mdash; what is to be performed.</li>
+			<li><b>F2. domain &rarr; A2</b> &mdash; the name of the process.</li>
+			<li><b>F3. A3 &rarr; domain</b> &mdash; the header, the percent, the text.</li>
+			<li><b>F4. A3 &rarr; domain</b> &mdash; that it has returned, or failed.</li>
+			<li><b>F5. A2 &rarr; domain</b> &mdash; the name of a process, its label, and what can be followed while it goes [103].</li>
+			<li><b>F6. domain &rarr; A1</b> &mdash; where the process stands, in the dialog of the progress [011], [101], [102], [103].</li>
+			<li><b>F7. A2 &rarr; domain</b> &mdash; the question whether a process goes [104].</li>
+			<li><b>F8. domain &rarr; A2</b> &mdash; whether it goes.</li>
+			<li><b>F9. domain &rarr; A2</b> &mdash; that the process has ended.</li>
+			<li><b>F10. A2 &rarr; domain</b> &mdash; that what the process gave is in the page [302].</li>
+			<li><b>F11. A4 &rarr; domain</b> &mdash; the two intervals and the interruption delay [501], [502], [503].</li>
+			<li><b>F12. domain &rarr; A1</b> &mdash; that the process was interrupted, or that SPPAS does not answer any more [304], [305].</li>
+			<li><b>F13. domain &rarr; A2</b> &mdash; the same.</li>
+		</ul>
+
+		<p>
+			<b>Nothing goes from A1 to this domain.</b> A person asks an app for something, and
+			the app starts a process. Once it goes, there is nothing to decide: the dialog
+			offers nothing but to read.
+		</p>
+
+		<p>
+			<b>The result is in no flow.</b> A3 gives it to A2, and this domain sees nothing of
+			it.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.6 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Conceptual model of data</h3>
+
+		<table>
+			<caption>The class of entities</caption>
+			<thead>
+				<tr><th scope="col">Class</th><th scope="col">Properties</th><th scope="col">What it is</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>PROCESS</td>
+					<td># name, header, percent, text, ended, moment</td>
+					<td>A long process of an app, and where it stands (D1 to D5, D7)</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<p>
+			One class, and no relation: two processes have nothing to say to each other.
+		</p>
+
+		<h4>Computed, and never held</h4>
+
+		<ul>
+			<li>Whether a process was interrupted: it has not ended, and its moment is older than the interruption delay.</li>
+			<li>Whether a process goes: it was started, it has not ended, and it was not interrupted.</li>
+		</ul>
+
+		<h4>What is not modeled, and why</h4>
+
+		<ul>
+			<li>The label (D6): it is the app's, which gives it each time the dialog is built.</li>
+			<li>The two intervals and the interruption delay (D8 to D10): they are held by Configuration.</li>
+			<li>What is performed, and the app which asked for it: nothing here depends on them.</li>
+			<li>The result: it is the app's.</li>
+			<li>Why a process failed: it is written in the log, and what the person is told of it is the app's.</li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.7 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Conceptual model of treatments</h3>
+
+		<h4>The events</h4>
+
+		<table>
+			<thead>
+				<tr><th scope="col">No.</th><th scope="col">Event</th><th scope="col">Kind</th><th scope="col">Comes from</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>E1</td><td>An app gives something to perform</td><td>external</td><td>F1</td></tr>
+				<tr><td>E2</td><td>What performs the process says where it stands</td><td>external</td><td>F3</td></tr>
+				<tr><td>E3</td><td>What performs the process returned, or failed</td><td>external</td><td>F4</td></tr>
+				<tr><td>E4</td><td>A page of the app is given while a process goes</td><td>external</td><td>F5</td></tr>
+				<tr><td>E5</td><td>It is time to ask where the process stands</td><td>temporal</td><td>The dialog is shown</td></tr>
+				<tr><td>E6</td><td>An app asks whether a process goes</td><td>external</td><td>F7</td></tr>
+				<tr><td>E7</td><td>What the process gave is in the page</td><td>external</td><td>F10</td></tr>
+				<tr><td>E8</td><td>It is time to write that the process still goes</td><td>temporal</td><td>D9, as long as the process is performed</td></tr>
+				<tr><td>E9</td><td>The page has had no answer during the interruption delay</td><td>temporal</td><td>D10</td></tr>
+			</tbody>
+		</table>
+
+		<section>
+		<h4>T01 &mdash; Start a process</h4>
+
+			<p><b>Purpose:</b> that what lasts is performed without anybody waiting for it to
+			be answered.</p>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E1</td></tr>
+					<tr><td>Actions</td><td>Give the process a name no other process has; write that it goes, with a percent of zero, no header and no text, and the moment; have it performed</td></tr>
+					<tr><td>Result</td><td>The name of the process (F2). Always</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				That the process goes is written before it is performed: whoever asks as soon as
+				the name is known gets an answer.
+			</p>
+
+		</section>
+
+		<section>
+		<h4>T02 &mdash; Write where a process stands</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E2</td></tr>
+					<tr><td>Actions</td><td>Write the header, the percent and the text, what was not said again being unchanged</td></tr>
+					<tr><td>Result</td><td>Where the process stands is up to date. Always</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				<b>A percent of one hundred is not the end.</b> What performs a process may say
+				that everything is done, and still have its result to write. The process has
+				ended when T03 says it.
+			</p>
+
+		</section>
+
+		<section>
+		<h4>T03 &mdash; End a process</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E3</td></tr>
+					<tr><td>Actions</td><td>Write why it failed in the log, if it failed; write that the process has ended, with a percent of one hundred</td></tr>
+					<tr><td>Result</td><td>The process has ended. Always</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+		<section>
+		<h4>T04 &mdash; Show the progress</h4>
+
+			<p><b>Purpose:</b> that the person sees the progress over the page, whether the
+			process has just been started or the page was asked for again.</p>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E4</td></tr>
+					<tr><td>Actions</td><td>Read where the process stands; build the dialog, with the header &mdash; the label when there is none &mdash;, the percent, the text and what the app gives to follow; show it over the page</td></tr>
+					<tr><td>Result</td><td>The dialog is shown, and the page does not answer (F6). Always</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+		<section>
+		<h4>T05 &mdash; Say where a process stands</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E5</td></tr>
+					<tr><td>Actions</td><td>Read where the process stands</td></tr>
+					<tr><td>Result</td><td>The dialog shows the header, the percent and the text (F6), and the app may bring what it gives to follow up to date. The process goes</td></tr>
+					<tr><td>Result</td><td>The app is told that the process has ended (F9). The process has ended, or the name is not the one of a process</td></tr>
+					<tr><td>Result</td><td>T09 is done. The process was interrupted</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+		<section>
+		<h4>T06 &mdash; Say whether a process goes</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E6</td></tr>
+					<tr><td>Actions</td><td>Read whether the process has ended, and its moment</td></tr>
+					<tr><td>Result</td><td>It goes (F8). It was started, it has not ended, and it was not interrupted</td></tr>
+					<tr><td>Result</td><td>It does not go (F8). It has ended, it was interrupted, or the name is not the one of a process which was started</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+		<section>
+		<h4>T07 &mdash; Close the progress</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E7</td></tr>
+					<tr><td>Actions</td><td>Close the dialog, and take it out of the page</td></tr>
+					<tr><td>Result</td><td>The page answers, and shows what the process gave. Always</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				The dialog is closed after the app has put in the page what the process gave,
+				and not as soon as the process has ended: between the two, the page would show
+				what is no longer true, and it would answer.
+			</p>
+
+		</section>
+
+		<section>
+		<h4>T08 &mdash; Write that a process still goes</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E8</td></tr>
+					<tr><td>Actions</td><td>Write the moment</td></tr>
+					<tr><td>Result</td><td>The moment is up to date. Always</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				<b>This is not what the process says of itself.</b> A process may say nothing for
+				ten minutes, on a long recording, and go all the same. The moment is written by
+				this service, beside what is performed, and it is what tells a long step from an
+				interruption.
+			</p>
+
+		</section>
+
+		<section>
+		<h4>T09 &mdash; Say that a process was interrupted</h4>
+
+			<table>
+				<thead><tr><th scope="col">What</th><th scope="col">Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E5, when the process was interrupted, or E9</td></tr>
+					<tr><td>Actions</td><td>Close the dialog of the progress, and take it out of the page</td></tr>
+					<tr><td>Result</td><td>The person is told that the process was interrupted (F12), and the app too (F13). The server answered</td></tr>
+					<tr><td>Result</td><td>The person is told that SPPAS does not answer any more (F12), and the app too (F13). It did not</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				Two sentences, because two things are true. When the server answers, it read that
+				nothing is written of the process any more. When it does not answer, nothing is
+				known of the process.
+			</p>
+
+		</section>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== ORGANIZATIONAL ========================= -->
+
+
+<section class="ssection">
+<h2>Organizational level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.8 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Organizational model of treatments</h3>
+
+		<table>
+			<thead>
+				<tr><th scope="col">PF</th><th scope="col">What it does</th><th scope="col">Triggered by</th><th scope="col">In charge</th><th scope="col">Where</th><th scope="col">When</th><th scope="col">Nature</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>PF1 (T01)</td><td>Starts a process</td><td>E1</td><td>the domain</td><td>the server</td><td>during the request which asks for it</td><td>automated</td></tr>
+				<tr><td>PF2 (T02)</td><td>Writes where a process stands</td><td>E2</td><td>the domain</td><td>the server</td><td>each time it is said, outside of any request</td><td>automated</td></tr>
+				<tr><td>PF3 (T03)</td><td>Ends a process</td><td>E3</td><td>the domain</td><td>the server</td><td>when what performs it returns or fails, outside of any request</td><td>automated</td></tr>
+				<tr><td>PF4 (T04)</td><td>Shows the progress</td><td>E4</td><td>the domain</td><td>the server, which builds the dialog, then the page, which shows it</td><td>when a process was started, and when a page is asked for while it goes</td><td>automated</td></tr>
+				<tr><td>PF5 (T05)</td><td>Says where a process stands</td><td>E5</td><td>the domain</td><td>the page, which asks, the server, which answers, then the page, which shows it</td><td>at regular intervals, as long as the process goes</td><td>automated</td></tr>
+				<tr><td>PF6 (T06)</td><td>Says whether a process goes</td><td>E6</td><td>the domain</td><td>the server</td><td>whenever an app, or the base of the responses, asks</td><td>automated</td></tr>
+				<tr><td>PF7 (T07)</td><td>Closes the progress</td><td>E7</td><td>the domain</td><td>the page</td><td>as soon as what the process gave is in the page</td><td>automated</td></tr>
+				<tr><td>PF8 (T08)</td><td>Writes that a process still goes</td><td>E8</td><td>the domain</td><td>the server</td><td>at regular intervals, outside of any request</td><td>automated</td></tr>
+				<tr><td>PF9 (T09)</td><td>Says that a process was interrupted</td><td>E5, E9</td><td>the domain</td><td>the server, which reads it, when it answers; the page, which says it</td><td>once the interruption delay is over</td><td>automated</td></tr>
+			</tbody>
+		</table>
+
+		<p>
+			There is one organization, whether SPPAS is served locally or not.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.9 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the person is shown, and when</h3>
+
+		<table>
+			<thead>
+				<tr><th scope="col">Moment</th><th scope="col">What the dialog shows</th><th scope="col">What the page does</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>The process was started, and has said nothing yet</td><td>The label as its header, and the bar at zero</td><td>It stays as it was, behind the dialog, and does not answer</td></tr>
+				<tr><td>The process goes</td><td>The header, the bar, the text, and what the app gives to follow</td><td>The same</td></tr>
+				<tr><td>The process has ended, and the app asks for what it gave</td><td>What it showed last, and the bar at one hundred</td><td>The same</td></tr>
+				<tr><td>What the process gave is in the page</td><td>Nothing: it is closed</td><td>It shows what the process gave, and answers</td></tr>
+				<tr><td>The process was interrupted</td><td>Nothing: it is closed</td><td>It says so in the dialog of the errors, and answers</td></tr>
+				<tr><td>SPPAS does not answer any more</td><td>Nothing: it is closed</td><td>It says so in the dialog of the errors</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.10 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Rules of organization</h3>
+
+		<ul>
+			<li><b>RO1</b> &mdash; A process does not depend on the request which started it, nor on the page which follows it: closing the page does not stop it.</li>
+			<li><b>RO2</b> &mdash; Nothing of a process is held by the server between two requests, but what was written of it. Whatever answers a request reads it there, by the name of the process.</li>
+			<li><b>RO3</b> &mdash; The page transmits the name of the process it follows, with every request, as long as the process goes.</li>
+			<li><b>RO4</b> &mdash; Where a process stands is answered by the base of the responses, with what this service gives it. The app is asked nothing.</li>
+			<li><b>RO5</b> &mdash; How often the page asks is set in Configuration (D8), and no app holds it. The page asks again once it has been answered, and never twice at a time: a slow machine is not asked faster than it answers.</li>
+			<li><b>RO6</b> &mdash; Whether a process can be started is decided by the app. While the page follows a process, the app starts no other one for it.</li>
+			<li><b>RO7</b> &mdash; What the app shows in its place is asked by the app, at each answer. This service carries nothing of it.</li>
+			<li><b>RO8</b> &mdash; The page follows one process at a time, and holds one dialog of the progress at most.</li>
+			<li><b>RO9</b> &mdash; The two intervals and the interruption delay are set in Configuration, with their default values, and nowhere else in the code.</li>
+			<li><b>RO10</b> &mdash; Saying that a process was interrupted stops nothing. The app decides what it does of its page, and of the files it holds.</li>
+		</ul>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== CONSTRAINTS ============================ -->
+
+
+<section class="ssection">
+<h2>Constraints</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.11 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the code holds to</h3>
+
+		<table>
+			<thead><tr><th scope="col">No.</th><th scope="col">Constraint</th><th scope="col">Imposed by</th></tr></thead>
+			<tbody>
+				<tr><td>C1</td><td>Whoever reads where a process stands never reads it half written.</td><td>RO2: it is written and read at the same time</td></tr>
+				<tr><td>C2</td><td>Two processes never have the same name, even started at the same moment.</td><td>D1: each page would follow the process of the other</td></tr>
+				<tr><td>C3</td><td>The name a page transmits leads to what was written of a process, and to nothing else of the machine.</td><td>RO3: what a page transmits can be forged</td></tr>
+				<tr><td>C4</td><td>The end is said by the end, and never deduced from the percent.</td><td>T02, [301], [302]: the result would be asked for before it is written</td></tr>
+				<tr><td>C5</td><td>A question the server did not answer, or refused to, is not the end: the page asks again, until the interruption delay is over.</td><td>[301], [305]: a network which fails for a second does not end a process</td></tr>
+				<tr><td>C6</td><td>What raises ends the process, as what returns does.</td><td>[303]</td></tr>
+				<tr><td>C7</td><td>What performs a process is given a <code>sppasBaseProgress</code>, and nothing of swapp.</td><td>The API of SPPAS, which is used and not changed</td></tr>
+				<tr><td>C8</td><td>The requests go to the address of the page, with what follows its name.</td><td>The apps served online, which are reached at a secret name</td></tr>
+				<tr><td>C9</td><td>The event and the field of this service have names no app uses.</td><td>RO4: the base answers before the app</td></tr>
+				<tr><td>C10</td><td>The dialog has a name from the moment it is shown, and so has the progress bar.</td><td>[1001], WCAG 2.2, criterion 4.1.2 (level A)</td></tr>
+				<tr><td>C11</td><td>While the dialog is shown, nothing of the page is reached by the mouse, by the keyboard or by a screen reader, the nav included, and the shortcuts of the page do nothing.</td><td>[202], [1001]</td></tr>
+				<tr><td>C12</td><td>What stands in the place of the app is reached by the keyboard, and answers.</td><td>[103], [1001], WCAG 2.2, criterion 2.1.1 (level A)</td></tr>
+				<tr><td>C13</td><td>Once the dialog is closed, the focus is where the person left it, unless the app puts it on what the process gave.</td><td>[302], [1001], WCAG 2.2, criterion 2.4.3 (level A)</td></tr>
+				<tr><td>C14</td><td>The interruption delay is never shorter than three times the interval of the moments.</td><td>[304]: a slow machine misses some moments, and its process goes all the same</td></tr>
+				<tr><td>C15</td><td>A file which could not be written is written again, and never ends the process.</td><td>Windows, which may refuse to replace a file while it is read</td></tr>
+				<tr><td>C16</td><td>Online, a process does not last longer than the session.</td><td>The configuration of the service, in WhakerPy: 30 minutes at most</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== LOGICAL LEVEL ========================== -->
+
+
+<section class="ssection">
+<h2>Logical level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.12 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The table</h3>
+
+		<table>
+			<thead>
+				<tr><th scope="col">Table</th><th scope="col">Columns</th><th scope="col">Comes from</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>PROCESS</td><td><u>name</u>, header, percent, text, ended, moment</td><td>The class PROCESS</td></tr>
+			</tbody>
+		</table>
+
+		<p>
+			A row is written by one process, its own, and read by any request. Once
+			<i>ended</i> is true, the row does not change any more.
+		</p>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== PHYSICAL LEVEL ========================= -->
+
+
+<section class="ssection">
+<h2>Physical level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.13 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where the table stands</h3>
+
+		<p>
+			A row of PROCESS is a file, in the folder of the logs of SPPAS. The name of the
+			process is the name of the file, without its path. It is named as every log file
+			of SPPAS is, with the pattern <code>process</code> and the extension
+			<code>.json</code>.
+		</p>
+
+		<ul>
+			<li><b>It is written at once</b> (C1): under another name first, then under its own.</li>
+			<li><b>It is written by one thread at a time</b>: the one which performs the process says where it stands, and another one writes the moment.</li>
+			<li><b>It is written again when it could not be</b> (C15). When it still cannot, the next writing takes its place.</li>
+			<li><b>Its moment is the one of the server</b>, which writes it and compares it: the clock of the person is not read.</li>
+			<li><b>Its name is taken by making the file</b> (C2): making it fails when it exists
+			already, and the next name is tried. Looking for a free name, then writing, would
+			let two requests find the same one.</li>
+			<li><b>Its name is judged before anything is read</b> (C3): it has no path, and it
+			begins and ends as the name of a process does.</li>
+			<li><b>It stays once the process has ended</b>: this service deletes no file.</li>
+		</ul>
+
+		<p>
+			In the page, the name of the process is a hidden field of the dialog, which
+			belongs to the form of the app: every request which sends this form transmits it
+			(RO3). It goes with the dialog.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.14 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Operational model of treatments</h3>
+
+		<table>
+			<thead>
+				<tr><th scope="col">PF</th><th scope="col">The tasks, in order</th><th scope="col">What cannot be half done</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>PF1</td><td>Make the file of the process; write that it goes; start the thread which performs it, and the one which writes the moment; give the name</td><td>Making the file</td></tr>
+				<tr><td>PF2</td><td>Set the header, the percent or the text; write the file</td><td>Writing the file</td></tr>
+				<tr><td>PF3</td><td>Stop writing the moment; write in the log what was raised, if anything was; set the percent to one hundred; write the file, with the end</td><td>Writing the file</td></tr>
+				<tr><td>PF4</td><td>On the server: read the file; build the dialog. In the page: put the dialog at the end of the main content, unless the server wrote it there; show it; begin PF5</td><td>Nothing</td></tr>
+				<tr><td>PF5</td><td>In the page: wait; ask. On the server: judge the name; read the file; compare the moment to the interruption delay; answer. In the page: show what was answered; have the app do what it does at each answer; begin again, or, once the process has ended, have the app do what it does at the end</td><td>Nothing</td></tr>
+				<tr><td>PF6</td><td>Judge the name; read the file; answer</td><td>Nothing</td></tr>
+				<tr><td>PF7</td><td>Close the dialog; take it out of the page; let the app put the focus</td><td>Nothing</td></tr>
+				<tr><td>PF8</td><td>Wait; write the file, with the moment; begin again, as long as the process is performed</td><td>Writing the file</td></tr>
+				<tr><td>PF9</td><td>In the page: close the dialog; take it out of the page; open the dialog of the errors, with the sentence; tell the app</td><td>Nothing</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.15 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where the code goes</h3>
+
+		<p>
+			In <code>sppas/ui/swapp/services/process/</code>, in the family folder of the
+			services. The script of the page is <code>statics/js/swapp_progress_dialog.js</code>,
+			beside the ones of the deposit and of the provision of files.
+		</p>
+
+		<table>
+			<thead>
+				<tr><th scope="col">Module</th><th scope="col">What it does</th><th scope="col">Procedure</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>settings</td><td>Reads the two intervals and the interruption delay. It is the only one which knows Configuration</td><td>What the others ask of it</td></tr>
+				<tr><td>file</td><td>Judges the name of a process; makes, writes and reads its file. It is the only one which touches the disk</td><td>What the others ask of it</td></tr>
+				<tr><td>progress</td><td>Is what performs the process sets, and has the file written each time</td><td>PF2, and the writing of PF3</td></tr>
+				<tr><td>process</td><td>Starts a process in a thread, has the moment written, ends the process, and says whether it goes or was interrupted</td><td>PF1, PF3, PF6, PF8</td></tr>
+				<tr><td>dialog</td><td>Builds the dialog of the progress. It is the only one which writes HTML</td><td>What PF4 shows</td></tr>
+				<tr><td>manager</td><td>Is what a page holds of this service: gives the dialog, and answers what the page asks. It is the only one which knows what a page sends</td><td>PF4 and PF5, on the server; PF6, for a request</td></tr>
+				<tr><td>the script</td><td>Shows the dialog, asks where the process stands, shows it, closes the dialog, and says that the process was interrupted</td><td>PF4, PF5, PF7 and PF9, in the page</td></tr>
+			</tbody>
+		</table>
+
+		<p>
+			This service asks the nodes of swapp for the progress bar,
+			<code>swappProgressBar</code>, and asks nothing of <code>swapp_base/</code>: the
+			base calls the services, and no service calls it.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.16 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The architecture of the code</h3>
+
+		<p>
+			<b>Two objects are held outside, and each one by whoever needs it</b>, as for the
+			deposit. The model of an app, which has something to perform, uses
+			<code>swappProcess</code>. Whoever shows a page &mdash; the view of an app, and the
+			base of the responses &mdash; holds <code>swappProcessManager</code>.
+		</p>
+
+		<p>
+			<b>There is no controller and no record.</b> A page sends one thing, the name of a
+			process, and the state is in the file.
+		</p>
+
+		<h4>What an app has to do</h4>
+
+		<ol>
+			<li>Its model starts the process with <code>swappProcess</code>, and gives its name.</li>
+			<li>Its view asks <code>swappProcessManager</code> for the dialog, with the name and the label, and appends to its place what can be followed, if there is something.</li>
+			<li>Its response gives the dialog alone when the page is already there, and the page with the dialog when the whole page was asked for.</li>
+			<li>Its script gives <code>SwappProgressDialog</code> what the app does at the end, and what it does at each answer, if there is something.</li>
+		</ol>
+
+		<h4>What the base of the responses has to do</h4>
+
+		<ol>
+			<li>Before the app is asked anything, it asks <code>swappProcessManager</code> whether the request is the one of a page which follows a process, and answers what the manager gives: the status is 202 while the process goes, and 200 once it has ended or was interrupted.</li>
+			<li>It asks it whether the process the request names goes: the help is not shown while it does.</li>
+		</ol>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.17 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What is shown in the page</h3>
+
+		<h4>What is built</h4>
+
+		<p>
+			One <code>dialog</code>, written by the server in the language of the page, and
+			closed: the script shows it. It holds:
+		</p>
+
+		<ul>
+			<li>the progress bar of swapp, <code>swappProgressBar</code>: its header, which names the dialog (C10), its bar, named by the label, and its text;</li>
+			<li>the place of the app, under it;</li>
+			<li>the hidden field which carries the name of the process;</li>
+			<li>two sentences, hidden: that the process was interrupted, and that SPPAS does not answer any more. The second one could not be asked for when it is needed.</li>
+		</ul>
+
+		<p>
+			It carries how often the page asks, and the interruption delay, as Configuration
+			holds them (RO5, RO9).
+		</p>
+
+		<h4>What the page sends</h4>
+
+		<table>
+			<thead><tr><th scope="col">Event</th><th scope="col">What comes with it</th><th scope="col">What is answered</th></tr></thead>
+			<tbody>
+				<tr><td><code>event_name=swapp_progress</code></td><td><code>swapp_process</code>: the name of the process</td><td><code>percent</code>, <code>header</code>, <code>text</code>, <code>finished</code>: whether the process has ended, and <code>interrupted</code>: whether it was interrupted</td></tr>
+			</tbody>
+		</table>
+
+		<h4>How it is shown, and closed</h4>
+
+		<ul>
+			<li><b>It is shown by the element itself</b>, with <code>showModal()</code>, and not by the DialogManager of Whakerexa, which adds a closing cross to what it opens. The browser puts the rest of the page out of reach.</li>
+			<li><b>Nothing dismisses it</b>: Escape is refused, and a close which was not asked by the script shows it again.</li>
+			<li><b>A key never reaches the shortcuts of the page</b> (C11). It keeps its effect on what has the focus in the dialog, so that what stands in the place of the app is unfolded and read with the keyboard (C12).</li>
+			<li><b>A header which is empty is not shown</b>: the one before stays, and the dialog keeps its name (C10).</li>
+			<li><b>At the end, there are two cases, and the app says which one.</b> It puts in the page what the process gave: the dialog is then closed. Or it asks for the whole page: the dialog stays until the browser replaces the page, and goes with it. Closing it before would let the page answer meanwhile.</li>
+			<li><b>The browser gives the focus back</b> when the dialog is closed. An app which puts the focus on what the process gave does it after, a page behind a modal dialog taking no focus (C13).</li>
+			<li><b>An interruption is said in the dialog of the errors</b> of the page, once the dialog of the progress is closed: the person closes it, and has their page back.</li>
+		</ul>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== UML ==================================== -->
+
+
+<section class="ssection">
+<h2>UML</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.18 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes</h3>
+
+		<table>
+			<thead><tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
+			<tbody>
+				<tr><td><code>swappProcessSettings</code></td><td>module <i>settings</i></td><td>&mdash;</td><td>get_question_interval(), get_moment_interval(), get_interrupted_after()</td></tr>
+				<tr><td><code>swappProcessFile</code></td><td>PROCESS; module <i>file</i></td><td>name</td><td>create(), get_name(), write(percent, header, text, finished), write_moment(), read(), get_moment()</td></tr>
+				<tr><td><code>swappProcessProgress</code></td><td>module <i>progress</i>; a <code>sppasBaseProgress</code></td><td>the file of the process</td><td>set_header(header), update(percent, message), finish()</td></tr>
+				<tr><td><code>swappProcess</code></td><td>module <i>process</i></td><td>the file of the process</td><td>start(target, args), get_name(), read(), is_running(), is_interrupted()</td></tr>
+				<tr><td><code>swappProgressDialog</code></td><td>module <i>dialog</i>; a <code>TagNode</code></td><td>the progress bar, the place of the app</td><td>get_place()</td></tr>
+				<tr><td><code>swappProcessManager</code></td><td>module <i>manager</i></td><td>the parent of the dialog, the form of the app</td><td>container(name, label), is_a_task(events), answer(events), get_running_name(events)</td></tr>
+				<tr><td><code>SwappProgressDialog</code></td><td>the script; a <code>SwappManager</code></td><td>&mdash;</td><td>place(answered), isShown(), follow(ended, refreshed, interrupted)</td></tr>
+			</tbody>
+		</table>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+			<thead><tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr></thead>
+			<tbody>
+				<tr><td>holds</td><td><code>swappProcess</code> 1 &mdash; 1 <code>swappProcessFile</code></td><td>A composition: a process is known by its file</td></tr>
+				<tr><td>holds</td><td><code>swappProcessProgress</code> 1 &mdash; 1 <code>swappProcessFile</code></td><td>An association: the file is the one of the process it is the progress of</td></tr>
+				<tr><td>is a</td><td><code>swappProcessProgress</code> &rarr; <code>sppasBaseProgress</code></td><td>An inheritance: it is set as any other progress (C7)</td></tr>
+				<tr><td>uses</td><td><code>swappProcess</code> &rarr; <code>swappProcessProgress</code></td><td>A dependency: it makes the progress, and gives it to what is performed</td></tr>
+				<tr><td>uses</td><td><code>swappProcess</code>, <code>swappProcessManager</code> &rarr; <code>swappProcessSettings</code></td><td>A dependency: the first one reads the interval of the moments and the interruption delay, the second one what the dialog carries</td></tr>
+				<tr><td>uses</td><td><code>swappProcessManager</code> &rarr; <code>swappProcess</code></td><td>A dependency: it reads where the process stands</td></tr>
+				<tr><td>uses</td><td><code>swappProcessManager</code> &rarr; <code>swappProgressDialog</code></td><td>A dependency: it makes the dialog, which belongs to the page of the app</td></tr>
+				<tr><td>holds</td><td><code>swappProgressDialog</code> 1 &mdash; 1 <code>swappProgressBar</code></td><td>A composition: the bar is the one of the nodes of swapp</td></tr>
+			</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+		<p>
+			To be read at <a href="https://yuml.me" class="external-link">yuml.me</a>,
+			class diagram.
+		</p>
+
+		<pre class="dark"><code>[swappProcess|start();get_name();read();is_running();is_interrupted()]++1-1&gt;[swappProcessFile|name|create();get_name();write();write_moment();read();get_moment()]
+[swappProcessProgress|set_header();update();finish()]1-1&gt;[swappProcessFile]
+[sppasBaseProgress]^-[swappProcessProgress]
+[swappProcess]-.-&gt;[swappProcessProgress]
+[swappProcess]-.-&gt;[swappProcessSettings|get_question_interval();get_moment_interval();get_interrupted_after()]
+[swappProcessManager]-.-&gt;[swappProcessSettings]
+
+[swappProcessManager|container();is_a_task();answer();get_running_name()]-.-&gt;[swappProcess]
+[swappProcessManager]-.-&gt;[swappProgressDialog|get_place()]
+[swappProgressDialog]++1-1&gt;[swappProgressBar]</code></pre>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.19 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The states of a process</h3>
+
+		<table>
+			<thead><tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is answered to the page</th></tr></thead>
+			<tbody>
+				<tr><td>goes</td><td>From the moment its file is made, until what performs it has returned or failed, as long as its moment is not older than the interruption delay</td><td>202, where it stands, and that it has not ended</td></tr>
+				<tr><td>ended</td><td>What performs it has returned or failed</td><td>200, a percent of one hundred, and that it has ended</td></tr>
+				<tr><td>interrupted</td><td>It has not ended, and its moment is older than the interruption delay</td><td>200, where it stood, and that it was interrupted</td></tr>
+			</tbody>
+		</table>
+
+		<p>
+			<i>Interrupted</i> is written nowhere: it is read from the moment. A name which is not the one of a process is
+			answered as a process which has ended: a page never waits for what does not exist.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.20 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The sequences</h3>
+
+		<h4>From the start to the end</h4>
+
+		<ol>
+			<li>The person asks an app for something which lasts. The page sends the request.</li>
+			<li>The app verifies that nothing is missing. Its model has <code>swappProcess</code> start the process, which is performed in a thread.</li>
+			<li>Its view asks <code>swappProcessManager</code> for the dialog. The response gives it, and the request is over.</li>
+			<li>The script of the app has <code>SwappProgressDialog</code> put the dialog in the page, show it, and follow the process.</li>
+			<li>The page asks where the process stands. The base of the responses answers, with what <code>swappProcessManager</code> gives, and the dialog shows it. The app asks for what it shows in its place, if there is something. This is done again as long as the process goes.</li>
+			<li>What is performed returns. The process has ended, and the page learns it with the next answer.</li>
+			<li>The app asks for the result, with its own request, and puts it in the page. The dialog is closed, and the focus is given back.</li>
+			<li>Or the app asks for the whole page, as when the links of the produced files have to be signed. The dialog goes with the former page.</li>
+		</ol>
+
+		<h4>When the process is interrupted</h4>
+
+		<ol>
+			<li>SPPAS stops while the process goes. Nothing writes the moment any more.</li>
+			<li>SPPAS is started again: the page asks, and the server answers. Once the moment is older than the interruption delay, it answers that the process was interrupted.</li>
+			<li>Or SPPAS is not started again: the page asks, and nothing answers. Once this has lasted as long as the interruption delay, the page asks no more.</li>
+			<li>The dialog of the progress is closed, and the dialog of the errors says what happened. The app is told it.</li>
+		</ol>
+
+		<h4>When the page is asked for again while the process goes</h4>
+
+		<ol>
+			<li>The request names the process, or the app knows its name.</li>
+			<li>The app learns that this process goes. Its view writes the page with the dialog, which shows where the process stands.</li>
+			<li>Once the page is loaded, the script of the app finds the dialog, and follows the process.</li>
+		</ol>
+
+		<p>
+			A page asked for with nothing which names the process shows no progress: the
+			process goes, and nobody follows it. An app which has to find it again holds its
+			name.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.21 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The error policy</h3>
+
+		<table>
+			<thead><tr><th scope="col">Level</th><th scope="col">What happens</th><th scope="col">What is done</th></tr></thead>
+			<tbody>
+				<tr><td>1</td><td>What is performed raises</td><td>It is written in the log, and the process has ended (C6). The app reads in its result what was done and what was not, and says it to the person</td></tr>
+				<tr><td>2</td><td>The page transmits a name which is not the one of a process, or of one nothing was written for</td><td>It is answered that it has ended, and it is written in the log. Nothing of the machine is said to the page</td></tr>
+				<tr><td>3</td><td>The server does not answer the page</td><td>The dialog stays as it is, and the page asks again (C5). Once the interruption delay is over, the person is told that SPPAS does not answer any more</td></tr>
+				<tr><td>4</td><td>The file of the process cannot be made</td><td>It is raised: nothing is started, and whatever answers the request says that what was asked could not be done</td></tr>
+				<tr><td>5</td><td>The file of the process cannot be written, while the process goes</td><td>It is written again, then the next writing takes its place. The process goes on (C15)</td></tr>
+				<tr><td>6</td><td>The process was interrupted</td><td>The dialog is closed, and the person is told it. What was already done is in the result, which is the app's</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== CONTRACTS ============================== -->
+
+
+<section class="ssection">
+<h2>The contracts</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.22 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>How to read them</h3>
+
+		<p>
+			<i>pre</i> is what has to be true on the way in, and what the operation does not
+			check; <i>post</i> is what the caller can count on without looking.
+		</p>
+
+		<h4>What holds everywhere</h4>
+
+		<ul>
+			<li>Only <code>swappProcessFile</code> touches the disk.</li>
+			<li>Only <code>swappProgressDialog</code> writes HTML, and the only sentences of its own are the two which say that the process was interrupted, and that SPPAS does not answer any more. The label is the app's, the rest is what the process said.</li>
+			<li>Only <code>swappProcessSettings</code> reads Configuration.</li>
+			<li>Nothing here knows what is performed, nor reads its result.</li>
+			<li>Nothing is held between two requests (RO2).</li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.23 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Class by class</h3>
+
+		<table>
+			<caption>swappProcessSettings</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Give the interval of the questions, the interval of the moments</td><td>pre: none. post: the one of Configuration, in seconds, or its default value</td></tr>
+				<tr><td>Give the interruption delay</td><td>pre: none. post: the one of Configuration, in seconds, or its default value; three times the interval of the moments, when it is shorter (C14)</td></tr>
+			</tbody>
+		</table>
+
+		<table>
+			<caption>swappProcessFile</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Create the object with a name</td><td>pre: none. post: the name is the one of the file of a process; <code>ValueError</code> is raised otherwise, and nothing was read</td></tr>
+				<tr><td>Make a new file</td><td>pre: none. post: a file exists, under a name no process had, which says that its process goes, with a percent of zero, no header and no text</td></tr>
+				<tr><td>Write</td><td>pre: a percent between 0 and 100. post: the file holds what was given, and the moment, and nobody read it half written. When it could not be written, it holds what it held, and nothing is raised</td></tr>
+				<tr><td>Write the moment</td><td>pre: none. post: the moment is now, and the rest is unchanged. Nothing is raised</td></tr>
+				<tr><td>Give the moment</td><td>pre: none. post: the last time the file was written, by the clock of the server</td></tr>
+				<tr><td>Read</td><td>pre: none. post: the percent, the header, the text, and whether the process has ended, as they were written last. When there is no such file: 100, nothing, nothing, and ended</td></tr>
+			</tbody>
+		</table>
+
+		<table>
+			<caption>swappProcessProgress</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Set the header, the percent or the text</td><td>pre: none. post: the file is written with it, the others unchanged; the process goes, even with a percent of one hundred</td></tr>
+				<tr><td>Finish</td><td>pre: none. post: the file says that the process has ended, with a percent of one hundred. Called by <code>swappProcess</code> and by nobody else</td></tr>
+			</tbody>
+		</table>
+
+		<table>
+			<caption>swappProcess</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Start</td><td>pre: something which can be called, its arguments, and it accepts a <code>progress</code>. post: the process goes, in a thread, and what is performed is given its progress; the process is given back at once. Whatever is raised in the thread ends the process, and is written in the log</td></tr>
+				<tr><td>Give the name</td><td>pre: none. post: the name of the process, without a path</td></tr>
+				<tr><td>Read</td><td>pre: none. post: where the process stands, as its file says it</td></tr>
+				<tr><td>Say whether it goes</td><td>pre: none. post: true when it was started, has not ended and was not interrupted; false otherwise, and false when nothing was written under its name</td></tr>
+				<tr><td>Say whether it was interrupted</td><td>pre: none. post: true when it has not ended and its moment is older than the interruption delay; false otherwise</td></tr>
+			</tbody>
+		</table>
+
+		<table>
+			<caption>swappProgressDialog</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Create the dialog</td><td>pre: the name of a process, where it stands, a label which is not empty. post: a dialog, closed, named by its header; the header is the one of the process, or the label when it has none; the bar is named by the label. It carries the interval of the questions, the interruption delay and the two sentences, hidden. Nothing in it closes it</td></tr>
+				<tr><td>Give the place of the app</td><td>pre: none. post: the node the app appends to what can be followed; empty when the app appends nothing</td></tr>
+			</tbody>
+		</table>
+
+		<table>
+			<caption>swappProcessManager</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Give the container</td><td>pre: the name of a process, and a label. post: the dialog of its progress, up to date, ready to be appended to the page, or to be answered alone</td></tr>
+				<tr><td>Say whether events are a task</td><td>pre: none. post: true when the page asks where a process stands; false otherwise</td></tr>
+				<tr><td>Answer</td><td>pre: the events are a task. post: the percent, the header, the text, whether the process has ended, and whether it was interrupted. A name which is not the one of a process is answered as ended, and nothing is raised</td></tr>
+				<tr><td>Give the name of the process which goes</td><td>pre: the events of any request. post: the name of the process they carry, if it goes; empty otherwise</td></tr>
+			</tbody>
+		</table>
+
+		<table>
+			<caption>SwappProgressDialog, the script</caption>
+			<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
+			<tbody>
+				<tr><td>Put the dialog in the page</td><td>pre: what the server answered to the request of the app. post: the dialog it holds is at the end of the main content, and true is given back; false, and the page unchanged, when it holds none: nothing was started</td></tr>
+				<tr><td>Say whether the page holds the dialog</td><td>pre: the page is loaded. post: true when a process is to be followed</td></tr>
+				<tr><td>Follow</td><td>pre: the page holds the dialog; what the app does at the end, what it does at each answer, if there is something, and what it does when the process was interrupted, if there is something. post: the dialog was shown until the end; what the app does at the end was done once, and after the end. This function of the app gives true once what the process gave is in the page, or could not be obtained: the dialog is closed, and out of the page. It gives false when it asked for the whole page: the dialog is still shown. The app is answered after that, and may then put the focus. When the process was interrupted, or when nothing was answered during the interruption delay, what the app does at the end is not done: the dialog is closed, the person is told it, and the app is answered that the process did not end. What the app does when the process was interrupted is then done, once, and only in this case: when nothing is answered, the app can ask for nothing</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.24 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where each requirement is held</h3>
+
+		<table>
+			<thead><tr><th scope="col">No.</th><th scope="col">Held by</th></tr></thead>
+			<tbody>
+				<tr><td>[011]</td><td><code>swappProcess.start()</code>, which answers at once, and <code>SwappProgressDialog.place()</code></td></tr>
+				<tr><td>[101], [102]</td><td><code>swappProcessProgress</code>, <code>swappProcessManager.answer()</code>, and <code>SwappProgressDialog.follow()</code>, which shows what was answered</td></tr>
+				<tr><td>[103]</td><td><code>swappProgressDialog.get_place()</code>. What stands there is the app's</td></tr>
+				<tr><td>[104]</td><td><code>swappProcess.is_running()</code>, <code>swappProcessManager.get_running_name()</code> and <code>container()</code>. The app writes its page with the dialog</td></tr>
+				<tr><td>[201], [202], [203]</td><td><code>SwappProgressDialog.follow()</code>, which shows the dialog as modal and refuses what dismisses it</td></tr>
+				<tr><td>[301], [303]</td><td><code>swappProcess</code>, which says the end whatever happened, and <code>SwappProgressDialog.follow()</code></td></tr>
+				<tr><td>[302]</td><td><code>SwappProgressDialog.follow()</code>, which closes the dialog after the app has done its part</td></tr>
+				<tr><td>[304]</td><td><code>swappProcess.is_interrupted()</code>, and <code>SwappProgressDialog.follow()</code>, which says it</td></tr>
+				<tr><td>[305]</td><td><code>SwappProgressDialog.follow()</code>, with the sentence <code>swappProgressDialog</code> wrote</td></tr>
+				<tr><td>[401]</td><td><code>swappProgressDialog</code> and <code>SwappProgressDialog</code>, the same for every app</td></tr>
+				<tr><td>[501], [502], [503]</td><td><code>swappProcessSettings</code>, which reads Configuration. How the person sets them belongs to Configuration</td></tr>
+				<tr><td>[1001]</td><td><code>swappProgressDialog</code> and <code>SwappProgressDialog</code>; the app, for what it puts in its place</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== TESTS ================================== -->
+
+
+<section class="ssection">
+<h2>What is tested, and where</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.25 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The tests</h3>
+
+		<p>
+			They stand in <code>tests/swapp/</code>.
+		</p>
+
+		<table>
+			<thead><tr><th scope="col">No.</th><th scope="col">What is checked</th><th scope="col">What it holds</th></tr></thead>
+			<tbody>
+				<tr><td>TE1</td><td>A name with a path, or which does not begin or end as the one of a process, is refused</td><td>C3</td></tr>
+				<tr><td>TE2</td><td>Processes started at the same moment have different names</td><td>C2</td></tr>
+				<tr><td>TE3</td><td>A file read again and again while it is written is never half written</td><td>C1</td></tr>
+				<tr><td>TE4</td><td>Starting answers before what is performed has returned</td><td>[011]</td></tr>
+				<tr><td>TE5</td><td>What performs the process sets the header, the percent and the text, and they are read by another object which has the name only</td><td>[101], [102], RO2, C7</td></tr>
+				<tr><td>TE6</td><td>A percent of one hundred set by what is performed does not end the process</td><td>C4</td></tr>
+				<tr><td>TE7</td><td>What raises ends the process, and is written in the log</td><td>[303], C6</td></tr>
+				<tr><td>TE8</td><td>A process which goes is said to go; one which has ended, one which was never started, and a name which is not one of a process are not</td><td>T06</td></tr>
+				<tr><td>TE9</td><td>The base answers 202 while the process goes and 200 once it has ended, for every app, and the app is asked nothing</td><td>RO4</td></tr>
+				<tr><td>TE10</td><td>A name which is not the one of a process is answered as ended, and nothing is raised</td><td>The error policy, level 2</td></tr>
+				<tr><td>TE11</td><td>The dialog is named by its header, which is the label as long as the process has none; its bar is named by the label</td><td>C10</td></tr>
+				<tr><td>TE12</td><td>The dialog of a process which goes already shows where it stands</td><td>[104]</td></tr>
+				<tr><td>TE13</td><td>The dialog holds nothing which closes it, and no button</td><td>[203]</td></tr>
+				<tr><td>TE14</td><td>What an app appends to its place is in the dialog, under the progress</td><td>[103]</td></tr>
+				<tr><td>TE15</td><td>The name of the process is a field of the form of the app</td><td>RO3</td></tr>
+				<tr><td>TE16</td><td>The dialog carries the interval of the questions and the interruption delay of Configuration, and changing Configuration changes them</td><td>[501], [503], RO9</td></tr>
+				<tr><td>TE17</td><td>For each app which has a long process: the request which starts it is answered with the dialog, and the page asked for while it goes holds it</td><td>[104], [401]</td></tr>
+				<tr><td>TE18</td><td>A process which gives no progress for longer than the interruption delay, and which is performed, is not interrupted</td><td>T08, [502]</td></tr>
+				<tr><td>TE19</td><td>A file which says that its process goes, with a moment older than the interruption delay, is the one of an interrupted process: it does not go, and the base answers it</td><td>[304]</td></tr>
+				<tr><td>TE20</td><td>A process which has ended is never said to be interrupted, however old its moment is</td><td>[304]</td></tr>
+				<tr><td>TE21</td><td>An interruption delay shorter than three times the interval of the moments is not used</td><td>C14</td></tr>
+				<tr><td>TE22</td><td>A file which cannot be replaced, once then always, does not end the process</td><td>C15</td></tr>
+				<tr><td>TE23</td><td>The dialog holds the two sentences, hidden</td><td>[304], [305]</td></tr>
+			</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.26 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What no test covers</h3>
+
+		<p>
+			What the script does in the page: showing the dialog, refusing what dismisses it,
+			asking again when the server did not answer, saying that SPPAS does not answer any more, closing the dialog, and the focus
+			([201] to [203], [302], [305], C5, C11 to C13). The unit tests have no browser.
+		</p>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== LIMITATIONS ============================ -->
+
+
+<section class="ssection">
+<h2>The limitations</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.27 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>A process which is said to be interrupted, and which goes</h3>
+
+		<p>
+			A machine may be so slow that nothing is written, or nothing is answered, during
+			the interruption delay. The person is then told that the process was interrupted, or
+			that SPPAS does not answer any more, and the process goes all the same. Nothing
+			stops it, and the page does not follow it any more. A longer delay, in
+			Configuration, makes it rarer.
+		</p>
+
+		<p>
+			In return, a person whose process was really interrupted waits as long as this
+			delay before they are told it.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.28 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Online, a process longer than the session</h3>
+
+		<p>
+			Online, the session lasts 30 minutes at most, as the configuration of the service
+			says it in WhakerPy, and a process which lasts longer is cut. This service does not
+			change it: the person is told that the process was interrupted, or that SPPAS does
+			not answer any more.
+		</p>
+
+	</section>
+
+</section>
+
+
+</section>
+
+
+<!-- ====================== ANNEXES ================================ -->
+
+
+<section class="chapter nonumber">
+
+<h1>Annexes</h1>
+
+<!-- =============================================================== -->
+
+	<section>
+	<h2>Annex: Mockup of the dialog</h2>
+
+		<p>
+			The dialog while a run of Annotate goes, with the report of the run in the place
+			of the app. In a page, it is modal, and it stands over the page; nothing here
+			answers but the report, which is unfolded.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<div class="panel">
+
+		<dialog aria-labelledby="mk-progress-header" open>
+
+			<section>
+				<h3 id="mk-progress-header">Text Normalization</h3>
+				<progress max="100" value="40" aria-label="Run of the annotations"></progress>
+				<p>File 2 of 5</p>
+			</section>
+
+			<details>
+				<summary>Report</summary>
+				<p>What is already written of the report.</p>
+			</details>
+
+		</dialog>
+
+		</div>
+
+		<!-- ============ END MOCKUP ============ -->
+
+		<p>
+			The texts are examples: the label and the place are the app's, the header and the
+			text are what the process said.
+		</p>
+
+	</section>
+
+	<section>
+	<h2>Annex: Legal notices</h2>
+
+	<ul>
+		<li>Author: Brigitte Bigi</li>
+		<li>Document License: GNU Free Documentation License (GFDL) 1.3</li>
+		<li>Copyright (C) 2026 Brigitte Bigi, CNRS</li>
+		<li>Creation Date: 2026-12-23</li>
+		<li>Last update: 2026-12-23</li>
+	</ul>
+
+	</section>
+
+</section>
+
+</main>
+
+
+
+<script>
+	function bootPage(wexa) {
+		const book = new wexa.Book("main-content");
+		book.fillTable();
+	}
+</script>
+
+<script src="../../whakerexa/wexa_statics/js/wexa.loader.js"
+        data-base="../../whakerexa/wexa_statics/"
+        data-extras="js/extras/book.js"
+        data-default="wexa_theme"></script>
+
+</body>
+</html>

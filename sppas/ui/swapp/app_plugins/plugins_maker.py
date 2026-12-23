@@ -192,6 +192,13 @@ class swappPluginsResponseRecipe(swappBaseResponse):
             logging.error("The plugins could not be run: {}".format(e))
             self.__controller.say_not_performed()
 
+        # The results of the runs the page follows, as they are written,
+        # answered alone by their identifier.
+        if events.get("event_name", "") == "plugins_results":
+            self._data["plugins_results"] = self.__view.get_results(self.__controller.get_followed_runs())
+            self.__controller = None
+            return False
+
         if "event_bake" in events:
 
             # --- Action event to start over: the files go with the decisions ---
@@ -263,6 +270,8 @@ class swappPluginsResponseRecipe(swappBaseResponse):
             # whoever asks for data rather than for a page.
             if self.__view.run is not None:
                 self._data["run"] = self.__view.run.serialize()
+            if self.__view.progress is not None:
+                self._data["progress"] = self.__view.progress.serialize()
             if self.__installed is True:
                 self._data["plugins"] = self.__view.plugins.serialize()
             if len(self.__view.error) > 0:

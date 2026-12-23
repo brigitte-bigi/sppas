@@ -46,9 +46,11 @@ from sppas.core.config import sg
 
 from ..swapp_base.swapp_view import swappBaseView
 from ..swapp_core.swappsg import swapp_settings
+from ..services.process import swappProcessManager
 
 from .base_fieldset import swappSetupBaseFieldset
 from .fieldsets import swappSetupFieldsets
+from .fieldset_install import MSG_COMPLETED
 from .actions_node import swappSetupActionsNode
 
 # ---------------------------------------------------------------------------
@@ -194,12 +196,14 @@ class swappSetupView(swappBaseView):
     def update_tree_content(self,
                             current_fieldset: swappSetupBaseFieldset,
                             actions: bool = True,
-                            install: bool = True):
+                            install: bool = True,
+                            process_name: str = ""):
         """Update the tree content depending on the actual fieldset.
 
         :param current_fieldset: (swappSetupBaseFieldset) The currently enabled fieldset
         :param actions: (bool) Whether the actions bar should be appended
         :param install: (bool) Whether the button "Install" is displayed or not
+        :param process_name: (str) Name of the process of the installation, empty if none is running
 
         """
         # Delete any existing node in the main content
@@ -221,3 +225,8 @@ class swappSetupView(swappBaseView):
         self._htree.body_main.append_child(action_nav)
         if actions is False:
             action_nav.disable_all()
+
+        # The progress of the installation, in the modal dialog of the long processes
+        if len(process_name) > 0:
+            _manager = swappProcessManager(self._htree.body_main.identifier, "")
+            self._htree.body_main.append_child(_manager.container(process_name, MSG_COMPLETED))

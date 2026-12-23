@@ -169,11 +169,10 @@ class swappSetupController:
 
             if self.get_current_fieldset_id() == "install_field":
                 if self.__model.is_installation_running() is False:
-                    # Update the main content for the fieldset and actions
-                    self.update_tree_content(actions=False, install=True)
                     # Start to install, then show the progress of its process
+                    # over the fieldset and the actions
                     _name = self.__model.installation_start()
-                    self.__fieldsets[cur].create_progress(_name)
+                    self.update_tree_content(actions=False, install=True, process_name=_name)
             else:
                 # Update the main content for the fieldset and actions
                 can_install = self.is_installation_next()
@@ -241,15 +240,24 @@ class swappSetupController:
 
     def update_tree_content(self,
                             actions: bool = True,
-                            install: bool = True):
+                            install: bool = True,
+                            process_name: str = ""):
         """Update the tree content depending on the actual fieldset.
+
+        While an installation goes, its progress is shown over the page. The
+        one of an installation which has just been started is shown even if
+        it has already ended: the page then asks for the completed one.
 
         :param actions: (bool) Whether the actions bar should be appended
         :param install: (bool) Whether the button "Install" is displayed or not
+        :param process_name: (str) Name of the process which has just been started, empty if none was
 
         """
+        _name = process_name
+        if len(_name) == 0:
+            _name = self.__model.get_process_name()
         field = self.__fieldsets[self.__current]
-        self.__view.update_tree_content(field, actions, install)
+        self.__view.update_tree_content(field, actions, install, _name)
 
     # -----------------------------------------------------------------------
     # Private

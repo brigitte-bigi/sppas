@@ -1515,7 +1515,7 @@
 		<section>
 		<h4>Conceptual model of communication</h4>
 
-			<p>Four actors border Convert, and only one of them is a person. Three are
+			<p>Five actors border Convert, and only one of them is a person. Four are
 			neighbouring systems, and Convert writes into none of them.</p>
 
 			<h5>Actors</h5>
@@ -1536,6 +1536,8 @@
 			<code>interoperability</code>, which is the default answer of the
 			preservation option, and the default format of the annotated files, which
 			is the destination a conversion starts with.</li>
+			<li><b>A5. The service of the processes</b> — it performs the conversion in a
+			process, says where it stands, and says when it was interrupted.</li>
 			</ul>
 
 			<h5>Flows</h5>
@@ -1561,6 +1563,8 @@
 			<li><b>F18. A4 &rarr; Convert</b> — the value of <code>interoperability</code> [308], and the default format of the annotated files [012].</li>
 			<li><b>F19. Convert &rarr; A2</b> — the files it takes and gives back while it converts, <code>lock()</code> and <code>release()</code>; what it produced, in the workspace it was handed, <code>produced()</code>; and that it has finished [801], [802].</li>
 			<li><b>F20. A1 &rarr; Convert</b> — the decisions put back as they were on arrival [903].</li>
+			<li><b>F21. A5 &rarr; Convert</b> — that the process of the conversion was interrupted.</li>
+			<li><b>F22. Convert &rarr; A1</b> — that the conversion stopped before its last file.</li>
 			</ul>
 
 			<p><b>One flow does not exist, and it is a requirement.</b> Nothing goes
@@ -1690,9 +1694,9 @@
 		<section>
 		<h4>Conceptual model of treatments</h4>
 
-			<p>Nine treatments. Seven are the decisions and the conversion; two were
+			<p>Ten treatments. Seven are the decisions and the conversion; two were
 			brought out by writing the events, three requirements having had no treatment
-			to stand in. Each one says on which event it runs, what it does, and under
+			to stand in; the tenth answers the service of the processes. Each one says on which event it runs, what it does, and under
 			which condition each of its results is emitted.</p>
 
 			<h5>The events</h5>
@@ -1713,6 +1717,7 @@
 			  <tr><td>E10</td><td>A decision has changed</td><td>internal</td><td>T01, T03, T04, T05</td></tr>
 			  <tr><td>E11</td><td>The batch has been converted</td><td>internal</td><td>T06</td></tr>
 			  <tr><td>E12</td><td>The user puts her decisions back</td><td>external</td><td>F20</td></tr>
+			  <tr><td>E13</td><td>The process of the conversion was interrupted</td><td>external</td><td>F21</td></tr>
 			</tbody>
 			</table>
 
@@ -1994,6 +1999,43 @@
 			</li>
 			</ul>
 
+			<h5>T10 — Show what an interrupted conversion gave</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E13.</li>
+			<li><strong>Purpose</strong>: that the user reads what happened to the files
+			which were converted before the interruption, and reaches them.</li>
+			<li><strong>Inputs</strong>: the name of the report of the conversion, and the
+			copy of the files, which the page transmits.</li>
+			<li><strong>Outputs</strong>: <code>results</code>, those which are written;
+			the batch, released; what was produced, given back to the provision of
+			files.</li>
+			<li><strong>Preconditions</strong>: SPPAS answers.</li>
+			<li><strong>Postconditions</strong>: every file which has its result is shown
+			with it; every converted file these results name is reachable; no file of the
+			batch is locked.</li>
+			<li><strong>Emission</strong>: F10, for each file which has its result, and
+			there may be none; F22, when at least one file of the batch has no result; F11,
+			for every converted file; F19, always.</li>
+			<li><strong>Rules</strong>:
+			  <ul>
+				<li>the results are read in the report, where each of them was written as
+				soon as its file had it;</li>
+				<li>every file of the batch is released, the ones without a result
+				included;</li>
+				<li>a file which was not reached has no result: it is neither refused nor
+				skipped;</li>
+				<li>the file which was being converted has no result either: what may have
+				been written of it is not given back, and is not removed;</li>
+				<li>nothing is converted again: the user may ask for another conversion of
+				the same files, and the ones which were written are then skipped, unless
+				<code>override</code> allows replacing them;</li>
+				<li>when SPPAS does not answer any more, this treatment does not take
+				place: the page can ask for nothing. The report stays in the folder of the
+				logs.</li>
+			  </ul>
+			</li>
+			</ul>
+
 		</section>
 	</section>
 
@@ -2034,6 +2076,7 @@
 		  <tr><td>PF7 (T07)</td><td>Starts a new conversion</td><td>E7</td><td>the server</td><td>the server</td><td>when she asks</td><td>automated</td></tr>
 		  <tr><td>PF8 (T08)</td><td>Makes the converted files reachable</td><td>E11</td><td>the provider of files</td><td>the server, then her machine</td><td>as soon as the batch has been converted, then when she follows</td><td>automated, then conversational</td></tr>
 		  <tr><td>PF9 (T09)</td><td>Puts the decisions back</td><td>E12</td><td>the user</td><td>the browser</td><td>whenever she asks</td><td>conversational</td></tr>
+		  <tr><td>PF10 (T10)</td><td>Shows what an interrupted conversion gave</td><td>E13</td><td>the server, then the provider of files</td><td>the server</td><td>as soon as the page is told that the process was interrupted</td><td>automated</td></tr>
 		</tbody>
 		</table>
 
@@ -2066,8 +2109,9 @@
 		every request that follows. It holds one line per file of the batch &mdash; its
 		status, then what it produced or its cause &mdash; and it is written again, at
 		once, each time a file has its result: a file refused or skipped is counted
-		as one which was written, and a batch whose every file fails still ends. A progress bar says it. When every file has
-		its result, the page asks for the results, and they replace what was shown.
+		as one which was written, and a batch whose every file fails still ends. A progress bar says it, in the modal dialog of the
+		long processes of swapp: the page stays as it was behind it, and nothing of it answers. When every file has
+		its result, the page asks for the results, they replace what was shown, and the dialog is closed.
 		RO6</p>
 
 	</section>
@@ -2152,6 +2196,11 @@
 		Choosing a format, answering an option and setting a general option make no
 		request, and replace nothing of what is read [1005]. Putting them back is of
 		another kind: it takes the batch back as well, which is the server's.</li>
+		<li><b>RO10</b> — When the process of the conversion was interrupted, the page asks
+		for the results with the request it sends at the end of a conversion, which carries
+		the name of the report and the copy of the files. The results which are written
+		replace what was shown, the batch is released, and that the conversion stopped
+		before its last file is said.</li>
 		</ul>
 
 		<p>RO8 is what makes the two contexts one organization: a conversion which keeps
@@ -2399,6 +2448,7 @@
 		  <tr><td>PF7</td><td>Rebuild nothing: answer the page in the state T01 finds at the beginning</td><td>Nothing</td></tr>
 		  <tr><td>PF8</td><td>Give what was produced back to the provision of files, in the workspace it handed</td><td>Nothing</td></tr>
 		  <tr><td>PF9</td><td>In the page: put every field back as it was on arrival, and show the part written for the format then chosen</td><td>Nothing: nothing is sent</td></tr>
+		  <tr><td>PF10</td><td>Read the results which are written in the report; release every file of the batch; give back what was produced, and say it has finished; say that the conversion stopped, when a file has no result</td><td>Nothing: the report is read, and nothing is written in it</td></tr>
 		</tbody>
 		</table>
 
@@ -2408,6 +2458,10 @@
 		holds for the batch as a whole: there is no moment at which a conversion is
 		half done and has to be undone. A file has its result, or it has not been
 		reached yet.</p>
+
+		<p><b>A conversion which was interrupted is not repaired.</b> The files which were
+		done have their results in the report, and no more come. These results are shown,
+		and what was produced for them is given back. T10</p>
 
 		<p><b>What a failed write left on the disk is the API's, and this application
 		removes nothing.</b> It states a refusal on what the API answered. A file which
@@ -2458,7 +2512,7 @@
 		  <tr><td>formats</td><td>Knows which formats can be written and what each holds, and derives for every format the options, their answers and the structural loss. Reads no file</td><td>PF2</td></tr>
 		  <tr><td>remediation</td><td>Transforms annotations in memory: applies what the answers require, verifies the result again, chains, and says which transformation touched what. Reads and writes no file</td><td>What PF6 asks of it</td></tr>
 		  <tr><td>conversion</td><td>Reads a file, calls the remediation, writes, retries once, and produces the result of that file</td><td>PF6</td></tr>
-		  <tr><td>provision</td><td>Reads the batch the provision of files hands, says what it locks and releases, gives back what was produced, and says when it has finished. Alters nothing of the batch</td><td>PF5, PF6, PF8</td></tr>
+		  <tr><td>provision</td><td>Reads the batch the provision of files hands, says what it locks and releases, gives back what was produced, and says when it has finished. Alters nothing of the batch</td><td>PF5, PF6, PF8, PF10</td></tr>
 		  <tr><td>decisions</td><td>Rebuilds a conversion from what the page transmitted, holds what was decided, reads the settings, and says what is still missing</td><td>PF7, and the beginning of every other</td></tr>
 		  <tr><td>presentation</td><td>Renders the state, collects the decisions, triggers the events</td><td>The view of every procedure; PF1, PF3, PF4 and PF9, which happen in the page</td></tr>
 		</tbody>
@@ -2754,12 +2808,13 @@
 			states which decision is missing. A decision is never refused because another
 			is missing RO4.</p>
 
-			<p>Four tasks for nine treatments. T02 runs within <strong>start</strong>,
+			<p>Four tasks for ten treatments. T02 runs within <strong>start</strong>,
 			for every format; T06 is started by <strong>convert</strong> and runs on the
 			server, as a process of swapp: where it stands is answered by the base recipe,
 			read in the file of the process; <strong>complete</strong> gives its results,
 			read in the report of the conversion; T08 follows the
-			conversion, on the server, once its last file is treated; T07 is
+			conversion, on the server, once its last file is treated; T10 is triggered by
+			<strong>complete</strong> as well, when the process was interrupted; T07 is
 			<strong>restart</strong> and T09 is <strong>reset</strong>, both of them
 			requests, because both empty the batch and the batch is the server's. T01, T03
 			and T04 happen in the page and make no request RO9: what they decide is
@@ -2882,11 +2937,12 @@
 			form is reset, it shows the block of the format chosen, if it has one, and
 			hides the others. It opens the dialog which compares the formats, sorts its table and
 			shows the columns chosen. When she asks for the conversion, it sends the
-			fields of the form without reloading the page, shows the progress bar and
+			fields of the form without reloading the page, shows the progress in the modal
+			dialog of the long processes of swapp, and
 			asks at regular intervals where the conversion stands; when every file has
 			its result, it asks for the results and puts in the page what the server
 			wrote &mdash; the panel of the destination format, the panel of the conversion and the container of the provision
-			of files &mdash; then opens the dialog of information if something is said.
+			of files &mdash; closes the dialog of the progress, then opens the dialog of information if something is said.
 			When she starts over, the button she used is replaced: the page is brought
 			back to its top, and the focus is given to its main content, where the skip
 			link leads.
@@ -3021,12 +3077,18 @@
 		<p>The five panels build each their own part of <code>body &gt; main</code>.
 		They decide nothing, count nothing and refuse nothing.</p>
 
+		<p>While a conversion goes, the view also places in the page the modal dialog of
+		the long processes of swapp, <code>swappProgressDialog</code>: it holds the
+		progress bar, the file which is converted as its header, how many files have
+		their result as its text, and the name of the process.</p>
+
 		<h4>What is tied to what</h4>
 
 		<table>
 		<thead><tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr></thead>
 		<tbody>
 		  <tr><td>holds</td><td><code>ConvertView</code> 1 &mdash; 1 each of the panels</td><td>A composition: a panel builds one part of one page and exists for it</td></tr>
+		  <tr><td>holds</td><td><code>ConvertView</code> 1 &mdash; 0..1 <code>swappProgressDialog</code></td><td>A composition: it is there only while a conversion goes</td></tr>
 		  <tr><td>uses</td><td><code>ConvertView</code> &rarr; <code>ConvertRecord</code></td><td>A dependency: it is given it and builds from it</td></tr>
 		</tbody>
 		</table>
@@ -3038,6 +3100,7 @@
 [ConvertView]++1-1&gt;[ComparePanel]
 [ConvertView]++1-1&gt;[GeneralPanel]
 [ConvertView]++1-1&gt;[ResultsPanel]
+[ConvertView]++1-0..1&gt;[swappProgressDialog]
 
 [ConvertView]-.-&gt;[ConvertRecord]</code></pre>
 
@@ -3153,6 +3216,9 @@
 		is refused was: the two are told apart because the user can act on one of them
 		and not on the other.</p>
 
+		<p>When the conversion was interrupted, a file which was not reached is in none of
+		the four: it has no result, and it is not shown among the results. T10</p>
+
 	</section>
 
 	<!-- ----------------------------------------------------------- -->
@@ -3183,8 +3249,8 @@
 		page is not reloaded; the preconditions are read on what was transmitted: a
 		destination, a batch which is not empty, and the answers of the destination.</li>
 		<li>File by file: read, anticipate, write, and at most one second write. Each
-		file has its result, and the failure of one ends nothing. The progress bar
-		says which file is converted and how many files have their result, read in
+		file has its result, and the failure of one ends nothing. The progress bar,
+		in a modal dialog over the page, says which file is converted and how many files have their result, read in
 		the file of the process.</li>
 		<li>The results replace what was shown: a status for each file, its remarks, and
 		the cause of each refusal, in the words of her data.</li>
@@ -3195,6 +3261,23 @@
 		<p>Steps 3 to 6 happen in any order, and any of them may happen twice. There is
 		no step which has to come before another, and the only thing which requires them
 		all is step 7.</p>
+
+		<h4>When the process is interrupted</h4>
+
+		<ol>
+		<li>SPPAS stops while the conversion goes, and is started again. The page asks
+		where the process stands, and is answered that it was interrupted.</li>
+		<li>The service of the processes closes the dialog of the progress, says it in the
+		dialog of the errors, and tells the page.</li>
+		<li>The page asks for the results, as at the end of a conversion.</li>
+		<li>The results which are written are read in the report, every file of the batch
+		is released, and what was produced is given back to the provision of files.</li>
+		<li>These results replace what was shown, and the dialog of the errors says that
+		the conversion stopped before its last file.</li>
+		</ol>
+
+		<p>When SPPAS is not started again, the page is not answered: the service of the
+		processes says so, and steps 3 to 5 do not happen.</p>
 
 	</section>
 
@@ -3211,6 +3294,7 @@
 		  <tr><td>1</td><td>A decision is missing: an empty batch</td><td>No treatment runs, and which decision is missing is said [022]. It is not an error and nothing is raised</td></tr>
 		  <tr><td>2</td><td>One file is concerned: what it holds exceeds the destination, or its output exists and may not be replaced</td><td>That file is refused or skipped, the others are converted, and the cause is stated in terms of her data and not of the internals of a format [704]</td></tr>
 		  <tr><td>3</td><td>Whoever runs the machine has to know: a file which cannot be read at all, a folder which cannot be written</td><td>Said where he reads it, and the file carries a refusal like any other so that the batch goes on</td></tr>
+		  <tr><td>4</td><td>The process of the conversion was interrupted</td><td>The results which are written are shown, the batch is released, and it is said that the conversion stopped before its last file. Nothing is raised. T10</td></tr>
 		</tbody>
 		</table>
 
@@ -3328,8 +3412,8 @@
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
 		  <tr><td>Give the batch</td><td>pre: none. post: the workspace the provision of files hands, holding the files to be treated and them only, possibly empty; read when the conversion runs, and the workspace of the person never reached. C11</td></tr>
-		  <tr><td>Lock and release</td><td>pre: files of the batch. post: they are locked by the request which starts the conversion, and released by the one which asks for its results, each file which has its result; none is still locked once the batch has been treated</td></tr>
-		  <tr><td>Give back what was produced</td><td>pre: the batch has been converted, and the request asks for the results. post: what was written is given back, and that the batch has been treated is said. C22</td></tr>
+		  <tr><td>Lock and release</td><td>pre: files of the batch. post: they are locked by the request which starts the conversion, and released by the one which asks for its results, each file which has its result; none is still locked once the batch has been treated, nor once the results of an interrupted conversion were asked for: the files without a result are released as well. T10</td></tr>
+		  <tr><td>Give back what was produced</td><td>pre: the batch has been converted, or its conversion was interrupted, and the request asks for the results. post: what the results name is given back, and that the batch has been treated is said. C22</td></tr>
 		</tbody>
 		</table>
 
@@ -3374,7 +3458,7 @@
 		  <tr><td><code>DestinationPanel</code></td><td>post: a section beside the table of the formats, kept when nothing is shown in it, what appears in it announced to a screen reader; one block per format which loses something or raises a decision, and only the one of the destination shown; in a block, the line of what is lost, then one decision per option</td></tr>
 		  <tr><td><code>ComparePanel</code></td><td>post: the matrix of formats by properties, in a modal dialog named by its title; it sorts on each column, and the columns of the properties are shown or hidden from a list; it decides nothing</td></tr>
 		  <tr><td><code>GeneralPanel</code></td><td>post: the two general options, false when nothing was transmitted, and the two buttons of the form of the conversion, Convert and Reset; every field of a decision belongs to that form. C10, [903]</td></tr>
-		  <tr><td><code>ResultsPanel</code></td><td>post: one line per file of the batch, with its status, then the list of the files it produced, or the cause when it produced none; it exists only once a conversion has run. C19</td></tr>
+		  <tr><td><code>ResultsPanel</code></td><td>post: one line per file of the batch, with its status, then the list of the files it produced, or the cause when it produced none; it exists only once a conversion has run. When the conversion was interrupted, a file which has no result has no line. C19, T10</td></tr>
 		</tbody>
 		</table>
 
@@ -3457,8 +3541,8 @@
 	<section class="subssection">
 	<h3>The models and the view</h3>
 
-		<p>Twenty-seven tests for the four sub-models, the conversion and the façade,
-		and three for the view. The controller is not covered here and is owed.</p>
+		<p>Twenty-eight tests for the four sub-models, the conversion and the façade,
+		and four for the view. The controller is not covered here and is owed.</p>
 
 		<h4>ModelRemediation, with nothing installed</h4>
 
@@ -3530,6 +3614,7 @@
 		  <tr><td>TE23</td><td>What was produced is given back to the provision of files, in the workspace it handed, and this application shows no path of the machine</td><td>C22</td></tr>
 		  <tr><td>TE26</td><td>The files of the batch are locked while they are converted, and none is still locked once the batch has been treated</td><td>T06</td></tr>
 		  <tr><td>TE27</td><td>That the batch has been treated is said once, whatever the results</td><td>T06</td></tr>
+		  <tr><td>TE31</td><td>Once the results of an interrupted conversion were asked for, no file of the batch is locked, the ones without a result included, and what the written results name is given back</td><td>T10, RO10</td></tr>
 		</tbody>
 		</table>
 
@@ -3559,6 +3644,7 @@
 		  <tr><td>TE28</td><td>The page holds one block per format which loses something or raises a decision, and only the one of the destination is shown</td><td>[1005], C3</td></tr>
 		  <tr><td>TE29</td><td>Every field of a decision belongs to the form of the conversion: the radios of the formats and the general options</td><td>[903], RO9</td></tr>
 		  <tr><td>TE30</td><td>The form of the conversion holds a Reset button, which is a reset of the form, and a Convert button, which sends the task <strong>convert</strong></td><td>[903], T06</td></tr>
+		  <tr><td>TE32</td><td>The page of an interrupted conversion shows the results which are written, one line per file which has its result, and says in the dialog of the errors that the conversion stopped before its last file</td><td>T10, RO10</td></tr>
 		</tbody>
 		</table>
 
@@ -3585,7 +3671,7 @@
 		markup and not against an assertion.</li>
 		</ul>
 
-		<p>Thirteen of the twenty-seven need nothing but the API, six need a disk, four
+		<p>Thirteen of the twenty-eight need nothing but the API, six need a disk, five
 		need the neighbouring domain. The cutting into sub-models is what makes that
 		count possible, and the count is what says whether the cutting was worth
 		anything.</p>
