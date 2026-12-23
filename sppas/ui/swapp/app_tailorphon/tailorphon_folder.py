@@ -54,11 +54,13 @@ from ..services.deposit import swappDepositSpace
 # ---------------------------------------------------------------------------
 
 # The files of the folder of a session: the dictionary; the name of its file, whether it is saved, its language
-# and its code; its syllables, with the language whose rules were applied; its history.
+# and its code; its syllables, with the language whose rules were applied; its history; the last result, with the
+# task which found it and what it was given.
 DICTIONARY_NAME = "dictionary.dict"
 STATE_NAME = "dictionary.json"
 SYLLABLES_NAME = "syllables.json"
 HISTORY_NAME = "history.json"
+RESULT_NAME = "result.json"
 
 # The extension of a dictionary while it is written, before it is put in the folder of the session.
 WRITTEN_EXTENSION = ".part"
@@ -70,9 +72,10 @@ class swappModelFolder:
     """Read and write the files of the folder of the session.
 
     It is the only class of this application which reads and writes there:
-    the dictionary, with sppasDictPron, its syllables, its history and its
-    rules. There is one dictionary, and only one: the one of the page. A
-    removal writes the dictionary and the history together, or neither.
+    the dictionary, with sppasDictPron, its syllables, its history, its
+    rules and the last result. There is one dictionary, and only one: the one
+    of the page. A removal writes the dictionary and the history together, or
+    neither.
 
     The folder is a deposit folder, and it is the only class of this
     application which calls the deposit API. The page transmits the name of
@@ -168,7 +171,7 @@ class swappModelFolder:
         :param dictionary: (sppasDictPron) The dictionary
         :param filename: (str) The file it was read from or saved in, with its path
         :param saved: (bool) True if the dictionary is the one of that file
-        :param language: (str) The language it is written for: the code of one of SPPAS, or the name of a new one
+        :param language: (str) The language it is written for: the code of one of SPPAS, empty for a new one
         :param code: (str) The code of a new language, empty for one of SPPAS
         :raises: IOError: The dictionary cannot be written
 
@@ -194,15 +197,34 @@ class swappModelFolder:
     def clear(self) -> None:
         """Take out of the folder what belongs to the dictionary another one took the place of.
 
-        They are its syllables and its history.
+        They are its syllables, its history and the last result.
 
         :raises: IOError: They cannot be taken out
 
         """
-        for _name in (SYLLABLES_NAME, HISTORY_NAME):
+        for _name in (SYLLABLES_NAME, HISTORY_NAME, RESULT_NAME):
             self.__space.remove(self.__folder, _name)
             if len(self.__space.path_of(self.__folder, _name)) > 0:
                 raise sppasIOError(_name)
+
+    # -----------------------------------------------------------------------
+
+    def put_file(self, filename: str) -> str:
+        """Put a file made for the user in the folder of the session, under its name.
+
+        :param filename: (str) Name of the file, with its path
+        :raises: IOError: It cannot be read or put, or its name is the one of a file of the session
+        :return: (str) Name of the file in the folder of the session, with its path
+
+        """
+        _name = os.path.basename(filename)
+        if _name in (DICTIONARY_NAME, STATE_NAME, SYLLABLES_NAME, HISTORY_NAME, RESULT_NAME):
+            raise sppasIOError(_name)
+
+        with open(filename, "rb") as fd:
+            self.__put(_name, fd.read())
+
+        return self.__get_filename(_name)
 
     # -----------------------------------------------------------------------
 
@@ -278,6 +300,53 @@ class swappModelFolder:
         except OSError:
             self.__put_history(_former)
             raise
+
+    # -----------------------------------------------------------------------
+
+    def read_result(self) -> tuple:
+        """Read the last result.
+
+        :raises: IOError: It cannot be read
+        :return: (tuple) The task which found it (str), what this task was given (dict), and what it found (list, or
+            dict when it was only counted), all of them empty when there is none
+
+        """
+        if len(self.__space.path_of(self.__folder, RESULT_NAME)) == 0:
+            return "", dict(), list()
+
+        with open(self.__get_filename(RESULT_NAME), "r", encoding=sg.__encoding__) as fd:
+            _data = json.load(fd)
+
+        return _data["task"], _data["given"], _data["found"]
+
+    # -----------------------------------------------------------------------
+
+    def write_result(self, task: str, given: dict, found: list | dict) -> None:
+        """Write what a task found, whole, or not at all, in place of the last result.
+
+        :param task: (str) The task
+        :param given: (dict) What the task was given
+        :param found: (list|dict) What the task found, or how many when it was only counted
+        :raises: IOError: The result cannot be written
+
+        """
+        _data = json.dumps({"task": task, "given": given, "found": found}, ensure_ascii=False, separators=(",", ":"))
+        self.__put(RESULT_NAME, _data.encode(sg.__encoding__))
+
+    # -----------------------------------------------------------------------
+
+    def accepts_size(self, size: int) -> bool:
+        """Return True if the deposit API accepts a file of a size.
+
+        Locally, the size of a file has no limit.
+
+        :param size: (int) The size of the file, in bytes
+        :return: (bool)
+
+        """
+        _file_size, _volume, _folders = self.__space.what_is_accepted()
+
+        return size <= _file_size
 
     # -----------------------------------------------------------------------
 

@@ -2,7 +2,7 @@ const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
 const { KeyPiano } = await import(`${wexa_statics_js}/extras/keypiano/keypiano.js`);
 import SwappManager from './swapp_manager.js';
-import SwappProcess from './swapp_process.js';
+import SwappProgressDialog from './swapp_progress_dialog.js';
 
 /**
  * :filename: sppas.ui.swapp.statics.js.tailorphon_manager.js
@@ -58,24 +58,28 @@ const ID_ACTION_BAR = 'tailorphon_action_bar';
 const ID_ACTION_FORM = 'tailorphon_action_form';
 const ID_DICTIONARY = 'tailorphon_dictionary_table';
 const ID_FOOTER = 'tailorphon_dictionary_footer';
-const ID_PROGRESS = 'progress_section';
 const ID_IMPORT_PANEL = 'tailorphon_import_panel';
 const ID_IMPORT_SPPAS = 'tailorphon_import_choice_sppas';
 const ID_IMPORT_NEW = 'tailorphon_import_choice_new';
 const ID_IMPORT_LANGUAGE = 'tailorphon_import_language';
-const ID_IMPORT_NAME = 'tailorphon_import_name';
 const ID_IMPORT_CODE = 'tailorphon_import_code';
-const PROCESS_FIELD = 'swapp_process';
+const ID_IMPORT_STATE = 'tailorphon_import_state';
+const ID_IMPORT_BUTTON = 'tailorphon_import_button';
 const EVENT_NAME = 'event_name';
+const EVENT_BAKE = 'event_bake';
 const DATA_DIALOG = 'dialog';
 const DATA_FORM = 'form';
 const DATA_ROWS = 'rows';
 const DATA_RELEVANT = 'relevant';
 const DATA_FOOTER = 'footer';
+const DATA_PROGRESS = 'progress';
+const DATA_TABLE = 'table';
+const DATA_RECORD = 'record';
+const FIELD_ASKING_TASK = 'tailorphon_asking_task';
 
 /**
- * This class says what the server refused or asks, shows what an action found, and follows the loading of a
- * dictionary.
+ * This class says what the server refused or asks, shows what an action found, and follows a long
+ * process.
  *
  * The page is written by the server, and an action of the user is sent by its
  * form, as a navigation. An action which leaves the page the same is sent
@@ -87,13 +91,16 @@ const DATA_FOOTER = 'footer';
  * focus. A second click on a button of the menu
  * hides what the first one showed, and sends nothing. A click on a functional
  * domain shows its actions, in place of the ones of another domain. In the action to import a dictionary, the
- * fields of the language which is not the one of the choice are disabled. What was refused, or what failed, is in the
+ * field of the language which is not the one of the choice is disabled, and so is the button until a language is
+ * given. What was refused, or what failed, is in the
  * dialog of the errors: it is opened when it was filled in. The dialog which
  * asks a question is opened when the server wrote it: its buttons send the
- * answer, and closing it answers nothing, so nothing is replaced. While a
- * dictionary is loading, where it stands is asked at regular intervals and
- * shown by the progress bar; once it has ended, the page is asked for with
- * the fields of its form, and the server writes the dictionary in it.
+ * answer, and closing it answers nothing, so nothing is replaced. When the
+ * question was answered without the page, so is its answer. An action which
+ * is a long process is answered with its progress, which is shown in the
+ * modal dialog of the long processes of swapp; once the process has ended,
+ * what it gave is asked for with the fields of the form, among them the event
+ * this dialog holds: it is put in the page, or it is the page.
  *
  * handleTailorphonManagerOnLoad() has to be invoked **after** the DOM is loaded.
  *
@@ -101,25 +108,11 @@ const DATA_FOOTER = 'footer';
 export default class TailorphonManager extends SwappManager {
 
     // ------------------------------------------------------------------------
-    // Constructor
-    // ------------------------------------------------------------------------
-
-    #intervalMs;
-
-    /**
-     * @param {number} intervalMs - How often the page asks where a loading stands, in milliseconds.
-     */
-    constructor(intervalMs) {
-        super();
-        this.#intervalMs = intervalMs;
-    }
-
-    // ------------------------------------------------------------------------
     // Initialization
     // ------------------------------------------------------------------------
 
     /**
-     * Open the dialog the server filled in and follow the loading once the DOM content is loaded.
+     * Open the dialog the server filled in and follow the process once the DOM content is loaded.
      *
      * @returns {void}
      */
@@ -138,7 +131,7 @@ export default class TailorphonManager extends SwappManager {
 
     /**
      * Listen to the actions, open the dialog of the errors or the one of the information if it was filled in,
-     * or the one of the question if there is one, and follow a loading which goes.
+     * or the one of the question if there is one, and follow a process which goes.
      *
      * @returns {void}
      */
@@ -158,8 +151,10 @@ export default class TailorphonManager extends SwappManager {
             this._dialog.open(ID_CONFIRMATION_DIALOG, true);
         }
 
-        if (document.getElementById(ID_PROGRESS) !== null) {
-            this.#follow();
+        // A page asked for while a process goes follows it.
+        const progress = new SwappProgressDialog();
+        if (progress.isShown() === true) {
+            this.#follow(document.getElementById(FORM_ID), progress);
         }
     }
 
@@ -245,21 +240,40 @@ export default class TailorphonManager extends SwappManager {
         for (const id of [ID_IMPORT_SPPAS, ID_IMPORT_NEW]) {
             document.getElementById(id).addEventListener('change', () => this.#updateImport());
         }
+        for (const id of [ID_IMPORT_LANGUAGE, ID_IMPORT_CODE]) {
+            document.getElementById(id).addEventListener('input', () => this.#updateImport());
+        }
         this.#updateImport();
     }
 
     // ------------------------------------------------------------------------
 
     /**
-     * Enable the fields of the language which is the choice, one of SPPAS or a new one, and disable the others.
+     * Enable the field of the language which is the choice, one of SPPAS or a new one, and disable the other.
+     *
+     * The button is disabled until the language is given, and the page says why.
      *
      * @returns {void}
      */
     #updateImport() {
         const isNew = document.getElementById(ID_IMPORT_NEW).checked;
-        document.getElementById(ID_IMPORT_LANGUAGE).disabled = isNew === true;
-        document.getElementById(ID_IMPORT_NAME).disabled = isNew === false;
-        document.getElementById(ID_IMPORT_CODE).disabled = isNew === false;
+        const language = document.getElementById(ID_IMPORT_LANGUAGE);
+        const code = document.getElementById(ID_IMPORT_CODE);
+        language.disabled = isNew === true;
+        code.disabled = isNew === false;
+
+        let hasLanguage = language.value.length > 0;
+        if (isNew === true) {
+            hasLanguage = code.value.trim().length > 0;
+        }
+        const button = document.getElementById(ID_IMPORT_BUTTON);
+        button.disabled = hasLanguage === false;
+        if (hasLanguage === true) {
+            button.removeAttribute('aria-describedby');
+        } else {
+            button.setAttribute('aria-describedby', ID_IMPORT_STATE);
+        }
+        document.getElementById(ID_IMPORT_STATE).hidden = hasLanguage === true;
     }
 
     // ------------------------------------------------------------------------
@@ -329,7 +343,7 @@ export default class TailorphonManager extends SwappManager {
             return;
         }
 
-        const shown = this.#createForm(answered);
+        const shown = this.#createPart(answered);
         for (const field of former.querySelectorAll('input[id]')) {
             const next = shown.querySelector(`#${field.id}`);
             if (next !== null) {
@@ -367,12 +381,12 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Create a form the server answered.
+     * Create a form, or a dialog, the server answered.
      *
-     * @param {string} answered - The form, in HTML.
-     * @returns {HTMLElement} The form, which is not in the page yet.
+     * @param {string} answered - The form or the dialog, in HTML.
+     * @returns {HTMLElement} The form or the dialog, which is not in the page yet.
      */
-    #createForm(answered) {
+    #createPart(answered) {
         const template = document.createElement('template');
         template.innerHTML = answered.trim();
 
@@ -385,7 +399,9 @@ export default class TailorphonManager extends SwappManager {
      * Send an action which leaves the page the same, and show what the server answers.
      *
      * The button of a part of the page which is shown hides it, and sends
-     * nothing. Any other action is a navigation, which the browser does.
+     * nothing. Any other action is a navigation, which the browser does. The
+     * button to import a dictionary is disabled while the server answers: the
+     * window which chooses the file is open.
      *
      * @param {SubmitEvent} event - The event of the form.
      * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
@@ -406,7 +422,15 @@ export default class TailorphonManager extends SwappManager {
         }
         event.preventDefault();
 
+        const isImporting = button.id === ID_IMPORT_BUTTON;
+        if (isImporting === true) {
+            button.disabled = true;
+        }
         const answered = await this.#sendTask(form, button.value);
+        if (isImporting === true) {
+            this.#updateImport();
+            button.focus();
+        }
         if (answered === undefined) {
             return;
         }
@@ -415,8 +439,43 @@ export default class TailorphonManager extends SwappManager {
         } else if (DATA_FORM in answered) {
             this.#showForm(form, button, answered[DATA_FORM]);
         }
+        await this.#showAnswered(form, answered);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Follow the process the server started, if it did, or show the dialog it answered.
+     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {Object} answered - What the server answered.
+     * @returns {Promise<void>}
+     */
+    async #showAnswered(form, answered) {
+        const progress = new SwappProgressDialog();
+        if (DATA_PROGRESS in answered && progress.place(answered[DATA_PROGRESS]) === true) {
+            this.#keepRecord(form, answered[DATA_RECORD]);
+            await this.#follow(form, progress);
+        } else {
+            this.#showSaid(form, answered);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Show the dialog the server answered, if there is one, and the footer which comes with it.
+     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {Object} answered - What the server answered.
+     * @returns {void}
+     */
+    #showSaid(form, answered) {
         if (DATA_DIALOG in answered) {
-            this.#showResult(form, answered[DATA_DIALOG]);
+            if (DATA_FOOTER in answered) {
+                this.#replaceFooter(answered[DATA_FOOTER]);
+            }
+            this.#showDialog(form, answered[DATA_DIALOG]);
         }
     }
 
@@ -463,7 +522,7 @@ export default class TailorphonManager extends SwappManager {
      * @returns {void}
      */
     #showForm(form, button, answered) {
-        const shown = this.#createForm(answered);
+        const shown = this.#createPart(answered);
 
         this.#hideForms(form);
         const former = document.getElementById(shown.id);
@@ -481,19 +540,72 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Put the dialog of a result in the page, in place of the former one, and open it.
+     * Put a dialog the server answered in the page, in place of the former one, and open it.
+     *
+     * It is the one of a result, the one of the information, or the one of a
+     * question, whose answer is sent without reloading the page. The key
+     * Enter, in a field of the one of a result, presses its button.
      *
      * @param {HTMLFormElement} form - The form after which the dialog is put.
      * @param {string} answered - The dialog, in HTML.
      * @returns {void}
      */
-    #showResult(form, answered) {
-        const former = document.getElementById(ID_RESULT_DIALOG);
+    #showDialog(form, answered) {
+        const shown = this.#createPart(answered);
+        const former = document.getElementById(shown.id);
         if (former !== null) {
             former.remove();
         }
-        form.insertAdjacentHTML('afterend', answered);
-        this._dialog.open(ID_RESULT_DIALOG, true);
+        form.after(shown);
+
+        if (shown.id === ID_CONFIRMATION_DIALOG) {
+            for (const button of shown.querySelectorAll('button[type="submit"]')) {
+                button.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    this.#answer(form, button);
+                });
+            }
+        } else if (shown.id === ID_RESULT_DIALOG) {
+            this.#attachForm(shown);
+        }
+        this._dialog.open(shown.id, true);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Send the answer to a question, with the task which asked it, and show what the server answers.
+     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {HTMLButtonElement} button - The button of the answer.
+     * @returns {Promise<void>}
+     */
+    async #answer(form, button) {
+        const fields = Object.fromEntries(new FormData(form));
+        fields[button.name] = button.value;
+        fields[EVENT_NAME] = fields[FIELD_ASKING_TASK];
+        this._dialog.close(ID_CONFIRMATION_DIALOG);
+        document.getElementById(ID_CONFIRMATION_DIALOG).remove();
+
+        const answered = await this.postEvents(fields);
+        if (answered !== undefined) {
+            await this.#showAnswered(form, answered);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Put the footer of the dictionary in place of the former one.
+     *
+     * @param {string} answered - The footer, in HTML.
+     * @returns {void}
+     */
+    #replaceFooter(answered) {
+        const footer = document.getElementById(ID_FOOTER);
+        if (footer !== null) {
+            footer.outerHTML = answered.trim();
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -526,10 +638,7 @@ export default class TailorphonManager extends SwappManager {
             }
         }
 
-        const footer = document.getElementById(ID_FOOTER);
-        if (footer !== null) {
-            footer.outerHTML = answered[DATA_FOOTER].trim();
-        }
+        this.#replaceFooter(answered[DATA_FOOTER]);
 
         if (DATA_FORM in answered) {
             this.#replaceForm(answered[DATA_FORM]);
@@ -568,25 +677,71 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Ask where the loading stands until it has ended, then ask for the page.
+     * Have the page transmit what the server answered from then on, in the fields of its form.
      *
-     * The loading is a process of swapp: it is followed as every process is,
-     * by the name the form transmits.
-     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {Object} record - The values, by name of field.
      * @returns {void}
      */
-    #follow() {
-        const form = document.getElementById(FORM_ID);
-        if (form === null) {
-            WexaLogger.error('TailorphonManager: the form was not found.');
-            return;
+    #keepRecord(form, record) {
+        for (const [name, value] of Object.entries(record)) {
+            let field = form.elements.namedItem(name);
+            if (field === null) {
+                field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = name;
+                form.appendChild(field);
+            }
+            field.value = value;
         }
-        const process = form.elements.namedItem(PROCESS_FIELD);
-        if (process === null) {
-            WexaLogger.error('TailorphonManager: the name of the process of the loading was not found.');
-            return;
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Show the progress of a process until it has ended, then ask for what it gave.
+     *
+     * It is asked for with the fields of the form. The dialog of the progress
+     * holds the event: the whole page is asked for, or what is put in this
+     * one. The table is put in the page before this dialog is closed. What is
+     * said is said after: the focus is then back where the user put it, and
+     * closing what is said gives it back there.
+     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {SwappProgressDialog} progress - The dialog of the progress, which the page holds.
+     * @returns {Promise<void>}
+     */
+    async #follow(form, progress) {
+        let answered = {};
+        await progress.follow(async () => {
+            const fields = Object.fromEntries(new FormData(form));
+            if (EVENT_BAKE in fields) {
+                this.submitFields(fields);
+                return false;
+            }
+            const given = await this.postEvents(fields);
+            if (given !== undefined) {
+                answered = given;
+                this.#showTable(form, answered);
+            }
+            return true;
+        });
+        this.#showSaid(form, answered);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Put the table of the dictionary the server answered, if there is one, in place of the former one.
+     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {Object} answered - What the server answered.
+     * @returns {void}
+     */
+    #showTable(form, answered) {
+        if (DATA_TABLE in answered) {
+            this.#keepRecord(form, answered[DATA_RECORD]);
+            document.getElementById(ID_DICTIONARY).outerHTML = answered[DATA_TABLE].trim();
         }
-        const fields = Object.fromEntries(new FormData(form));
-        new SwappProcess(this.#intervalMs).follow(process.value, async () => this.submitFields(fields));
     }
 }

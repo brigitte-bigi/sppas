@@ -39,13 +39,26 @@
 """
 
 from __future__ import annotations
+from collections.abc import Iterable
+from collections.abc import Iterator
+import csv
+import io
+import os
+import shutil
+import tempfile
 
 from sppas.core.config import separators
+from sppas.core.config import sg
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasValueError
 from sppas.src.analysis import sppasDictPronStats
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.Syll import Syllabifier
+
+from sppas.ui import _
+
+from ..services.process import swappProcessProgress
+from ..swapp_core.swappsg import swapp_settings
 
 from .tailorphon_folder import swappModelFolder
 
@@ -53,6 +66,19 @@ from .tailorphon_folder import swappModelFolder
 
 # The configuration of the annotation whose resources are the syllabification rules of SPPAS.
 SYLLABIFICATION_CONFIG = "syllabify.json"
+
+# Where the syllabification stands once every pronunciation is syllabified: writing them is far shorter.
+SYLLABIFIED_PERCENT = 90
+
+MSG_SYLLABIFYING = _("Syllabifying the dictionary")
+MSG_NOT_SYLLABIFIED = _("The dictionary could not be syllabified.")
+MSG_NO_TOKEN = _("The dictionary does not contain \"{:s}\".")
+
+# The names of the columns of the minimal pairs.
+MINIMAL_PAIRS_COLUMNS = (_("First token"), _("Its pronunciation"), _("Second token"), _("Its pronunciation"))
+
+# What separates the columns of a CSV file.
+CSV_DELIMITER = ";"
 
 # The units of the n-grams of a distribution.
 UNIT_PHONEMES = "phonemes"
@@ -169,36 +195,56 @@ class swappModelConsultation:
 
     # -----------------------------------------------------------------------
 
-    def syllabify(self, language: str) -> list:
+    def syllabify(self, language: str, progress: swappProcessProgress) -> None:
         """Syllabify the dictionary, with the rules of a language.
 
         The user chooses the language: it can be another one than the language
         the dictionary is written for. The syllables take the place of those
         the dictionary had. A pronunciation has no syllable when none of its
-        phonemes is a vowel.
+        phonemes is a vowel. It is done in a process of swapp: when it fails,
+        the text of the progress says it, and the syllables stay as they were.
 
         :param language: (str) The code of the language, one of get_syll_langlist()
+        :param progress: (swappProcessProgress) The progress of the process of the syllabification
         :raises: sppasValueError: SPPAS does not syllabify the language
+        :raises: IOError: The dictionary cannot be read, or its syllables cannot be written
+
+        """
+        progress.set_header(MSG_SYLLABIFYING)
+        try:
+            _syllabifier = swappModelConsultation.__create_syllabifier(language)
+            self.__folder.write_syllables(self.__annotate(_syllabifier, progress), language)
+        except Exception:
+            progress.update(message=MSG_NOT_SYLLABIFIED)
+            raise
+
+    # -----------------------------------------------------------------------
+
+    def get_syllabified(self, tokens: list) -> list:
+        """Return the pronunciations of tokens with their syllables, as syllabify() wrote them.
+
+        A pronunciation which was added or changed since the dictionary was
+        syllabified has none.
+
+        :param tokens: (list of str) Tokens of the dictionary
+        :raises: IOError: The dictionary or its syllables cannot be read
+        :raises: sppasKeyError: The dictionary has not been syllabified
+        :raises: sppasValueError: SPPAS has no more the rules which were applied
         :return: (list of tuple) A token, its pronunciation, its syllables, their classes and their structures each
 
         """
-        _syllabifier = swappModelConsultation.__create_syllabifier(language)
-        _dictionary = self.__folder.read_dictionary()
-        _stats = sppasDictPronStats(_dictionary)
-        _syllabified = dict()
+        _syllabified, _language = self.__folder.read_syllables()
+        if len(_language) == 0:
+            raise sppasKeyError("syllables", _language)
+
+        _syllabifier = swappModelConsultation.__create_syllabifier(_language)
+        _stats = self.__get_stats()
         _rows = list()
-        for _entry in _dictionary:
-            _syllabified[_entry] = dict()
+        for _entry in tokens:
+            _boundaries = _syllabified.get(_entry, dict())
             for _token, _pronunciation in _stats.get_pronunciations(_entry):
-                _boundaries = _syllabifier.annotate(_pronunciation.split(separators.phonemes))
-                _syllabified[_entry][_pronunciation] = _boundaries
-                _row = [_token, _pronunciation]
-                for _unit in (UNIT_SYLLABLES, UNIT_SYLLABLE_CLASSES, UNIT_SYLLABLE_STRUCTURES):
-                    _written = swappModelConsultation.__write_syllables(
-                        _pronunciation, _boundaries, _unit, _syllabifier)
-                    _row.append(separators.syllables.join(_written))
-                _rows.append(tuple(_row))
-        self.__folder.write_syllables(_syllabified, language)
+                _rows.append(swappModelConsultation.__get_row(
+                    _token, _pronunciation, _boundaries.get(_pronunciation, list()), _syllabifier))
 
         return _rows
 
@@ -241,14 +287,23 @@ class swappModelConsultation:
 
     # -----------------------------------------------------------------------
 
-    def export_distribution(self, distribution) -> None:
-        """Export a distribution.
+    def export_result(self, result: tuple, path: str, name: str) -> str:
+        """Write a result as CSV, whole, or not at all.
 
-        :param distribution: The distribution
-        :raises: NotImplementedError
+        Locally, it is written in the file whose path and name are given.
+        Online, it is put in the folder of the session, to be downloaded.
+
+        :param result: (tuple) The names of the columns, and the rows, which have one string per column each
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :raises: FileExistsError: Locally, this file already exists
+        :raises: OSError: The file cannot be written
+        :return: (str) Name of the written file, with its path
 
         """
-        raise NotImplementedError
+        _columns, _rows = result
+
+        return self.__export(_columns, _rows, path, name)
 
     # -----------------------------------------------------------------------
 
@@ -279,17 +334,63 @@ class swappModelConsultation:
 
     # -----------------------------------------------------------------------
 
+    def get_nb_minimal_pairs(self) -> int:
+        """Count the minimal pairs, and hold none.
+
+        :raises: IOError: The dictionary cannot be read
+        :return: (int)
+
+        """
+        _counted = 0
+        for _pair in self.__get_stats().iter_minimal_pairs():
+            _counted += 1
+
+        return _counted
+
+    # -----------------------------------------------------------------------
+
     def get_minimal_pairs(self) -> list:
         """Find the minimal pairs.
 
         Two tokens are a minimal pair when a single phoneme is replaced by
         another one between a pronunciation of the first and a pronunciation
-        of the second.
+        of the second. They are given once, with all their pronunciations
+        which differ so.
 
-        :return: (list of tuple) A token, its pronunciation, another token and its pronunciation each
+        :return: (list of tuple) A token, its pronunciations, another token and its pronunciations each
 
         """
         return self.__get_stats().get_minimal_pairs()
+
+    # -----------------------------------------------------------------------
+
+    def get_minimal_pairs_size(self) -> int:
+        """Return the size of the CSV file which would have all the minimal pairs, and hold none.
+
+        :raises: IOError: The dictionary cannot be read
+        :return: (int) The size, in bytes
+
+        """
+        _size = 0
+        _pairs = self.__get_stats().iter_minimal_pairs()
+        for _line in swappModelConsultation.__iter_lines(MINIMAL_PAIRS_COLUMNS, _pairs):
+            _size += len(_line.encode(sg.__encoding__))
+
+        return _size
+
+    # -----------------------------------------------------------------------
+
+    def export_minimal_pairs(self, path: str, name: str) -> str:
+        """Write all the minimal pairs as CSV, one after the other, without holding them, or none of them.
+
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :raises: FileExistsError: Locally, this file already exists
+        :raises: OSError: The dictionary cannot be read, or the file cannot be written
+        :return: (str) Name of the written file, with its path
+
+        """
+        return self.__export(MINIMAL_PAIRS_COLUMNS, self.__get_stats().iter_minimal_pairs(), path, name)
 
     # -----------------------------------------------------------------------
 
@@ -359,6 +460,74 @@ class swappModelConsultation:
 
     # -----------------------------------------------------------------------
 
+    def __export(self, columns: tuple, rows: Iterable, path: str, name: str) -> str:
+        """Write a CSV file for the user, whole, or not at all.
+
+        :param columns: (tuple of str) The names of the columns
+        :param rows: (iterable of tuple) One string per column each
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :raises: FileExistsError: Locally, this file already exists
+        :raises: OSError: The file cannot be written
+        :return: (str) Name of the written file, with its path
+
+        """
+        with tempfile.TemporaryDirectory() as _made:
+            _made_file = os.path.join(_made, name)
+            with open(_made_file, "w", encoding=sg.__encoding__, newline="") as fd:
+                fd.writelines(swappModelConsultation.__iter_lines(columns, rows))
+            if swapp_settings.served_locally is False:
+                return self.__folder.put_file(_made_file)
+
+            _filename = os.path.abspath(os.path.join(path, name))
+            swappModelConsultation.__copy_new_file(_made_file, _filename)
+
+        return _filename
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __iter_lines(columns: tuple, rows: Iterable) -> Iterator:
+        """Write the lines of a CSV file, one after the other.
+
+        :param columns: (tuple of str) The names of the columns
+        :param rows: (iterable of tuple) One string per column each
+        :return: (iterator of str) The first line has the names of the columns
+
+        """
+        _line = io.StringIO()
+        _writer = csv.writer(_line, delimiter=CSV_DELIMITER, lineterminator="\n")
+        _writer.writerow(columns)
+        yield _line.getvalue()
+
+        for _row in rows:
+            _line.seek(0)
+            _line.truncate()
+            _writer.writerow(_row)
+            yield _line.getvalue()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __copy_new_file(source: str, filename: str) -> None:
+        """Copy a file into one which does not exist yet, whole, or not at all.
+
+        :param source: (str) Name of the file to copy, with its path
+        :param filename: (str) Name of the new file, with its path
+        :raises: FileExistsError: The new file already exists
+        :raises: OSError: The new file cannot be written
+
+        """
+        _target = open(filename, "xb")
+        try:
+            with _target, open(source, "rb") as fd:
+                shutil.copyfileobj(fd, _target)
+        except OSError:
+            os.remove(filename)
+            raise
+
+    # -----------------------------------------------------------------------
+
     @staticmethod
     def __create_syllabifier(language: str) -> Syllabifier:
         """Return what syllabifies with the rules of a language.
@@ -401,6 +570,53 @@ class swappModelConsultation:
             _sequences.append(_written)
 
         return _sequences
+
+    # -----------------------------------------------------------------------
+
+    def __annotate(self, syllabifier: Syllabifier, progress: swappProcessProgress) -> dict:
+        """Return the syllables of each pronunciation of the dictionary.
+
+        :param syllabifier: (Syllabifier) What syllabifies the chosen language
+        :param progress: (swappProcessProgress) The progress, which is set each time its percent goes up
+        :raises: IOError: The dictionary cannot be read
+        :return: (dict) The boundaries of the syllables of each pronunciation of each entry
+
+        """
+        _dictionary = self.__folder.read_dictionary()
+        _stats = self.__get_stats()
+        _syllabified = dict()
+        _percent = 0
+        for _entry in _dictionary:
+            _syllabified[_entry] = dict()
+            for _token, _pronunciation in _stats.get_pronunciations(_entry):
+                _phonemes = _pronunciation.split(separators.phonemes)
+                _syllabified[_entry][_pronunciation] = syllabifier.annotate(_phonemes)
+            _reached = SYLLABIFIED_PERCENT * len(_syllabified) // len(_dictionary)
+            if _reached > _percent:
+                _percent = _reached
+                progress.update(_percent)
+
+        return _syllabified
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_row(token: str, pronunciation: str, boundaries: list, syllabifier: Syllabifier) -> tuple:
+        """Return a pronunciation of a token with its syllables, their classes and their structures.
+
+        :param token: (str) The token
+        :param pronunciation: (str) One of its pronunciations
+        :param boundaries: (list) The indexes of the first and of the last phoneme of each syllable, empty if none
+        :param syllabifier: (Syllabifier) What syllabifies the language of the pronunciation
+        :return: (tuple of str) The token, its pronunciation, its syllables, their classes and their structures
+
+        """
+        _row = [token, pronunciation]
+        for _unit in (UNIT_SYLLABLES, UNIT_SYLLABLE_CLASSES, UNIT_SYLLABLE_STRUCTURES):
+            _written = swappModelConsultation.__write_syllables(pronunciation, boundaries, _unit, syllabifier)
+            _row.append(separators.syllables.join(_written))
+
+        return tuple(_row)
 
     # -----------------------------------------------------------------------
 

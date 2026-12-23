@@ -50,27 +50,35 @@ from sppas.core.config import sg
 from sppas.ui import _
 
 from ..swapp_core.swappsg import swapp_settings
-from ..swapp_base.swapp_process import PROCESS_FIELD
 from ..swapp_base.swapp_view import swappBaseView
+from ..services.process import PROCESS_FIELD
+from ..services.process import swappProcessManager
+from ..services.process import swappProgressDialog
 
 from .tailorphon_record import FIELD_ASKING_TASK
 from .tailorphon_record import FIELD_CARRIED_CODE
 from .tailorphon_record import FIELD_CARRIED_LANGUAGE
 from .tailorphon_record import TASK_CREATE
 from .tailorphon_record import TASK_OPEN
+from .tailorphon_record import TASK_SYLLABIFY
 from .tailorphon_record import swappTailorphonRecord
 from .tailorphon_panels import ID_DICTIONARY
 from .tailorphon_panels import ID_FILES
+from .tailorphon_panels import ID_OPEN_STATE
 from .tailorphon_panels import ID_FORM
 from .tailorphon_panels import MSG_PRONUNCIATION
 from .tailorphon_panels import MSG_PRONUNCIATIONS
+from .tailorphon_panels import MSG_SYLLABIFIED
+from .tailorphon_panels import MSG_SYLLABLES
+from .tailorphon_panels import MSG_SYLLABLE_CLASSES
+from .tailorphon_panels import MSG_SYLLABLE_STRUCTURES
 from .tailorphon_panels import MSG_TOKEN
 from .tailorphon_panels import swappTailorphonMenu
 from .tailorphon_panels import swappConfirmationDialog
+from .tailorphon_panels import swappWrittenFile
 from .tailorphon_panels import swappImportDictionaryPanel
 from .tailorphon_panels import swappOpenDictionaryPanel
 from .tailorphon_panels import swappCreateDictionaryPanel
-from .tailorphon_panels import swappLoadingPanel
 from .tailorphon_panels import swappActionForm
 from .tailorphon_panels import swappActionBar
 from .tailorphon_panels import swappResultDialog
@@ -85,13 +93,7 @@ MSG_INTRO = _("Tailorphon shows a pronunciation dictionary as tokens and their p
               "and lets you tailor them: check those already listed, choose among suggested ones, "
               "and adapt the dictionary to your corpus.")
 
-# How often the page asks where a loading stands, in milliseconds: the local
-# server answers at once, a distant one is asked less often.
-INTERVAL_LOCAL_MS = 200
-INTERVAL_DISTANT_MS = 1000
-
-# The script of the page, filled in with the folder of the scripts, the interval,
-# and the identifier of the section of the files.
+# The script of the page, filled in with the folder of the scripts, and the identifier of the section of the files.
 BODY_SCRIPT = """
         import {{ TailorphonManager }} from '/{js}sppas.js';
         import SwappFiles from '/{js}swapp_files.js';
@@ -102,7 +104,7 @@ BODY_SCRIPT = """
         if (document.getElementById('{section}') !== null) {{
             const swappFiles = new SwappFiles();
             swappFiles.handleSwappFilesOnLoad();
-            const tailorphonManager = new TailorphonManager({interval});
+            const tailorphonManager = new TailorphonManager();
             tailorphonManager.handleTailorphonManagerOnLoad();
         }}
 """
@@ -117,9 +119,9 @@ class swappTailorphonView(swappBaseView):
     actions to import a dictionary, to open one and to create one, the section
     of the criteria, the form of the action asked for, the actions on the
     dictionary, then, at the same place, the text that says what Tailorphon
-    does, the progress of the loading or the dictionary, and the footer of
-    the dictionary. It decides nothing: what it shows was decided
-    before it was called.
+    does or the dictionary, and the footer of the dictionary. While a long
+    process goes, its progress is shown over the page. It decides nothing:
+    what it shows was decided before it was called.
 
     """
 
@@ -173,18 +175,9 @@ class swappTailorphonView(swappBaseView):
     # -----------------------------------------------------------------------
 
     def populate_body_script(self):
-        """Override. Populate the script body section.
-
-        The page asks where a loading stands at the interval of the server
-        which serves it.
-
-        """
-        _interval = INTERVAL_DISTANT_MS
-        if swapp_settings.served_locally is True:
-            _interval = INTERVAL_LOCAL_MS
+        """Override. Populate the script body section."""
         self._htree.body_script.add_attribute("type", "module")
-        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, interval=_interval,
-                                                             section=ID_FILES))
+        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, section=ID_FILES))
 
     # -----------------------------------------------------------------------
     # Update the tree -- for baking the page
@@ -193,14 +186,15 @@ class swappTailorphonView(swappBaseView):
     def populate_tree_content(self, record: swappTailorphonRecord) -> None:
         """Populate the main content of the page, as the record says it.
 
-        The menu stands at the top, then the section of the files, which the
+        The menu stands at the top, with why no dictionary can be opened when
+        it is so, then the section of the files, which the
         action to import a dictionary uses, then the actions to import a
         dictionary, to open one and to create one; each is hidden until the
         user asks for it with the menu. The section of the criteria, hidden,
         follows, then the form of the action asked for, if it has one, and the
         actions on the dictionary, hidden while there is none. Then stands the
-        text that says what Tailorphon does, or the progress of the loading,
-        or the dictionary. What was refused or failed is said
+        text that says what Tailorphon does, or the dictionary. The progress
+        of a long process is over them. What was refused or failed is said
         in the dialog of the errors, what the user has to know of an action
         which is done, in the one of the information, and what is asked before
         something is replaced, in a dialog of its own. The container of the provision of
@@ -222,34 +216,34 @@ class swappTailorphonView(swappBaseView):
                 _dialog = _main.get_child(_said + "_dialog")
                 _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_shown[_said])))
 
-        _menu = swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()), _shown.get("asked", ""))
+        _menu = swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()), _shown.get("asked", ""),
+                                    "why_not_open" in _shown)
         _main.append_child(_menu)
-        # The name of the process stands with the progress of the loading.
+        if "why_not_open" in _shown:
+            _main.append_child(HTMLNode(_main.identifier, None, "p", value=_shown["why_not_open"],
+                                        attributes={"id": ID_OPEN_STATE}))
+        # The name of the process stands with its progress.
         _carried = record.serialize()
-        _process = _carried.pop(PROCESS_FIELD, "")
+        _carried.pop(PROCESS_FIELD, "")
         # What the task which asks a question carried stands with the question.
-        _asking = _carried.pop(FIELD_ASKING_TASK, "")
-        _with_question = dict()
-        for _name in (FIELD_CARRIED_LANGUAGE, FIELD_CARRIED_CODE):
-            if _name in _carried:
-                _with_question[_name] = _carried.pop(_name)
+        for _name in (FIELD_ASKING_TASK, FIELD_CARRIED_LANGUAGE, FIELD_CARRIED_CODE):
+            _carried.pop(_name, "")
         for _name in _carried:
             _menu.append_child(EmptyNode(_menu.identifier, None, "input",
                                          attributes={"type": "hidden", "name": _name,
                                                      "value": html.escape(_carried[_name], quote=True)}))
 
         if "question" in _shown:
-            _main.append_child(swappConfirmationDialog(_main.identifier, _shown["question"], _asking,
-                                                       _with_question))
+            _main.append_child(swappTailorphonView.__create_question(_main.identifier, record))
 
         self.__files = TagNode(_main.identifier, ID_FILES, "section", attributes={"id": ID_FILES})
-        if _shown.get("importing", False) is False:
+        if _shown.get("importing", False) is False or _shown.get("browsing", True) is True:
             self.__files.add_attribute("hidden", None)
         _main.append_child(self.__files)
 
         _main.append_child(swappImportDictionaryPanel(_main.identifier, _shown.get("languages", list()),
                                                       _shown.get("importing", False),
-                                                      _shown.get("given", dict())))
+                                                      _shown.get("given", dict()), _shown.get("browsing", True)))
         _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
                                                     _shown.get("opening", False)))
         _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))
@@ -259,32 +253,82 @@ class swappTailorphonView(swappBaseView):
         _main.append_child(swappActionBar(_main.identifier, _shown.get("relevant", list()),
                                           _shown.get("domain", ""), _shown.get("open", False)))
 
-        if "loading" in _shown:
-            _main.append_child(swappLoadingPanel(_main.identifier, _shown["loading"], _process))
-        elif "pronunciations" in _shown:
-            _table = swappResultTable(_main.identifier, MSG_PRONUNCIATIONS, (MSG_TOKEN, MSG_PRONUNCIATION),
-                                      _shown["pronunciations"])
-            _table.add_attribute("id", ID_DICTIONARY)
-            _main.append_child(_table)
+        if "pronunciations" in _shown:
+            _main.append_child(self.get_table(record))
         else:
             _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
 
+        if "progress" in _shown:
+            _main.append_child(self.get_progress(record))
+
         self.__footer.set_state(_shown.get("filename", ""), _shown.get("saved", False))
+
+    # -----------------------------------------------------------------------
+
+    def get_table(self, record: swappTailorphonRecord) -> HTMLNode:
+        """Return the table of the dictionary, alone, with the columns the record says to show.
+
+        :param record: (swappTailorphonRecord) What is to be shown, among it "pronunciations"
+        :return: (HTMLNode) The table, which is not appended to the page
+
+        """
+        _caption = MSG_PRONUNCIATIONS
+        _columns = (MSG_TOKEN, MSG_PRONUNCIATION)
+        if record.get_shown_task() == TASK_SYLLABIFY:
+            _caption = MSG_SYLLABIFIED
+            _columns = (MSG_TOKEN, MSG_PRONUNCIATION, MSG_SYLLABLES, MSG_SYLLABLE_CLASSES, MSG_SYLLABLE_STRUCTURES)
+        _table = swappResultTable(self._htree.body_main.identifier, _caption, _columns,
+                                  record.get_to_be_shown()["pronunciations"])
+        _table.add_attribute("id", ID_DICTIONARY)
+
+        return _table
+
+    # -----------------------------------------------------------------------
+
+    def get_progress(self, record: swappTailorphonRecord) -> swappProgressDialog:
+        """Return the dialog of the progress of a long process, alone.
+
+        It holds what the page sends once the process has ended: the task,
+        under the name of the event which asks for what the process gave.
+
+        :param record: (swappTailorphonRecord) What is to be shown, among it "progress"
+        :raises: OSError: The file of the process exists, and it can't be read
+        :return: (swappProgressDialog) The dialog, which is not appended to the page
+
+        """
+        _progress = record.get_to_be_shown()["progress"]
+        _manager = swappProcessManager(self._htree.body_main.identifier, ID_FORM)
+        _dialog = _manager.container(record.get_process(), _progress["label"])
+        _place = _dialog.get_place()
+        _place.append_child(EmptyNode(_place.identifier, None, "input",
+                                      attributes={"type": "hidden", "form": ID_FORM, "name": _progress["event"],
+                                                  "value": html.escape(record.get_task(), quote=True)}))
+
+        return _dialog
 
     # -----------------------------------------------------------------------
 
     def get_dialog(self, record: swappTailorphonRecord) -> HTMLNode:
         """Return the dialog the record says to show, alone.
 
-        It is the one of what an action found, and the page stays the same.
+        It is the one of the question asked before something is replaced, the
+        one of the information when a file was written for the user, or the
+        one of what an action found, and the page stays the same.
 
-        :param record: (swappTailorphonRecord) What is to be shown, among it "result"
+        :param record: (swappTailorphonRecord) What is to be shown, among it "question", "written" or "result"
         :return: (HTMLNode) The dialog, which is not appended to the page
 
         """
-        _result = record.get_to_be_shown()["result"]
+        _shown = record.get_to_be_shown()
+        if "question" in _shown:
+            return swappTailorphonView.__create_question(self._htree.body_main.identifier, record)
+        if "written" in _shown:
+            return self.__create_information(_shown["written"]["filename"], _shown["written"]["address"])
+
+        _result = _shown["result"]
         return swappResultDialog(self._htree.body_main.identifier, record.get_task(), _result["given"],
-                                 _result["columns"], _result["rows"], _result["found"])
+                                 _result["columns"], _result["rows"], _result["found"], _result["accepted"],
+                                 _result["local"])
 
     # -----------------------------------------------------------------------
 
@@ -349,3 +393,42 @@ class swappTailorphonView(swappBaseView):
         self.__files.append_child(container)
         if container.has_attribute("hidden") is True:
             self.__files.set_attribute("hidden", None)
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __create_question(parent: str, record: swappTailorphonRecord) -> HTMLNode:
+        """Return the dialog of the question, with the task which asks it and what this task carried.
+
+        :param parent: (str) Identifier of the node the dialog is made for
+        :param record: (swappTailorphonRecord) What is to be shown, among it "question"
+        :return: (HTMLNode) The dialog, which is not appended to its parent
+
+        """
+        _transmitted = record.serialize()
+        _carried = dict()
+        for _name in (FIELD_CARRIED_LANGUAGE, FIELD_CARRIED_CODE):
+            if _name in _transmitted:
+                _carried[_name] = _transmitted[_name]
+
+        return swappConfirmationDialog(parent, record.get_to_be_shown()["question"],
+                                       _transmitted[FIELD_ASKING_TASK], _carried)
+
+    # -----------------------------------------------------------------------
+
+    def __create_information(self, filename: str, address: str) -> HTMLNode:
+        """Return the dialog of the information of the page, which says that a file was written.
+
+        :param filename: (str) Name of the file, with its path
+        :param address: (str) The address it is downloaded at, empty when the server is the local one
+        :return: (HTMLNode) The dialog, which is not appended to the page
+
+        """
+        _dialogs = TagNode(self._htree.body_main.identifier, None, "div")
+        self.append_alert_dialogs(_dialogs)
+        _dialog = _dialogs.get_child("info_dialog")
+        _dialog.append_child(swappWrittenFile(_dialog.identifier, filename, address))
+
+        return _dialog

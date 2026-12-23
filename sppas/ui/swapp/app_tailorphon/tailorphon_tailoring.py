@@ -46,7 +46,7 @@ from sppas.src.annotations import sppasParam
 from sppas.src.resources import sppasDictPron
 from sppas.ui import _
 
-from ..swapp_base.swapp_process_progress import swappProcessProgress
+from ..services.process import swappProcessProgress
 
 from .tailorphon_folder import swappModelFolder
 
@@ -137,8 +137,8 @@ class swappModelTailoring:
         open, whose syllables go with it.
 
         :param source: (str) Name of the file of the dictionary, with its path
-        :param language: (str) The language the dictionary is written for: the code of one of SPPAS, or the name of
-            a new one
+        :param language: (str) The language the dictionary is written for: the code of one of SPPAS, empty for a
+            new one
         :param code: (str) The code of a new language, empty for one of SPPAS
         :param progress: (swappProcessProgress) The progress of the process of the loading
 

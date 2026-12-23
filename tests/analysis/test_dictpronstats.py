@@ -170,6 +170,35 @@ class TestDictPronStats(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_a_minimal_pair_is_given_once(self):
+        """With all the pronunciations which differ by a single phoneme, each one once, as the dictionary has them."""
+        stats = sppasDictPronStats(TestDictPronStats.create(
+            (("les", "l-e"), ("les", "l-E"), ("des", "d-e"), ("des", "d-E"))))
+        self.assertEqual([("des", "d-e|d-E", "les", "l-e|l-E")], stats.get_minimal_pairs())
+
+        # A pronunciation which differs from none of the other token is left out: here, "l-e-z" and "p".
+        stats = sppasDictPronStats(TestDictPronStats.create(
+            (("les", "l-e-z"), ("les", "l-e"), ("mes", "m-e"), ("mes", "m-E"), ("mes", "p"))))
+        self.assertEqual([("les", "l-e", "mes", "m-e")], stats.get_minimal_pairs())
+
+        # One pronunciation can differ so from several ones, and at several ranks.
+        stats = sppasDictPronStats(TestDictPronStats.create(
+            (("ta", "t-a"), ("tu", "s-a"), ("tu", "t-u"), ("tu", "t-a"))))
+        self.assertEqual([("ta", "t-a", "tu", "s-a|t-u")], stats.get_minimal_pairs())
+
+    # -----------------------------------------------------------------------
+
+    def test_minimal_pairs_one_after_the_other(self):
+        """They are the ones of the list, in the same order, and none is held."""
+        pairs = self.stats.iter_minimal_pairs()
+        self.assertEqual(("bol", "b-O-l", "vol", "v-O-l"), next(pairs))
+        self.assertEqual(("vil", "v-i-l", "vol", "v-O-l"), next(pairs))
+        with self.assertRaises(StopIteration):
+            next(pairs)
+        self.assertEqual(self.stats.get_minimal_pairs(), list(self.stats.iter_minimal_pairs()))
+
+    # -----------------------------------------------------------------------
+
     def test_orthographic_neighbors(self):
         """They are given with all their pronunciations; the dictionary may not contain the token."""
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.stats.get_orthographic_neighbors("Vol"))

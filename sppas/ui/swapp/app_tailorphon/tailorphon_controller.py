@@ -48,22 +48,34 @@ from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
-from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.resources import sppasDictPron
 from sppas.ui import _
 
 from ..swapp_core.swappsg import swapp_settings
-from ..swapp_base.swapp_process import swappProcess
 from ..services.files import swappFilesManager
 from ..services.files.files_provision import MSG_NO_DEPOSIT_FOLDER
 from ..services.files.files_view import MSG_ONE_EXPECTED
+from ..services.process import PROCESS_FIELD
+from ..services.process import swappProcess
+from ..services.process import swappProcessManager
 
+from .tailorphon_consultation import MINIMAL_PAIRS_COLUMNS
+from .tailorphon_consultation import MSG_SYLLABIFYING
 from .tailorphon_consultation import UNIT_PHONEMES
+from .tailorphon_model import MSG_FILE_EXISTS
+from .tailorphon_model import MSG_NO_RULES
+from .tailorphon_model import MSG_NOT_PERFORMED
+from .tailorphon_model import MSG_NOT_READ
+from .tailorphon_model import MSG_RESULT_NOT_SAVED
 from .tailorphon_model import swappTailorphonModel
 from .tailorphon_modification import swappRefusedModification
+from .tailorphon_panels import MSG_NO_LANGUAGE
 from .tailorphon_panels import MSG_NO_TOKEN
 from .tailorphon_panels import MSG_PRONUNCIATION
+from .tailorphon_panels import MSG_SAVE_RESULT
 from .tailorphon_panels import MSG_TOKEN
+from .tailorphon_panels import MSG_TOO_LARGE
+from .tailorphon_panels import swappResultDialog
 from .tailorphon_record import ANSWER_NO
 from .tailorphon_record import ANSWER_YES
 from .tailorphon_record import DOMAINS
@@ -76,11 +88,13 @@ from .tailorphon_record import TASK_EXPORT
 from .tailorphon_record import TASK_TAILOR
 from .tailorphon_record import TASK_TAILOR_FILE
 from .tailorphon_record import TASK_LOOK_UP
+from .tailorphon_record import TASK_SYLLABIFY
 from .tailorphon_record import TASK_DISTRIBUTION
 from .tailorphon_record import TASK_HOMOPHONES
 from .tailorphon_record import TASK_MINIMAL_PAIRS
 from .tailorphon_record import TASK_ORTHOGRAPHIC_NEIGHBORS
 from .tailorphon_record import TASK_PRONUNCIATION_NEIGHBORS
+from .tailorphon_record import TASK_SAVE_RESULT
 from .tailorphon_record import TASK_SUSPICIOUS
 from .tailorphon_record import TASK_ADD_TOKEN
 from .tailorphon_record import TASK_REMOVE_TOKEN
@@ -95,44 +109,39 @@ from .tailorphon_view import swappTailorphonView
 
 # ---------------------------------------------------------------------------
 
+MSG_NO_DICTIONARY = _("No dictionary of SPPAS is installed. Run Setup to install some.")
 MSG_NO_REFERENCE = _("SPPAS provides no dictionary for this language.")
-MSG_NO_LANGUAGE = _("Choose the language of the dictionary, or give a new one.")
-MSG_NO_NAME_OR_CODE = _("A new language must have a name and a code.")
+MSG_NO_CODE = _("A new language must have a code.")
 MSG_WRONG_CODE = _("The code of a language has at most 8 characters: letters without accent, digits and \"_\".")
 MSG_LANGUAGE_EXISTS = _("SPPAS already provides a language with the code \"{:s}\".")
 MSG_NO_FOLDER = _("The folder of the dictionary could not be created.")
-MSG_NOT_READ = _("The dictionary can no longer be read. Open it again.")
 MSG_REPLACE = _("The dictionary that is open has changes that are not saved. Do you want to replace it?")
+MSG_REPLACE_REFERENCE = _("{:s} is a dictionary of SPPAS. Do you want to replace it?")
+MSG_NOT_SAVED = _("The dictionary could not be saved.")
 MSG_WRONG_N = _("n has to be an integer, and at least 1.")
 MSG_WRONG_THRESHOLDS = _("Each threshold has to be a number.")
 MSG_NOT_WRITTEN = _("The dictionary could not be changed. It stays as it was.")
 MSG_IGNORED_EMPTY = _("An empty pronunciation was ignored.")
 MSG_IGNORED_TWICE = _("The pronunciation \"{:s}\" was given more than once: it was added only once.")
 MSG_NOT_IN_HISTORY = _("This token is no longer among the removed ones.")
-MSG_NO_RULES = _("SPPAS no longer provides the rules the dictionary was syllabified with.")
-
-# Why a pronunciation is suspicious.
-MSG_ONE_PHONEME = _("1 phoneme")
-MSG_PHONEMES = _("{:d} phonemes")
-MSG_ONE_CHARACTER = _("1 character")
-MSG_CHARACTERS = _("{:d} characters")
-MSG_FEWER = _("{:s} for {:s}: fewer than {:s} times as many")
-MSG_MORE = _("{:s} for {:s}: more than {:s} times as many")
+MSG_NO_SYLLABIFICATION = _("SPPAS does not syllabify this language.")
+MSG_NO_PATH = _("The path of the file has to be the one of an existing folder.")
+MSG_WRONG_FILE_NAME = _("Give the name of the file, without its path.")
 
 # The names of the columns of each result.
 RESULT_COLUMNS = {
     TASK_LOOK_UP: (MSG_TOKEN, MSG_PRONUNCIATION),
     TASK_DISTRIBUTION: (_("N-gram"), _("Occurrences")),
     TASK_HOMOPHONES: (MSG_PRONUNCIATION, MSG_TOKEN),
-    TASK_MINIMAL_PAIRS: (_("First token"), _("Its pronunciation"), _("Second token"), _("Its pronunciation")),
+    TASK_MINIMAL_PAIRS: MINIMAL_PAIRS_COLUMNS,
     TASK_ORTHOGRAPHIC_NEIGHBORS: (MSG_TOKEN, MSG_PRONUNCIATION),
     TASK_PRONUNCIATION_NEIGHBORS: (MSG_TOKEN, MSG_PRONUNCIATION),
     TASK_SUSPICIOUS: (MSG_TOKEN, MSG_PRONUNCIATION, _("Why"))
 }
 
-# The number of minimal pairs above which none is shown.
-MINIMAL_PAIRS_ONLINE = 300
-MINIMAL_PAIRS_LOCAL = 50000
+# The number of minimal pairs above which they are only counted.
+MINIMAL_PAIRS_ONLINE = 100
+MINIMAL_PAIRS_LOCAL = 1000
 
 # What the code of a new language is made of: it is the name of a file.
 CODE_PATTERN = "[A-Za-z0-9_]{1,8}"
@@ -171,11 +180,11 @@ class swappTailorphonController:
     # -----------------------------------------------------------------------
 
     def handle(self, events: dict) -> None:
-        """Rebuild the record from what a page sent, and do the task it asks.
+        """Rebuild the record from what a page sent, and prepare the import of a dictionary if its task is this one.
 
-        While a dictionary is loading, its progress is shown and no task is
-        done. The task of an action which leaves the page the same is done by
-        get_changed().
+        The other tasks leave the page the same: they are done by
+        get_changed(). While a long process goes, or when it has ended, no
+        task is done.
 
         :param events: (dict) What a page sent
 
@@ -184,22 +193,8 @@ class swappTailorphonController:
         self.__record.parse(events)
         self.__model = swappTailorphonModel(self.__manager, self.__record.get_deposit_folder())
 
-        if self.is_loading() is True:
-            _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
-            self.__record.show("loading", _header)
-            return
-
-        if len(self.__record.get_process()) > 0:
-            self.__end_loading()
-
-        if self.__record.get_task() == TASK_TAILOR:
-            self.__open()
-
-        elif self.__record.get_task() == TASK_IMPORT:
-            self.__ask_for_file()
-
-        elif self.__record.get_task() == TASK_TAILOR_FILE:
-            self.__import()
+        if len(self.__record.get_process()) == 0 and self.__record.get_task() == TASK_IMPORT:
+            self.__prepare_import()
 
     # -----------------------------------------------------------------------
 
@@ -210,34 +205,41 @@ class swappTailorphonController:
         task the user asked for, its domain and what its form proposes, the
         languages SPPAS provides, and whether the user asked to import a
         dictionary, to open one or to create one, are put in the record first.
-        The form to import a dictionary, or to open one, stays when what it
-        asked was refused, and the one to import a dictionary has then the
-        language the user gave. An action which is not relevant shows nothing.
+        While a long process goes, its progress is shown over the page. Once
+        it has ended, the form to import a dictionary, or to open one, stays
+        when it could not be loaded, and the one to import a dictionary has
+        then the language the user gave. An action which is not relevant shows
+        nothing.
 
         """
-        if self.__shows_loading() is False and self.__record.is_open() is True:
+        _task = self.__record.get_task()
+        if self.is_loading() is True:
+            self.__show_running()
+            _task = ""
+        elif len(self.__record.get_process()) > 0:
+            _task = self.__end_loading()
+
+        if self.__record.is_open() is True:
             self.__show_dictionary()
 
         _relevant = self.get_relevant_actions()
-        _task = self.__record.get_task()
-        if _task == TASK_TAILOR:
-            _task = TASK_OPEN
-        elif _task == TASK_TAILOR_FILE:
-            _task = TASK_IMPORT
         if (_task in _relevant) is False:
             _task = ""
 
         self.__record.show("relevant", _relevant)
+        if (TASK_OPEN in _relevant) is False:
+            self.__record.show("why_not_open", MSG_NO_DICTIONARY)
         self.__record.show("asked", _task)
         self.__record.show("languages", self.__model.get_langlist())
         self.__record.show("importing", _task == TASK_IMPORT)
+        self.__record.show("browsing", self.__model.has_file_chooser())
         if self.__record.get_task() == TASK_TAILOR_FILE:
             self.__record.show("given", {"new": self.__record.is_new_language(),
                                          "language": self.__record.get_language(),
                                          "code": self.__record.get_code()})
         self.__record.show("opening", _task == TASK_OPEN)
         self.__record.show("creating", _task == TASK_CREATE)
-        self.__record.show("open", self.__record.is_open() is True and self.__shows_loading() is False)
+        self.__record.show("open", self.__record.is_open())
         self.__record.show("domain", swappTailorphonController.__get_domain(_task))
         if _task in TASKS_WITH_FORM:
             self.__record.show("proposed", self.__get_proposed(_task))
@@ -248,98 +250,70 @@ class swappTailorphonController:
     def get_changed(self) -> dict:
         """Do the task of an action which leaves the page the same, and return what it changed.
 
-        Nothing is done when the action is not relevant. When the task asks
-        for the form of an action, this form is given. A search changes
-        nothing of the dictionary: what it found is shown in a dialog. When
+        Nothing is done when the action is not relevant. An action which is a
+        long process is started, and its progress is given; once the process
+        has ended, the same task starts nothing, and what the process gave is
+        given: the dialog of what a search found, or the table of the
+        dictionary with its syllables. While a process goes, its progress is
+        given again, whatever the task.
+
+        When the task asks for the form of an action, this form is given. When
         tokens or pronunciations are changed, the rows of these tokens are
         given, with the token they come after, the actions that are relevant
         then, each one by the value of its button, and the footer of the
         dictionary; the form is given too when what it proposes has changed.
+        When the dictionary or a result is saved, a dialog says where, and the
+        footer is given for the dictionary; before something is replaced, a
+        dialog asks it.
 
-        :return: (dict) The form under "form", or the dialog under "dialog", or what was changed under "rows",
-            "relevant" and "footer", with "form" and "info" if any; what was refused or failed under "error"
+        :return: (dict) The form under "form", or the dialog under "dialog", with "footer" if the dictionary was
+            saved, or the dialog of the progress under "progress", or the table under "table", both with what the
+            page transmits from then on under "record", or what was changed under "rows", "relevant" and "footer",
+            with "form" and "info" if any; what was refused or failed under "error"
 
         """
-        _changed = dict()
-        _relevant = self.get_relevant_actions()
-        _action = self.__get_action_of_form()
-        if _action in _relevant:
-            self.__record.show("asked", _action)
-            self.__record.show("languages", self.__model.get_langlist())
-            try:
-                _proposed = self.__get_proposed(_action)
-                self.__record.show("proposed", _proposed)
-                _changed["form"] = self.__view.get_form(self.__record).serialize()
-                if _action in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION):
-                    if len(_proposed["token"]) > 0 and len(_proposed["variants"]) == 0:
-                        self.__record.show("error", MSG_NO_TOKEN.format(_proposed["token"]))
-            except Exception as e:
-                logging.error("The form of the action could not be filled in: {}".format(e))
-                self.__record.show("error", MSG_NOT_READ)
-        elif self.__record.get_task() in TASKS_CHANGING_TOKENS and self.__record.get_task() in _relevant:
-            self.__change_tokens()
-        elif self.__record.get_task() in _relevant:
-            self.__search()
+        if self.is_loading() is True:
+            self.__show_running()
+        elif len(self.__record.get_process()) > 0:
+            self.__show_what_process_gave()
+        else:
+            self.__do_task()
 
-        _shown = self.__record.get_to_be_shown()
-        if "error" in _shown:
-            _changed["error"] = _shown["error"]
-        elif "result" in _shown:
-            _changed["dialog"] = self.__view.get_dialog(self.__record).serialize()
-        elif "rows" in _shown:
-            _changed["rows"] = list()
-            for _token, _after, _rows in self.__view.get_rows(self.__record):
-                _changed["rows"].append({"token": _token, "after": _after, "rows": _rows})
-            _changed["relevant"] = self.__get_relevant_buttons()
-            _changed["footer"] = self.__view.get_footer(self.__record).serialize()
-            if "proposed" in _shown:
-                _changed["form"] = self.__view.get_form(self.__record).serialize()
-            if "info" in _shown:
-                _changed["info"] = _shown["info"]
-
-        return _changed
+        return self.__get_answer()
 
     # -----------------------------------------------------------------------
 
     def is_loading(self) -> bool:
-        """Return True if PF1 or PF2 goes.
+        """Return True if a long process goes.
 
         It is read in the file of the process the record names.
 
+        :raises: OSError: The file of the process exists, and it can't be read
         :return: (bool) False when the record names none
 
         """
-        if len(self.__record.get_process()) == 0:
-            return False
-        try:
-            _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
-        except ValueError as e:
-            logging.error(str(e))
-            return False
-
-        return _finished is False
+        return len(swappProcessManager.get_running_name({PROCESS_FIELD: self.__record.get_process()})) > 0
 
     # -----------------------------------------------------------------------
 
     def get_relevant_actions(self) -> list:
         """Return the actions whose preconditions hold.
 
-        While a dictionary is loading, no action is relevant. The action to
-        import one is relevant only when the server is the local one, and the
-        actions to save it, to export it, to search in it and to change it only
-        when a dictionary is open. The one to restore a token requires that one
-        was removed.
+        The action to import a dictionary is relevant only when the server is
+        the local one, the one to open a dictionary only when SPPAS provides
+        at least one, and the actions to save it, to export it, to search in
+        it and to change it only when a dictionary is open. The one to
+        syllabify it requires that SPPAS syllabifies at least one language, and
+        the one to restore a token that one was removed.
 
         :return: (list of str) The tasks of the actions
 
         """
         _relevant = list()
-        if self.__shows_loading() is True:
-            return _relevant
-
         if swapp_settings.served_locally is True:
             _relevant.append(TASK_IMPORT)
-        _relevant.append(TASK_OPEN)
+        if len(self.__model.get_langlist()) > 0:
+            _relevant.append(TASK_OPEN)
         _relevant.append(TASK_CREATE)
         if self.__record.is_open() is True:
             _relevant.append(TASK_SAVE)
@@ -347,6 +321,8 @@ class swappTailorphonController:
             _relevant.extend(RESULT_COLUMNS)
             _relevant.extend((TASK_ADD_TOKEN, TASK_REMOVE_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION,
                               TASK_REMOVE_PRONUNCIATION))
+            if self.__model.can_syllabify() is True:
+                _relevant.append(TASK_SYLLABIFY)
             if self.__has_removed() is True:
                 _relevant.append(TASK_RESTORE)
 
@@ -356,9 +332,109 @@ class swappTailorphonController:
     # Private
     # -----------------------------------------------------------------------
 
-    def __shows_loading(self) -> bool:
-        """Return True if this request shows the progress of a loading (bool)."""
-        return "loading" in self.__record.get_to_be_shown()
+    def __do_task(self) -> None:
+        """Do the task the user asked for, or start its process, and put in the record what is to be shown."""
+        _task = self.__record.get_task()
+        if _task == TASK_TAILOR:
+            self.__open()
+            return
+        if _task == TASK_TAILOR_FILE:
+            self.__import()
+            return
+        if _task == TASK_SAVE_RESULT:
+            self.__save_result()
+            return
+
+        _relevant = self.get_relevant_actions()
+        _action = self.__get_action_of_form()
+        if _action in _relevant:
+            self.__show_form(_action)
+        elif (_task in _relevant) is False:
+            return
+        elif _task == TASK_SAVE:
+            self.__save()
+        elif _task == TASK_SYLLABIFY:
+            self.__syllabify()
+        elif _task in TASKS_CHANGING_TOKENS:
+            self.__change_tokens()
+        else:
+            self.__search()
+
+    # -----------------------------------------------------------------------
+
+    def __show_form(self, action: str) -> None:
+        """Put in the record the form of an action, with what it proposes.
+
+        :param action: (str) The task of the action
+
+        """
+        self.__record.show("asked", action)
+        self.__record.show("languages", self.__model.get_langlist())
+        try:
+            _proposed = self.__get_proposed(action)
+        except Exception as e:
+            logging.error("The form of the action could not be filled in: {}".format(e))
+            self.__record.show("error", MSG_NOT_READ)
+            return
+
+        self.__record.show("proposed", _proposed)
+        self.__record.show("form", action)
+        if action in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION):
+            if len(_proposed["token"]) > 0 and len(_proposed["variants"]) == 0:
+                self.__record.show("error", MSG_NO_TOKEN.format(_proposed["token"]))
+
+    # -----------------------------------------------------------------------
+
+    def __get_answer(self) -> dict:
+        """Return what the page receives, written by the view from the record.
+
+        :return: (dict) As get_changed() says it
+
+        """
+        _shown = self.__record.get_to_be_shown()
+        _answer = dict()
+        if "form" in _shown:
+            _answer["form"] = self.__view.get_form(self.__record).serialize()
+
+        if "error" in _shown:
+            _answer["error"] = _shown["error"]
+        elif "progress" in _shown:
+            _answer["progress"] = self.__view.get_progress(self.__record).serialize()
+            _answer["record"] = self.__get_transmitted()
+        elif "question" in _shown or "result" in _shown:
+            _answer["dialog"] = self.__view.get_dialog(self.__record).serialize()
+        elif "written" in _shown:
+            _answer["dialog"] = self.__view.get_dialog(self.__record).serialize()
+            if "saved" in _shown:
+                _answer["footer"] = self.__view.get_footer(self.__record).serialize()
+        elif "pronunciations" in _shown:
+            _answer["table"] = self.__view.get_table(self.__record).serialize()
+            _answer["record"] = self.__get_transmitted()
+        elif "rows" in _shown:
+            _answer["rows"] = list()
+            for _token, _after, _rows in self.__view.get_rows(self.__record):
+                _answer["rows"].append({"token": _token, "after": _after, "rows": _rows})
+            _answer["relevant"] = self.__get_relevant_buttons()
+            _answer["footer"] = self.__view.get_footer(self.__record).serialize()
+            if "proposed" in _shown:
+                _answer["form"] = self.__view.get_form(self.__record).serialize()
+            if "info" in _shown:
+                _answer["info"] = _shown["info"]
+
+        return _answer
+
+    # -----------------------------------------------------------------------
+
+    def __get_transmitted(self) -> dict:
+        """Return what the page transmits from then on, but the name of the process, which its dialog holds.
+
+        :return: (dict) One entry per name of field
+
+        """
+        _transmitted = self.__record.serialize()
+        _transmitted.pop(PROCESS_FIELD, "")
+
+        return _transmitted
 
     # -----------------------------------------------------------------------
 
@@ -420,10 +496,12 @@ class swappTailorphonController:
         """Return what the form of an action proposes.
 
         :param task: (str) The task of the action
-        :return: (dict) The units and the relevant ones, or the thresholds, or the removed tokens, or what the
-            user wrote with what the change needs, or nothing
+        :return: (dict) The languages, or the units and the relevant ones, or the thresholds, or the removed
+            tokens, or what the user wrote with what the change needs, or nothing
 
         """
+        if task == TASK_SYLLABIFY:
+            return self.__get_proposed_languages()
         if task == TASK_DISTRIBUTION:
             return {"units": self.__model.get_units(), "relevant_units": self.__get_relevant_units()}
         if task == TASK_SUSPICIOUS:
@@ -434,6 +512,28 @@ class swappTailorphonController:
             return self.__get_proposed_change(task)
 
         return dict()
+
+    # -----------------------------------------------------------------------
+
+    def __get_proposed_languages(self) -> dict:
+        """Return the languages SPPAS syllabifies, the one of the dictionary first.
+
+        A new language is found by its code. The language which is chosen is
+        the first one.
+
+        :raises: IOError: The state of the dictionary cannot be read
+        :return: (dict) The languages, and the one which is chosen
+
+        """
+        _filename, _saved, _language, _code = self.__model.read_state()
+        if len(_code) > 0:
+            _language = _code
+        _languages = self.__model.get_syll_langlist()
+        if _language in _languages:
+            _languages.remove(_language)
+            _languages.insert(0, _language)
+
+        return {"languages": _languages, "language": _languages[0]}
 
     # -----------------------------------------------------------------------
 
@@ -458,8 +558,10 @@ class swappTailorphonController:
                 _proposed["pronunciations"].append("")
 
         if task in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION) and len(_proposed["token"]) > 0:
-            for _token, _pronunciation in self.__model.look_up(_proposed["token"]):
-                _proposed["variants"].append(_pronunciation)
+            _dictionary = self.__model.read_dictionary()
+            if _proposed["token"] in _dictionary:
+                for _row in self.__get_token_rows(_dictionary, _proposed["token"]):
+                    _proposed["variants"].append(_row[1])
 
         if task in (TASK_ADD_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION):
             _proposed["phonemes"] = self.__model.get_dictionary_phonemes()
@@ -487,37 +589,233 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
-    def __search(self) -> None:
-        """Do the search the user asked for, and put in the record what it found, or why it failed."""
-        _task = self.__record.get_task()
-        _token = self.__record.get_token()
+    def __syllabify(self) -> None:
+        """Start the process which syllabifies the dictionary, with the rules of the language the user chose."""
+        if (self.__record.get_language() in self.__model.get_syll_langlist()) is False:
+            self.__record.show("error", MSG_NO_SYLLABIFICATION)
+            return
+
+        self.__start(self.__model.syllabify, (self.__record.get_language(),), MSG_SYLLABIFYING)
+
+    # -----------------------------------------------------------------------
+
+    def __save(self) -> None:
+        """Save the dictionary, once the user has answered yes when it is a dictionary of SPPAS which is replaced."""
         try:
-            if _task == TASK_LOOK_UP:
-                _rows = self.__model.look_up(_token)
-                self.__show_result({"token": _token}, _rows, len(_rows))
-            elif _task == TASK_DISTRIBUTION:
-                self.__compute_distribution()
-            elif _task == TASK_HOMOPHONES:
-                _rows = self.__model.get_homophones()
-                self.__show_result(dict(), _rows, len(_rows))
-            elif _task == TASK_MINIMAL_PAIRS:
-                self.__find_minimal_pairs()
-            elif _task == TASK_ORTHOGRAPHIC_NEIGHBORS:
-                _rows = self.__model.get_orthographic_neighbors(_token)
-                self.__show_result({"token": _token}, _rows, len(_rows))
-            elif _task == TASK_PRONUNCIATION_NEIGHBORS:
-                _rows = self.__model.get_pronunciation_neighbors(_token)
-                self.__show_result({"token": _token}, _rows, len(_rows))
-            elif _task == TASK_SUSPICIOUS:
-                self.__find_suspicious_pronunciations()
-        except sppasKeyError:
-            self.__record.show("error", MSG_NO_TOKEN.format(_token))
-        except sppasValueError as e:
-            logging.error("The dictionary could not be searched: {}".format(e))
-            self.__record.show("error", MSG_NO_RULES)
+            if self.__can_replace_reference() is False:
+                return
+            _filename = self.__model.save()
+            self.__show_written(_filename)
+            self.__show_state()
+        except Exception as e:
+            logging.error("The dictionary could not be saved: {}".format(e))
+            self.__record.show("error", MSG_NOT_SAVED)
+
+    # -----------------------------------------------------------------------
+
+    def __can_replace_reference(self) -> bool:
+        """Return True if the dictionary can be saved in its file.
+
+        When it is the one of a dictionary of SPPAS, the user is asked first,
+        and nothing is saved without a yes. Online, no file is replaced.
+
+        :raises: IOError: The state of the dictionary cannot be read
+        :return: (bool)
+
+        """
+        if swapp_settings.served_locally is False or self.__record.get_answer() == ANSWER_YES:
+            return True
+        if self.__record.get_answer() == ANSWER_NO:
+            return False
+
+        _filename, _saved, _language, _code = self.__model.read_state()
+        if self.__is_reference(_filename) is False:
+            return True
+
+        self.__record.show("question", MSG_REPLACE_REFERENCE.format(os.path.basename(_filename)))
+        return False
+
+    # -----------------------------------------------------------------------
+
+    def __is_reference(self, filename: str) -> bool:
+        """Return True if a file is the one of a dictionary of SPPAS, whatever the language.
+
+        :param filename: (str) Name of the file, with its path
+        :return: (bool) False if the file is no longer there
+
+        """
+        if os.path.exists(filename) is False:
+            return False
+
+        for _language in self.__model.get_langlist():
+            if os.path.samefile(filename, self.__model.get_langresource(_language)) is True:
+                return True
+
+        return False
+
+    # -----------------------------------------------------------------------
+
+    def __search(self) -> None:
+        """Look up the token the user asked for, or start the process of the search they asked for."""
+        _task = self.__record.get_task()
+        if _task == TASK_LOOK_UP:
+            self.__look_up()
+            return
+
+        _given = self.__get_given(_task)
+        if _task == TASK_DISTRIBUTION:
+            # The dictionary is read only for a unit which requires that it is syllabified.
+            if _given["unit"] != UNIT_PHONEMES and (_given["unit"] in self.__get_relevant_units()) is False:
+                return
+            if _given["n"] < 1:
+                self.__record.show("error", MSG_WRONG_N)
+                return
+        if _task == TASK_SUSPICIOUS and len(_given) == 0:
+            self.__record.show("error", MSG_WRONG_THRESHOLDS)
+            return
+
+        self.__start(self.__model.perform, (_task, _given), swappResultDialog.get_summary(_task, _given))
+
+    # -----------------------------------------------------------------------
+
+    def __look_up(self) -> None:
+        """Look up the token the user asked for, and put in the record what was found, or why it failed."""
+        try:
+            _rows = self.__model.look_up(self.__record.get_token())
         except Exception as e:
             logging.error("The dictionary of the session could not be read: {}".format(e))
             self.__record.show("error", MSG_NOT_READ)
+            return
+
+        self.__show_result(self.__get_given(TASK_LOOK_UP), _rows, len(_rows), True)
+
+    # -----------------------------------------------------------------------
+
+    def __get_given(self, task: str) -> dict:
+        """Return what a search is given, among what the user gave.
+
+        :param task: (str) The task of the search
+        :return: (dict) "token", or "n" and "unit", or "limit" for the minimal pairs, or the thresholds, or nothing
+
+        """
+        if task in (TASK_LOOK_UP, TASK_ORTHOGRAPHIC_NEIGHBORS, TASK_PRONUNCIATION_NEIGHBORS):
+            return {"token": self.__record.get_token()}
+        if task == TASK_DISTRIBUTION:
+            return {"n": self.__record.get_n(), "unit": self.__record.get_unit()}
+        if task == TASK_MINIMAL_PAIRS:
+            return {"limit": swappTailorphonController.__get_limit()}
+        if task == TASK_SUSPICIOUS:
+            return self.__record.get_thresholds()
+
+        return dict()
+
+    # -----------------------------------------------------------------------
+
+    def __show_found(self) -> None:
+        """Put in the record what the process of a search found.
+
+        The result which is read is the one of this search, and no other.
+
+        """
+        _task = self.__record.get_task()
+        _given = self.__get_given(_task)
+        try:
+            _found_by, _searched, _found = self.__model.read_result()
+        except Exception as e:
+            logging.error("The result could not be read: {}".format(e))
+            self.__record.show("error", MSG_NOT_PERFORMED)
+            return
+        if _found_by != _task or _searched != _given:
+            logging.error("The result is the one of {}, and not of {}".format(_found_by, _task))
+            self.__record.show("error", MSG_NOT_PERFORMED)
+            return
+
+        if isinstance(_found, dict) is True:
+            self.__show_result(_given, list(), _found["pairs"], self.__model.accepts_size(_found["size"]))
+            return
+
+        self.__show_result(_given, _found, len(_found), True)
+
+    # -----------------------------------------------------------------------
+
+    def __save_result(self) -> None:
+        """Save the result the user sees in the file they give, or start the process which finds it again.
+
+        The result is the one of the task the dialog transmits, and no other.
+        The minimal pairs which were only counted are found again.
+
+        """
+        if self.__record.is_open() is False:
+            return
+        _refused = self.__get_refused_file()
+        if len(_refused) > 0:
+            self.__record.show("error", _refused)
+            return
+
+        _task = self.__record.get_result_task()
+        _given = self.__get_given(_task)
+        _file = {"path": self.__record.get_path(), "name": self.__record.get_name()}
+        try:
+            _found_by, _searched, _found = self.__model.read_result()
+            if _found_by == _task and _searched == _given and isinstance(_found, dict) is True:
+                if self.__model.accepts_size(_found["size"]) is False:
+                    self.__record.show("error", MSG_TOO_LARGE)
+                    return
+                self.__start(self.__model.perform, (TASK_SAVE_RESULT, _file), MSG_SAVE_RESULT)
+                return
+            _filename = self.__model.export_result(_task, _given, RESULT_COLUMNS[_task], _file["path"], _file["name"])
+            self.__show_written(_filename)
+        except FileExistsError:
+            self.__record.show("error", MSG_FILE_EXISTS.format(_file["name"]))
+        except Exception as e:
+            logging.error("The result could not be saved: {}".format(e))
+            self.__record.show("error", MSG_RESULT_NOT_SAVED)
+
+    # -----------------------------------------------------------------------
+
+    def __get_refused_file(self) -> str:
+        """Return why a result can't be saved in the file the user gave.
+
+        Online, the file is downloaded: only its name is given, and no file of
+        the user is replaced.
+
+        :return: (str) Empty if it can
+
+        """
+        _name = self.__record.get_name()
+        if _name in ("", os.curdir, os.pardir) or os.path.basename(_name) != _name:
+            return MSG_WRONG_FILE_NAME
+        if swapp_settings.served_locally is False:
+            return ""
+
+        if os.path.isdir(self.__record.get_path()) is False:
+            return MSG_NO_PATH
+        if os.path.exists(os.path.join(self.__record.get_path(), _name)) is True:
+            return MSG_FILE_EXISTS.format(_name)
+
+        return ""
+
+    # -----------------------------------------------------------------------
+
+    def __show_saved_pairs(self) -> None:
+        """Put in the record the file the process wrote the minimal pairs in, once it is given back."""
+        try:
+            _found_by, _searched, _found = self.__model.read_result()
+            self.__model.give_back(_found["filename"])
+            self.__show_written(_found["filename"])
+        except Exception as e:
+            logging.error("The file of the minimal pairs could not be given back: {}".format(e))
+            self.__record.show("error", MSG_RESULT_NOT_SAVED)
+
+    # -----------------------------------------------------------------------
+
+    def __show_written(self, filename: str) -> None:
+        """Put in the record a file which was written for the user, and the address it is downloaded at.
+
+        :param filename: (str) Name of the file, with its path
+
+        """
+        self.__record.show("written", {"filename": filename, "address": self.__model.get_address(filename)})
 
     # -----------------------------------------------------------------------
 
@@ -600,7 +898,7 @@ class swappTailorphonController:
         _after = ""
         for _token in _dictionary:
             if _token in tokens:
-                _rows.append((_token, _after, swappTailorphonController.__get_token_rows(_dictionary, _token)))
+                _rows.append((_token, _after, self.__get_token_rows(_dictionary, _token)))
             _after = _token
         self.__record.show("rows", _rows)
 
@@ -648,75 +946,28 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
-    def __show_result(self, given: dict, rows: list, found: int) -> None:
+    def __show_result(self, given: dict, rows: list, found: int, accepted: bool) -> None:
         """Put in the record what a search found.
 
         :param given: (dict) What the search was given
         :param rows: (list of tuple) What is shown, one string per column each
         :param found: (int) How many rows the search found
+        :param accepted: (bool) False when the file which would have them all is too large to be saved
 
         """
         self.__record.show("result", {"given": given, "columns": RESULT_COLUMNS[self.__record.get_task()],
-                                      "rows": rows, "found": found})
+                                      "rows": rows, "found": found, "accepted": accepted,
+                                      "local": swapp_settings.served_locally})
 
     # -----------------------------------------------------------------------
 
-    def __compute_distribution(self) -> None:
-        """Compute the distribution the user asked for.
-
-        Nothing is computed over a unit which is not relevant.
-
-        """
-        _n = self.__record.get_n()
-        _unit = self.__record.get_unit()
-        if (_unit in self.__get_relevant_units()) is False:
-            return
-        if _n < 1:
-            self.__record.show("error", MSG_WRONG_N)
-            return
-
-        _rows = list()
-        for _ngram, _occurrences in self.__model.get_distribution(_n, _unit):
-            _rows.append((_ngram, str(_occurrences)))
-        self.__show_result({"n": _n, "unit": _unit}, _rows, len(_rows))
-
-    # -----------------------------------------------------------------------
-
-    def __find_minimal_pairs(self) -> None:
-        """Find the minimal pairs, and only say how many there are when they are too many."""
-        _pairs = self.__model.get_minimal_pairs()
-        _limit = MINIMAL_PAIRS_ONLINE
+    @staticmethod
+    def __get_limit() -> int:
+        """Return the number of minimal pairs above which they are only counted, for the server of the page (int)."""
         if swapp_settings.served_locally is True:
-            _limit = MINIMAL_PAIRS_LOCAL
+            return MINIMAL_PAIRS_LOCAL
 
-        _shown = _pairs
-        if len(_pairs) > _limit:
-            _shown = list()
-        self.__show_result(dict(), _shown, len(_pairs))
-
-    # -----------------------------------------------------------------------
-
-    def __find_suspicious_pronunciations(self) -> None:
-        """Find the suspicious pronunciations, with why each one is."""
-        _thresholds = self.__record.get_thresholds()
-        if len(_thresholds) == 0:
-            self.__record.show("error", MSG_WRONG_THRESHOLDS)
-            return
-
-        _rows = list()
-        for _found in self.__model.get_suspicious_pronunciations(_thresholds):
-            _token, _pronunciation, _phonemes, _characters, _exceeded = _found
-            _why = MSG_MORE
-            if _exceeded == FEWER:
-                _why = MSG_FEWER
-            _counted = MSG_PHONEMES.format(_phonemes)
-            if _phonemes == 1:
-                _counted = MSG_ONE_PHONEME
-            _length = MSG_CHARACTERS.format(_characters)
-            if _characters == 1:
-                _length = MSG_ONE_CHARACTER
-            _rows.append((_token, _pronunciation, _why.format(_counted, _length, str(_thresholds[_exceeded]))))
-        self.__show_result(_thresholds, _rows, len(_rows))
+        return MINIMAL_PAIRS_ONLINE
 
     # -----------------------------------------------------------------------
 
@@ -735,27 +986,30 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
-    def __ask_for_file(self) -> None:
-        """Ask the user for the file of the dictionary to import.
+    def __prepare_import(self) -> None:
+        """Ask for the folder of the session, before the user imports a dictionary.
 
-        It is asked for only when the server is the local one, and once there
-        is a folder of the session.
+        A dictionary is imported only when the server is the local one. When
+        this machine has no window to choose a file, the section of the files
+        asks for it.
 
         """
         if (TASK_IMPORT in self.get_relevant_actions()) is False:
             return
 
-        if self.__make_folder() is True:
+        if self.__make_folder() is True and self.__model.has_file_chooser() is False:
             self.__model.ask_for_one_file()
 
     # -----------------------------------------------------------------------
 
     def __import(self) -> None:
-        """Load the file the user gave, written for the language they gave.
+        """Ask the user for a file, and load it, written for the language they gave.
 
         A dictionary is imported only when the server is the local one, and
         when its language is one of SPPAS, or a new one whose code is not the
-        one of a language of SPPAS.
+        one of a language of SPPAS. The window to choose the file is opened
+        only then: nothing is done when it is closed without any file. Without
+        this window, the file is the one given in the section of the files.
 
         """
         if (TASK_IMPORT in self.get_relevant_actions()) is False:
@@ -763,18 +1017,20 @@ class swappTailorphonController:
         if self.__can_replace() is False:
             return
 
-        _given = self.__model.get_given_files()
-        if len(_given) != 1:
-            self.__record.show("error", MSG_ONE_EXPECTED)
-            return
-
         _refused = self.__get_refused_language()
         if len(_refused) > 0:
             self.__record.show("error", _refused)
             return
+        if self.__make_folder() is False:
+            return
 
-        if self.__make_folder() is True:
+        if self.__model.has_file_chooser() is True:
+            self.__model.ask_for_one_file()
+        _given = self.__model.get_given_files()
+        if len(_given) == 1:
             self.__load(_given[0])
+        elif self.__model.has_file_chooser() is False:
+            self.__record.show("error", MSG_ONE_EXPECTED)
 
     # -----------------------------------------------------------------------
 
@@ -793,8 +1049,8 @@ class swappTailorphonController:
                 return MSG_NO_LANGUAGE
             return ""
 
-        if len(self.__record.get_language()) == 0 or len(self.__record.get_code()) == 0:
-            return MSG_NO_NAME_OR_CODE
+        if len(self.__record.get_code()) == 0:
+            return MSG_NO_CODE
         if re.fullmatch(CODE_PATTERN, self.__record.get_code()) is None:
             return MSG_WRONG_CODE
         for _language in _languages:
@@ -859,46 +1115,155 @@ class swappTailorphonController:
         :param source: (str) Name of the file of the dictionary, with its path
 
         """
-        _process = swappProcess.start(self.__model.tailor,
-                                      (source, self.__record.get_language(), self.__record.get_code()))
-        self.__record.set_open(True)
-        self.__record.set_process(_process.get_name())
-        self.__record.show("loading", self.__model.get_loading_message(source))
+        self.__start(self.__model.tailor, (source, self.__record.get_language(), self.__record.get_code()),
+                     self.__model.get_loading_message(source))
 
     # -----------------------------------------------------------------------
 
-    def __end_loading(self) -> None:
-        """Forget the process of the loading, which has ended.
+    def __start(self, operation, given: tuple, label: str) -> None:
+        """Start a long process, and put in the record its progress, or that it could not be started.
 
-        What it said is why the dictionary could not be loaded: the one which
-        was open, if any, still is.
+        :param operation: (callable) The operation of the model which is performed
+        :param given: (tuple) What this operation is given, but the progress
+        :param label: (str) What the progress measures
+
+        """
+        try:
+            _process = swappProcess.start(operation, given)
+        except OSError as e:
+            logging.error("The process could not be started: {}".format(e))
+            self.__record.show("error", MSG_NOT_PERFORMED)
+            return
+
+        self.__record.set_process(_process.get_name())
+        self.__show_progress(label)
+
+    # -----------------------------------------------------------------------
+
+    def __show_running(self) -> None:
+        """Put in the record the progress of the process the page follows, as it says it itself."""
+        _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
+        self.__show_progress(_header)
+
+    # -----------------------------------------------------------------------
+
+    def __show_progress(self, label: str) -> None:
+        """Put in the record the progress of the process, and how the page asks for what it gave.
+
+        A search, the syllabification, or saving a result, leaves the page
+        the same. The page is asked for otherwise: its dictionary is a new one.
+
+        :param label: (str) What the progress measures
+
+        """
+        _event = "event_bake"
+        _task = self.__record.get_task()
+        if _task in RESULT_COLUMNS or _task in (TASK_SYLLABIFY, TASK_SAVE_RESULT):
+            _event = "event_name"
+        self.__record.show("progress", {"label": label, "event": _event})
+
+    # -----------------------------------------------------------------------
+
+    def __end_process(self) -> bool:
+        """Forget the process which has ended, and put in the record why it failed, if so.
+
+        The dictionary which was open, if any, still is when it failed.
+
+        :return: (bool) True if it succeeded
 
         """
         try:
             _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
-        except ValueError:
+        except ValueError as e:
+            logging.error(str(e))
             _text = ""
         self.__record.set_process("")
+        self.__record.set_open(self.__model.has_dictionary())
 
         if len(_text) > 0:
             self.__record.show("error", _text)
-            if self.__model.has_dictionary() is False:
-                self.__record.set_open(False)
+            return False
+        return True
+
+    # -----------------------------------------------------------------------
+
+    def __end_loading(self) -> str:
+        """End the process which has ended, for the page which is asked for then.
+
+        The table shows the dictionary with its syllables if it has some: the
+        one which was just loaded has none. It shows what it showed when the
+        dictionary could not be loaded.
+
+        :return: (str) The task of the action whose form stays, empty when the dictionary was loaded
+
+        """
+        if self.__end_process() is True:
+            self.__record.set_shown_task(self.__get_task_to_show())
+            return ""
+
+        if self.__record.get_task() == TASK_TAILOR:
+            return TASK_OPEN
+        if self.__record.get_task() == TASK_TAILOR_FILE:
+            return TASK_IMPORT
+        return ""
+
+    # -----------------------------------------------------------------------
+
+    def __show_what_process_gave(self) -> None:
+        """Put in the record what the process which has ended gave, or why it failed."""
+        if self.__end_process() is False:
+            return
+
+        if self.__record.get_task() == TASK_SYLLABIFY:
+            self.__record.set_shown_task(TASK_SYLLABIFY)
+            self.__show_dictionary()
+        elif self.__record.get_task() == TASK_SAVE_RESULT:
+            self.__show_saved_pairs()
+        elif self.__record.get_task() in RESULT_COLUMNS:
+            self.__show_found()
+
+    # -----------------------------------------------------------------------
+
+    def __get_task_to_show(self) -> str:
+        """Return the task which gives what the table shows once a process has succeeded.
+
+        :return: (str) TASK_SYLLABIFY if the dictionary is syllabified, empty otherwise
+
+        """
+        try:
+            if self.__model.is_syllabified() is True:
+                return TASK_SYLLABIFY
+        except Exception as e:
+            logging.error("The syllables of the dictionary could not be read: {}".format(e))
+
+        return ""
 
     # -----------------------------------------------------------------------
 
     def __show_dictionary(self) -> None:
-        """Put in the record the dictionary of the session, and the state of its file."""
+        """Put in the record the dictionary of the session, and the state of its file.
+
+        When SPPAS has no more the rules it was syllabified with, it is said,
+        and the dictionary is shown alone.
+
+        """
         try:
-            _dictionary = self.__model.read_dictionary()
             self.__show_state()
+            _dictionary = self.__model.read_dictionary()
+            try:
+                _rows = self.__get_pronunciations(_dictionary)
+            except (sppasKeyError, sppasValueError) as e:
+                logging.error("The syllables of the dictionary can't be shown: {}".format(e))
+                self.__record.show("error", MSG_NO_RULES)
+                self.__record.set_shown_task("")
+                _rows = self.__get_pronunciations(_dictionary)
         except Exception as e:
             logging.error("The dictionary of the session could not be read: {}".format(e))
             self.__record.show("error", MSG_NOT_READ)
             self.__record.set_open(False)
             return
 
-        self.__record.show("pronunciations", swappTailorphonController.__get_pronunciations(_dictionary))
+        self.__record.show("pronunciations", _rows)
 
     # -----------------------------------------------------------------------
 
@@ -919,31 +1284,41 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
-    @staticmethod
-    def __get_pronunciations(dictionary: sppasDictPron) -> list:
-        """Return the pronunciations of a dictionary, each one with its token.
+    def __get_pronunciations(self, dictionary: sppasDictPron) -> list:
+        """Return the pronunciations of a dictionary, each one with its token, and the columns the table shows.
 
         :param dictionary: (sppasDictPron) The dictionary
-        :return: (list of tuple) A token and one of its pronunciations each
+        :raises: IOError: The syllables cannot be read
+        :raises: sppasKeyError: The table shows the syllables, and there is none
+        :raises: sppasValueError: SPPAS has no more the rules which were applied
+        :return: (list of tuple) A token and one of its pronunciations each, with its syllables if they are shown
 
         """
+        if self.__record.get_shown_task() == TASK_SYLLABIFY:
+            return self.__model.get_syllabified(list(dictionary))
+
         _pronunciations = list()
         for _token in dictionary:
-            _pronunciations.extend(swappTailorphonController.__get_token_rows(dictionary, _token))
+            _pronunciations.extend(self.__get_token_rows(dictionary, _token))
 
         return _pronunciations
 
     # -----------------------------------------------------------------------
 
-    @staticmethod
-    def __get_token_rows(dictionary: sppasDictPron, token: str) -> list:
-        """Return the rows of a token of a dictionary.
+    def __get_token_rows(self, dictionary: sppasDictPron, token: str) -> list:
+        """Return the rows of a token of a dictionary, with the columns the table shows.
 
         :param dictionary: (sppasDictPron) The dictionary
         :param token: (str) One of its tokens
-        :return: (list of tuple) The token and one of its pronunciations each
+        :raises: IOError: The syllables cannot be read
+        :raises: sppasKeyError: The table shows the syllables, and there is none
+        :raises: sppasValueError: SPPAS has no more the rules which were applied
+        :return: (list of tuple) The token and one of its pronunciations each, with its syllables if they are shown
 
         """
+        if self.__record.get_shown_task() == TASK_SYLLABIFY:
+            return self.__model.get_syllabified([token])
+
         _rows = list()
         for _pronunciation in dictionary.get(token).split(separators.variants):
             _rows.append((token, _pronunciation))

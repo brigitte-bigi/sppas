@@ -40,6 +40,7 @@
 """
 
 from __future__ import annotations
+from collections.abc import Iterator
 
 from sppas.core.config import separators
 from sppas.core.config import symbols
@@ -191,13 +192,28 @@ class sppasDictPronStats:
     def get_minimal_pairs(self) -> list:
         """Find the minimal pairs.
 
+        :return: (list of tuple) The minimal pairs, as iter_minimal_pairs() gives them
+
+        """
+        return list(self.iter_minimal_pairs())
+
+    # ------------------------------------------------------------------
+
+    def iter_minimal_pairs(self) -> Iterator:
+        """Find the minimal pairs, one after the other, without holding them all.
+
         Two tokens are a minimal pair when a single phoneme is replaced by
         another one between a pronunciation of the first and a pronunciation
-        of the second. The pronunciations which are the same once the phoneme
-        at a given rank is masked are gathered, then compared: comparing each
-        pronunciation with all the others would be far too long.
+        of the second. They are given once, whatever the number of their
+        pronunciations which differ so: all of these are given, each one once,
+        in the order of the dictionary.
 
-        :return: (list of tuple) A token, its pronunciation, another token and its pronunciation each
+        The pronunciations which are the same once the phoneme at a given rank
+        is masked are gathered, then compared: comparing each pronunciation
+        with all the others would be far too long.
+
+        :return: (iterator of tuple) A token, its pronunciations, another token and its pronunciations each, the
+            pronunciations of a token being in one string, with the separator of the variants
 
         """
         entries = self.get_tokens()
@@ -208,18 +224,28 @@ class sppasDictPronStats:
                     gathered[masked] = list()
                 gathered[masked].append(i)
 
-        pairs = list()
-        for i, (token, pronunciation) in enumerate(entries):
-            others = list()
-            for masked in sppasDictPronStats.__get_masked(pronunciation):
-                for j in gathered[masked]:
-                    other, other_pronunciation = entries[j]
-                    if j > i and other != token and other_pronunciation != pronunciation:
-                        others.append(j)
-            for j in sorted(others):
-                pairs.append(entries[i] + entries[j])
+        # The entries of a token follow each other.
+        first = 0
+        while first < len(entries):
+            token = entries[first][0]
+            following = first
+            differing = dict()
+            while following < len(entries) and entries[following][0] == token:
+                for masked in sppasDictPronStats.__get_masked(entries[following][1]):
+                    for j in gathered[masked]:
+                        other, other_pronunciation = entries[j]
+                        if j > following and other != token and other_pronunciation != entries[following][1]:
+                            if (other in differing) is False:
+                                differing[other] = (set(), set())
+                            differing[other][0].add(following)
+                            differing[other][1].add(j)
+                following += 1
 
-        return pairs
+            for other in sorted(differing, key=lambda name: min(differing[name][1])):
+                own, others = differing[other]
+                yield (token, sppasDictPronStats.__join_pronunciations(entries, own),
+                       other, sppasDictPronStats.__join_pronunciations(entries, others))
+            first = following
 
     # ------------------------------------------------------------------
 
@@ -333,6 +359,23 @@ class sppasDictPronStats:
                 occurrences[ngram] = occurrences.get(ngram, 0) + items[item]
 
         return sorted(occurrences.items(), key=lambda occurrence: occurrence[1], reverse=True)
+
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def __join_pronunciations(entries: list, ranks: set) -> str:
+        """Return the pronunciations of entries in one string, in the order of the dictionary.
+
+        :param entries: (list of tuple) A token and one of its pronunciations each
+        :param ranks: (set of int) The ranks of the entries whose pronunciation is given
+        :return: (str) The pronunciations, with the separator of the variants
+
+        """
+        pronunciations = list()
+        for i in sorted(ranks):
+            pronunciations.append(entries[i][1])
+
+        return separators.variants.join(pronunciations)
 
     # ------------------------------------------------------------------
 

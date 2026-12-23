@@ -38,6 +38,9 @@
 
 """
 
+from sppas.core.config import cfg
+from sppas.src.wkps import sppasWorkspace
+
 from ..services.files import swappFilesManager
 from ..services.files import swappWorkspaceFiles
 from ..swapp_base.swapp_provision import swappBaseProvision
@@ -81,6 +84,20 @@ class swappModelProvision(swappBaseProvision):
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def has_file_chooser() -> bool:
+        """Return True if the user can choose a file in a window of this machine.
+
+        Without this window, the user sends the file with the section of the
+        files.
+
+        :return: (bool)
+
+        """
+        return cfg.feature_installed("tkinter")
+
+    # -----------------------------------------------------------------------
+
     def get_given_files(self) -> list:
         """Return the files the user gave.
 
@@ -92,3 +109,16 @@ class swappModelProvision(swappBaseProvision):
             _names.append(_file.get_id())
 
         return _names
+
+    # -----------------------------------------------------------------------
+
+    def give_back(self, filename: str) -> None:
+        """Give back a file Tailorphon wrote for the user.
+
+        :param filename: (str) Name of the file, with its path
+        :raises: OSError: The file cannot be read
+
+        """
+        _produced = sppasWorkspace()
+        _produced.add_file(filename)
+        self.produced(_produced)

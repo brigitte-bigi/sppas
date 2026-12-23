@@ -40,6 +40,7 @@
 
 from __future__ import annotations
 import html
+import os
 
 from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLNode
@@ -51,11 +52,11 @@ from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
 from sppas.ui import _
 
-from ..nodes import swappProgressBar
 from ..nodes.dialogs.hdialog import MSG_ACTION_NO
 from ..nodes.dialogs.hdialog import MSG_ACTION_YES
-from ..swapp_base.swapp_process import PROCESS_FIELD
+from ..services.files.files_view import MSG_BROWSE
 
+from .tailorphon_consultation import MSG_NO_TOKEN
 from .tailorphon_consultation import UNIT_PHONEMES
 from .tailorphon_consultation import UNIT_SYLLABLES
 from .tailorphon_consultation import UNIT_SYLLABLE_CLASSES
@@ -68,13 +69,20 @@ from .tailorphon_record import FIELD_ASKING_TASK
 from .tailorphon_record import FIELD_IMPORT_CHOICE
 from .tailorphon_record import FIELD_IMPORT_CODE
 from .tailorphon_record import FIELD_IMPORT_LANGUAGE
-from .tailorphon_record import FIELD_IMPORT_NAME
 from .tailorphon_record import FIELD_N
+from .tailorphon_record import FIELD_NAME
 from .tailorphon_record import FIELD_NEW_PRONUNCIATION
 from .tailorphon_record import FIELD_OPEN_LANGUAGE
+from .tailorphon_record import FIELD_PATH
 from .tailorphon_record import FIELD_PRONUNCIATION
 from .tailorphon_record import FIELD_PRONUNCIATIONS
 from .tailorphon_record import FIELD_RANK
+from .tailorphon_record import FIELD_RESULT_N
+from .tailorphon_record import FIELD_RESULT_TASK
+from .tailorphon_record import FIELD_RESULT_THRESHOLDS
+from .tailorphon_record import FIELD_RESULT_TOKEN
+from .tailorphon_record import FIELD_RESULT_UNIT
+from .tailorphon_record import FIELD_RULES_LANGUAGE
 from .tailorphon_record import FIELD_THRESHOLDS
 from .tailorphon_record import FIELD_TOKEN
 from .tailorphon_record import FIELD_UNIT
@@ -104,6 +112,7 @@ from .tailorphon_record import TASK_CHANGE_PRONUNCIATION
 from .tailorphon_record import TASK_REMOVE_PRONUNCIATION
 from .tailorphon_record import TASK_REMOVE_PRONUNCIATIONS
 from .tailorphon_record import TASK_RESTORE
+from .tailorphon_record import TASK_SAVE_RESULT
 from .tailorphon_record import TASK_SUSPICIOUS
 from .tailorphon_record import TASK_WITHOUT_PRONUNCIATION
 from .tailorphon_record import TASK_SUGGEST
@@ -151,6 +160,9 @@ ID_CONFIRMATION_DIALOG = "tailorphon_confirmation_dialog"
 
 # The actions to import a dictionary, to open one and to create one, which their button of the menu shows.
 ID_IMPORT_PANEL = "tailorphon_import_panel"
+ID_IMPORT_BUTTON = "tailorphon_import_button"
+ID_IMPORT_STATE = "tailorphon_import_state"
+ID_OPEN_STATE = "tailorphon_open_state"
 ID_OPEN_PANEL = "tailorphon_open_panel"
 ID_CREATE_PANEL = "tailorphon_create_panel"
 
@@ -158,7 +170,6 @@ ID_CREATE_PANEL = "tailorphon_create_panel"
 # them under, which is also the identifier of the field; the one of a choice is
 # followed by its value.
 ID_IMPORT_LANGUAGE = FIELD_IMPORT_LANGUAGE
-ID_IMPORT_NAME = FIELD_IMPORT_NAME
 ID_IMPORT_CODE = FIELD_IMPORT_CODE
 ID_IMPORT_CHOICE = FIELD_IMPORT_CHOICE + "_{:s}"
 
@@ -179,7 +190,6 @@ MSG_LANGUAGE_OF_DICTIONARY = _("Language of the dictionary")
 MSG_LANGUAGE_OF_SPPAS = _("A language of SPPAS")
 MSG_LANGUAGE_NEW = _("A new language")
 MSG_CHOOSE_LANGUAGE = _("Choose a language")
-MSG_LANGUAGE_NAME = _("Name of the new language")
 MSG_LANGUAGE_CODE = _("Code of the new language")
 MSG_IMPORT = _("Import")
 MSG_OPEN = _("Open")
@@ -188,8 +198,12 @@ MSG_SAVE = _("Save")
 MSG_EXPORT = _("Export")
 MSG_NEW_DICTIONARY = _("A new dictionary")
 MSG_PRONUNCIATIONS = _("The tokens and their pronunciations")
+MSG_SYLLABIFIED = _("The tokens and their pronunciations, syllabified")
 MSG_TOKEN = _("Token")
 MSG_PRONUNCIATION = _("Pronunciation")
+MSG_SYLLABLES = _("Syllables")
+MSG_SYLLABLE_CLASSES = _("Syllable classes")
+MSG_SYLLABLE_STRUCTURES = _("Syllable structures")
 MSG_SAVED = _("{:s} — what you see is saved")
 MSG_NOT_SAVED = _("{:s} — what you see is not saved")
 
@@ -260,6 +274,8 @@ MSG_THRESHOLDS = {
 }
 MSG_LOOK_UP = _("Look up")
 MSG_COMPUTE = _("Compute")
+MSG_SYLLABIFY = _("Syllabify")
+MSG_RULES_LANGUAGE = _("Language whose rules are applied")
 
 # The button of each action which changes the dictionary.
 MSG_CHANGES = {
@@ -274,6 +290,9 @@ MSG_ONE_MORE = _("Add a pronunciation")
 MSG_NUMBERED_PRONUNCIATION = _("Pronunciation {:d}")
 MSG_NEW_PRONUNCIATION = _("New pronunciation")
 MSG_REMOVED_TOKENS = _("The removed tokens")
+MSG_NO_LANGUAGE = _("Choose the language of the dictionary, or give a new one.")
+MSG_FILE_WRITTEN = _("The file was written: {:s}")
+MSG_FILE_READY = _("The file is ready. Download it:")
 MSG_RANK = _("Rank")
 MSG_REMOVED_TOKEN = _("{:s} (rank {:d})")
 MSG_PHONEMES = _("Phonemes")
@@ -296,8 +315,11 @@ MSG_RESULTS = {
 }
 MSG_GIVEN = _("{:s}: {:s}")
 MSG_NOTHING_FOUND = _("Nothing was found.")
-MSG_NO_TOKEN = _("The dictionary does not contain \"{:s}\".")
 MSG_TOO_MANY = _("{:d} minimal pairs were found. They are too many to be shown.")
+MSG_TOO_LARGE = _("They cannot be saved: their file would be too large to be downloaded.")
+MSG_SAVE_RESULT = _("Save the result")
+MSG_PATH = _("Path")
+MSG_NAME = _("Name")
 
 # ---------------------------------------------------------------------------
 
@@ -323,17 +345,19 @@ class swappTailorphonMenu(TagNode):
     that part, and says whether it is shown. A second click hides it, and
     sends nothing. The buttons to open a dictionary and to create one ask for
     their form with event_name: it is answered alone, and the page stays the
-    same. The one to import a dictionary shows the section of the files: it
+    same. So does the one to save the dictionary, which is answered with a
+    dialog. The one to import a dictionary shows the section of the files: it
     is answered with the page.
 
     """
 
-    def __init__(self, parent: str, relevant: list, asked: str):
+    def __init__(self, parent: str, relevant: list, asked: str, explained: bool):
         """Create the menu.
 
         :param parent: (str) Identifier of the node the menu is appended to
         :param relevant: (list of str) The tasks of the actions which are relevant
         :param asked: (str) The task the user asked for, empty if none
+        :param explained: (bool) The page says why no dictionary can be opened, in the node ID_OPEN_STATE
 
         """
         super(swappTailorphonMenu, self).__init__(parent, ID_FORM, "form",
@@ -343,8 +367,11 @@ class swappTailorphonMenu(TagNode):
 
         self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_IMPORT, "import", MSG_IMPORT,
                                                        ID_FILES + " " + ID_IMPORT_PANEL, relevant, asked))
-        self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_OPEN, "open", MSG_OPEN,
-                                                       ID_OPEN_PANEL, relevant, asked))
+        _open = swappTailorphonMenu.__action(self.identifier, TASK_OPEN, "open", MSG_OPEN,
+                                             ID_OPEN_PANEL, relevant, asked)
+        if explained is True:
+            _open.add_attribute("aria-describedby", ID_OPEN_STATE)
+        self.append_child(_open)
         self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_CREATE, "add", MSG_CREATE,
                                                        ID_CREATE_PANEL, relevant, asked))
         self.append_child(swappTailorphonMenu.__action(self.identifier, TASK_SAVE, "save", MSG_SAVE,
@@ -369,7 +396,7 @@ class swappTailorphonMenu(TagNode):
 
         """
         _event = "event_bake"
-        if task in (TASK_OPEN, TASK_CREATE):
+        if task in (TASK_OPEN, TASK_CREATE, TASK_SAVE):
             _event = "event_name"
         _attributes = {"class": "action-button", "type": "submit", "name": _event, "value": task,
                        "data-icon": icon}
@@ -381,6 +408,38 @@ class swappTailorphonMenu(TagNode):
         if (task in relevant) is False:
             _attributes["disabled"] = None
         return HTMLNode(parent, None, "button", value=text, attributes=_attributes)
+
+# ---------------------------------------------------------------------------
+
+
+class swappWrittenFile(TagNode):
+    """What the dialog of the information says of a file written for the user.
+
+    Its name, with its path, when the server is the local one; otherwise, the
+    link which downloads it.
+
+    """
+
+    def __init__(self, parent: str, filename: str, address: str):
+        """Create what is said of a file.
+
+        :param parent: (str) Identifier of the node this one is appended to
+        :param filename: (str) Name of the file, with its path
+        :param address: (str) The address it is downloaded at, empty when the server is the local one
+
+        """
+        super(swappWrittenFile, self).__init__(parent, None, "div")
+
+        if len(address) == 0:
+            self.append_child(HTMLNode(self.identifier, None, "p",
+                                       value=html.escape(MSG_FILE_WRITTEN.format(filename))))
+        else:
+            _name = html.escape(os.path.basename(filename), quote=True)
+            self.append_child(HTMLNode(self.identifier, None, "p", value=MSG_FILE_READY))
+            _p = TagNode(self.identifier, None, "p")
+            _p.append_child(HTMLNode(_p.identifier, None, "a", value=_name,
+                                     attributes={"href": html.escape(address, quote=True), "download": _name}))
+            self.append_child(_p)
 
 # ---------------------------------------------------------------------------
 
@@ -430,23 +489,27 @@ class swappImportDictionaryPanel(TagNode):
     """The action to import a dictionary, a file the user gives.
 
     The language the dictionary is written for, and the button. The language
-    is one of SPPAS, none being chosen beforehand, or a new one, with its name
-    and its code: the user says which with a toggle group of Whakerexa, and
-    the fields of the other are disabled. It stands under the section of the
-    files, where the user gives the file. Its fields belong to the form which
-    carries the record of Tailorphon. It is hidden until the user asks for it
+    is one of SPPAS, none being chosen beforehand, or a new one, with its
+    code: the user says which with a toggle group of Whakerexa, and the field
+    of the other is disabled. The button opens the window which
+    chooses the file, and the dictionary is loaded at once. Without this
+    window, the user gives the file in the section of the files, over this
+    action, and the button loads it. The button is disabled until a language
+    is given, and it is said why. The fields belong to the form which carries
+    the record of Tailorphon. The action is hidden until the user asks for it
     with the menu.
 
     """
 
-    def __init__(self, parent: str, languages: list, shown: bool, given: dict):
+    def __init__(self, parent: str, languages: list, shown: bool, given: dict, browsing: bool):
         """Create the action to import a dictionary.
 
         :param parent: (str) Identifier of the node the panel is appended to
         :param languages: (list of str) The languages SPPAS provides a dictionary for
         :param shown: (bool) The user asked for it with the menu
-        :param given: (dict) What the user gave: "new", True for a new language, "language", the one of SPPAS or the
-            name of the new one, and "code", the one of the new one. Empty if nothing was given
+        :param given: (dict) What the user gave: "new", True for a new language, "language", the one of SPPAS,
+            and "code", the one of the new one. Empty if nothing was given
+        :param browsing: (bool) The button opens the window which chooses the file
 
         """
         super(swappImportDictionaryPanel, self).__init__(parent, ID_IMPORT_PANEL, "fieldset",
@@ -458,21 +521,37 @@ class swappImportDictionaryPanel(TagNode):
         _new = given.get("new", False)
         _language = given.get("language", "")
         self.__append_choice(_new)
-        if _new is True:
-            self.__append_languages(languages, "", True)
-            self.__append_field(ID_IMPORT_NAME, MSG_LANGUAGE_NAME, _language, False)
-            self.__append_field(ID_IMPORT_CODE, MSG_LANGUAGE_CODE, given.get("code", ""), False)
-        else:
-            self.__append_languages(languages, _language, False)
-            self.__append_field(ID_IMPORT_NAME, MSG_LANGUAGE_NAME, "", True)
-            self.__append_field(ID_IMPORT_CODE, MSG_LANGUAGE_CODE, "", True)
-
-        self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_IMPORT,
-                                   attributes={"type": "submit", "form": ID_FORM, "name": "event_bake",
-                                               "value": TASK_TAILOR_FILE}))
+        _code = given.get("code", "")
+        self.__append_languages(languages, _language, _new)
+        self.__append_field(ID_IMPORT_CODE, MSG_LANGUAGE_CODE, _code, _new is False)
+        self.__append_button(browsing, len(_language) > 0 or len(_code) > 0)
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    def __append_button(self, browsing: bool, has_language: bool) -> None:
+        """Append why the button is disabled, hidden when it is not, and the button.
+
+        :param browsing: (bool) The button opens the window which chooses the file
+        :param has_language: (bool) The user gave the language
+
+        """
+        _state = HTMLNode(self.identifier, None, "p", value=MSG_NO_LANGUAGE, attributes={"id": ID_IMPORT_STATE})
+        self.append_child(_state)
+        _text = MSG_IMPORT
+        if browsing is True:
+            _text = MSG_BROWSE
+        _button = HTMLNode(self.identifier, None, "button", value=_text,
+                           attributes={"id": ID_IMPORT_BUTTON, "type": "submit", "form": ID_FORM,
+                                       "name": "event_name", "value": TASK_TAILOR_FILE})
+        self.append_child(_button)
+        if has_language is True:
+            _state.add_attribute("hidden", None)
+        else:
+            _button.add_attribute("disabled", None)
+            _button.add_attribute("aria-describedby", ID_IMPORT_STATE)
+
     # -----------------------------------------------------------------------
 
     def __append_choice(self, new: bool) -> None:
@@ -578,7 +657,7 @@ class swappOpenDictionaryPanel(TagNode):
                                             attributes={"value": _code}))
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_OPEN,
-                                   attributes={"type": "submit", "form": ID_FORM, "name": "event_bake",
+                                   attributes={"type": "submit", "form": ID_FORM, "name": "event_name",
                                                "value": TASK_TAILOR}))
 
 # ---------------------------------------------------------------------------
@@ -616,39 +695,6 @@ class swappCreateDictionaryPanel(TagNode):
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_CREATE,
                                    attributes={"type": "submit", "form": ID_FORM}))
-
-# ---------------------------------------------------------------------------
-
-
-class swappLoadingPanel(TagNode):
-    """The progress of the loading.
-
-    The progress bar, named for a screen reader by what it measures, the
-    loading of the file it names; the name of the process, which the page
-    follows.
-
-    """
-
-    def __init__(self, parent: str, loading: str, process: str):
-        """Create the progress of the loading.
-
-        :param parent: (str) Identifier of the node the panel is appended to
-        :param loading: (str) What is loading
-        :param process: (str) The name of the process, which the page follows
-
-        """
-        super(swappLoadingPanel, self).__init__(parent, None, "div")
-
-        _said = html.escape(loading, quote=True)
-        _progress = swappProgressBar(self.identifier)
-        _progress.set_header(_said)
-        _bar = _progress.get_node()
-        _bar.get_child("percent_progress").add_attribute("aria-label", _said)
-        self.append_child(_bar)
-
-        self.append_child(EmptyNode(self.identifier, None, "input",
-                                    attributes={"type": "hidden", "form": ID_FORM, "name": PROCESS_FIELD,
-                                                "value": html.escape(process, quote=True)}))
 
 # ---------------------------------------------------------------------------
 
@@ -773,10 +819,10 @@ class swappActionForm(TagNode):
     """The form of the action asked for in the menu or above the table.
 
     It is shown when the action is given something: a token, its
-    pronunciations, the rank of a removed token, n and the unit, or the
-    thresholds; then its button, which sends the task with event_name, since
-    the action leaves the page the same. Its fields belong to the form which
-    carries the record of Tailorphon.
+    pronunciations, the rank of a removed token, the language whose rules
+    syllabify, n and the unit, or the thresholds; then its button, which sends
+    the task with event_name, since the action leaves the page the same. Its
+    fields belong to the form which carries the record of Tailorphon.
 
     A part of the form with the attribute data-asks has the form asked for
     again: the button to write one more pronunciation, and the token whose
@@ -790,7 +836,8 @@ class swappActionForm(TagNode):
         :param parent: (str) Identifier of the node the form is appended to
         :param task: (str) The task of the action
         :param proposed: (dict) What the action proposes: for a distribution, "units" and "relevant_units"
-            (list of str); for the suspicious pronunciations, "thresholds" (dict); to change the dictionary,
+            (list of str); to syllabify, "languages" (list of str) and "language", the one which is chosen (str);
+            for the suspicious pronunciations, "thresholds" (dict); to change the dictionary,
             "token", "pronunciation" and "new" (str), "pronunciations", "variants" and "phonemes" (list of str),
             and "removed" (list of tuple), the ones the action needs
         :raises: NotImplementedError: The action has no form yet
@@ -804,7 +851,10 @@ class swappActionForm(TagNode):
         self.append_child(HTMLNode(self.identifier, None, "legend", value=MSG_ACTIONS[task]))
 
         _text = MSG_LOOK_UP
-        if task == TASK_DISTRIBUTION:
+        if task == TASK_SYLLABIFY:
+            _text = MSG_SYLLABIFY
+            self.__append_languages(proposed["languages"], proposed["language"])
+        elif task == TASK_DISTRIBUTION:
             _text = MSG_COMPUTE
             self.__append_input(FIELD_N, MSG_N, "number", str(DEFAULT_N))
             self.__append_units(proposed["units"], proposed["relevant_units"])
@@ -936,6 +986,26 @@ class swappActionForm(TagNode):
         if input_type == "number":
             _input.add_attribute("step", "any")
         self.append_child(_input)
+
+    # -----------------------------------------------------------------------
+
+    def __append_languages(self, languages: list, chosen: str) -> None:
+        """Append the choice of the language whose rules syllabify the dictionary.
+
+        :param languages: (list of str) The languages SPPAS syllabifies, in the order they are proposed
+        :param chosen: (str) The one which is chosen
+
+        """
+        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_RULES_LANGUAGE,
+                                   attributes={"for": FIELD_RULES_LANGUAGE}))
+        _choice = TagNode(self.identifier, FIELD_RULES_LANGUAGE, "select",
+                          attributes={"id": FIELD_RULES_LANGUAGE, "name": FIELD_RULES_LANGUAGE, "form": ID_FORM})
+        self.append_child(_choice)
+        for _code in languages:
+            _option = HTMLNode(_choice.identifier, None, "option", value=_code, attributes={"value": _code})
+            if _code == chosen:
+                _option.add_attribute("selected", None)
+            _choice.append_child(_option)
 
     # -----------------------------------------------------------------------
 
@@ -1074,12 +1144,14 @@ class swappResultDialog(TagNode):
     A modal dialog of Whakerexa, named by the summary of what the user asked
     for: the action, and what it was given. It holds the table of the result,
     or says that nothing was found, or how many minimal pairs were found when
-    there are too many of them to be shown. Whakerexa gives it its button to
-    close it.
+    there are too many of them to be shown. It then has the path and the name
+    of the file to save the result in, and the button which saves it, with
+    what found it. Whakerexa gives it its button to close it.
 
     """
 
-    def __init__(self, parent: str, task: str, given: dict, columns: tuple, rows: list, found: int):
+    def __init__(self, parent: str, task: str, given: dict, columns: tuple, rows: list, found: int, accepted: bool,
+                 local: bool):
         """Create the dialog of a result.
 
         :param parent: (str) Identifier of the node the dialog is appended to
@@ -1088,12 +1160,14 @@ class swappResultDialog(TagNode):
         :param columns: (tuple of str) The names of the columns
         :param rows: (list of tuple) One value per column each, empty when they are not shown
         :param found: (int) How many rows were found
+        :param accepted: (bool) False when the file which would have them all is too large to be saved
+        :param local: (bool) True if the user gives the path of the file, and not only its name
 
         """
         super(swappResultDialog, self).__init__(parent, ID_RESULT_DIALOG, "dialog",
                                                 attributes={"id": ID_RESULT_DIALOG, "class": "hidden-alert",
                                                             "aria-labelledby": ID_RESULT_DIALOG + "_h"})
-        _summary = swappResultDialog.__get_summary(task, given)
+        _summary = swappResultDialog.get_summary(task, given)
         self.append_child(HTMLNode(self.identifier, None, "h2", value=html.escape(_summary),
                                    attributes={"id": ID_RESULT_DIALOG + "_h"}))
 
@@ -1109,10 +1183,66 @@ class swappResultDialog(TagNode):
                 _text = MSG_NO_TOKEN.format(given["token"])
             self.append_child(HTMLNode(self.identifier, None, "p", value=html.escape(_text)))
 
+        self.__append_given(task, given)
+        self.__append_file(accepted, local)
+
+    # -----------------------------------------------------------------------
+
+    def __append_given(self, task: str, given: dict) -> None:
+        """Append what is sent to save the result: the task which found it, and what it was given.
+
+        :param task: (str) The task
+        :param given: (dict) What the task was given
+
+        """
+        _transmitted = {FIELD_RESULT_TASK: task}
+        for _key, _name in (("token", FIELD_RESULT_TOKEN), ("n", FIELD_RESULT_N), ("unit", FIELD_RESULT_UNIT)):
+            if _key in given:
+                _transmitted[_name] = str(given[_key])
+        for _threshold in FIELD_RESULT_THRESHOLDS:
+            if _threshold in given:
+                _transmitted[FIELD_RESULT_THRESHOLDS[_threshold]] = str(given[_threshold])
+
+        for _name in _transmitted:
+            self.append_child(EmptyNode(self.identifier, None, "input",
+                                        attributes={"type": "hidden", "name": _name, "form": ID_FORM,
+                                                    "value": html.escape(_transmitted[_name], quote=True)}))
+
+    # -----------------------------------------------------------------------
+
+    def __append_file(self, accepted: bool, local: bool) -> None:
+        """Append the path and the name of the file to save the result in, and the button which saves it.
+
+        :param accepted: (bool) False when the file would be too large: the button is disabled, and it is said
+        :param local: (bool) True if the user gives the path of the file
+
+        """
+        _fieldset = TagNode(self.identifier, None, "fieldset")
+        self.append_child(_fieldset)
+        _fieldset.append_child(HTMLNode(_fieldset.identifier, None, "legend", value=MSG_SAVE_RESULT))
+        if accepted is False:
+            _fieldset.append_child(HTMLNode(_fieldset.identifier, None, "p", value=html.escape(MSG_TOO_LARGE)))
+
+        _fields = {FIELD_NAME: MSG_NAME}
+        if local is True:
+            _fields = {FIELD_PATH: MSG_PATH, FIELD_NAME: MSG_NAME}
+        for _name in _fields:
+            _fieldset.append_child(HTMLNode(_fieldset.identifier, None, "label", value=_fields[_name],
+                                            attributes={"for": _name}))
+            _fieldset.append_child(EmptyNode(_fieldset.identifier, None, "input",
+                                             attributes={"id": _name, "type": "text", "name": _name,
+                                                         "form": ID_FORM, "value": ""}))
+
+        _attributes = {"type": "submit", "form": ID_FORM, "name": "event_name", "value": TASK_SAVE_RESULT}
+        if accepted is False:
+            _attributes["disabled"] = None
+        _fieldset.append_child(HTMLNode(_fieldset.identifier, None, "button", value=MSG_SAVE,
+                                        attributes=_attributes))
+
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_summary(task: str, given: dict) -> str:
+    def get_summary(task: str, given: dict) -> str:
         """Return the summary of what the user asked for.
 
         :param task: (str) The task

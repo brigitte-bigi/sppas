@@ -43,7 +43,7 @@ from sppas.src.analysis.dictpronstats import FAR_MORE
 from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
 
-from ..swapp_base.swapp_process import PROCESS_FIELD
+from ..services.process import PROCESS_FIELD
 
 # ---------------------------------------------------------------------------
 
@@ -87,6 +87,7 @@ TASK_REMOVE_PRONUNCIATION = "remove_pronunciation"
 TASK_REMOVE_PRONUNCIATIONS = "remove_pronunciations"
 TASK_RESTORE = "restore"
 TASK_SUSPICIOUS = "suspicious_pronunciations"
+TASK_SAVE_RESULT = "save_result"
 TASK_WITHOUT_PRONUNCIATION = "words_without_pronunciation"
 TASK_SUGGEST = "suggest"
 TASK_WRITE_RULE = "write_rule"
@@ -111,6 +112,7 @@ DOMAINS = {
 # The tasks of the actions which are given something, each with the task which asks for its form.
 TASKS_WITH_FORM = {
     TASK_LOOK_UP: "look_up_form",
+    TASK_SYLLABIFY: "syllabify_form",
     TASK_DISTRIBUTION: "distribution_form",
     TASK_ORTHOGRAPHIC_NEIGHBORS: "orthographic_neighbors_form",
     TASK_PRONUNCIATION_NEIGHBORS: "pronunciation_neighbors_form",
@@ -135,17 +137,17 @@ TASKS_WITH_NEXT_FORM = {
 TASKS_CHANGING_TOKENS = (TASK_ADD_TOKEN, TASK_REMOVE_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION,
                          TASK_REMOVE_PRONUNCIATION, TASK_RESTORE)
 
-# The fields of the page: whether a dictionary is open, the folder of the session, the language of
-# the dictionary to open, and the one of the dictionary to import.
+# The fields of the page: whether a dictionary is open, the folder of the session, the task which gave what
+# the table shows, the language of the dictionary to open, and the one of the dictionary to import.
 FIELD_DICTIONARY = "tailorphon_dictionary"
 FIELD_DEPOSIT_FOLDER = "tailorphon_deposit_folder"
+FIELD_SHOWN_TASK = "tailorphon_shown_task"
 FIELD_OPEN_LANGUAGE = "tailorphon_open_language"
 FIELD_IMPORT_LANGUAGE = "tailorphon_import_language"
 
 # The other fields of the action to import a dictionary: whether its language is one of SPPAS or a new one, and
-# the name and the code of a new one.
+# the code of a new one.
 FIELD_IMPORT_CHOICE = "tailorphon_import_choice"
-FIELD_IMPORT_NAME = "tailorphon_import_name"
 FIELD_IMPORT_CODE = "tailorphon_import_code"
 
 # What the field of the choice holds.
@@ -161,12 +163,13 @@ FIELD_CARRIED_CODE = "tailorphon_carried_code"
 
 # The fields of the form of an action: a token, one of its pronunciations or the one to add, the new
 # pronunciation, the pronunciations of a new token, whose number ends the name of their field, the rank of a
-# removed token, the n and the unit of a distribution, and the thresholds.
+# removed token, the language whose rules syllabify, the n and the unit of a distribution, and the thresholds.
 FIELD_TOKEN = "tailorphon_token"
 FIELD_PRONUNCIATION = "tailorphon_pronunciation"
 FIELD_NEW_PRONUNCIATION = "tailorphon_new_pronunciation"
 FIELD_PRONUNCIATIONS = "tailorphon_pronunciations_{:d}"
 FIELD_RANK = "tailorphon_rank"
+FIELD_RULES_LANGUAGE = "tailorphon_rules_language"
 FIELD_N = "tailorphon_n"
 FIELD_UNIT = "tailorphon_unit"
 FIELD_THRESHOLDS = {
@@ -174,6 +177,20 @@ FIELD_THRESHOLDS = {
     MORE: "tailorphon_threshold_more",
     FAR_MORE: "tailorphon_threshold_far_more"
 }
+
+# The fields of the dialog of a result: the task which found it, what this task was given, and the path and the
+# name of the file to save it in.
+FIELD_RESULT_TASK = "tailorphon_result_task"
+FIELD_RESULT_TOKEN = "tailorphon_result_token"
+FIELD_RESULT_N = "tailorphon_result_n"
+FIELD_RESULT_UNIT = "tailorphon_result_unit"
+FIELD_RESULT_THRESHOLDS = {
+    FEWER: "tailorphon_result_fewer",
+    MORE: "tailorphon_result_more",
+    FAR_MORE: "tailorphon_result_far_more"
+}
+FIELD_PATH = "tailorphon_path"
+FIELD_NAME = "tailorphon_name"
 
 # What the field of the dictionary holds when one is open.
 DICTIONARY_OPEN = "open"
@@ -190,9 +207,10 @@ class swappTailorphonRecord:
 
     It holds the task, what it carries, the answer to the question it asked,
     whether a dictionary is open, the name of the folder of the session, the
-    name of the process while a dictionary is loading, and what is to be
-    shown, among it the actions that are relevant. It is rebuilt at each
-    request from what the page transmitted, and held by nobody between two.
+    name of the process while a long one goes, the task
+    which gave what the table shows, and what is to be shown, among it the
+    actions that are relevant. It is rebuilt at each request from what the page
+    transmitted, and held by nobody between two.
     It is the only class which knows what the page transmits.
 
     """
@@ -201,6 +219,7 @@ class swappTailorphonRecord:
         """Create a record with nothing in it."""
         self.__open = False
         self.__deposit_folder = ""
+        self.__shown_task = ""
         self.__task = ""
         self.__answer = ""
         self.__new_language = False
@@ -214,6 +233,9 @@ class swappTailorphonRecord:
         self.__n = ""
         self.__unit = ""
         self.__thresholds = dict()
+        self.__result_task = ""
+        self.__path = ""
+        self.__name = ""
         self.__process = ""
         self.__to_be_shown = dict()
 
@@ -236,6 +258,7 @@ class swappTailorphonRecord:
 
         self.__open = swappTailorphonRecord.__get_entry(data, FIELD_DICTIONARY) == DICTIONARY_OPEN
         self.__deposit_folder = swappTailorphonRecord.__get_entry(data, FIELD_DEPOSIT_FOLDER)
+        self.__shown_task = swappTailorphonRecord.__get_entry(data, FIELD_SHOWN_TASK)
         self.__process = swappTailorphonRecord.__get_entry(data, PROCESS_FIELD)
 
         self.__answer = swappTailorphonRecord.__get_entry(data, FIELD_ANSWER)
@@ -265,6 +288,8 @@ class swappTailorphonRecord:
         self.__thresholds = dict()
         for _threshold in FIELD_THRESHOLDS:
             self.__thresholds[_threshold] = swappTailorphonRecord.__get_entry(data, FIELD_THRESHOLDS[_threshold])
+        if self.__task == TASK_SAVE_RESULT:
+            self.__parse_result(data)
 
     # -----------------------------------------------------------------------
 
@@ -282,6 +307,8 @@ class swappTailorphonRecord:
             _data[FIELD_DICTIONARY] = DICTIONARY_OPEN
         if len(self.__deposit_folder) > 0:
             _data[FIELD_DEPOSIT_FOLDER] = self.__deposit_folder
+        if len(self.__shown_task) > 0:
+            _data[FIELD_SHOWN_TASK] = self.__shown_task
         if len(self.__process) > 0:
             _data[PROCESS_FIELD] = self.__process
         if "question" in self.__to_be_shown:
@@ -324,7 +351,7 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def is_open(self) -> bool:
-        """Return True if a dictionary is open, or is loading (bool)."""
+        """Return True if a dictionary is open (bool)."""
         return self.__open
 
     # -----------------------------------------------------------------------
@@ -332,7 +359,7 @@ class swappTailorphonRecord:
     def set_open(self, is_open: bool) -> None:
         """Set whether a dictionary is open.
 
-        :param is_open: (bool) True if a dictionary is open, or is loading
+        :param is_open: (bool) True if a dictionary is open
 
         """
         self.__open = is_open
@@ -358,7 +385,7 @@ class swappTailorphonRecord:
     def get_language(self) -> str:
         """Return the language the task carries.
 
-        :return: (str) The code of a language of SPPAS, or the name of a new one, empty if none
+        :return: (str) The code of a language of SPPAS, empty if none, or for a new one
 
         """
         return self.__language
@@ -372,7 +399,7 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def is_new_language(self) -> bool:
-        """Return True if the language the task carries is a new one, even if its name or its code is missing."""
+        """Return True if the language the task carries is a new one, even if its code is missing."""
         return self.__new_language
 
     # -----------------------------------------------------------------------
@@ -425,6 +452,24 @@ class swappTailorphonRecord:
 
     # -----------------------------------------------------------------------
 
+    def get_result_task(self) -> str:
+        """Return the task which found the result to save, empty if none (str)."""
+        return self.__result_task
+
+    # -----------------------------------------------------------------------
+
+    def get_path(self) -> str:
+        """Return the path of the file the user gives, empty if none (str)."""
+        return self.__path
+
+    # -----------------------------------------------------------------------
+
+    def get_name(self) -> str:
+        """Return the name of the file the user gives, empty if none (str)."""
+        return self.__name
+
+    # -----------------------------------------------------------------------
+
     def get_thresholds(self) -> dict:
         """Return the thresholds of the suspicious pronunciations.
 
@@ -443,18 +488,34 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def get_process(self) -> str:
-        """Return the name of the process of the loading, empty if none (str)."""
+        """Return the name of the long process the page follows, empty if none (str)."""
         return self.__process
 
     # -----------------------------------------------------------------------
 
     def set_process(self, process: str) -> None:
-        """Set the name of the process of the loading.
+        """Set the name of the long process the page follows.
 
         :param process: (str) The name of the process, empty if none
 
         """
         self.__process = process
+
+    # -----------------------------------------------------------------------
+
+    def get_shown_task(self) -> str:
+        """Return the task which gave what the table shows, empty if it is the dictionary alone (str)."""
+        return self.__shown_task
+
+    # -----------------------------------------------------------------------
+
+    def set_shown_task(self, task: str) -> None:
+        """Set the task which gave what the table shows.
+
+        :param task: (str) The task, empty if the table shows the dictionary alone
+
+        """
+        self.__shown_task = task
 
     # -----------------------------------------------------------------------
     # Private
@@ -463,21 +524,47 @@ class swappTailorphonRecord:
     def __parse_language(self, data: dict) -> None:
         """Fill in the language the task carries: one of SPPAS, or a new one with its code.
 
-        The spaces around the name and the code of a new one are left out.
+        The task to syllabify the dictionary carries the one whose rules are
+        applied.
+
+        The spaces around the code of a new one are left out.
 
         :param data: (dict) What a page sent
 
         """
         self.__new_language = False
         self.__code = ""
-        if self.__task != TASK_TAILOR_FILE:
+        if self.__task == TASK_SYLLABIFY:
+            self.__language = swappTailorphonRecord.__get_entry(data, FIELD_RULES_LANGUAGE)
+        elif self.__task != TASK_TAILOR_FILE:
             self.__language = swappTailorphonRecord.__get_entry(data, FIELD_OPEN_LANGUAGE)
         elif swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_CHOICE) == LANGUAGE_NEW:
             self.__new_language = True
-            self.__language = swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_NAME).strip()
+            self.__language = ""
             self.__code = swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_CODE).strip()
         else:
             self.__language = swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_LANGUAGE)
+
+    # -----------------------------------------------------------------------
+
+    def __parse_result(self, data: dict) -> None:
+        """Fill in the record with what the dialog of a result sent: the task which found it, and the file.
+
+        What this task was given takes the place of what the page holds in
+        the form of an action.
+
+        :param data: (dict) What a page sent
+
+        """
+        self.__result_task = swappTailorphonRecord.__get_entry(data, FIELD_RESULT_TASK)
+        self.__path = swappTailorphonRecord.__get_entry(data, FIELD_PATH).strip()
+        self.__name = swappTailorphonRecord.__get_entry(data, FIELD_NAME).strip()
+        self.__token = swappTailorphonRecord.__get_entry(data, FIELD_RESULT_TOKEN)
+        self.__n = swappTailorphonRecord.__get_entry(data, FIELD_RESULT_N)
+        self.__unit = swappTailorphonRecord.__get_entry(data, FIELD_RESULT_UNIT)
+        for _threshold in FIELD_RESULT_THRESHOLDS:
+            _name = FIELD_RESULT_THRESHOLDS[_threshold]
+            self.__thresholds[_threshold] = swappTailorphonRecord.__get_entry(data, _name)
 
     # -----------------------------------------------------------------------
 

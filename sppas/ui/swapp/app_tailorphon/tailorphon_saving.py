@@ -38,6 +38,17 @@
 
 """
 
+from __future__ import annotations
+import os
+import tempfile
+
+from sppas.core.coreutils import sppasIOError
+from sppas.src.resources import sppasDictPron
+
+from ..swapp_core.swappsg import swapp_settings
+
+from .tailorphon_folder import swappModelFolder
+
 # ---------------------------------------------------------------------------
 
 
@@ -48,25 +59,38 @@ class swappModelSaving:
 
     """
 
-    def save(self, variant_numbers, brackets) -> None:
-        """Save the dictionary, locally, or download it, online.
+    def __init__(self, folder: swappModelFolder):
+        """Create the domain Saving and exporting.
 
-        :param variant_numbers: With or without the variant numbers
-        :param brackets: With or without the brackets
-        :raises: NotImplementedError
+        :param folder: (swappModelFolder) The access to the folder of the session
 
         """
-        raise NotImplementedError
+        self.__folder = folder
 
     # -----------------------------------------------------------------------
 
-    def to_ipa(self) -> None:
-        """Convert the dictionary to IPA.
+    def save(self) -> str:
+        """Save the dictionary: in the file being edited, locally, or in a file to be downloaded, online.
 
-        :raises: NotImplementedError
+        It is then the one of its file.
+
+        :raises: IOError: The dictionary cannot be read, or cannot be written
+        :return: (str) Name of the written file, with its path
 
         """
-        raise NotImplementedError
+        _filename, _saved, _language, _code = self.__folder.read_state()
+        _dictionary = self.__folder.read_dictionary()
+        if swapp_settings.served_locally is True:
+            swappModelSaving.__write(_dictionary, _filename)
+            _written = _filename
+        else:
+            with tempfile.TemporaryDirectory() as _made:
+                _made_file = os.path.join(_made, os.path.basename(_filename))
+                swappModelSaving.__write(_dictionary, _made_file)
+                _written = self.__folder.put_file(_made_file)
+        self.__folder.write_dictionary(_dictionary, _filename, True, _language, _code)
+
+        return _written
 
     # -----------------------------------------------------------------------
 
@@ -77,3 +101,19 @@ class swappModelSaving:
 
         """
         raise NotImplementedError
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __write(dictionary: sppasDictPron, filename: str) -> None:
+        """Write a dictionary in a file, in the HTK-ASCII format, whole, or not at all.
+
+        :param dictionary: (sppasDictPron) The dictionary
+        :param filename: (str) Name of the file, with its path
+        :raises: IOError: The dictionary cannot be written
+
+        """
+        if dictionary.save_as_ascii(filename) is False:
+            raise sppasIOError(filename)
