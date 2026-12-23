@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import re
 import logging
 
@@ -58,10 +59,10 @@ class sppasMapping(sppasDictRepl):
 
     DEFAULT_SEP = (";", ",", "\n", " ", ".", "|", "+", "-")
 
-    def __init__(self, dict_name=None):
+    def __init__(self, dict_name: str | None = None):
         """Create a new sppasMapping instance.
 
-        :param dict_name: (str) file name with the mapping data (2 columns)
+        :param dict_name: (str|None) File name with the mapping data (2 columns)
 
         """
         super(sppasMapping, self).__init__(dict_name, nodump=True)
@@ -72,21 +73,29 @@ class sppasMapping(sppasDictRepl):
 
     # -----------------------------------------------------------------------
 
-    def get_reverse(self):
-        """Return the boolean value of reverse member."""
+    def get_reverse(self) -> bool:
+        """Return the boolean value of reverse member.
+
+        :return: (bool)
+
+        """
         return self._reverse
 
     # -----------------------------------------------------------------------
 
-    def get_miss_symbol(self):
-        """Return the boolean value of reverse member."""
+    def get_miss_symbol(self) -> str:
+        """Return the symbol to be used if keep_miss is False.
+
+        :return: (str)
+
+        """
         return self._miss_symbol
 
     # -----------------------------------------------------------------------
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def set_keep_miss(self, keep_miss):
+    def set_keep_miss(self, keep_miss: bool) -> None:
         """Fix the keep_miss option.
 
         :param keep_miss: (bool) If keep_miss is set to True, each missing
@@ -98,7 +107,7 @@ class sppasMapping(sppasDictRepl):
 
     # -----------------------------------------------------------------------
 
-    def set_reverse(self, reverse):
+    def set_reverse(self, reverse: bool) -> None:
         """Fix the reverse option.
 
         :param reverse: (bool) If replace is set to True, the mapping will
@@ -109,7 +118,7 @@ class sppasMapping(sppasDictRepl):
 
     # -----------------------------------------------------------------------
 
-    def set_miss_symbol(self, symbol):
+    def set_miss_symbol(self, symbol: str) -> None:
         """Fix the symbol to be used if keep_miss is False.
 
         :param symbol: (str) US-ASCII symbol to be used in case of a symbol
@@ -122,11 +131,11 @@ class sppasMapping(sppasDictRepl):
     # Mapping entries
     # -----------------------------------------------------------------------
 
-    def map_entry(self, entry):
+    def map_entry(self, entry: str) -> str:
         """Map an entry (a key or a value).
 
-        :param entry: (str) input string to map
-        :returns: mapped entry is a string
+        :param entry: (str) Input string to map
+        :return: (str) The mapped entry
 
         """
         if self.is_empty() is True:
@@ -147,15 +156,15 @@ class sppasMapping(sppasDictRepl):
 
     # -----------------------------------------------------------------------
 
-    def map(self, mstr, delimiters=DEFAULT_SEP, separator=""):
+    def map(self, mstr: str, delimiters: list | tuple = DEFAULT_SEP, separator: str = "") -> str:
         """Run the Mapping process on an input string.
 
-        :param mstr: input string to map
-        :param delimiters: (list) list of character delimiters. Default is:\
+        :param mstr: (str) Input string to map
+        :param delimiters: (list|tuple) List of character delimiters. Default is:\
                [';', ',', ' ', '.', '|', '+', '-']
-        :param separator: (char) used to separate parts of the mapped result
+        :param separator: (str) Used to separate parts of the mapped result
         (when longest matching algorithm was used to map a string)
-        :returns: a string
+        :return: (str) The mapped string
 
         """
         if self.is_empty() is True:
@@ -171,31 +180,19 @@ class sppasMapping(sppasDictRepl):
 
         else:
             # No delimiters: we apply a longest matching to map.
-            # save the current members values to restore them later
-            s = self._miss_symbol
-            k = self._keep_miss
-            # fix values these members to work properly with them
-            self._miss_symbol = "UNKNOWN"
-            self._keep_miss = False
-            # longest matching to map
-            i = 0
             j = 0
             maxi = len(mstr)
-            while i < maxi:
+            while j < maxi:
                 i = maxi
-                mapped = self.map_entry(mstr[j:i])
-                while mapped == self._miss_symbol and j < (i-1):
+                while i > (j+1) and self.__has_mapping(mstr[j:i]) is False:
                     i -= 1
-                    mapped = self.map_entry(mstr[j:i])
                 tab.append(mstr[j:i])
                 j = i
-            # restore initial members
-            self._miss_symbol = s
-            self._keep_miss = k
 
         map_tab = []
         for v in tab:
-            if v in delimiters:
+            # There's nothing to map before, after or between the delimiters
+            if v in delimiters or len(v) == 0:
                 map_tab.append(v)
             else:
                 mapped = self.map_entry(v)
@@ -206,3 +203,19 @@ class sppasMapping(sppasDictRepl):
                 map_tab.append(mapped)
 
         return separator.join(map_tab)
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    def __has_mapping(self, entry: str) -> bool:
+        """Return True if an entry is in the mapping table.
+
+        :param entry: (str) A key, or a value if the mapping is reversed
+        :return: (bool)
+
+        """
+        if self._reverse is False:
+            return self.is_key(entry)
+
+        return len(self.replace_reversed(entry)) > 0

@@ -137,7 +137,6 @@ class TestVocabulary(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_an_entry_is_known_whatever_its_case(self):
         """The case is ignored in the entry which is asked for, as in the ones which are added."""
         v = sppasVocabulary()
@@ -146,6 +145,11 @@ class TestVocabulary(unittest.TestCase):
             self.assertTrue(v.is_in(entry))
             self.assertTrue(entry in v)
             self.assertFalse(v.is_unk(entry))
+
+        # The whitespace is not ignored.
+        self.assertFalse(v.is_in(" normale"))
+        self.assertFalse(" normale" in v)
+        self.assertTrue(v.is_unk(" normale"))
 
     # -----------------------------------------------------------------------
 
@@ -156,7 +160,8 @@ class TestVocabulary(unittest.TestCase):
         v.add("a")
         copied = v.copy()
         self.assertEqual(["b", "a"], list(copied))
-        copied.add("c")
+        copied.add("C")
+        self.assertEqual(["b", "a", "c"], list(copied))
         self.assertEqual(2, len(v))
         v.clear()
         self.assertEqual(0, len(v))
@@ -164,7 +169,6 @@ class TestVocabulary(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_copy_a_case_sensitive_vocabulary(self):
         """The case of the entries is kept."""
         v = sppasVocabulary(case_sensitive=True)
@@ -191,7 +195,6 @@ class TestVocabularyFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_an_empty_line(self):
         """It is not an entry."""
         self.assertEqual(["a", "b"], list(sppasVocabulary(self.write("a\n\n  \nb\n"), nodump=True)))
@@ -240,7 +243,6 @@ class TestVocabularyFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_save_which_fails(self):
         """The file is still the one it was."""
         filename = self.write("a\n")

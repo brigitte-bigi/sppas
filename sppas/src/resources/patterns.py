@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import math
 
 from .resourcesexc import NgramRangeError
@@ -76,27 +77,39 @@ class sppasPatterns(object):
     # Getters
     # ------------------------------------------------------------------------
 
-    def get_score(self):
-        """Return the score value (float)."""
+    def get_score(self) -> float:
+        """Return the score value.
+
+        :return: (float)
+
+        """
         return self._score
 
-    def get_ngram(self):
-        """Return the n value for n-grams (int)."""
+    def get_ngram(self) -> int:
+        """Return the n value for n-grams.
+
+        :return: (int)
+
+        """
         return self._ngram
 
-    def get_gap(self):
-        """Return the gap value (int)."""
+    def get_gap(self) -> int:
+        """Return the gap value.
+
+        :return: (int)
+
+        """
         return self._gap
 
     # ------------------------------------------------------------------------
     # Setters
     # ------------------------------------------------------------------------
 
-    def set_ngram(self, n):
+    def set_ngram(self, n: int) -> None:
         """Fix the value of n of the n-grams.
 
-        :param n: (int) Value of n (1<n<MAX_NGRAM)
-        :raises: NgramRangeError
+        :param n: (int) Value of n (0<n<MAX_NGRAM)
+        :raises: NgramRangeError: n is out of the range
 
         """
         n = int(n)
@@ -107,11 +120,11 @@ class sppasPatterns(object):
 
     # ------------------------------------------------------------------------
 
-    def set_gap(self, g):
+    def set_gap(self, g: int) -> None:
         """Fix the value of the gap.
 
-        :param g: (int) Value of the gap (0<g<MAX_GAP)
-        :raises: GapRangeError
+        :param g: (int) Value of the gap (0<=g<MAX_GAP)
+        :raises: GapRangeError: The gap is out of the range
 
         """
         g = int(g)
@@ -123,11 +136,11 @@ class sppasPatterns(object):
 
     # ------------------------------------------------------------------------
 
-    def set_score(self, s):
+    def set_score(self, s: float) -> None:
         """Fix the value of the score.
 
-        :param s: (float) Value of the score (0<s<1)
-        :raises: ScoreRangeError
+        :param s: (float) Value of the score (0<=s<=1)
+        :raises: ScoreRangeError: The score is out of the range
 
         """
         s = float(s)
@@ -140,16 +153,15 @@ class sppasPatterns(object):
     # Matching search methods
     # ------------------------------------------------------------------------
 
-    def ngram_matches(self, ref, hyp):
-        """n-gram matches between ref and hyp.
+    def ngram_matches(self, ref: list, hyp: list) -> list:
+        """Return the n-gram matches between ref and hyp.
 
         Search for common n-gram sequences of hyp in ref.
         The scores are supposed to range in [0;1] values.
 
         :param ref: (list of tokens) List of references
         :param hyp: (list of tuples) List of hypothesis with their scores
-
-        :returns: List of matching indexes as tuples (i_ref, i_hyp)
+        :return: (list of tuples) List of matching indexes (i_ref, i_hyp)
 
         """
         _matches = list()
@@ -176,21 +188,17 @@ class sppasPatterns(object):
 
     # ------------------------------------------------------------------------
 
-    def ngram_alignments(self, ref, hyp):
-        r"""n-gram alignment of ref and hyp.
+    def ngram_alignments(self, ref: list, hyp: list) -> list:
+        r"""Return the n-gram alignment of ref and hyp.
 
         The algorithm is based on the finding of matching n-grams, in the
         range of a given gap. If 1-gram, keep only hypothesis items with a
         high confidence score. A gap of search has to be fixed.
         An interstice value ensure the gap between an item in the ref and
         in the hyp won't be too far.
-
-        :param ref: (list of tokens) List of references
-        :param hyp: (list of tuples) List of hypothesis with their scores
         The scores are supposed to range in [0;1] values.
-        :returns: List of alignments indexes as tuples (i_ref,i_hyp),
 
-        Example:
+        :example:
 
         ref:  w0  w1  w2  w3  w4  w5  w6  w7  w8  w9  w10  w11  w12
                |   |   |   |       |   |          |
@@ -204,21 +212,23 @@ class sppasPatterns(object):
             - if n=2: [(0, 0), (1, 1), (2, 2), (5, 5), (6, 6)]
             - if n=1, it depends on the scores in hyp and the value of the gap.
 
+        :param ref: (list of tokens) List of references
+        :param hyp: (list of tuples) List of hypothesis with their scores
+        :return: (list of tuples) List of alignments indexes (i_ref,i_hyp)
+
         """
         alignment = []
 
         (nman, nasr) = self._create_ngrams(ref, hyp)
-        print(nman)
-        print(nasr)
 
         lastidxa = len(nasr)
         lastidxm = len(nman)
-        lastidx = min(lastidxa, lastidxm)
 
         idxa = 0
         idxm = 0
 
-        while idxa < lastidxa and idxm < (lastidx+self._gap-1):
+        # After the end of the reference, an item can still be in the range of the gap
+        while idxa < lastidxa and idxm < (lastidxm+self._gap):
 
             found = False
 
@@ -241,7 +251,7 @@ class sppasPatterns(object):
             # matching, supposing insertions in hyp
             if idxm > 0:
                 for gap in range(self._gap):
-                    if not found and idxm > (gap+1):
+                    if not found and 0 <= (idxm-gap-1) < lastidxm:
                         if nasr[idxa] == nman[idxm-gap-1]:
                             idxm = idxm - gap - 1
                             for i in range(self._ngram):
@@ -262,7 +272,7 @@ class sppasPatterns(object):
 
     # ------------------------------------------------------------------------
 
-    def dp_matching(self, ref, hyp):
+    def dp_matching(self, ref: list, hyp: list) -> None:
         """Dynamic Programming alignment of ref and hyp.
 
         The DP alignment algorithm performs a global minimization of a
@@ -274,6 +284,10 @@ class sppasPatterns(object):
             | THE THEORY AND PRACTICE OF SEQUENCE COMPARISON,
             | by Sankoff and Kruskal, ISBN 0-201-07809-0
 
+        :param ref: (list of tokens) List of references
+        :param hyp: (list of tuples) List of hypothesis with their scores
+        :raises: NotImplementedError
+
         """
         raise NotImplementedError
 
@@ -281,11 +295,12 @@ class sppasPatterns(object):
     # Private
     # ------------------------------------------------------------------------
 
-    def _create_ngrams(self, ref, hyp):
+    def _create_ngrams(self, ref: list, hyp: list) -> tuple:
         """Create ngrams of the reference and the hypothesis.
 
         :param ref: (list of tokens) List of references
         :param hyp: (list of tuples) List of hypothesis with their scores
+        :return: (tuple) The n-grams of the reference (list) and the ones of the hypothesis (list)
 
         """
         # create n-gram sequences of the reference

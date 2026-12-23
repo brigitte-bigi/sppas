@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -50,11 +52,11 @@ class FileUnicodeError(UnicodeDecodeError):
 
     """
 
-    def __init__(self, filename):
+    def __init__(self, filename: str):
         self.parameter = error(5005) + \
                          (error(5005, "resources")).format(name=filename)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -67,11 +69,11 @@ class FileIOError(Exception):
 
     """
 
-    def __init__(self, filename):
+    def __init__(self, filename: str):
         self.parameter = error(5010) + \
                          (error(5010, "resources")).format(name=filename)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -84,14 +86,14 @@ class FileFormatError(ValueError):
 
     """
 
-    def __init__(self, line_number, filename):
+    def __init__(self, line_number: int, filename: str):
         line_number = int(line_number)
         self.parameter = error(5015) + \
                          (error(5015, "resources")).format(
                              number=line_number,
                              string=filename)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -105,7 +107,7 @@ class NgramRangeError(ValueError):
 
     """
 
-    def __init__(self, maxi, value):
+    def __init__(self, maxi: int, value: int):
         maxi = int(maxi)
         value = int(value)
         self.parameter = error(5020) + \
@@ -113,7 +115,7 @@ class NgramRangeError(ValueError):
                              maximum=maxi,
                              observed=value)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -127,7 +129,7 @@ class GapRangeError(ValueError):
 
     """
 
-    def __init__(self, maxi, value):
+    def __init__(self, maxi: int, value: int):
         maxi = int(maxi)
         value = int(value)
         self.parameter = error(5022) + \
@@ -135,7 +137,7 @@ class GapRangeError(ValueError):
                              maximum=maxi,
                              observed=value)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -149,12 +151,12 @@ class ScoreRangeError(ValueError):
 
     """
 
-    def __init__(self, value):
+    def __init__(self, value: float):
         value = float(value)
         self.parameter = error(5024) + \
                          (error(5024, "resources")).format(observed=value)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -168,11 +170,11 @@ class DumpExtensionError(ValueError):
 
     """
 
-    def __init__(self, extension):
+    def __init__(self, extension: str):
         self.parameter = error(5030) + \
                          (error(5030, "resources")).format(extension=extension)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -185,9 +187,9 @@ class PositiveValueError(ValueError):
 
     """
 
-    def __init__(self, count):
+    def __init__(self, count: int):
         self.parameter = error(5040) + \
                          (error(5040, "resources")).format(count=count)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return repr(self.parameter)

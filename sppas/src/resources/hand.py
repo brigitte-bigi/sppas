@@ -51,7 +51,6 @@ from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import NegativeValueError
 from sppas.core.coreutils import IndexRangeException
 from sppas.src.imgdata import image_extensions
-from sppas.src.imgdata import sppasImage
 from sppas.src.wkps import FileRoot
 
 # ----------------------------------------------------------------------------
@@ -111,24 +110,24 @@ class sppasHandResource:
 
     # ----------------------------------------------------------------------------
 
-    def get_shape(self, identifier: str, index: int) -> sppasImage | None:
+    def get_shape(self, identifier: str, index: int) -> str | None:
         """Get hand image path associated with the given prefix and index.
 
         :param identifier: (str) The identifier (prefix) of the hands set
         :param index: (int) The index of the shape
 
         :raises: NegativeValueError: If the index is negative (Impossible for an index !)
-        :raises: IndexRangeException: If the index is superior of the number of shapes
+        :raises: IndexRangeException: If the index is not the one of a shape
 
-        :return: (sppasImage or None) The path of the hand shape
-                                      None if no hands set is associated with the given prefix
+        :return: (str or None) The path of the image of the hand shape
+                               None if no hands set is associated with the given prefix
 
         """
         if index < 0:
             raise NegativeValueError(index)
 
-        if index > NB_SHAPES:
-            raise IndexRangeException(index, 0, NB_SHAPES)
+        if index >= NB_SHAPES:
+            raise IndexRangeException(index, 0, NB_SHAPES - 1)
 
         if self.__hands.get(identifier) is None:
             return None
@@ -142,8 +141,8 @@ class sppasHandResource:
 
         :param identifier: (str) The identifier (prefix) of the hands set
 
-        :return: (list[sppasSights] or None) The path of the hands shapes sights
-                                             None if no hands set is associated with the given prefix
+        :return: (list[str] or None) The path of the hands shapes sights
+                                     None if no hands set is associated with the given prefix
 
         """
         if self.__hands.get(identifier) is None:
@@ -153,24 +152,24 @@ class sppasHandResource:
 
     # ----------------------------------------------------------------------------
 
-    def get_sights(self, identifier: str, index: int) -> sppasImage | None:
-        """Get hand image path associated with the given prefix and index.
+    def get_sights(self, identifier: str, index: int) -> str | None:
+        """Get hand sights path associated with the given prefix and index.
 
         :param identifier: (str) The identifier (prefix) of the hands set
         :param index: (int) The index of the shape
 
         :raises: NegativeValueError: If the index is negative (Impossible for an index !)
-        :raises: IndexRangeException: If the index is superior of the number of shapes
+        :raises: IndexRangeException: If the index is not the one of a shape
 
-        :return: (sppasImage or None) The path of the hand shape
-                                      None if no hands set is associated with the given prefix
+        :return: (str or None) The path of the sights of the hand shape
+                               None if no hands set is associated with the given prefix
 
         """
         if index < 0:
             raise NegativeValueError(index)
 
-        if index > NB_SHAPES:
-            raise IndexRangeException(index, 0, NB_SHAPES)
+        if index >= NB_SHAPES:
+            raise IndexRangeException(index, 0, NB_SHAPES - 1)
 
         if self.__hands.get(identifier) is None:
             return None
@@ -190,8 +189,9 @@ class sppasHandResource:
     def automatic_loading(self) -> None:
         """Search and load all hands sets in the resources' folder.
 
+        A hands set with a missing file (image or annotation) is not loaded, and it is logged.
+
         :raises: sppasEnableFeatureError: If the resources/cuedspeech folder doesn't exist
-        :raises: sppasIOError: If a hands set found has a missing file (image or annotation)
 
         """
         # check if the resources/cuedspeech folder exist
@@ -201,6 +201,8 @@ class sppasHandResource:
         # get files in the resources/cuedspeech folder
         files = os.listdir(os.path.join(paths.resources, "cuedspeech"))
 
+        # the postfixes of each hands set: the images and the annotations can have different ones
+        postfixes = dict()
         for file in files:
             # search file pattern {prefix}_{shape-code}{pattern}.{file-extension}
             if not re.search("^[^0-9]+_[0-8][^0-9]*\\..+$", file):
@@ -211,18 +213,19 @@ class sppasHandResource:
             prefix = file_root[:-2]
             postfix = FileRoot.pattern(file)
 
-            # hands set already append
-            if prefix in self.__hands.keys():
-                continue
+            if prefix not in postfixes:
+                postfixes[prefix] = list()
+            if postfix not in postfixes[prefix]:
+                postfixes[prefix].append(postfix)
 
-            try:
-                self.load_hand_set(prefix, postfix=postfix)
-            except sppasIOError as error:
-                logging.warning("The hands set '{0}' is missing a file.\nLog Trace: {1}".format(prefix, error))
+        for prefix in postfixes:
+            # hands set already append
+            if prefix not in self.__hands:
+                self.__load_with_postfixes(prefix, postfixes[prefix])
 
     # ----------------------------------------------------------------------------
 
-    def load_hand_set(self, prefix: str, postfix: str = "-hands"):
+    def load_hand_set(self, prefix: str, postfix: str = "-hands") -> None:
         """Load a hands set from the given prefix and postfix in the resources' folder.
 
         :param prefix: (str) The prefix (identifier) of the hands set
@@ -254,6 +257,26 @@ class sppasHandResource:
 
     # ----------------------------------------------------------------------------
     # Private Methods
+    # ----------------------------------------------------------------------------
+
+    def __load_with_postfixes(self, prefix: str, postfixes: list) -> None:
+        """Load a hands set with the first postfix which allows it, or log the errors.
+
+        :param prefix: (str) The prefix (identifier) of the hands set
+        :param postfixes: (list[str]) The postfixes of the files with this prefix
+
+        """
+        errors = list()
+        for postfix in postfixes:
+            try:
+                self.load_hand_set(prefix, postfix=postfix)
+                return
+            except sppasIOError as error:
+                errors.append(error)
+
+        for error in errors:
+            logging.warning("The hands set '{0}' is missing a file.\nLog Trace: {1}".format(prefix, error))
+
     # ----------------------------------------------------------------------------
 
     def __check_shape_files(self, prefix: str, postfix: str, index: int) -> tuple:
@@ -290,6 +313,10 @@ class sppasHandResource:
     # Overloads Methods
     # ----------------------------------------------------------------------------
 
-    def __len__(self):
-        """Return the number of hands sets loaded."""
+    def __len__(self) -> int:
+        """Return the number of hands sets loaded.
+
+        :return: (int)
+
+        """
         return len(self.__hands)

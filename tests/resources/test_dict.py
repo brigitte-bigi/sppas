@@ -678,7 +678,7 @@ class TestUnigram(unittest.TestCase):
         for token, count in (("b", 2), ("B", 3), ("b", "4"), ("é  è", 1)):
             gram.add(token, count)
         self.assertEqual(10, gram.get_sum())
-        self.assertEqual(["b", "B", "é è"], list(gram.get_tokens()))
+        self.assertEqual(["b", "B", "é è"], gram.get_tokens())
         self.assertEqual([6, 3, 1], [gram.get_count(token) for token in gram.get_tokens()])
         self.assertEqual(6, gram.get_count(" b\n"))
         self.assertEqual(0, gram.get_count("a"))
@@ -716,15 +716,19 @@ class TestUnigramFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_line_with_an_error(self):
         """It is ignored, and the other lines are read."""
-        gram = sppasUnigram(self.write("a 1\nb x\nc 0\nd 2\n"))
+        filename = self.write("a 1\nb x\nc 0\nd 2\nalone\n")
+        with self.assertLogs(level="WARNING") as logs:
+            with self.assertWarnsRegex(UserWarning, "3 ignored"):
+                gram = sppasUnigram(filename)
         self.assertEqual(["a", "d"], list(gram.get_tokens()))
+        self.assertEqual(3, gram.get_sum())
+        self.assertEqual([str(FileFormatError(number, line)) in output for number, line, output in zip(
+            (2, 3, 5), ("b x", "c 0", "alone"), logs.output)], [True, True, True])
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_an_encoding_error(self):
         """It is the error of the package."""
         with self.assertRaises(FileUnicodeError):
@@ -732,7 +736,6 @@ class TestUnigramFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_missing_file(self):
         """It is the error of the package."""
         with self.assertRaises(FileIOError):
@@ -754,7 +757,6 @@ class TestUnigramFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_save_which_fails(self):
         """The file is still the one it was."""
         filename = self.write("a 1\n")
@@ -776,7 +778,6 @@ class TestUnigramFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_the_sum_of_a_dump(self):
         """It is the one of the file."""
         filename = self.write("b 2\na 3\n")
@@ -921,14 +922,12 @@ class TestDictRepl(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_missing_key_has_no_value(self):
         """Not even an empty one."""
         self.assertFalse(sppasDictRepl().is_value_of("missing", ""))
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_add_a_value_again(self):
         """The key keeps all its values, each one once."""
         d = sppasDictRepl()
@@ -1005,7 +1004,6 @@ class TestDictReplFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_line_which_is_there_twice(self):
         """Its values are added only once."""
         d = sppasDictRepl(self.write("2 deux two\n2 deux two\n"), nodump=True)
@@ -1032,7 +1030,6 @@ class TestDictReplFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_missing_file(self):
         """It is the error of the package."""
         with self.assertRaises(FileIOError):
@@ -1060,7 +1057,6 @@ class TestDictReplFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_save_which_fails(self):
         """The file is still the one it was."""
         filename = self.write("a 1\n")
@@ -1272,7 +1268,6 @@ class TestMapping(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_nothing_is_missing_beside_a_delimiter(self):
         """There is no entry before the first delimiter, after the last one, or between two of them."""
         d = TestMapping.create()
@@ -1296,12 +1291,16 @@ class TestMapping(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_any_value_can_be_mapped(self):
         """The longest matching has no reserved value."""
         d = sppasMapping()
         d.add("xy", "UNKNOWN")
         self.assertEqual("UNKNOWN", d.map("xy", delimiters=()))
+
+        # Neither has the reversed mapping, with a key of only one character.
+        d.add("x", "AB")
+        d.set_reverse(True)
+        self.assertEqual("xxyx", d.map("ABUNKNOWNAB", delimiters=()))
 
 # ---------------------------------------------------------------------------
 
@@ -1377,7 +1376,6 @@ class TestWordStrainFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_the_mark_of_the_encoding(self):
         """It is not a part of the first word."""
         strain = sppasWordStrain(self.write("\ufefftu 319 taire\ntu 7048 il\n"))
@@ -1385,7 +1383,6 @@ class TestWordStrainFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_the_name_of_a_file_with_three_columns(self):
         """It is given, like the one of a file with two columns."""
         filename = self.write("tu 319 taire\n")
@@ -1393,7 +1390,6 @@ class TestWordStrainFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_file_which_starts_with_an_empty_line(self):
         """Its columns are the ones of its lines which are not empty."""
         strain = sppasWordStrain(self.write("\ntu 319 taire\n"))
@@ -1401,7 +1397,6 @@ class TestWordStrainFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_word_without_replacement(self):
         """It is ignored: it is not replaced by an empty string."""
         strain = sppasWordStrain(self.write("tu 319 taire\nte 10\n"))
@@ -1409,15 +1404,17 @@ class TestWordStrainFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_line_with_an_error(self):
         """It is ignored, and the other lines are read."""
-        strain = sppasWordStrain(self.write("tu 319 taire\nte x lui\nle 10 la\n"))
+        filename = self.write("tu 319 taire\nte x lui\nle 10 la\n")
+        with self.assertLogs(level="WARNING") as logs:
+            with self.assertWarnsRegex(UserWarning, "1 ignored"):
+                strain = sppasWordStrain(filename)
+        self.assertIn(str(FileFormatError(2, "te x lui")), logs.output[0])
         self.assertEqual({"tu": "taire", "le": "la"}, TestWordStrainFiles.entries_of(strain))
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_load_replaces_the_substitutions(self):
         """The ones which are there are not kept."""
         strain = sppasWordStrain(self.write("tu 319 taire\nte 10 lui\n"))
@@ -1443,8 +1440,13 @@ class TestWordStrainFiles(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_missing_file(self):
         """It is the error of the package."""
         with self.assertRaises(FileIOError):
             sppasWordStrain(self.path_of("missing.txt"))
+
+        # The substitutions which are there are kept.
+        strain = sppasWordStrain(self.write("tu 319 taire\n"))
+        with self.assertRaises(FileIOError):
+            strain.load(self.path_of("missing.txt"))
+        self.assertEqual({"tu": "taire"}, TestWordStrainFiles.entries_of(strain))

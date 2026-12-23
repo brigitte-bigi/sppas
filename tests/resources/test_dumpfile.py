@@ -99,7 +99,6 @@ class TestDumpFile(unittest.TestCase):
             dp.set_filename(filename)
             self.assertEqual(expected, dp.get_dump_filename())
 
-    @unittest.expectedFailure
     def test_set_the_filename_of_a_dump(self):
         """The dump would be written in place of the file."""
         with self.assertRaises(DumpExtensionError):
@@ -163,7 +162,6 @@ class TestDumpFileData(FolderTestCase):
             self.assertEqual(1, len(logs.output))
             self.assertEqual(["test.txt"], os.listdir(self.folder))
 
-    @unittest.expectedFailure
     def test_a_file_which_is_missing(self):
         """Its dump is not up-to-date."""
         self.dump.save_as_dump(TestDumpFileData.DATA)
@@ -178,7 +176,6 @@ class TestDumpFileData(FolderTestCase):
         self.assertIn("test.dump", logs.output[0])
         self.assertFalse(self.dump.save_as_dump(lambda: None))
 
-    @unittest.expectedFailure
     def test_a_save_which_fails(self):
         """The dump is still the one it was."""
         self.dump.save_as_dump(TestDumpFileData.DATA)

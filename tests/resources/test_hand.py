@@ -311,14 +311,14 @@ class TestHandFiles(FolderTestCase):
 
     # ----------------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_the_index_after_the_last_shape(self):
         """It is refused like the next ones."""
         self.create("one")
         self.hands.load_hand_set("one")
         for getter in (self.hands.get_shape, self.hands.get_sights):
-            with self.assertRaises(IndexRangeException):
+            with self.assertRaises(IndexRangeException) as raised:
                 getter("one", NB_SHAPES)
+            self.assertIn("[0,{:d}]".format(NB_SHAPES - 1), str(raised.exception))
 
     # ----------------------------------------------------------------------------
 
@@ -355,7 +355,6 @@ class TestHandFiles(FolderTestCase):
 
     # ----------------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_a_complete_set_is_not_logged(self):
         """Whatever the order in which the system gives the files."""
         self.create("one")

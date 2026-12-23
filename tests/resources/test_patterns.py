@@ -197,7 +197,6 @@ class TestsppasPatterns(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_align_the_same_tokens_without_gap(self):
         """The last one is aligned too."""
         for ngram in (1, 2, 3):
@@ -221,7 +220,6 @@ class TestsppasPatterns(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_align_after_an_insertion_at_the_beginning(self):
         """The first token of the reference is aligned too."""
         self.assertEqual([(0, 1), (1, 2), (2, 3)], self.align(1, 2, "abc", "xabc"))
@@ -266,14 +264,21 @@ class TestsppasPatterns(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
     def test_align_deletions(self):
         """The tokens after the ones which are missing are aligned, until the last one."""
         self.assertEqual([(0, 0), (2, 1), (3, 2), (4, 3)], self.align(1, 1, "abcde", "acde"))
 
     # -----------------------------------------------------------------------
 
-    @unittest.expectedFailure
+    def test_align_after_the_end_of_the_reference(self):
+        """The tokens of the end of the hypothesis are aligned if the gap allows it, or they are ignored."""
+        self.assertEqual([(0, 2)], self.align(1, 2, "a", "xya"))
+        self.assertEqual([(0, 0), (1, 4)], self.align(1, 3, "ab", "axxxb"))
+        for gap in range(4):
+            self.assertEqual([(0, 0), (1, 1)], self.align(1, gap, "ab", "abxxxxxx"))
+
+    # -----------------------------------------------------------------------
+
     def test_nothing_is_printed(self):
         """The alignments are returned, and nothing else is said."""
         printed = io.StringIO()

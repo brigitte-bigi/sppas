@@ -38,12 +38,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 
-from sppas.core.config import sg
 from sppas.core.coreutils import sppasUnicode
 
 from .dumpfile import sppasDumpFile
+from .resourcefile import sppasResourceFile
 from .resourcesexc import PositiveValueError
 
 # ----------------------------------------------------------------------------
@@ -60,11 +61,10 @@ class sppasUnigram(object):
 
     """
 
-    def __init__(self, filename=None, nodump=True):
+    def __init__(self, filename: str | None = None, nodump: bool = True):
         """Create a sppasUnigram instance.
 
-        :param filename: (str) Name of the file with words and counts \
-        (2 columns)
+        :param filename: (str|None) Name of the file with words and counts (2 columns)
         :param nodump: (bool) Disable the creation of a dump file
 
         """
@@ -90,15 +90,16 @@ class sppasUnigram(object):
                     dp.save_as_dump(self.__entries)
             else:
                 self.__entries = data
+                self.__sum = sum(data.values())
 
     # -------------------------------------------------------------------------
 
-    def add(self, entry, value=1):
+    def add(self, entry: str, value: int = 1) -> None:
         """Add or increment a token in the unigram.
 
         :param entry: (str) String of the token to add
         :param value: (int) Value to increment the count
-        :raises: PositiveValueError
+        :raises: PositiveValueError: The value is not positive
 
         """
         entry = sppasUnicode(entry).to_strip()
@@ -113,10 +114,11 @@ class sppasUnigram(object):
 
     # -------------------------------------------------------------------------
 
-    def get_count(self, token):
+    def get_count(self, token: str) -> int:
         """Return the count of a token.
 
         :param token: (str) The string of the token
+        :return: (int) The count, or 0 if the token is missing
 
         """
         s = sppasUnicode(token).to_strip()
@@ -124,62 +126,80 @@ class sppasUnigram(object):
 
     # -------------------------------------------------------------------------
 
-    def get_sum(self):
-        """Return the sum of all counts (of all tokens)."""
+    def get_sum(self) -> int:
+        """Return the sum of all counts (of all tokens).
+
+        :return: (int)
+
+        """
         return self.__sum
 
     # -------------------------------------------------------------------------
 
-    def get_tokens(self):
-        """Return a list with all tokens."""
-        return self.__entries.keys()
+    def get_tokens(self) -> list:
+        """Return a list with all tokens.
+
+        :return: (list of str)
+
+        """
+        return list(self.__entries.keys())
 
     # ------------------------------------------------------------------------
     # File
     # ------------------------------------------------------------------------
 
-    def load_from_ascii(self, filename):
+    def load_from_ascii(self, filename: str) -> None:
         """Load a unigram from a file with two columns: word count.
 
+        A line without a count, or with a count which is not a positive
+        integer, is ignored: it is logged, and a warning gives the number of
+        ignored lines of the file.
+
         :param filename: (str) Name of the unigram ASCII file to read
+        :raises: FileIOError: the file can't be read
+        :raises: FileUnicodeError: the file has not the expected encoding
 
         """
-        with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
-            lines = fd.readlines()
-
-        for line in lines:
+        resource = sppasResourceFile(filename)
+        ignored = list()
+        for number, line in enumerate(resource.read_lines(), 1):
             line = " ".join(line.split())
             if len(line) == 0:
                 continue
 
             tabline = line.split()
             if len(tabline) < 2:
+                ignored.append((number, line))
                 continue
 
             # Add (or modify) the entry in the dict
-            key = tabline[0]
-            value = int(tabline[1])
-            self.add(key, value)
+            try:
+                self.add(tabline[0], int(tabline[1]))
+            except ValueError:
+                ignored.append((number, line))
+
+        resource.warn_ignored_lines(ignored, "without a positive count")
 
     # -------------------------------------------------------------------------
 
-    def save_as_ascii(self, filename):
+    def save_as_ascii(self, filename: str) -> bool:
         """Save a unigram into a file with two columns: word freq.
 
+        If the unigram can't be written, the error is logged and the file,
+        if it exists, does not change.
+
         :param filename: (str) Name of the unigram ASCII file to write
-        :returns: (bool)
+        :return: (bool) The unigram is written
 
         """
+        lines = list()
+        for entry, value in sorted(self.__entries.items(), key=lambda x: x[0]):
+            lines.append("{:s} {:d}\n".format(entry, value))
+
         try:
-            with open(filename, 'w', encoding=sg.__encoding__, newline="") as output:
-
-                for entry, value in sorted(self.__entries.items(),
-                                           key=lambda x: x[0]):
-                    output.write("{:s} {:d}\n".format(entry, value))
-
+            sppasResourceFile(filename).write_text("".join(lines))
         except Exception as e:
-            logging.info('Save file failed due to the following error: {:s}'
-                         ''.format(str(e)))
+            logging.error("Saving the unigram {:s} failed: {:s}".format(filename, str(e)))
             return False
 
         return True
@@ -188,11 +208,11 @@ class sppasUnigram(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.__entries)
 
     # ------------------------------------------------------------------------
 
-    def __contains__(self, item):
+    def __contains__(self, item: str) -> bool:
         s = sppasUnicode(item).to_strip()
         return s in self.__entries
