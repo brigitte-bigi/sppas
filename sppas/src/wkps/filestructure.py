@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import mimetypes
 import logging
 import os
@@ -62,7 +63,7 @@ class FileName(FileBase):
 
     FILENAME_STATES = (States().UNUSED, States().CHECKED, States().LOCKED, States().MISSING)
 
-    def __init__(self, identifier):
+    def __init__(self, identifier: str):
         """Constructor of a FileName.
 
         From the identifier, the following properties are extracted:
@@ -95,13 +96,13 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def folder(self):
+    def folder(self) -> str:
         """Return the name of the directory of this file (str)."""
         return os.path.dirname(self.id)
 
     # -----------------------------------------------------------------------
 
-    def get_name(self):
+    def get_name(self) -> str:
         """Return the short name of the file (str).
 
         The name is the filename without path nor extension.
@@ -111,13 +112,13 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def get_extension(self):
+    def get_extension(self) -> str:
         """Return the extension of the file in upper-cases (str)."""
         return self.__extension
 
     # -----------------------------------------------------------------------
 
-    def get_mime(self):
+    def get_mime(self) -> str:
         """Return the mime type of the file (str)."""
         m = mimetypes.guess_type(self.id)
         if m[0] is not None:
@@ -127,7 +128,7 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def get_date(self):
+    def get_date(self) -> str:
         """Return a string representing the date of the last modification."""
         if self.__date is None:
             return " -- "
@@ -137,7 +138,7 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def get_size(self):
+    def get_size(self) -> str:
         """Return a string representing the size of the file."""
         unit = " Ko"
         file_size = self.__filesize / 1024
@@ -149,14 +150,14 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def set_state(self, value):
+    def set_state(self, value: int) -> bool:
         """Override. Set a state value to this filename.
 
         A LOCKED file can only be unlocked by assigning the CHECKED state.
         No other state than MISSING can be assigned if the file does not exists.
 
         :param value: (States)
-        :returns: (bool) this filename state has changed or not
+        :return: (bool) this filename state has changed or not
 
         """
         # The file is not existing
@@ -190,10 +191,10 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def update_properties(self):
+    def update_properties(self) -> bool:
         """Update properties of the file (modified date and file size).
 
-        :returns: (bool) true if properties were changed
+        :return: (bool) true if properties were changed
 
         """
         cur_state = self._state
@@ -221,7 +222,7 @@ class FileName(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def __file_exists(self):
+    def __file_exists(self) -> bool:
         return os.path.isfile(self.get_id())
 
     # -----------------------------------------------------------------------
@@ -237,13 +238,15 @@ class FileName(FileBase):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __hash__(self):
-        return hash((self.__name,
-                     self.__date,
-                     self.__extension,
-                     self.__filesize,
-                     self.get_state(),
-                     self.id))
+    def __hash__(self) -> int:
+        """Return the hash of the identifier.
+
+        It does not depend on the properties of the file: they are changing.
+
+        :return: (int)
+
+        """
+        return hash(self.get_id())
 
 # ---------------------------------------------------------------------------
 
@@ -256,13 +259,13 @@ class FileRoot(FileBase):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str):
         """Constructor of a FileRoot.
 
         :param name: (str) Filename or root name
 
         """
-        if os.path.exists(name):
+        if os.path.isfile(name) is True:
             root_name = FileRoot.root(name)
         else:
             root_name = name
@@ -280,7 +283,7 @@ class FileRoot(FileBase):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def pattern(filename):
+    def pattern(filename: str) -> str:
         """Return the pattern of the given filename.
 
         A pattern is the end of the filename, after the '-'.
@@ -290,7 +293,7 @@ class FileRoot(FileBase):
         Notice that the '_' can't be supported (too many side effects).
 
         :param filename: (str) Name of a file (absolute or relative)
-        :returns: (str) Root pattern or an empty string if no pattern is detected
+        :return: (str) Root pattern or an empty string if no pattern is detected
 
         """
         fn = os.path.basename(filename)
@@ -312,11 +315,11 @@ class FileRoot(FileBase):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def root(filename):
+    def root(filename: str) -> str:
         """Return the root of the given filename.
 
         :param filename: (str) Name of a file (absolute or relative)
-        :returns: (str) Root
+        :return: (str) Root
 
         """
         p = FileRoot.pattern(filename)
@@ -325,13 +328,13 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def set_object_state(self, value, filename):
+    def set_object_state(self, value: int, filename: FileName | str) -> list:
         """Set a state value to a filename of this fileroot.
 
         :param value: (int) A state of FileName.
         :param filename: (FileName) The instance to change state
+        :raises: sppasTypeError: The given state can't be assigned to a file
         :return: (list) Modified instances
-        :raises: sppasTypeError
 
         """
         for fn in self.__files:
@@ -349,7 +352,7 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def set_state(self, value):
+    def set_state(self, value: int) -> list:
         """Set a value to represent the state of this root.
 
         It is not allowed to manually assign one of the "AT_LEAST" states
@@ -382,7 +385,7 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def update_state(self):
+    def update_state(self) -> bool:
         """Update the state depending on the checked and locked filenames.
 
         The state of a root is assigned as it:
@@ -433,10 +436,10 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def get_references(self):
+    def get_references(self) -> list:
         """Return the list of references of the catalog.
 
-        :returns: (list)
+        :return: (list)
 
         """
         if self.__references is None:
@@ -445,11 +448,11 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def has_ref(self, ref):
+    def has_ref(self, ref: sppasCatReference) -> bool:
         """Return True if the root contains the given reference.
 
         :param ref: (sppasReference)
-        :returns: (bool)
+        :return: (bool)
 
         """
         if isinstance(ref, sppasCatReference) is False:
@@ -466,7 +469,7 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def add_ref(self, ref):
+    def add_ref(self, ref: sppasCatReference) -> bool:
         """Associate a new reference to the root.
 
         :param ref: (sppasReference)
@@ -485,7 +488,7 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def remove_ref(self, ref):
+    def remove_ref(self, ref: sppasCatReference) -> bool:
         """Remove a reference to unlink it to this root.
 
         :param ref: (sppasReference)
@@ -500,50 +503,44 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def set_references(self, list_of_references):
+    def set_references(self, list_of_references: list) -> None:
         """Fix the list of references.
 
         The current list is overridden.
 
         :param list_of_references: (list)
-        :raises: sppasTypeError
+        :raises: sppasTypeError: The given parameter is not a list of sppasCatReference
 
         """
-        self.__references = list()
-        if isinstance(list_of_references, list):
-            if len(list_of_references) > 0:
-                for reference in list_of_references:
-                    if isinstance(reference, sppasCatReference) is False:
-                        raise sppasTypeError(reference, 'sppasCatReference')
-
-            self.__references = list_of_references
-        else:
+        if isinstance(list_of_references, list) is False:
             raise sppasTypeError(list_of_references, 'list')
+
+        for reference in list_of_references:
+            if isinstance(reference, sppasCatReference) is False:
+                raise sppasTypeError(reference, 'sppasCatReference')
+
+        self.__references = list(list_of_references)
 
     references = property(get_references, set_references)
 
     # -----------------------------------------------------------------------
 
-    def get_object(self, filename):
+    def get_object(self, filename: str) -> FileRoot | FileName | None:
         """Return the instance matching the given filename.
 
         Return self if filename is matching the id.
 
         :param filename: Full name of a file
-        :returns: (FileName of None)
+        :return: (FileRoot, FileName or None)
 
         """
-        fr = FileRoot.root(filename)
+        # Does it match only the root (no file name)
+        if filename == self.id:
+            return self
 
         # Does this filename matches this root
-        if fr != self.id:
-            # TODO: Solve the error with python 2.7: UnicodeWarning:
-            # Unicode equal comparison failed to convert both arguments to Unicode - interpreting them as being unequal
+        if FileRoot.root(filename) != self.id:
             return None
-
-        # Does it match only the root (no file name)
-        if fr == filename:
-            return self
 
         # Check if this file is in the list of known files
         fn = FileName(filename)
@@ -555,23 +552,29 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def append(self, filename, all_root=False, ctime=0.):
+    def append(self, filename: str | FileName | None, all_root: bool = False, ctime: float = 0.) -> list:
         """Append a filename in the list of files.
 
         'filename' must be the absolute name of a file or an instance
         of FileName.
 
-        :param filename: (str, FileName) Absolute name of a file
+        If no filename is given, the state is updated and only the files
+        sharing the root are appended, if asked for.
+
+        :param filename: (str, FileName, None) Absolute name of a file
         :param all_root: (bool) Add all files sharing the same root
         :param ctime: (float) Add files only if created/modified after time in seconds since the epoch
-        :returns: (list of FileName) the appended FileName() instances or None
+        :raises: FileRootValueError: The given file does not have this root
+        :return: (list of FileName) the appended FileName() instances
 
         """
-        if filename is None:
-            self.update_state()
-            return list()
-
         fns = list()
+        if filename is None:
+            if all_root is True:
+                fns = self.__append_brothers(ctime)
+            self.update_state()
+            return fns
+
         # Get or create the FileName instance
         fn = filename
         if isinstance(filename, FileName) is False:
@@ -590,21 +593,10 @@ class FileRoot(FileBase):
                     fns.append(fn)
 
             if all_root is True:
-                # add all files sharing this root on the disk,
-                # except if a ctime value is given and file is too old.
-                for new_filename in sorted(glob.glob(self.id+"*")):
-                    if os.path.isfile(new_filename) is True:
-                        fnx = FileName(new_filename)
-                        # having the same '*' after 'id' does not mean the
-                        # files share the same root (its depend on pattern...)
-                        frx = FileRoot(fnx.id)
-                        if frx.id == self.id and fnx.get_id() not in self:
-                            if os.path.getmtime(fnx.get_id()) > ctime:
-                                self.__files.append(fnx)
-                                fns.append(fnx)
+                fns = self.__append_brothers(ctime)
 
         # file does not exist. Add it with its 'MISSING' state.
-        else:
+        elif fn not in self:
             self.__files.append(fn)
             fns.append(fn)
 
@@ -613,14 +605,38 @@ class FileRoot(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def remove(self, filename):
+    def __append_brothers(self, ctime: float) -> list:
+        """Append all the files of the disk which are sharing this root.
+
+        A file which is already in the list, or which is too old, is ignored.
+
+        :param ctime: (float) Add files only if created/modified after time in seconds since the epoch
+        :return: (list of FileName) The appended instances
+
+        """
+        fns = list()
+        for new_filename in sorted(glob.glob(glob.escape(self.id) + "*")):
+            if os.path.isfile(new_filename) is True:
+                fnx = FileName(new_filename)
+                # having the same '*' after 'id' does not mean the
+                # files share the same root (its depend on pattern...)
+                if FileRoot.root(fnx.id) == self.id and fnx not in self:
+                    if os.path.getmtime(fnx.get_id()) > ctime:
+                        self.__files.append(fnx)
+                        fns.append(fnx)
+
+        return fns
+
+    # -----------------------------------------------------------------------
+
+    def remove(self, filename: str | FileName) -> str | None:
         """Remove a filename of the list of files.
 
         Given filename must be the absolute name of a file or an instance
         of FileName.
 
         :param filename: (str, FileName) Absolute name of a file
-        :returns: (identifier) Identifier of the removed FileName or None if nothing removed.
+        :return: (identifier) Identifier of the removed FileName or None if nothing removed.
 
         """
         idx = -1
@@ -651,7 +667,7 @@ class FileRoot(FileBase):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'Root: ' + self.id + \
                ' contains ' + str(len(self.__files)) + ' files\n'
 
@@ -659,13 +675,13 @@ class FileRoot(FileBase):
         for a in self.__files:
             yield a
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int) -> FileName:
         return self.__files[i]
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.__files)
 
-    def __contains__(self, value):
+    def __contains__(self, value: str | FileName) -> bool:
         # The given value is a FileName instance
         if isinstance(value, FileName):
             return value in self.__files
@@ -690,17 +706,16 @@ class FilePath(FileBase):
 
     """
 
-    def __init__(self, filepath):
+    def __init__(self, filepath: str):
         """Constructor of a FilePath.
 
         :param filepath: (str) Absolute or relative name of a folder
-        :raises: PathTypeError
+        :raises: PathTypeError: The given name is the one of a file
 
         """
-        if os.path.exists(filepath) is False:
-            rel_path = os.path.abspath(filepath)
-            if os.path.exists(rel_path) is True:
-                filepath = rel_path
+        abs_path = os.path.abspath(filepath)
+        if os.path.exists(abs_path) is True:
+            filepath = abs_path
         super(FilePath, self).__init__(filepath)
 
         if os.path.exists(filepath) is False:
@@ -718,7 +733,7 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def set_object_state(self, value, entry):
+    def set_object_state(self, value: int, entry: str | FileName | FileRoot) -> list:
         """Set a state value to a filename of this filepath.
 
         It is not allowed to manually assign one of the "AT_LEAST" states.
@@ -726,7 +741,8 @@ class FilePath(FileBase):
 
         :param value: (int) A state.
         :param entry: (FileName, FileRoot) The instance to change state
-        :raises: sppasTypeError, sppasOSError, sppasValueError
+        :raises: sppasTypeError: The given state can't be assigned to a file
+        :raises: sppasValueError: The entry is not in this path
 
         """
         modified = list()
@@ -744,7 +760,10 @@ class FilePath(FileBase):
             modified = fr.set_object_state(value, entry)
 
         elif isinstance(entry, FileRoot):
-            modified = entry.set_state(value)
+            fr = self.get_root(entry.id)
+            if fr is None:
+                raise sppasValueError(entry.id, self.id)
+            modified = fr.set_state(value)
 
         if len(modified) > 0:
             m = self.update_state()
@@ -755,7 +774,7 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def set_state(self, value):
+    def set_state(self, value: int) -> list:
         """Set a value to represent the state of the path.
 
         It is not allowed to manually assign one of the "AT_LEAST" states
@@ -785,7 +804,7 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def get_object(self, filename):
+    def get_object(self, filename: str) -> FilePath | FileRoot | FileName | None:
         """Return the instance matching the given entry.
 
         :param filename: Name of a file or a root (absolute of relative)
@@ -802,7 +821,7 @@ class FilePath(FileBase):
         for fr in self.__roots:
             if fr.id == abs_name:
                 return fr
-            fn = fr.get_object(filename)
+            fn = fr.get_object(abs_name)
             if fn is not None:
                 return fn
 
@@ -810,12 +829,12 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def identifier(self, filename):
+    def identifier(self, filename: str) -> str:
         """Return the identifier, i.e. the full name of an existing file.
 
         :param filename: (str) Absolute or relative name of a file
-        :returns: (str) Identifier for this filename
-        :raise: FileOSError if filename does not match a regular file
+        :raises: FileOSError: The given filename does not match a regular file
+        :return: (str) Identifier for this filename
 
         """
         f = os.path.abspath(filename)
@@ -828,11 +847,11 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def get_root(self, name):
+    def get_root(self, name: str) -> FileRoot | None:
         """Return the FileRoot matching the given id (root or file).
 
         :param name: (str) Identifier name of a root or a file.
-        :returns: FileRoot or None
+        :return: FileRoot or None
 
         """
         for fr in self.__roots:
@@ -854,7 +873,7 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def append(self, entry, all_root=False, ctime=0.):
+    def append(self, entry: str | FileName | FileRoot, all_root: bool = False, ctime: float = 0.) -> list | None:
         """Append a filename in the list of files.
 
         Given filename can be either an absolute or relative name of a file
@@ -865,10 +884,11 @@ class FilePath(FileBase):
         (of course, its path must match with this fp).
 
         :param entry: (str, FileName, FileRoot) Absolute or relative name of a file
-        :param all_root: (bool) Add also all files sharing the same root as the given one, or all files of the given root
+        :param all_root: (bool) Add also all files with the same root as the given one, or all files of the given root
         :param ctime: (float) Add files only if created/modified after time in seconds since the epoch
-        :returns: (FileName, FileRoot) the list of appended objects or None
-        :raises: FileOSError if entry is a non-existing filename. Exception if given entry does not math the path.
+        :raises: FileOSError: The given entry is the name of a file which does not exist
+        :raises: FilesMatchingValueError: The given entry is not in the folder of this path
+        :return: (FileName, FileRoot) the list of appended objects or None
 
         """
         # list of new objects added to the data
@@ -886,14 +906,15 @@ class FilePath(FileBase):
                 raise FilesMatchingValueError(entry.id, self.id)
 
             # test if this root is already inside this path
-            obj = self.get_root(entry.id)
-            if obj is None:
-                self.__roots.append(entry)
-                new_objs.append(entry)
+            fr = self.get_root(entry.id)
+            if fr is None:
+                fr = entry
+                self.__roots.append(fr)
+                new_objs.append(fr)
 
             # add all files of this root (if asked)
             if all_root is True:
-                new_files = entry.append(None, all_root=all_root, ctime=ctime)
+                new_files = fr.append(None, all_root=all_root, ctime=ctime)
 
         # Given entry is a filename or a FileName instance
         else:
@@ -913,12 +934,16 @@ class FilePath(FileBase):
             # Get or create the corresponding FileRoot
             root_id = FileRoot.root(file_id)
             fr = self.get_root(root_id)
-            if fr is None:
+            is_new_root = fr is None
+            if is_new_root is True:
                 fr = FileRoot(root_id)
-                self.__roots.append(fr)
-                new_objs.append(fr)
 
             new_files = fr.append(entry, all_root=all_root, ctime=ctime)
+
+            # A new root without any file is not added
+            if is_new_root is True and len(new_files) > 0:
+                self.__roots.append(fr)
+                new_objs.append(fr)
 
         if len(new_files) > 0:
             new_objs.extend(new_files)
@@ -930,7 +955,7 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def remove(self, entry):
+    def remove(self, entry: str | FileRoot) -> str | None:
         """Remove a root entry of the list of roots.
 
         Given entry can be either the identifier of a root or an instance
@@ -939,7 +964,7 @@ class FilePath(FileBase):
         TODO: REMOVE IF ENTRY is FILENAME
 
         :param entry:
-        :returns: (identifier) Identifier of the removed entry or None
+        :return: (identifier) Identifier of the removed entry or None
 
         """
         if isinstance(entry, FileRoot):
@@ -959,10 +984,10 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def unlock(self):
+    def unlock(self) -> int:
         """Unlock all.
 
-        :returns: number of unlocked filenames
+        :return: number of unlocked filenames
 
         """
         i = 0
@@ -980,7 +1005,7 @@ class FilePath(FileBase):
 
     # -----------------------------------------------------------------------
 
-    def update_state(self):
+    def update_state(self) -> bool:
         """Modify state depending on the checked root names.
 
         The state is missing if the path is not existing on disk.
@@ -1041,7 +1066,7 @@ class FilePath(FileBase):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'Path: ' + self.get_id() + \
                ' contains ' + str(len(self.__roots)) + ' file roots\n'
 
@@ -1049,28 +1074,25 @@ class FilePath(FileBase):
         for a in self.__roots:
             yield a
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int) -> FileRoot:
         return self.__roots[i]
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.__roots)
 
-    def __contains__(self, value):
+    def __contains__(self, value: str | FileName | FileRoot) -> bool:
         # The given value is a FileRoot instance
         if isinstance(value, FileRoot):
             return value in self.__roots
 
         # The given value is a FileName instance or a string
         for fr in self.__roots:
-            x = value in fr
-            if x is True:
+            if value in fr:
                 return True
 
-        # Value could be the name of a root
-        root_id = FileRoot.root(value)
-        fr = self.get_root(root_id)
-        if fr is not None:
-            return True
+        # The given value is a FileName instance which is in none of the roots
+        if isinstance(value, FileName):
+            return False
 
-        # nothing is matching this value
-        return False
+        # Value could be the name of a root
+        return self.get_root(value) is not None

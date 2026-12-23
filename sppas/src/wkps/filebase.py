@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,6 +42,7 @@ and define the class to represent this latter.
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import sppasUnicode
 
 from .wkpexc import FileIdValueError
@@ -75,12 +76,12 @@ class States(object):
 
     # -----------------------------------------------------------------------
 
-    def __enter__(self):
+    def __enter__(self) -> States:
         return self
 
     # -----------------------------------------------------------------------
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
         pass
 
 # ---------------------------------------------------------------------------
@@ -91,13 +92,13 @@ class FileBase(object):
 
     """
 
-    def __init__(self, identifier):
+    def __init__(self, identifier: str):
         """Constructor of a FileBase.
 
         Data structure to store an identifier (str) and a state (States).
 
         :param identifier: (str) Any un-modifiable string.
-        :raises: ValueError if the identifier is not valid.
+        :raises: FileIdValueError: The identifier is empty
 
         """
         self.__id = FileBase.validate_id(identifier)
@@ -106,14 +107,15 @@ class FileBase(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def validate_id(identifier):
+    def validate_id(identifier: str) -> str:
         """Return the given identifier if it matches the requirements.
 
-        An identifier should contain at least 2 characters.
+        An identifier must contain at least one character which is not a
+        whitespace.
 
         :param identifier: (str) Key to be validated
-        :raises: ValueError
-        :returns: (unicode)
+        :raises: FileIdValueError: The identifier is empty
+        :return: (str) The identifier, as it was given
 
         """
         su = sppasUnicode(identifier)
@@ -126,30 +128,30 @@ class FileBase(object):
 
     # -----------------------------------------------------------------------
 
-    def get_id(self):
+    def get_id(self) -> str:
         """Return the identifier (str)."""
         return self.__id
 
     # -----------------------------------------------------------------------
 
-    def get_state(self):
+    def get_state(self) -> int:
         """Return the state (States)."""
         return self._state
 
     # -----------------------------------------------------------------------
 
-    def set_state(self, value):
+    def set_state(self, value: int):
         """Set a state (to be overridden).
 
         :param value: (States) The state value to assign
-        :returns: (bool or list)
+        :return: (bool or list)
 
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def match(self, functions, logic_bool="and"):
+    def match(self, functions: list, logic_bool: str = "and") -> bool:
         """Return True if this instance matches all or any of the functions.
 
         Functions are defined in a comparator. They return a boolean.
@@ -158,7 +160,7 @@ class FileBase(object):
 
         :param functions: list of (function, value, logical_not)
         :param logic_bool: (str) Apply a logical "and" or a logical "or" between the functions.
-        :returns: (bool)
+        :return: (bool)
 
         """
         matches = list()
@@ -186,38 +188,38 @@ class FileBase(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
         """Allow to show the class at a given format.
 
         :param fmt: (str) the wanted format of string
-        :returns: (str)
+        :return: (str)
 
         """
         return str(self).__format__(fmt)
 
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
         """The string conversion of the object.
 
-        :returns: (str)
+        :return: (str)
 
         """
         return '{!s:s}'.format(self.__id)
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """String conversion when called by print.
 
-        :returns: (str) Printed representation of the object.
+        :return: (str) Printed representation of the object.
 
         """
         return 'File: {!s:s}'.format(self.__id)
 
     # -----------------------------------------------------------------------
 
-    def __eq__(self, other):
+    def __eq__(self, other) -> bool:
         """Allows to compare self with other by using "==".
 
         Compare the identifier, but not the state.
@@ -235,7 +237,7 @@ class FileBase(object):
 
     # -----------------------------------------------------------------------
 
-    def __ne__(self, other):
+    def __ne__(self, other) -> bool:
         """Allows to compare self with other by using "!=".
 
         Compare the identifier, but not the state.
@@ -243,13 +245,11 @@ class FileBase(object):
         :param other: (FileName, str)
 
         """
-        if other is not None:
-            return not self == other
-        return False
+        return not self == other
 
     # -----------------------------------------------------------------------
 
-    def __gt__(self, other):
+    def __gt__(self, other) -> bool:
         """Allows to compare self with other by using ">".
 
         Can be used, for example, to sort a list of instances alphabetically.
@@ -257,13 +257,15 @@ class FileBase(object):
         :param other: (FileName, str)
 
         """
-        if other is not None:
+        if other is None:
+            return False
+        if isinstance(other, FileBase) is True:
             return self.id > other.id
-        return False
+        return self.id > other
 
     # -----------------------------------------------------------------------
 
-    def __lt__(self, other):
+    def __lt__(self, other) -> bool:
         """Allows to compare self with other by using "<".
 
         Can be used, for example, to sort a list of instances alphabetically.
@@ -271,12 +273,21 @@ class FileBase(object):
         :param other: (FileName, str)
 
         """
-        if other is not None:
+        if other is None:
+            return False
+        if isinstance(other, FileBase) is True:
             return self.id < other.id
-        return False
+        return self.id < other
 
     # -----------------------------------------------------------------------
 
-    def __hash__(self):
-        return hash((self.get_state(),
-                     self.get_id()))
+    def __hash__(self) -> int:
+        """Return the hash of the identifier.
+
+        Two instances which are equal have the same hash, and the hash does
+        not change when the state is changing.
+
+        :return: (int)
+
+        """
+        return hash(self.get_id())

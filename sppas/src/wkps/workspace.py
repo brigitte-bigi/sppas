@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -82,6 +82,7 @@ Raised exceptions:
 
 """
 
+from __future__ import annotations
 import os
 import warnings
 import logging
@@ -89,7 +90,7 @@ import uuid
 
 from sppas.core.coreutils import sppasTypeError
 
-from .filebase import States
+from .filebase import FileBase, States
 from .fileref import sppasCatReference
 from .filestructure import FileName, FileRoot, FilePath
 from .wkpexc import FileAddValueError
@@ -108,19 +109,21 @@ class sppasWorkspace(object):
 
     """
 
-    def __init__(self, identifier=str(uuid.uuid4())):
+    def __init__(self, identifier: str | None = None):
         """Constructor of a sppasWorkspace.
 
-        :param identifier: (str)
+        :param identifier: (str) A unique one is assigned if None is given
 
         """
+        if identifier is None:
+            identifier = str(uuid.uuid4())
         self._id = identifier
         self.__paths = list()
         self.__refs = list()
 
     # -----------------------------------------------------------------------
 
-    def get_id(self):
+    def get_id(self) -> str:
         """Return the identifier of the workspace (str)."""
         return self._id
 
@@ -132,23 +135,23 @@ class sppasWorkspace(object):
     # Methods to add data
     # -----------------------------------------------------------------------
 
-    def add(self, file_object):
+    def add(self, file_object: FilePath | sppasCatReference) -> None:
         """Add an object into the data.
 
         IMPLEMENTED ONLY FOR paths and references.
 
         :param file_object: (FileBase)
-        :raises: sppasTypeError, FileAddValueError, NotImplementedError
+        :raises: sppasTypeError: The given object is not a FileBase-subclass
+        :raises: FileAddValueError: An object with the same identifier is already in the workspace
+        :raises: NotImplementedError: The given object is a FileName or a FileRoot
 
         """
         if isinstance(file_object, (FileName, FileRoot, FilePath, sppasCatReference)) is False:
-            raise sppasTypeError(file_object.id, "FileBase-subclass")
-
-        test_obj = self.get_object(file_object.id)
-        if test_obj is not None:
-            raise FileAddValueError(file_object.id)
+            raise sppasTypeError(file_object, "FileBase-subclass")
 
         if isinstance(file_object, FilePath):
+            if file_object in self.__paths:
+                raise FileAddValueError(file_object.id)
             self.__paths.append(file_object)
 
         elif isinstance(file_object, sppasCatReference):
@@ -161,14 +164,14 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def add_file(self, filename, brothers=False, ctime=0.):
+    def add_file(self, filename: str, brothers: bool = False, ctime: float = 0.) -> list:
         """Add file(s) in the list from a file name.
 
         :param filename: (str) Absolute or relative name of a file
         :param brothers: (bool) Add also all files sharing the same root as the given file
         :param ctime: (float) Add files only if created/modified after time in seconds since the epoch
-        :returns: (list of FileBase or None) List of added objects
-        :raises: OSError
+        :raises: OSError: The file does not exist
+        :return: (list of FileBase) List of added objects, empty if nothing was added
 
         """
         # get or create the corresponding FilePath()
@@ -190,28 +193,26 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def remove_file(self, filename):
+    def remove_file(self, filename: str | FileName) -> list:
         """Remove a file in the list from its file name.
 
         Its root and path are also removed if empties, or their state is
         updated.
 
         :param filename: (str) Absolute or relative name of a file
-        :returns: (list) Identifiers of removed objects
-        :raises: OSError
+        :return: (list) Identifiers of removed objects
 
         """
-        if isinstance(filename, FileName):
+        if isinstance(filename, FileName) is True:
             fn_id = filename.get_id()
         else:
-            fn_id = FileName(filename).get_id()
+            fn_id = os.path.abspath(filename)
 
-        given_fp = FilePath(os.path.dirname(filename))
         path = None
         root = None
         removed = list()
         for fp in self.__paths:
-            if fp.get_id() == given_fp.get_id():
+            if fp.get_id() == os.path.dirname(fn_id):
                 for fr in fp:
                     rem_id = fr.remove(fn_id)
                     if rem_id is not None:
@@ -239,11 +240,12 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def add_ref(self, ref):
+    def add_ref(self, ref: sppasCatReference) -> None:
         """Add a reference in the list from its file name.
 
         :param ref: (sppasCatReference) Reference to add
-        :raises: sppasTypeError, FileAddValueError
+        :raises: sppasTypeError: The given object is not a sppasCatReference
+        :raises: FileAddValueError: A reference with the same identifier is already in the workspace
 
         """
         if isinstance(ref, sppasCatReference) is False:
@@ -257,11 +259,11 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def remove_refs(self, state=States().CHECKED):
+    def remove_refs(self, state: int = States().CHECKED) -> int:
         """Remove all references of the given state.
 
         :param state: (States)
-        :returns: (int) Number of removed refs
+        :return: (int) Number of removed refs
 
         """
         # Fix the list of references to be removed
@@ -285,16 +287,16 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_refs(self):
+    def get_refs(self) -> list:
         """Return the list of references."""
         return self.__refs
 
     # -----------------------------------------------------------------------
 
-    def update(self):
+    def update(self) -> None:
         """Update the data: missing files, properties changed.
 
-        Empty FileRoot and FilePath are removed.
+        Empty FileRoot and FilePath are not removed: see remove_empties().
 
         """
         for fp in self.__paths:
@@ -306,13 +308,13 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def remove_files(self, state=States().CHECKED):
+    def remove_files(self, state: int = States().CHECKED) -> int:
         """Remove all files of the given state.
 
         Do not remove empty roots or paths.
 
         :param state: (States)
-        :returns: (int)
+        :return: (int)
 
         """
         nb = 0
@@ -329,7 +331,7 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def remove_empties(self):
+    def remove_empties(self) -> None:
         """Remove paths and roots without files."""
         for fp in reversed(self.__paths):
             for fr in reversed(fp):
@@ -340,26 +342,23 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_paths(self):
+    def get_paths(self) -> list:
         """Return all the stored paths.
 
-        :returns: (list of FilePath)
+        :return: (list of FilePath)
 
         """
         return self.__paths
 
     # -----------------------------------------------------------------------
 
-    def get_object(self, identifier):
+    def get_object(self, identifier: str) -> sppasWorkspace | FileBase | None:
         """Return the file object matching the given identifier.
 
         :param identifier: (str)
-        :returns: (sppasWorkspace, FilePath, FileRoot, FileName, sppasCatReference)
+        :return: (sppasWorkspace, FilePath, FileRoot, FileName, sppasCatReference)
 
         """
-        if self.id == identifier:
-            return self
-
         for ref in self.get_refs():
             if ref.id == identifier:
                 return ref
@@ -369,11 +368,15 @@ class sppasWorkspace(object):
             if obj is not None:
                 return obj
 
+        # A reference can have the same identifier as the workspace
+        if self.id == identifier:
+            return self
+
         return None
 
     # -----------------------------------------------------------------------
 
-    def set_object_state(self, state, file_obj=None):
+    def set_object_state(self, state: int, file_obj: FileBase | None = None) -> list:
         """Set the state of any or all FileBase within sppasWorkspace.
 
         The default case is to set the state to all FilePath and FileRefence.
@@ -381,27 +384,24 @@ class sppasWorkspace(object):
         It is not allowed to manually assign one of the "AT_LEAST" states.
         They are automatically fixed depending on the paths states.
 
-        :param state: (States) state to set the file to
+        :param state: (int) One of the States() to set the file to
         :param file_obj: (FileBase) the specific file to set the state to. None to set all files
-        :raises: sppasTypeError, sppasValueError
+        :raises: sppasTypeError: The given object, or the given state, is not of the expected type
         :return: list of modified objects
 
         """
         modified = list()
         if file_obj is None:
             for fp in self.__paths:
-                m = fp.set_state(state)
-                if m is True:
-                    modified.append(fp)
+                modified.extend(fp.set_state(state))
             for ref in self.__refs:
-                m = ref.set_state(state)
-                if m is True:
+                if ref.set_state(state) is True:
                     modified.append(ref)
 
         else:
             if isinstance(file_obj, sppasCatReference):
-                file_obj.set_state(state)
-                modified.append(file_obj)
+                if file_obj.set_state(state) is True:
+                    modified.append(file_obj)
 
             elif isinstance(file_obj, FilePath):
                 modified = file_obj.set_state(state)
@@ -426,7 +426,7 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def set_state(self, value):
+    def set_state(self, value: int) -> None:
         """Set the state of this sppasWorkspace instance.
 
         :param value: (States)
@@ -437,7 +437,15 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def associate(self):
+    def associate(self) -> int:
+        """Associate the checked references to the checked roots.
+
+        Only the roots with at least one checked file, and only the checked
+        references are considered.
+
+        :return: (int) Number of associations which were added
+
+        """
         ref_checked = self.get_reference_from_state(States().CHECKED)
         if len(ref_checked) == 0:
             return 0
@@ -455,7 +463,15 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def dissociate(self):
+    def dissociate(self) -> int:
+        """Remove the checked references of the checked roots.
+
+        Only the roots with at least one checked file, and only the checked
+        references are considered.
+
+        :return: (int) Number of associations which were removed
+
+        """
         ref_checked = self.get_reference_from_state(States().CHECKED)
         if len(ref_checked) == 0:
             return 0
@@ -472,13 +488,13 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def is_empty(self):
-        """Return if the instance contains information."""
+    def is_empty(self) -> bool:
+        """Return True if there is no path and no reference."""
         return len(self.__paths) + len(self.__refs) == 0
 
     # -----------------------------------------------------------------------
 
-    def get_filepath_from_state(self, state):
+    def get_filepath_from_state(self, state: int) -> list:
         """Return every FilePath of the given state.
 
         """
@@ -490,7 +506,7 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_fileroot_from_state(self, state):
+    def get_fileroot_from_state(self, state: int) -> list:
         """Return every FileRoot in the given state.
 
         """
@@ -503,7 +519,7 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_fileroot_with_ref(self, ref):
+    def get_fileroot_with_ref(self, ref: sppasCatReference) -> list:
         """Return every FileRoot with the given reference."""
         roots = list()
         for fp in self.__paths:
@@ -514,7 +530,7 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_filename_from_state(self, state):
+    def get_filename_from_state(self, state: int) -> list:
         """Return every FileName in the given state.
 
         """
@@ -531,7 +547,7 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_reference_from_state(self, state):
+    def get_reference_from_state(self, state: int) -> list:
         """Return every Reference in the given state.
 
         """
@@ -546,7 +562,8 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def has_locked_files(self):
+    def has_locked_files(self) -> bool:
+        """Return True if at least one of the files is locked."""
         for fp in self.__paths:
             if fp.get_state() in (States().AT_LEAST_ONE_LOCKED, States().LOCKED):
                 return True
@@ -554,18 +571,16 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def get_parent(self, filebase):
+    def get_parent(self, filebase: FileName | FileRoot) -> FileRoot | FilePath | None:
         """Return the parent of an object.
 
         :param filebase: (FileName or FileRoot).
-        :returns: (FileRoot or FilePath)
-        :raises: sppasTypeError
+        :raises: sppasTypeError: The given object is neither a FileName nor a FileRoot
+        :return: (FileRoot or FilePath)
 
         """
         if isinstance(filebase, FileName):
-            fr = FileRoot(filebase.id)
-            root = self.get_object(fr.id)
-            return root
+            return self.get_object(FileRoot.root(filebase.id))
 
         if isinstance(filebase, FileRoot):
             fp = FilePath(os.path.dirname(filebase.id))
@@ -575,11 +590,11 @@ class sppasWorkspace(object):
 
     # -----------------------------------------------------------------------
 
-    def unlock(self, entries=None):
+    def unlock(self, entries: list | None = None) -> int:
         """Unlock the given list of files.
 
         :param entries: (list, None) List of FileName to unlock
-        :returns: number of unlocked entries
+        :return: number of unlocked entries
 
         """
         i = 0
@@ -612,7 +627,7 @@ class sppasWorkspace(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __contains__(self, ident):
+    def __contains__(self, ident: str) -> bool:
         for fp in self.__paths:
             if fp.id == ident:
                 return True
@@ -621,8 +636,10 @@ class sppasWorkspace(object):
                 return True
         return False
 
-    def __hash__(self):
-        # use the hashcode of self identifier since that is used
-        # for equality checks as well, like "fp in wkp".
-        # not required by Python 2.7 but necessary for Python 3.4+
-        return hash((self.get_id(), self.__paths, self.__refs))
+    def __hash__(self) -> int:
+        """Return the hash of the identifier.
+
+        :return: (int)
+
+        """
+        return hash(self.get_id())

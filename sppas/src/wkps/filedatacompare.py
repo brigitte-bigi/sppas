@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,24 +39,26 @@
 
 This file includes:
 
-    - sppasPathCompare() to search for a value in a path id
-      (FilePath.id, FilePath.state, FilePath.expand)
+    - sppasFileBaseCompare() to search for a value in the identifier or in
+      the state of a path, a root or a file
 
-    - sppasRootCompare() to search for a value in a root id
-      (FileRoot.id, FileRoot.state, FileRoot.expand)
+    - sppasFileStateCompare() to search for a state
 
-    - sppasNameCompare() to search for a value in a file name
+    - sppasFileNameCompare() to search for a value in a file name
       (FileName.name)
 
-    - sppasExtensionCompare() to search for a value in the extension of a
-      file name (FileName.ext)
+    - sppasFileExtCompare() to search for a value in the extension of a
+      file name (FileName.extension)
 
-    - sppassppasCatReferenceCompare()
+    - sppasFileRefCompare() to search for a value in the identifier of a
+      reference
 
-    - sppasRefAttributeCompare()
+    - sppasRefAttributeCompare() to search for a value in an attribute of
+      a reference
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import text_type
 from sppas.src.filters import sppasBaseComparator
@@ -106,13 +108,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def exact(fb, value):
+    def exact(fb: FileBase, value: str) -> bool:
         """Test if fb strictly matches value.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -126,13 +128,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iexact(fb, value):
+    def iexact(fb: FileBase, value: str) -> bool:
         """Test if fb matches value without case sensitive.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -145,13 +147,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def startswith(fb, value):
+    def startswith(fb: FileBase, value: str) -> bool:
         """Test if fb starts with the characters of the value.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -164,13 +166,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def istartswith(fb, value):
+    def istartswith(fb: FileBase, value: str) -> bool:
         """Case-insensitive startswith.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -183,13 +185,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def endswith(fb, value):
+    def endswith(fb: FileBase, value: str) -> bool:
         """Test if fb ends with the characters of the value.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -202,13 +204,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iendswith(fb, value):
+    def iendswith(fb: FileBase, value: str) -> bool:
         """Case-insensitive endswith.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -221,13 +223,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def contains(fb, value):
+    def contains(fb: FileBase, value: str) -> bool:
         """Test if fb contains the value.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -240,13 +242,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def icontains(fb, value):
+    def icontains(fb: FileBase, value: str) -> bool:
         """Case-insensitive contains.
 
         :param fb: (FileBase) Instance to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -259,14 +261,14 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def regexp(fb, pattern):
+    def regexp(fb: FileBase, pattern: str) -> bool:
         """Test if the pattern is found anywhere in the text.
 
         :param fb: (FileBase) Instance to compare.
-        :param pattern: (unicode) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param pattern: (str) Pattern to search.
+        :raises: sppasTypeError: An argument is not of the expected type
         :raises: sppasValueError: the pattern is not a valid regular expression
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -280,7 +282,15 @@ class sppasFileBaseCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def state(fb, state):
+    def state(fb: FileBase, state: int) -> bool:
+        """Compare the state to the given one.
+
+        :param fb: (FileBase) Instance to compare.
+        :param state: (int) One of the States()
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
+
+        """
         if isinstance(fb, FileBase) is False:
             raise sppasTypeError(fb, "FileBase")
         if isinstance(state, int) is False:
@@ -289,13 +299,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
         return fb.get_state() == state
 
     @staticmethod
-    def check(fb, value):
+    def check(fb: FileBase, value: bool) -> bool:
         """Compare state member to the given value.
 
         :param fb: (FileBase) Instance to compare.
         :param value: (bool) Boolean to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -305,13 +315,13 @@ class sppasFileBaseCompare(sppasBaseComparator):
         return (fb.state in (States().CHECKED, States().AT_LEAST_ONE_CHECKED)) == value
 
     @staticmethod
-    def lock(fb, value):
+    def lock(fb: FileBase, value: bool) -> bool:
         """Compare state member to the given value.
 
         :param fb: (FileBase) Instance to compare.
         :param value: (bool) Boolean to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fb, FileBase) is False:
@@ -325,12 +335,6 @@ class sppasFileBaseCompare(sppasBaseComparator):
 class sppasFileStateCompare(sppasBaseComparator):
     """Comparison methods for state of a FileBase.
 
-    :author:       Barthélémy Drabczuk
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      GPL, v3
-    :copyright:    Copyright (C) 2011-2020  Brigitte Bigi, CNRS
-
     :Example: 
     
     Two different ways to compare a file data content to a given string
@@ -342,14 +346,22 @@ class sppasFileStateCompare(sppasBaseComparator):
     """
 
     def __init__(self):
-        """Create a sppasFileNameExtensionComparator instance."""
+        """Create a sppasFileStateCompare instance."""
         super(sppasFileStateCompare, self).__init__()
 
         # Compare the state to a given value
         self._methods['state'] = sppasFileStateCompare.state
 
     @staticmethod
-    def state(fb, state):
+    def state(fb: FileBase, state: int) -> bool:
+        """Compare the state to the given one.
+
+        :param fb: (FileBase) Instance to compare.
+        :param state: (int) One of the States()
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
+
+        """
         if isinstance(fb, FileBase) is False:
             raise sppasTypeError(fb, "FileBase")
         if isinstance(state, int) is False:
@@ -372,7 +384,7 @@ class sppasFileNameCompare(sppasBaseComparator):
     """
 
     def __init__(self):
-        """Create a sppasRootCompare instance."""
+        """Create a sppasFileNameCompare instance."""
         super(sppasFileNameCompare, self).__init__()
 
         # Compare the id to a text value
@@ -391,13 +403,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def exact(fn, value):
+    def exact(fn: FileName, value: str) -> bool:
         """Test if name strictly matches value.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -411,13 +423,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iexact(fn, value):
+    def iexact(fn: FileName, value: str) -> bool:
         """Test if name matches value without case sensitive.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -430,13 +442,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def startswith(fn, value):
+    def startswith(fn: FileName, value: str) -> bool:
         """Test if name starts with the characters of the value.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -449,13 +461,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def istartswith(fn, value):
+    def istartswith(fn: FileName, value: str) -> bool:
         """Case-insensitive startswith.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -468,13 +480,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def endswith(fn, value):
+    def endswith(fn: FileName, value: str) -> bool:
         """Test if name ends with the characters of the value.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -487,13 +499,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iendswith(fn, value):
+    def iendswith(fn: FileName, value: str) -> bool:
         """Case-insensitive endswith.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -506,13 +518,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def contains(fn, value):
+    def contains(fn: FileName, value: str) -> bool:
         """Test if the name contains the value.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -525,13 +537,13 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def icontains(fn, value):
+    def icontains(fn: FileName, value: str) -> bool:
         """Case-insensitive contains.
 
         :param fn: (FileName) Name to compare.
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -544,14 +556,14 @@ class sppasFileNameCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def regexp(fn, pattern):
+    def regexp(fn: FileName, pattern: str) -> bool:
         """Test if the pattern is found anywhere in the text.
 
         :param fn: (FileName) Name to compare.
-        :param pattern: (unicode) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param pattern: (str) Pattern to search.
+        :raises: sppasTypeError: An argument is not of the expected type
         :raises: sppasValueError: the pattern is not a valid regular expression
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -576,7 +588,7 @@ class sppasFileExtCompare(sppasBaseComparator):
     """
 
     def __init__(self):
-        """Create a sppasFileNameExtensionComparator instance."""
+        """Create a sppasFileExtCompare instance."""
         super(sppasFileExtCompare, self).__init__()
 
         # Compare the id to a text value
@@ -595,13 +607,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def exact(fn, value):
+    def exact(fn: FileName, value: str) -> bool:
         """Test if name strictly matches value.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -615,13 +627,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iexact(fn, value):
+    def iexact(fn: FileName, value: str) -> bool:
         """Test if extension matches value without case sensitive.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -634,13 +646,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def startswith(fn, value):
+    def startswith(fn: FileName, value: str) -> bool:
         """Test if extension starts with the characters of the value.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -653,13 +665,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def istartswith(fn, value):
+    def istartswith(fn: FileName, value: str) -> bool:
         """Case-insensitive startswith.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -672,13 +684,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def endswith(fn, value):
+    def endswith(fn: FileName, value: str) -> bool:
         """Test if extension ends with the characters of the value.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -691,13 +703,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iendswith(fn, value):
+    def iendswith(fn: FileName, value: str) -> bool:
         """Case-insensitive endswith.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -710,13 +722,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def contains(fn, value):
+    def contains(fn: FileName, value: str) -> bool:
         """Test if the name contains the value.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -729,13 +741,13 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def icontains(fn, value):
+    def icontains(fn: FileName, value: str) -> bool:
         """Case-insensitive contains.
 
         :param fn: (FileName) 
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -748,14 +760,14 @@ class sppasFileExtCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def regexp(fn, pattern):
+    def regexp(fn: FileName, pattern: str) -> bool:
         """Test if the pattern is found anywhere in the text.
 
         :param fn: (FileName) 
-        :param pattern: (unicode) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param pattern: (str) Pattern to search.
+        :raises: sppasTypeError: An argument is not of the expected type
         :raises: sppasValueError: the pattern is not a valid regular expression
+        :return: (bool)
 
         """
         if isinstance(fn, FileName) is False:
@@ -799,13 +811,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def exact(cat, value):
+    def exact(cat: sppasCatReference, value: str) -> bool:
         """Test if the id strictly matches value.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -819,13 +831,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iexact(cat, value):
+    def iexact(cat: sppasCatReference, value: str) -> bool:
         """Test if the id matches value without case sensitive.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -838,13 +850,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def startswith(cat, value):
+    def startswith(cat: sppasCatReference, value: str) -> bool:
         """Test if the id starts with the characters of the value.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -857,13 +869,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def istartswith(cat, value):
+    def istartswith(cat: sppasCatReference, value: str) -> bool:
         """Case-insensitive startswith.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -876,13 +888,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def endswith(cat, value):
+    def endswith(cat: sppasCatReference, value: str) -> bool:
         """Test if the id ends with the characters of the value.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -895,13 +907,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iendswith(cat, value):
+    def iendswith(cat: sppasCatReference, value: str) -> bool:
         """Case-insensitive endswith.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -914,13 +926,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def contains(cat, value):
+    def contains(cat: sppasCatReference, value: str) -> bool:
         """Test if the id contains the value.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -933,13 +945,13 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def icontains(cat, value):
+    def icontains(cat: sppasCatReference, value: str) -> bool:
         """Case-insensitive contains.
 
         :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
@@ -952,18 +964,18 @@ class sppasFileRefCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def regexp(cat, pattern):
+    def regexp(cat: sppasCatReference, pattern: str) -> bool:
         """Test if the pattern is found anywhere in the id.
 
         :param cat: (sppasCatReference)
-        :param pattern: (unicode) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param pattern: (str) Pattern to search.
+        :raises: sppasTypeError: An argument is not of the expected type
         :raises: sppasValueError: the pattern is not a valid regular expression
+        :return: (bool)
 
         """
         if isinstance(cat, sppasCatReference) is False:
-            raise sppasTypeError(cat, "FileName")
+            raise sppasTypeError(cat, "Reference")
         text = cat.id
 
         return sppasFileRefCompare._fix_regexp(pattern).search(text) is not None
@@ -977,7 +989,7 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     """
 
     def __init__(self):
-        """Create a sppassppasRefAttributeCompare instance."""
+        """Create a sppasRefAttributeCompare instance."""
         super(sppasRefAttributeCompare, self).__init__()
 
         # Compare the value to a text value
@@ -1005,13 +1017,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def exact(att, value):
+    def exact(att: sppasRefAttribute, value: str) -> bool:
         """Test if the attribute value strictly matches value.
 
         :param att: (sppasRefAttribute)
-        :param value: (str) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1024,13 +1036,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iexact(att, value):
+    def iexact(att: sppasRefAttribute, value: str) -> bool:
         """Test if the att matches value without case sensitive.
 
         :param att: (sppasRefAttribute)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1043,13 +1055,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def startswith(att, value):
+    def startswith(att: sppasRefAttribute, value: str) -> bool:
         """Test if the att starts with the characters of the value.
 
         :param att: (sppasRefAttribute)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1062,13 +1074,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def istartswith(att, value):
+    def istartswith(att: sppasRefAttribute, value: str) -> bool:
         """Case-insensitive startswith.
 
         :param att: (sppasRefAttribute)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1081,13 +1093,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def endswith(att, value):
+    def endswith(att: sppasRefAttribute, value: str) -> bool:
         """Test if the att ends with the characters of the value.
 
         :param att: (sppasRefAttribute)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1100,13 +1112,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iendswith(att, value):
+    def iendswith(att: sppasRefAttribute, value: str) -> bool:
         """Case-insensitive endswith.
 
-        :param cat: (sppasCatReference)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param att: (sppasRefAttribute)
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1119,13 +1131,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def contains(att, value):
+    def contains(att: sppasRefAttribute, value: str) -> bool:
         """Test if the att contains the value.
 
         :param att: (sppasRefAttribute)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1138,13 +1150,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def icontains(att, value):
+    def icontains(att: sppasRefAttribute, value: str) -> bool:
         """Case-insensitive contains.
 
         :param att: (sppasRefAttribute)
-        :param value: (unicode) Unicode string to be compared with.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (str) String to be compared with.
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1157,14 +1169,14 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def regexp(att, pattern):
+    def regexp(att: sppasRefAttribute, pattern: str) -> bool:
         """Test if the pattern is found anywhere in the value of att.
 
         :param att: (sppasRefAttribute)
-        :param pattern: (unicode) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param pattern: (str) Pattern to search.
+        :raises: sppasTypeError: An argument is not of the expected type
         :raises: sppasValueError: the pattern is not a valid regular expression
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1176,13 +1188,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def equals(att, value):
+    def equals(att: sppasRefAttribute, value: int | float) -> bool:
         """Test if att equals the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1195,13 +1207,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iequals(att, value):
+    def iequals(att: sppasRefAttribute, value: int) -> bool:
         """Test if att equals the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1214,14 +1226,14 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def fequals(att, value, precision=0.):
+    def fequals(att: sppasRefAttribute, value: float, precision: float = 0.) -> bool:
         """Test if att equals the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :param precision: (number) Vagueness around the value
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :param precision: (float) Vagueness around the value
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1234,13 +1246,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def gt(att, value):
+    def gt(att: sppasRefAttribute, value: int | float) -> bool:
         """Test if att is strictly greater than the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1253,13 +1265,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def ge(att, value):
+    def ge(att: sppasRefAttribute, value: int | float) -> bool:
         """Test if att is greater than or equal to the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1272,13 +1284,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def lt(att, value):
+    def lt(att: sppasRefAttribute, value: int | float) -> bool:
         """Test if att is less than the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:
@@ -1291,13 +1303,13 @@ class sppasRefAttributeCompare(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def le(att, value):
+    def le(att: sppasRefAttribute, value: int | float) -> bool:
         """Test if att is less than or equal to the given value.
 
         :param att: (sppasRefAttribute)
-        :param value: (number) Pattern to search.
-        :returns: (bool)
-        :raises: sppasTypeError
+        :param value: (int|float) Number to be compared with
+        :raises: sppasTypeError: An argument is not of the expected type
+        :return: (bool)
 
         """
         if isinstance(att, sppasRefAttribute) is False:

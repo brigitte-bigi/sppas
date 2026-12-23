@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.wkps.filedatafilter.py
+:filename: sppas.src.wkps.filedatafilters.py
 :author:   Barthélémy Drabczuk, Brigitte Bigi
 :contact:  contact@sppas.org
 :summary:  Filter system of the workspace.
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -72,8 +72,8 @@ and is checked:
 :Example: Search if a FileName() is starting with "toto" and is not
 a TextGrid and is checked:
 
-    >>> cmpn = sppasNameCompare()
-    >>> cmpe = sppasExtensionCompare()
+    >>> cmpn = sppasFileNameCompare()
+    >>> cmpe = sppasFileExtCompare()
     >>> cmpp = sppasFileBaseCompare()
     >>> fn.match(
     >>>    [(cmpn.startswith, "toto", False),
@@ -83,11 +83,14 @@ a TextGrid and is checked:
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
+from sppas.src.filters import sppasBaseComparator
 from sppas.src.filters import sppasBaseValueFilters
 from sppas.src.filters import sppasBaseValueSet
 
 from .fileref import sppasRefAttribute
+from .workspace import sppasWorkspace
 from .filedatacompare import sppasFileBaseCompare
 from .filedatacompare import sppasFileNameCompare
 from .filedatacompare import sppasFileExtCompare
@@ -110,7 +113,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     """
 
-    def __init__(self, obj):
+    def __init__(self, obj: sppasWorkspace):
         """Create a sppasFileDataFilters instance.
 
         :param obj: (sppasWorkspace) The object to be filtered.
@@ -122,7 +125,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
     # Paths/Roots/Files
     # -----------------------------------------------------------------------
 
-    def path(self, **kwargs):
+    def path(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on all paths of the object.
 
         Each argument is made of a function name and its expected value.
@@ -134,8 +137,8 @@ class sppasFileDataFilters(sppasBaseValueFilters):
             >>> f.path(startswith="c:\\users\\myname") & f.path(not_endswith='a')
             >>> f.path(startswith="c:\\users\\myname") | f.path(startswith="ta")
 
-        :param kwargs: logic_bool/any sppasPathCompare() method.
-        :returns: (sppasDataSet) Set of FileName() instances
+        :param kwargs: logic_bool/any sppasFileBaseCompare() method.
+        :return: (sppasBaseValueSet) Set of FileName() instances
 
         """
         comparator = sppasFileBaseCompare()
@@ -163,7 +166,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def root(self, **kwargs):
+    def root(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on all roots of the object.
 
         Each argument is made of a function name and its expected value.
@@ -175,8 +178,8 @@ class sppasFileDataFilters(sppasBaseValueFilters):
             >>> f.root(startswith="myfile") & f.root(not_endswith='a')
             >>> f.root(startswith="myfile") | f.root(startswith="ta")
 
-        :param kwargs: logic_bool/any sppasRootCompare() method.
-        :returns: (sppasDataSet) Set of FileName() instances
+        :param kwargs: logic_bool/any sppasFileBaseCompare() method.
+        :return: (sppasBaseValueSet) Set of FileName() instances
 
         """
         comparator = sppasFileBaseCompare()
@@ -203,7 +206,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def __search_fn(self, comparator, **kwargs):
+    def __search_fn(self, comparator: sppasBaseComparator, **kwargs) -> sppasBaseValueSet:
         """Apply functions on files.
 
         Each argument is made of a function name and its expected value.
@@ -211,7 +214,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
         :param comparator: (sppasBaseComparator)
         :param kwargs: logic_bool/any sppasFileNameCompare() method.
-        :returns: (sppasDataSet) Set of FileName() instances
+        :return: (sppasBaseValueSet) Set of FileName() instances
 
         """
         # extract the information from the arguments
@@ -236,7 +239,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def file(self, **kwargs):
+    def file(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on all files of the object.
 
         Each argument is made of a function name and its expected value.
@@ -248,7 +251,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
             >>> f.file(contains="dlg")
 
         :param kwargs: logic_bool/any sppasFileStateCompare() method.
-        :returns: (sppasDataSet)
+        :return: (sppasBaseValueSet)
 
         """
         comparator = sppasFileBaseCompare()
@@ -256,7 +259,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def name(self, **kwargs):
+    def name(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on all names of the files of the object.
 
         Each argument is made of a function name and its expected value.
@@ -269,7 +272,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
             >>> f.name(iexact="myfile-phon") | f.name(startswith="ta")
 
         :param kwargs: logic_bool/any sppasFileNameCompare() method.
-        :returns: (sppasDataSet) Set of FileName() instances
+        :return: (sppasBaseValueSet) Set of FileName() instances
 
         """
         comparator = sppasFileNameCompare()
@@ -277,7 +280,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def extension(self, **kwargs):
+    def extension(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on all extensions of the files of the object.
 
         Each argument is made of a function name and its expected value.
@@ -290,7 +293,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
             >>> f.extension(startswith=".TEXT") | f.extension(startswith="ta")
 
         :param kwargs: logic_bool/any sppasFileExtCompare() method.
-        :returns: (sppasDataSet)
+        :return: (sppasBaseValueSet)
 
         """
         comparator = sppasFileExtCompare()
@@ -300,7 +303,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
     # References/Attributes
     # -----------------------------------------------------------------------
 
-    def ref(self, **kwargs):
+    def ref(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on all file properties of the object.
 
         Return any fileroot for which at least one of its references is
@@ -313,7 +316,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
             >>> f.ref(startswith="toto") | f.ref(contains="tutu")
 
         :param kwargs: logic_bool/any sppasFileStateCompare() method.
-        :returns: (sppasDataSet) Set of FileName() instances
+        :return: (sppasBaseValueSet) Set of FileName() instances
 
         """
         comparator = sppasFileRefCompare()
@@ -343,7 +346,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def att(self, **kwargs):
+    def att(self, **kwargs) -> sppasBaseValueSet:
         """Apply functions on attributes of references of files of the object.
 
         Each argument is made of a function name and its expected value.
@@ -359,8 +362,8 @@ class sppasFileDataFilters(sppasBaseValueFilters):
 
         >>> f.att(equals=("age", "14"))
 
-        :param kwargs: logic_bool/any sppasAttCompare() method.
-        :returns: (sppasDataSet) Set of FileName() instances
+        :param kwargs: logic_bool/any sppasRefAttributeCompare() method.
+        :return: (sppasBaseValueSet) Set of FileName() instances
 
         """
         comparator = sppasRefAttributeCompare()
@@ -413,7 +416,7 @@ class sppasFileDataFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __compare_attribute(att, func, value):
+    def __compare_attribute(att: sppasRefAttribute, func, value: tuple) -> bool | None:
         """Return the result of a function on an attribute.
 
         :param att: (sppasRefAttribute) The attribute to compare

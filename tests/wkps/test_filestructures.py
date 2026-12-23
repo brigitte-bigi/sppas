@@ -1,52 +1,62 @@
-# -*- coding:utf-8 -*-
+# -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: tests.wkps.test_filestructures.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Tests of the names of files, the roots and the paths.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    src.files.tests.test_filestructures.py
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
 
+from datetime import datetime
 import unittest
+from unittest import mock
 import os
 import sppas
 
 from sppas.core.config import paths
+from sppas.core.coreutils import sppasTypeError, sppasValueError
 from sppas.src.wkps.filebase import FileBase, States
 from sppas.src.wkps.filestructure import FileName
 from sppas.src.wkps.filestructure import FileRoot
 from sppas.src.wkps.filestructure import FilePath
 from sppas.src.wkps.workspace import sppasWorkspace
-from sppas.src.wkps.wkpexc import FileOSError, PathTypeError
+from sppas.src.wkps.fileref import sppasCatReference
+from sppas.src.wkps.wkpexc import FileIdValueError, FileOSError, PathTypeError
+from sppas.src.wkps.wkpexc import FileRootValueError, FilesMatchingValueError
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -588,3 +598,499 @@ class TestFilePath(unittest.TestCase):
         fp.set_object_state(States().CHECKED, fn)
         self.assertEqual(fn.state, States().MISSING)
         self.assertEqual(fp.get_object(os.path.join(DATA, "0001.missing")), fn)
+
+# ---------------------------------------------------------------------------
+
+
+class TestFileBaseOverloads(unittest.TestCase):
+    """The comparisons, the hash and the match of any data with an identifier."""
+
+    def test_identifier(self):
+        for wrong in ("", "  "):
+            with self.assertRaises(FileIdValueError):
+                FileBase(wrong)
+        self.assertEqual("/", FileBase("/").id)
+        self.assertEqual("File: ab", repr(FileBase("ab")))
+
+    # -----------------------------------------------------------------------
+
+    def test_set_state_is_to_be_overridden(self):
+        with self.assertRaises(NotImplementedError):
+            FileBase("ab").set_state(States().CHECKED)
+
+    # -----------------------------------------------------------------------
+
+    def test_equal(self):
+        self.assertTrue(FileBase("ab") == FileBase("ab"))
+        self.assertTrue(FileBase("ab") == "ab")
+        self.assertFalse(FileBase("ab") == FileBase("AB"))
+        self.assertFalse(FileBase("ab") == None)
+
+    # -----------------------------------------------------------------------
+
+    def test_not_equal(self):
+        self.assertFalse(FileBase("ab") != FileBase("ab"))
+        self.assertTrue(FileBase("ab") != "ac")
+        self.assertTrue(FileBase("ab") != None)
+
+    # -----------------------------------------------------------------------
+
+    def test_order(self):
+        data = [FileBase("c"), FileBase("a"), FileBase("b")]
+        self.assertEqual(["a", "b", "c"], [d.id for d in sorted(data)])
+        self.assertTrue(FileBase("b") > FileBase("a"))
+        self.assertFalse(FileBase("a") > FileBase("a"))
+        self.assertFalse(FileBase("a") < FileBase("a"))
+        self.assertFalse(FileBase("a") > None)
+        self.assertFalse(FileBase("a") < None)
+
+    # -----------------------------------------------------------------------
+
+    def test_order_with_a_name(self):
+        self.assertTrue(FileBase("b") > "a")
+        self.assertFalse(FileBase("b") < "a")
+        self.assertTrue(FileBase("a") < "b")
+
+    # -----------------------------------------------------------------------
+
+    def test_match(self):
+        data = FileBase("abc")
+
+        def starts(fb, value):
+            return fb.id.startswith(value)
+
+        self.assertTrue(data.match([(starts, "a", False)]))
+        self.assertFalse(data.match([(starts, "a", True)]))
+        self.assertFalse(data.match([(starts, "a", False), (starts, "b", False)]))
+        self.assertTrue(data.match([(starts, "a", False), (starts, "b", False)], logic_bool="or"))
+
+    # -----------------------------------------------------------------------
+
+    def test_states(self):
+        with States() as s:
+            values = [s.MISSING, s.UNUSED, s.CHECKED, s.LOCKED, s.AT_LEAST_ONE_CHECKED, s.AT_LEAST_ONE_LOCKED]
+        self.assertEqual([-1, 0, 1, 2, 3, 4], values)
+
+# ---------------------------------------------------------------------------
+
+
+class TestFileNameProperties(FolderTestCase):
+    """The state and the properties of a file, when the file is changing."""
+
+    def test_names(self):
+        fn = FileName(self.write("content", "a-phon.xra"))
+        self.assertEqual("a-phon", fn.name)
+        self.assertEqual(".XRA", fn.extension)
+        self.assertEqual(self.folder, fn.folder())
+        self.assertEqual("unknown", FileName(self.path_of("a.unknownext")).get_mime())
+
+    # -----------------------------------------------------------------------
+
+    def test_size_and_date(self):
+        name = self.write("a" * 2100)
+        os.utime(name, (0, datetime(2026, 2, 3, 4, 5, 6).timestamp()))
+        fn = FileName(name)
+        self.assertEqual("2 Ko", fn.size)
+        self.assertEqual("2026-2-3 04:05:06", fn.date)
+
+        missing = FileName(self.path_of("missing.txt"))
+        self.assertEqual("0 Ko", missing.size)
+        self.assertEqual(" -- ", missing.date)
+
+    # -----------------------------------------------------------------------
+
+    def test_set_state(self):
+        fn = FileName(self.write("content"))
+        self.assertTrue(fn.set_state(States().CHECKED))
+        self.assertFalse(fn.set_state(States().CHECKED))
+        self.assertTrue(fn.set_state(States().LOCKED))
+        # only the state CHECKED can be assigned to a locked file
+        self.assertFalse(fn.set_state(States().UNUSED))
+        self.assertEqual(States().LOCKED, fn.state)
+        self.assertTrue(fn.set_state(States().CHECKED))
+        for wrong in (States().AT_LEAST_ONE_CHECKED, States().AT_LEAST_ONE_LOCKED, "CHECKED", None):
+            with self.assertRaises(sppasTypeError):
+                fn.set_state(wrong)
+
+    # -----------------------------------------------------------------------
+
+    def test_set_state_of_a_file_which_appears(self):
+        fn = FileName(self.path_of("later.txt"))
+        self.assertFalse(fn.set_state(States().CHECKED))
+        self.assertEqual(States().MISSING, fn.state)
+
+        self.write("a" * 1024, "later.txt")
+        self.assertTrue(fn.set_state(States().CHECKED))
+        self.assertEqual(States().CHECKED, fn.state)
+        self.assertEqual("1 Ko", fn.size)
+
+    # -----------------------------------------------------------------------
+
+    def test_hash_does_not_depend_on_the_state(self):
+        name = self.write("content")
+        fn = FileName(name)
+        known = {fn}
+        fn.set_state(States().CHECKED)
+        self.assertIn(fn, known)
+        self.assertIn(FileName(name), known)
+        self.assertEqual(1, len({fn, FileName(name)}))
+
+    # -----------------------------------------------------------------------
+
+    def test_size_of_a_huge_file(self):
+        name = self.write("content")
+        for ko, expected in ((1024 * 1024, "1048576 Ko"), (1024 * 1025, "1025 Mo")):
+            with mock.patch("os.path.getsize", return_value=ko * 1024):
+                self.assertEqual(expected, FileName(name).size)
+
+    # -----------------------------------------------------------------------
+
+    def test_update_properties_of_a_modified_file(self):
+        name = self.write("content")
+        os.utime(name, (100, 100))
+        fn = FileName(name)
+        # the size is changed, but not the date
+        self.write("another content")
+        os.utime(name, (100, 100))
+        self.assertTrue(fn.update_properties())
+        self.assertFalse(fn.update_properties())
+
+    # -----------------------------------------------------------------------
+
+    def test_hash_depends_on_the_name(self):
+        self.assertNotEqual(hash(FileName("a.wav")), hash(FileName("b.wav")))
+        self.assertNotEqual(hash(FileRoot("a")), hash(FileRoot("b")))
+
+    # -----------------------------------------------------------------------
+
+    def test_hash_does_not_depend_on_the_content(self):
+        name = self.write("content")
+        fn = FileName(name)
+        known = {fn: "value"}
+        self.write("another content")
+        self.assertTrue(fn.update_properties())
+        self.assertEqual("value", known[fn])
+
+# ---------------------------------------------------------------------------
+
+
+class TestFileRootFiles(FolderTestCase):
+    """The files of a root, in a temporary folder."""
+
+    def test_root_with_the_name_of_a_folder(self):
+        os.mkdir(self.path_of("a-b"))
+        self.assertEqual(self.path_of("a-b"), FileRoot(self.path_of("a-b")).id)
+
+    # -----------------------------------------------------------------------
+
+    def test_append_brothers(self):
+        for name in ("a.wav", "a-phon.xra", "a-b-phon.xra", "ab.wav"):
+            self.write("content", name)
+        os.mkdir(self.path_of("a.dir"))
+        fr = FileRoot(self.path_of("a"))
+        added = fr.append(self.path_of("a.wav"), all_root=True)
+        self.assertEqual([self.path_of("a-phon.xra"), self.path_of("a.wav")], [fn.id for fn in added])
+        self.assertEqual(list(), fr.append(self.path_of("a.wav"), all_root=True))
+        self.assertEqual(2, len(fr))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_brothers_without_a_file(self):
+        self.write("content", "a.wav")
+        self.write("content", "a.txt")
+        fr = FileRoot(self.path_of("a"))
+        self.assertEqual(list(), fr.append(None))
+        self.assertEqual(2, len(fr.append(None, all_root=True)))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_brothers_with_brackets(self):
+        self.write("content", "a[1].wav")
+        self.write("content", "a[1].txt")
+        self.write("content", "a1.txt")
+        fr = FileRoot(self.path_of("a[1]"))
+        fr.append(self.path_of("a[1].wav"), all_root=True)
+        self.assertEqual([self.path_of("a[1].txt"), self.path_of("a[1].wav")], [fn.id for fn in fr])
+
+    # -----------------------------------------------------------------------
+
+    def test_append_recent_files_only(self):
+        old = self.write("content", "a.wav")
+        self.make_older(old)
+        recent = self.write("content", "a.txt")
+        fr = FileRoot(self.path_of("a"))
+        self.assertEqual(list(), fr.append(old, ctime=10.))
+        self.assertEqual([recent], [fn.id for fn in fr.append(old, all_root=True, ctime=10.)])
+
+    # -----------------------------------------------------------------------
+
+    def test_append_missing_twice(self):
+        fr = FileRoot(self.path_of("a"))
+        self.assertEqual(1, len(fr.append(FileName(self.path_of("a.wav")))))
+        self.assertEqual(0, len(fr.append(FileName(self.path_of("a.wav")))))
+        self.assertEqual(1, len(fr))
+        self.assertEqual(States().MISSING, fr.state)
+
+    # -----------------------------------------------------------------------
+
+    def test_append_another_root(self):
+        with self.assertRaises(FileRootValueError):
+            FileRoot(self.path_of("a")).append(self.write("content", "b.wav"))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove(self):
+        name = self.write("content", "a.wav")
+        fr = FileRoot(name)
+        fr.append(name)
+        fr.append(self.write("content", "a.txt"))
+        fr.set_object_state(States().CHECKED, name)
+        self.assertEqual(States().AT_LEAST_ONE_CHECKED, fr.state)
+        self.assertIsNone(fr.remove("b.wav"))
+        self.assertIsNone(fr.remove(FileName(self.path_of("b.wav"))))
+        self.assertEqual(name, fr.remove(name))
+        self.assertEqual(States().UNUSED, fr.state)
+        self.assertEqual(self.path_of("a.txt"), fr.remove(FileName(self.path_of("a.txt"))))
+        self.assertEqual(0, len(fr))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_object(self):
+        name = self.write("content", "a-b-phon.xra")
+        fr = FileRoot(name)
+        fr.append(name)
+        self.assertEqual(self.path_of("a-b"), fr.id)
+        self.assertIs(fr, fr.get_object(self.path_of("a-b")))
+        self.assertIs(fr[0], fr.get_object(name))
+        self.assertIsNone(fr.get_object(self.path_of("a-b.wav")))
+        self.assertIsNone(fr.get_object(self.path_of("c.wav")))
+
+    # -----------------------------------------------------------------------
+
+    def test_states(self):
+        fr = FileRoot(self.path_of("a"))
+        for ext in ("wav", "txt"):
+            fr.append(self.write("content", "a." + ext))
+        s = States()
+        self.assertEqual([fr[0], fr], fr.set_object_state(s.CHECKED, fr[0]))
+        self.assertEqual(s.AT_LEAST_ONE_CHECKED, fr.state)
+        self.assertEqual([fr[0]], fr.set_object_state(s.LOCKED, fr[0])[:1])
+        self.assertEqual(s.AT_LEAST_ONE_LOCKED, fr.state)
+        self.assertEqual([fr[1]], fr.set_state(s.CHECKED))
+        self.assertEqual(s.AT_LEAST_ONE_LOCKED, fr.state)
+        fr.set_state(s.LOCKED)
+        self.assertEqual(s.LOCKED, fr.state)
+        self.assertEqual(list(), fr.set_state(s.UNUSED))
+        self.assertEqual(list(), fr.set_object_state(s.CHECKED, "unknown"))
+        with self.assertRaises(sppasTypeError):
+            fr.set_state(s.AT_LEAST_ONE_CHECKED)
+
+    # -----------------------------------------------------------------------
+
+    def test_references(self):
+        fr = FileRoot(self.path_of("a"))
+        r1 = sppasCatReference("spk1")
+        r2 = sppasCatReference("spk2")
+        self.assertEqual(list(), fr.references)
+        self.assertFalse(fr.has_ref(r1))
+        self.assertFalse(fr.remove_ref(r1))
+        self.assertTrue(fr.add_ref(r1))
+        self.assertFalse(fr.add_ref(sppasCatReference("spk1")))
+        self.assertTrue(fr.has_ref(r1))
+        self.assertFalse(fr.has_ref(r2))
+        self.assertFalse(fr.remove_ref(r2))
+        self.assertTrue(fr.remove_ref(sppasCatReference("spk1")))
+        self.assertEqual(list(), fr.references)
+        for wrong in ("spk1", None):
+            with self.assertRaises(sppasTypeError):
+                fr.add_ref(wrong)
+
+    # -----------------------------------------------------------------------
+
+    def test_set_references(self):
+        fr = FileRoot(self.path_of("a"))
+        given = [sppasCatReference("spk1")]
+        fr.set_references(given)
+        # the list which was given is not the one of the root
+        fr.add_ref(sppasCatReference("spk2"))
+        self.assertEqual(1, len(given))
+        self.assertEqual(2, len(fr.references))
+        # nothing is lost if the new list is refused
+        for wrong in ("spk1", [sppasCatReference("spk3"), "spk1"]):
+            with self.assertRaises(sppasTypeError):
+                fr.set_references(wrong)
+            self.assertEqual(["spk1", "spk2"], [r.id for r in fr.references])
+
+    # -----------------------------------------------------------------------
+
+    def test_overloads(self):
+        fr = FileRoot(self.path_of("a"))
+        name = self.write("content", "a.wav")
+        fr.append(name)
+        self.assertIn(name, fr)
+        self.assertIn(FileName(name), fr)
+        self.assertNotIn(self.path_of("a.txt"), fr)
+        self.assertEqual("Root: " + fr.id + " contains 1 files\n", repr(fr))
+
+# ---------------------------------------------------------------------------
+
+
+class TestFilePathRoots(FolderTestCase):
+    """The roots of a path, in a temporary folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.wav = self.write("content", "a.wav")
+        self.txt = self.write("content", "a.txt")
+        self.fp = FilePath(self.folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_relative_folder(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.folder)
+        here = os.getcwd()
+        os.mkdir("sub")
+        self.write("content", os.path.join("sub", "b.wav"))
+        fp = FilePath("sub")
+        self.assertEqual(os.path.join(here, "sub"), fp.id)
+        fr, fn = fp.append(os.path.join("sub", "b.wav"))
+        self.assertEqual(os.path.join(here, "sub", "b.wav"), fn.id)
+        self.assertIs(fn, fp.get_object(os.path.join("sub", "b.wav")))
+        self.assertIs(fr, fp.get_object(os.path.join("sub", "b")))
+        self.assertIs(fp, fp.get_object("sub"))
+        self.assertIsNone(fp.get_object("other"))
+
+    # -----------------------------------------------------------------------
+
+    def test_final_separator(self):
+        fp = FilePath(self.folder + os.sep)
+        self.assertEqual(self.folder, fp.id)
+        self.assertEqual(2, len(fp.append(self.wav)))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_a_name_without_path(self):
+        self.assertEqual(self.wav, self.fp.append("a.wav")[1].id)
+
+    # -----------------------------------------------------------------------
+
+    def test_append_another_folder(self):
+        for wrong in (__file__, FileName(__file__), FileRoot(__file__)):
+            with self.assertRaises(FilesMatchingValueError):
+                self.fp.append(wrong)
+
+    # -----------------------------------------------------------------------
+
+    def test_append_root(self):
+        fr = FileRoot(self.path_of("a"))
+        self.assertEqual([fr], self.fp.append(fr))
+        self.assertIsNone(self.fp.append(fr))
+        added = self.fp.append(FileRoot(self.path_of("a")), all_root=True)
+        self.assertEqual([self.txt, self.wav], [fn.id for fn in added])
+        self.assertEqual(1, len(self.fp))
+        self.assertEqual(2, len(fr))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_nothing_recent(self):
+        self.make_older(self.wav)
+        self.assertIsNone(self.fp.append(self.wav, ctime=10.))
+        self.assertEqual(0, len(self.fp))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_when_a_folder_has_the_name_of_the_root(self):
+        os.mkdir(self.path_of("a-b"))
+        fr, fn = self.fp.append(self.write("content", "a-b-phon.xra"))
+        self.assertEqual(self.path_of("a-b"), fr.id)
+        self.assertEqual(1, len(fr))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_root(self):
+        self.fp.append(self.wav)
+        self.assertIs(self.fp[0], self.fp.get_root(self.path_of("a")))
+        self.assertIs(self.fp[0], self.fp.get_root(self.wav))
+        self.assertIsNone(self.fp.get_root(self.txt))
+
+    # -----------------------------------------------------------------------
+
+    def test_set_object_state(self):
+        self.fp.append(self.wav, all_root=True)
+        self.fp.append(self.write("content", "b.wav"))
+        s = States()
+        fr = self.fp[0]
+        fn = fr.get_object(self.wav)
+        self.assertEqual([fn, fr, self.fp], self.fp.set_object_state(s.CHECKED, self.wav))
+        self.assertEqual(s.AT_LEAST_ONE_CHECKED, self.fp.state)
+        self.fp.set_object_state(s.LOCKED, fn)
+        self.assertEqual(s.AT_LEAST_ONE_LOCKED, self.fp.state)
+        self.assertEqual(1, self.fp.unlock())
+        self.assertEqual(0, self.fp.unlock())
+        self.assertEqual(s.CHECKED, fn.state)
+        with self.assertRaises(sppasValueError):
+            self.fp.set_object_state(s.CHECKED, self.path_of("c.wav"))
+        with self.assertRaises(sppasTypeError):
+            self.fp.set_state(s.AT_LEAST_ONE_LOCKED)
+
+    # -----------------------------------------------------------------------
+
+    def test_set_object_state_of_a_root(self):
+        self.fp.append(self.wav)
+        modified = self.fp.set_object_state(States().CHECKED, FileRoot(self.path_of("a")))
+        self.assertEqual([self.fp[0][0], self.fp[0], self.fp], modified)
+        self.assertEqual(States().CHECKED, self.fp[0].state)
+        self.assertEqual(States().CHECKED, self.fp.state)
+        with self.assertRaises(sppasValueError):
+            self.fp.set_object_state(States().CHECKED, FileRoot(self.path_of("b")))
+
+    # -----------------------------------------------------------------------
+
+    def test_contains(self):
+        fr, fn = self.fp.append(self.wav)
+        for known in (fr, fn, FileName(self.wav), self.wav, self.path_of("a")):
+            self.assertIn(known, self.fp)
+        for unknown in (self.txt, FileName(self.txt), FileRoot(self.path_of("b")), self.path_of("b")):
+            self.assertNotIn(unknown, self.fp)
+        self.assertEqual("Path: " + self.fp.id + " contains 1 file roots\n", repr(self.fp))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_with_ctime(self):
+        os.utime(self.wav, (5, 5))
+        fr = FileRoot(self.path_of("a"))
+        self.assertEqual([fr, self.txt], self.fp.append(fr, all_root=True, ctime=10.))
+        self.assertIsNone(self.fp.append(self.wav, ctime=10.))
+        self.assertEqual([self.wav], self.fp.append(self.wav))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove(self):
+        self.fp.append(self.wav)
+        self.fp.append(self.write("content", "b.wav"))
+        self.fp.set_object_state(States().CHECKED, self.wav)
+        self.assertEqual(self.path_of("a"), self.fp.remove(self.path_of("a")))
+        self.assertEqual(States().UNUSED, self.fp.state)
+        self.assertIsNone(self.fp.remove(self.path_of("a")))
+        self.assertEqual(1, len(self.fp))
+
+    # -----------------------------------------------------------------------
+
+    def test_only_what_changed_is_modified(self):
+        for name in ("b.wav", "c.wav", "d.wav"):
+            self.fp.append(self.write("content", name))
+        self.fp.append(self.wav, all_root=True)
+        fr = self.fp.get_root(self.path_of("a"))
+        self.fp.set_object_state(States().CHECKED, fr[0])
+        self.assertEqual([fr[1], fr], self.fp.set_object_state(States().CHECKED, fr[1]))
+        self.assertEqual(5, len(self.fp.set_state(States().LOCKED)) - 5)
+        self.assertEqual(5, self.fp.unlock())
+        self.assertEqual(States().CHECKED, self.fp.state)
+
+    # -----------------------------------------------------------------------
+
+    def test_nothing_is_subjoined(self):
+        fr, fn = self.fp.append(self.wav)
+        for one in (self.fp, fr, fn):
+            self.assertIsNone(one.subjoined)

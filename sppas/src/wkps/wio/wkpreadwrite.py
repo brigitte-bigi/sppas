@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: UTF-8 -*-
 """
 :filename: sppas.src.wkps.wio.wkpreadwrite.py
 :author:   Laurent Vouriot, Brigitte Bigi
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 from collections import OrderedDict
 
@@ -46,6 +47,9 @@ from sppas.core.coreutils import IOExtensionError
 from sppas.core.coreutils import u
 from sppas.src.anndata.anndataexc import AioEncodingError
 
+from ..workspace import sppasWorkspace
+
+from .basewkpio import sppasBaseWkpIO
 from .wjson import sppasWJSON
 
 # ----------------------------------------------------------------------------
@@ -61,7 +65,7 @@ class sppasWkpRW(object):
 
     # ------------------------------------------------------------------------
 
-    def __init__(self, filename):
+    def __init__(self, filename: str):
         """Create a workspace reader/writer.
 
         :param filename: (str)
@@ -72,23 +76,23 @@ class sppasWkpRW(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def default_extension():
+    def default_extension() -> str:
         """Return the default extension to read/write workspaces."""
         return sppasWJSON().default_extension
 
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def extensions():
+    def extensions() -> list:
         """Return the list of supported extensions in lower case."""
         return list(sppasWkpRW.WORKSPACE_TYPES.keys())
 
     # ------------------------------------------------------------------------
 
-    def read(self):
+    def read(self) -> sppasBaseWkpIO:
         """Read a workspace from a file.
 
-        :returns: (sppasWkpRW)
+        :return: (sppasBaseWkpIO)
 
         """
         try:
@@ -102,11 +106,11 @@ class sppasWkpRW(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def create_wkp_from_extension(filename):
+    def create_wkp_from_extension(filename: str) -> sppasBaseWkpIO:
         """Return a workspace according to a filename.
 
         :param filename: (str)
-        :returns: sppasBaseWkpIO()
+        :return: sppasBaseWkpIO()
 
         """
         extension = os.path.splitext(filename)[1][1:]
@@ -119,7 +123,7 @@ class sppasWkpRW(object):
 
     # ------------------------------------------------------------------------
 
-    def write(self, wkp):
+    def write(self, wkp: sppasWorkspace) -> sppasBaseWkpIO:
         """Write a workspace into a file.
 
         :param wkp: (sppasWorkspace) Data to be saved
@@ -145,7 +149,7 @@ class WkpFormatProperty(object):
 
     """
 
-    def __init__(self, extension):
+    def __init__(self, extension: str):
         """Create a WkpFormatProperty instance.
 
         :param extension: (str) File name extension.
@@ -154,7 +158,7 @@ class WkpFormatProperty(object):
         self._extension = extension
         if extension.startswith(".") is False:
             self._extension = "." + extension
-        self._instance = sppasWkpRW.WORKSPACE_TYPES[extension.lower()]()
+        self._instance = sppasWkpRW.WORKSPACE_TYPES[self._extension[1:].lower()]()
         self._software = self._instance.software
 
         try:
@@ -172,29 +176,29 @@ class WkpFormatProperty(object):
 
     # -----------------------------------------------------------------------
 
-    def get_extension(self):
+    def get_extension(self) -> str:
         """Return the extension, including the initial dot."""
         return self._extension
 
-    def get_software(self):
+    def get_software(self) -> str:
         """Return the name of the software matching the extension."""
         return self._software
 
-    def get_reader(self):
+    def get_reader(self) -> bool:
         """Return True if SPPAS can read files of the extension."""
         return self._reader
 
-    def get_writer(self):
+    def get_writer(self) -> bool:
         """Return True if SPPAS can write files of the extension."""
         return self._writer
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
         return str(self).__format__(fmt)
 
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
         return 'WkpFormatProperty() of extension {!s:s}' \
                ''.format(self._extension)

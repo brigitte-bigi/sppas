@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: UTF-8 -*-
 """
 :filename: sppas.src.wkps.wio.wjson.py
 :author:   Brigitte Bigi
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import json
 import logging
@@ -49,7 +50,7 @@ from sppas.core.config import sg
 from ..filebase import FileBase, States
 from ..filestructure import FilePath, FileRoot, FileName
 from ..fileref import sppasCatReference, sppasRefAttribute
-from ..wkpexc import FileOSError
+from ..wkpexc import AttributeTypeValueError, FileOSError
 
 from .basewkpio import sppasBaseWkpIO
 
@@ -61,7 +62,7 @@ class sppasWJSON(sppasBaseWkpIO):
 
     """
 
-    def __init__(self, name=None):
+    def __init__(self, name: str | None = None):
         """Initialize a sppasWJSON instance.
 
         :param name: (str) The name of the workspace
@@ -77,18 +78,17 @@ class sppasWJSON(sppasBaseWkpIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def detect(filename):
+    def detect(filename: str) -> bool:
         """Check whether a file is of wjson format or not.
 
         :param filename: (str) Name of the file to detect
-        :returns: (bool)
+        :return: (bool)
 
         """
         try:
-            with open(filename, 'r') as f:
+            with open(filename, 'r', encoding="UTF-8") as f:
                 f.readline()
                 doctype_line = f.readline().strip()
-                f.close()
         except IOError:
             return False
         except UnicodeDecodeError:
@@ -98,7 +98,7 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def read(self, filename):
+    def read(self, filename: str) -> None:
         """Read a wjson file and fill the the sppasWSJON.
 
         :param filename: (str)
@@ -112,7 +112,7 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def write(self, filename):
+    def write(self, filename: str) -> None:
         """Write in the filename.
 
         :param filename: (str)
@@ -120,42 +120,45 @@ class sppasWJSON(sppasBaseWkpIO):
         """
         serialized_dict = self._serialize(
             os.path.dirname(os.path.abspath(filename)))
+        # The file is opened only if the data can be converted: an existing
+        # one is not lost if they can't.
+        content = json.dumps(serialized_dict, indent=4, separators=(',', ': '))
         with open(filename, 'w', encoding="UTF-8", newline="") as f:
-            json.dump(serialized_dict, f, indent=4, separators=(',', ': '))
+            f.write(content)
 
     # -----------------------------------------------------------------------
 
-    def serialize(self, anchor_dir=""):
+    def serialize(self, anchor_dir: str = "") -> dict:
         """Convert this sppasWJSON instance into a serializable structure.
 
         :param anchor_dir: (str) Anchor folder of the relative paths, or
         an empty string to store absolute paths only.
-        :returns: (dict) a dictionary that can be serialized
+        :return: (dict) a dictionary that can be serialized
 
         """
         return self._serialize(anchor_dir)
 
     # -----------------------------------------------------------------------
 
-    def parse(self, d, anchor_dir=""):
+    def parse(self, d: dict, anchor_dir: str = "") -> str:
         """Fill the data of this sppasWJSON with the given dictionary.
 
         :param d: (dict)
         :param anchor_dir: (str) Anchor folder of the relative paths, or
         an empty string to resolve absolute paths only.
-        :returns: the id of the workspace
+        :return: the id of the workspace
 
         """
         return self._parse(d, anchor_dir)
 
     # -----------------------------------------------------------------------
 
-    def _serialize(self, anchor_dir=""):
+    def _serialize(self, anchor_dir: str = "") -> dict:
         """Convert this sppasWJSON instance into a serializable structure.
 
         :param anchor_dir: (str) Folder of the written file, the anchor
         of its relative paths.
-        :returns: (dict) a dictionary that can be serialized
+        :return: (dict) a dictionary that can be serialized
 
         """
         d = OrderedDict()
@@ -180,11 +183,11 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def _serialize_ref(self, fref):
+    def _serialize_ref(self, fref: sppasCatReference) -> dict:
         """Convert a sppasCatReference into a serializable structure.
 
         :param fref: (sppasCatReference)
-        :returns: (dict) a dictionary that can be serialized
+        :return: (dict) a dictionary that can be serialized
 
         """
         dict_ref = dict()
@@ -203,11 +206,11 @@ class sppasWJSON(sppasBaseWkpIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _serialize_attributes(att):
+    def _serialize_attributes(att: sppasRefAttribute) -> dict:
         """Convert a sppasRefAttribute into a serializable structure.
 
         :param att: (sppasRefAttribute)
-        :returns: (dict) a dictionary that can be serialized
+        :return: (dict) a dictionary that can be serialized
 
         """
         dict_att = dict()
@@ -220,13 +223,13 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def _serialize_path(self, fp, anchor_dir=""):
+    def _serialize_path(self, fp: FilePath, anchor_dir: str = "") -> dict:
         """Convert a FilePath into a serializable structure.
 
         :param fp: (FilePath)
         :param anchor_dir: (str) Folder of the written file, the anchor
         of its relative paths.
-        :returns: (dict) a dictionary that can be serialize
+        :return: (dict) a dictionary that can be serialize
 
         """
         dict_path = dict()
@@ -259,11 +262,11 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def _serialize_root(self, fr):
+    def _serialize_root(self, fr: FileRoot) -> dict:
         """Convert a FileRoot into a serializable structure.
 
         :param fr: (FileRoot)
-        :returns: (dict) a dictionary that can be serialize
+        :return: (dict) a dictionary that can be serialize
 
         """
         dict_root = dict()
@@ -289,11 +292,11 @@ class sppasWJSON(sppasBaseWkpIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _serialize_files(fn):
+    def _serialize_files(fn: FileName) -> dict:
         """Convert a FileName into a serializable structure.
 
         :param fn: (FileName)
-        :returns: (dict) a dictionary that can be serialized
+        :return: (dict) a dictionary that can be serialized
 
         """
         dict_file = dict()
@@ -308,13 +311,13 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def _parse(self, d, anchor_dir=""):
+    def _parse(self, d: dict, anchor_dir: str = "") -> str:
         """Fill the data of a sppasWJSON reader with the given dictionary.
 
         :param d: (dict)
         :param anchor_dir: (str) Folder of the workspace file, the anchor
         of its relative paths.
-        :returns: the id of the workspace
+        :return: the id of the workspace
 
         """
         try:
@@ -336,7 +339,7 @@ class sppasWJSON(sppasBaseWkpIO):
             for dict_ref in d['catalogue']:
                 try:
                     self._parse_ref(dict_ref)
-                except KeyError as e:
+                except (KeyError, ValueError, TypeError, IndexError) as e:
                     logging.error("Reference can't be saved to the workspace: {:s}"
                                   "".format(str(e)))
 
@@ -344,7 +347,7 @@ class sppasWJSON(sppasBaseWkpIO):
             for dict_path in d['paths']:
                 try:
                     self._parse_path(dict_path, version, anchor_dir)
-                except KeyError as e:
+                except (KeyError, ValueError, TypeError) as e:
                     logging.error("Path can't be saved to the workspace: {:s}"
                                   "".format(str(e)))
 
@@ -352,11 +355,11 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def _parse_ref(self, d):
+    def _parse_ref(self, d: dict) -> sppasCatReference:
         """Fill in the ref of a sppasWJSON reader with the given dictionary.
 
         :param d: (dict)
-        :returns: (sppasCatReference)
+        :return: (sppasCatReference)
 
         """
         if "id" not in d:
@@ -377,19 +380,22 @@ class sppasWJSON(sppasBaseWkpIO):
         else:
             fr.set_state(States().UNUSED)
 
+        # append subjoined dict "as it"
+        fr.subjoined = d.get('subjoin', None)
+
         self.add(fr)
         return fr
 
     # -----------------------------------------------------------------------
 
-    def _parse_path(self, d, version, anchor_dir=""):
+    def _parse_path(self, d: dict, version: str, anchor_dir: str = "") -> FilePath:
         """Fill in the paths of a sppasWJSON reader with the given dictionary.
 
         :param d: (dict)
         :param version: (str) Indicate the version of the wjson
         :param anchor_dir: (str) Folder of the workspace file, the anchor
         of its relative paths.
-        :returns: (FilePath)
+        :return: (FilePath)
 
         """
         if 'id' not in d:
@@ -401,7 +407,7 @@ class sppasWJSON(sppasBaseWkpIO):
         path = path.replace("/", os.sep)
 
         # check if the entry path exists
-        if os.path.exists(d["id"]) is False:
+        if os.path.exists(path) is False:
             logging.debug("Absolute path {:s} does not exist.".format(path))
             # check if the relative path exists. "rel" was introduced in v2.0.
             # check if "rel" exists for compatibility with v1.0.
@@ -420,7 +426,7 @@ class sppasWJSON(sppasBaseWkpIO):
         # parse its roots
         if 'roots' in d:
             for dict_root in d["roots"]:
-                fr = self._parse_root(dict_root, path, version)
+                fr = self._parse_root(dict_root, fp.get_id(), version)
                 fp.append(fr)
 
         # append subjoined
@@ -431,14 +437,14 @@ class sppasWJSON(sppasBaseWkpIO):
 
     # -----------------------------------------------------------------------
 
-    def _parse_root(self, d, path, version):
+    def _parse_root(self, d: dict, path: str, version: str) -> FileRoot:
         """Fill in the root of a sppasWJSON reader with the given dictionary.
 
         :param d: (dict)
         :param path: (str) path of the file used to create the whole path of the file
         as only the name of the file is kept in the wjson file
         :param version: (str) Indicate the version of the wjson
-        :returns: (FileRoot)
+        :return: (FileRoot)
 
         """
         if "id" not in d:
@@ -453,7 +459,7 @@ class sppasWJSON(sppasBaseWkpIO):
             for dict_file in d["files"]:
                 fr.append(self._parse_file(dict_file, path, version))
 
-        for ref in d["refids"]:
+        for ref in d.get("refids", list()):
             all_refs = self.get_refs()
             refe = None
             for r in all_refs:
@@ -473,14 +479,14 @@ class sppasWJSON(sppasBaseWkpIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _parse_file(d, path, version):
+    def _parse_file(d: dict, path: str, version: str) -> FileName:
         """Fill in the files of a sppasWJSON reader with the given dictionary.
 
         :param d: (dict)
         :param path: (str) path of the file used to create the whole path of the file
         as only the name of the file is kept in the wjson file
         :param version: (str) Indicate the version of the wjson
-        :returns: (FileName)
+        :return: (FileName)
 
         """
         if 'id' not in d:
@@ -506,19 +512,23 @@ class sppasWJSON(sppasBaseWkpIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _parse_attribute(d):
+    def _parse_attribute(d: dict) -> sppasRefAttribute:
         """Fill in the attribute of a sppasWJSON reader with the given dictionary.
 
         :param d: (dict)
-        :returns: (sppasRefAttribute)
+        :return: (sppasRefAttribute)
 
         """
         if 'id' not in d:
             raise KeyError("attribute 'id' is missing of the dictionary to parse.")
         att = sppasRefAttribute(d['id'])
 
-        att.set_value(d["value"])
-        att.set_value_type(d["type"])
-        att.set_description(d["descr"])
+        att.set_value(d.get("value", None))
+        att.set_description(d.get("descr", None))
+        try:
+            att.set_value_type(d.get("type", None))
+        except AttributeTypeValueError as e:
+            # The value is kept, but it is a text
+            logging.warning(str(e))
 
         return att

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -63,7 +63,7 @@ class FileOSError(OSError):
 class WkpExtensionError(IOError):
     """:ERROR 9110:.
 
-    Unknown extension for a workspace '{:s}'.
+    Unknown extension '{:s}' for a workspace.
 
     """
 
@@ -175,7 +175,7 @@ class FileIdValueError(ValueError):
 class FileLockedError(IOError):
     """:ERROR 9040:.
 
-    '{!s:s}' is locked.'
+    {!s:s} is locked.
 
     """
 
@@ -239,7 +239,7 @@ class FileRemoveValueError(ValueError):
 class AttributeIdValueError(ValueError):
     """:ERROR 9062:.
 
-    Identifier '{ident}' is not valid. It should be between 2 and 12 ASCII-characters.
+    Identifier '{ident}' is not valid. It should be between 2 and 20 ASCII-characters.
 
     """
 

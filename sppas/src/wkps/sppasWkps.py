@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-:filename: sppas.src.wkps.sppaswkps.py
+:filename: sppas.src.wkps.sppasWkps.py
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
 :summary:  Management of the workspace files of the application.
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 import shutil
@@ -47,6 +48,7 @@ from sppas.core.config import paths
 from sppas.core.coreutils import sppasIndexError
 from sppas.core.coreutils import sppasUnicode
 
+from .filebase import FileBase
 from .wkpexc import FileTypeError
 from .wkpexc import WkpExtensionError, WkpIdValueError
 from .wkpexc import WkpExportBlankError, WkpDeleteBlankError, WkpRenameBlankError, WkpSaveBlankError
@@ -86,7 +88,7 @@ class sppasWkps(object):
 
     # -----------------------------------------------------------------------
 
-    def set_workspaces(self):
+    def set_workspaces(self) -> None:
         """Fix the list of existing workspaces in the software.
 
         Append the workspaces found on disk to the current list. It does
@@ -105,7 +107,7 @@ class sppasWkps(object):
 
     # ------------------------------------------------------------------------
 
-    def update(self):
+    def update(self) -> None:
         """Re-scan the workspaces folder and update the list accordingly.
 
         The list of workspaces is built once, at instantiation. A workspace
@@ -142,11 +144,11 @@ class sppasWkps(object):
 
     # ------------------------------------------------------------------------
 
-    def import_from_file(self, filename):
+    def import_from_file(self, filename: str) -> str:
         """Import and append an external workspace.
 
         :param filename: (str)
-        :returns: The real name used to save the workspace
+        :return: The real name used to save the workspace
 
         """
         if os.path.exists(filename) is False:
@@ -184,12 +186,13 @@ class sppasWkps(object):
 
     # -----------------------------------------------------------------------
 
-    def new(self, name):
+    def new(self, name: str) -> str:
         """Create and append a new empty workspace.
 
         :param name: (str) Name of the workspace to create.
-        :returns: The real name used to save the workspace
-        :raises: IOError, ValueError
+        :raises: IOError: The file can't be written
+        :raises: ValueError: The name is empty, or a workspace already has this name
+        :return: The real name used to save the workspace
 
         """
         # set the name in unicode and with the appropriate extension
@@ -198,22 +201,22 @@ class sppasWkps(object):
         # create the empty workspace data & save
         fn = os.path.join(paths.wkps, u_name) + self.ext
 
-        self.__wkps.append(u_name)
         wkp = sppasWorkspace(u_name)
         sppasWkpRW(fn).write(wkp)
+        self.__wkps.append(u_name)
 
         return u_name
 
     # -----------------------------------------------------------------------
 
-    def export_to_file(self, index, filename):
+    def export_to_file(self, index: int, filename: str) -> None:
         """Save an existing workspace into an external file.
 
         Override filename if the file already exists.
 
         :param index: (int) Index of the workspace to save data in
         :param filename: (str)
-        :raises: IOError
+        :raises: IOError: The file can't be read or written
 
         """
         if index == 0:
@@ -228,11 +231,11 @@ class sppasWkps(object):
 
     # -----------------------------------------------------------------------
 
-    def delete(self, index):
+    def delete(self, index: int) -> None:
         """Delete the workspace with the given index.
 
         :param index: (int) Index of the workspace
-        :raises: IndexError
+        :raises: IndexError: The index is not one of a workspace, or it is the 'Blank' one
 
         """
         if index == 0:
@@ -249,39 +252,39 @@ class sppasWkps(object):
 
     # -----------------------------------------------------------------------
 
-    def index(self, name):
+    def index(self, name: str) -> int:
         """Return the index of the workspace with the given name.
 
         :param name: (str)
-        :returns: (int)
-        :raises: ValueError
+        :raises: ValueError: No workspace has this name
+        :return: (int)
 
         """
-        u_name = self.__raises_not_existing(name)
-        i = 0
-        while self.__wkps[i] != u_name:
-            i += 1
-
-        return i
+        return self.__wkps.index(self.__raises_not_existing(name))
 
     # -----------------------------------------------------------------------
 
-    def rename(self, index, new_name):
+    def rename(self, index: int, new_name: str) -> str:
         """Set a new name to the workspace at the given index.
 
         :param index: (int) Index of the workspace
         :param new_name: (str) New name of the workspace
-        :returns: (str)
-        :raises: IndexError, OSError
+        :raises: IndexError: The index is not one of a workspace, or it is the 'Blank' one
+        :raises: OSError: The workspace has no file
+        :return: (str)
 
         """
         if index == 0:
             raise WkpRenameBlankError
-        u_name = self.__raises_existing(new_name)
 
         cur_name = self[index]
-        if cur_name == new_name:
-            return
+        u_name = sppasUnicode(new_name).to_strip()
+        if cur_name == u_name:
+            return cur_name
+
+        # The case of the current name can be changed
+        if cur_name.lower() != u_name.lower():
+            u_name = self.__raises_existing(new_name)
 
         src = self.check_filename(index)
         dest = os.path.join(paths.wkps, u_name) + self.ext
@@ -292,29 +295,30 @@ class sppasWkps(object):
 
     # -----------------------------------------------------------------------
 
-    def check_filename(self, index):
+    def check_filename(self, index: int) -> str:
         """Get the filename of the workspace at the given index.
 
         :param index: (int) Index of the workspace
-        :returns: (str) name of the file
-        :raises: IndexError, OSError
+        :raises: IndexError: The index is not one of a workspace
+        :raises: OSError: The workspace has no file
+        :return: (str) name of the file
 
 
         """
         fn = os.path.join(paths.wkps, self[index]) + self.ext
         if os.path.exists(fn) is False:
-            raise WkpFileError(fn[:-4])
+            raise WkpFileError(self[index])
 
         return fn
 
     # -----------------------------------------------------------------------
 
-    def load_data(self, index):
+    def load_data(self, index: int) -> sppasWorkspace:
         """Return the data of the workspace at the given index.
 
         :param index: (int) Index of the workspace
-        :returns: (str) sppasWorkspace()
-        :raises: IndexError
+        :raises: IndexError: The index is not one of a workspace
+        :return: (sppasWorkspace) An empty one if the workspace has no file
 
         """
         if index == 0:
@@ -330,7 +334,7 @@ class sppasWkps(object):
 
     # -----------------------------------------------------------------------
 
-    def save_data(self, data, index=-1):
+    def save_data(self, data: sppasWorkspace, index: int = -1) -> str:
         """Save data into a workspace.
 
         The data can already match an existing workspace or a new workspace
@@ -339,8 +343,9 @@ class sppasWkps(object):
 
         :param data: (sppasWorkspace) Data of a workspace to save
         :param index: (int) Index of the workspace to save data in
-        :returns: The real name used to save the workspace
-        :raises: IOError, IndexError
+        :raises: IOError: The file can't be written
+        :raises: IndexError: The index is not one of a workspace, or it is the 'Blank' one
+        :return: The real name used to save the workspace
 
         """
         if index == 0:
@@ -361,25 +366,40 @@ class sppasWkps(object):
     # Private useful methods
     # -----------------------------------------------------------------------
 
-    def __raises_not_existing(self, name):
-        """Raises WkpNameError if name is not already in self."""
+    def __raises_not_existing(self, name: str) -> str:
+        """Return the name of the workspace matching the given one.
+
+        The name with the same case is preferred, then the case is ignored.
+
+        :param name: (str)
+        :raises: WkpNameError: no workspace has this name
+        :return: (str)
+
+        """
         sp = sppasUnicode(name)
         u_name = sp.to_strip()
-        contains = False
+        if u_name in self.__wkps:
+            return u_name
+
         for a in self.__wkps:
             if a.lower() == u_name.lower():
-                contains = True
-                break
-        if contains is False:
-            raise WkpNameError(u_name)
-        return u_name
+                return a
+
+        raise WkpNameError(u_name)
 
     # -----------------------------------------------------------------------
 
-    def __raises_existing(self, name):
-        """Raises WkpIdValueError if name is already in self."""
+    def __raises_existing(self, name: str) -> str:
+        """Return the name if it can be the one of a new workspace.
+
+        :param name: (str)
+        :raises: FileIdValueError: the name is empty
+        :raises: WkpIdValueError: a workspace already has this name
+        :return: (str)
+
+        """
         sp = sppasUnicode(name)
-        u_name = sp.to_strip()
+        u_name = FileBase.validate_id(sp.to_strip())
         contains = False
         for a in self.__wkps:
             if a.lower() == u_name.lower():
@@ -393,7 +413,7 @@ class sppasWkps(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of workspaces."""
         return len(self.__wkps)
 
@@ -401,14 +421,14 @@ class sppasWkps(object):
         for a in self.__wkps:
             yield a
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int) -> str:
         try:
             item = self.__wkps[i]
         except IndexError:
             raise sppasIndexError(i)
         return item
 
-    def __contains__(self, name):
+    def __contains__(self, name: str) -> bool:
         sp = sppasUnicode(name)
         u_name = sp.to_strip()
         for a in self.__wkps:

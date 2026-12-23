@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: UTF-8 -*-
 """
 :filename: sppas.src.wkps.wio.basewkpio.py
 :author:   Laurent Vouriot, Brigitte Bigi
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
 
 from ..workspace import sppasWorkspace
@@ -51,7 +52,7 @@ class sppasBaseWkpIO(sppasWorkspace):
 
     """
 
-    def __init__(self, name=None):
+    def __init__(self, name: str | None = None):
         """Initialize a new workspace reader-writer instance.
 
         :param name: (str) A workspace name
@@ -65,13 +66,13 @@ class sppasBaseWkpIO(sppasWorkspace):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def detect(filename):
+    def detect(filename: str) -> bool:
         """Check whether a file is of an appropriate format or not."""
         return False
 
     # -----------------------------------------------------------------------
 
-    def set(self, wkp):
+    def set(self, wkp: sppasWorkspace) -> None:
         """Set the current workspace with the content of another one.
 
         :param wkp: (sppasWorkspace)
@@ -90,7 +91,7 @@ class sppasBaseWkpIO(sppasWorkspace):
     # Read/Write
     # -----------------------------------------------------------------------
 
-    def read(self, filename):
+    def read(self, filename: str) -> None:
         """Read a file and fill the workspace.
 
         :param filename: (str)
@@ -100,7 +101,7 @@ class sppasBaseWkpIO(sppasWorkspace):
 
     # -----------------------------------------------------------------------
 
-    def write(self, filename):
+    def write(self, filename: str) -> None:
         """Write a workspace into a file.
 
         :param filename: (str)

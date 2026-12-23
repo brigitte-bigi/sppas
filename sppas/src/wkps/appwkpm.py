@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,7 +39,9 @@
 
 """
 
-from sppas.src.wkps.sppasWkps import sppasWkps
+from __future__ import annotations
+from .sppasWkps import sppasWkps
+from .workspace import sppasWorkspace
 
 # ---------------------------------------------------------------------------
 
@@ -52,7 +54,7 @@ class sppasWkpsManager(object):
 
     """
 
-    def __init__(self, wkp_index=0):
+    def __init__(self, wkp_index: int = 0):
         # Load the list of available workspaces in SPPAS.
         self.__wkps = sppasWkps()
         # Ensure at least one workspace is available. Add a Blank one if needed.
@@ -67,15 +69,15 @@ class sppasWkpsManager(object):
     # Public methods to access the data
     # -----------------------------------------------------------------------
 
-    def load_data(self, index=None):
+    def load_data(self, index: int | None = None) -> int:
         """Set the data saved of the current workspace.
 
         If the file of the workspace does not exist, return an empty
         instance of sppasWorkspace.
 
         :param index: (int) Index of the workspace to get data
-        :returns: (int) Index of the loaded workspace
-        :raises: IndexError
+        :raises: IndexError: The index is not one of a workspace
+        :return: (int) Index of the loaded workspace
 
         """
         if index is None:
@@ -85,21 +87,21 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def get_size(self):
+    def get_size(self) -> int:
         """Return the number of workspaces.
 
-        :returns: (int)
+        :return: (int)
 
         """
         return len(self.__wkps)
 
     # -----------------------------------------------------------------------
 
-    def get_wkp_name(self, index=None):
+    def get_wkp_name(self, index: int | None = None) -> str:
         """Return the name of the current workspace.
 
         :param index: (int) Index of the workspace to get name
-        :returns: (str)
+        :return: (str)
 
         """
         if index is None:
@@ -108,29 +110,29 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def get_wkp_index(self, name):
+    def get_wkp_index(self, name: str) -> int:
         """Return the index of the given workspace name.
 
         :param name: (str) Workspace name
-        :returns: (int)
-        :raises: (ValueError)
+        :raises: ValueError: No workspace has this name
+        :return: (int)
 
         """
         return self.__wkps.index(name)
 
     # -----------------------------------------------------------------------
 
-    def get_wkp_current_index(self):
+    def get_wkp_current_index(self) -> int:
         """Return the index of the current workspace.
 
-        :returns: (int)
+        :return: (int)
 
         """
         return self.__current
 
     # -----------------------------------------------------------------------
 
-    def update(self):
+    def update(self) -> None:
         """Re-scan the workspaces folder and align the current workspace.
 
         See sppasWkps.update(): a workspace created, renamed or deleted by
@@ -148,12 +150,13 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def get_wkp_filename(self, index=None):
+    def get_wkp_filename(self, index: int | None = None) -> str:
         """Return the filename of the current workspace.
 
         :param index: (int) Index of the workspace to get the filename
-        :returns: (str)
-        :raises: IndexError, WkpFileError
+        :raises: IndexError: The index is not one of a workspace
+        :raises: WkpFileError: The workspace has no file
+        :return: (str)
 
         """
         if index is None:
@@ -162,7 +165,7 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def switch_to(self, index):
+    def switch_to(self, index: int) -> None:
         """Set the current workspace at the given index.
 
         :param index: (int) Index of the workspace to switch on
@@ -171,13 +174,12 @@ class sppasWkpsManager(object):
         # check if the given index is a valid one - raise if not!
         wkp_name = self.__wkps[index]
 
-        # assign the new workspace
-        self.__current = index
-        self.load_data()
+        # assign the new workspace, only if its data can be loaded
+        self.__current = self.load_data(index)
 
     # -----------------------------------------------------------------------
 
-    def pin(self, new_name):
+    def pin(self, new_name: str) -> None:
         """Append a new empty workspace and set it the current one.
 
         :param new_name: (str) Name of the new workspace.
@@ -189,7 +191,7 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def import_from(self, filename):
+    def import_from(self, filename: str) -> None:
         """Append a new imported workspace.
 
         A ".wjson" extension is expected.
@@ -206,7 +208,7 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def export_to(self, filename):
+    def export_to(self, filename: str) -> None:
         """Save the current workspace into an external file.
 
         A ".wjson" extension is expected but not verified.
@@ -218,7 +220,7 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def rename(self, new_name):
+    def rename(self, new_name: str) -> None:
         """Set a new name to the current workspace.
 
         :param new_name: (str) New name to assign to the workspace.
@@ -229,12 +231,13 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def save(self, data, index=None):
+    def save(self, data: sppasWorkspace, index: int | None = None) -> None:
         """Save the given data to the active workspace or to the given one.
 
         :param data: (sppasWorkspace)
         :param index: (int) Save data to the workspace with this index
-        :raises: IndexError, IOError
+        :raises: IndexError: The index is not one of a workspace, or it is the 'Blank' one
+        :raises: IOError: The file can't be written
 
         """
         if index is None:
@@ -244,7 +247,7 @@ class sppasWkpsManager(object):
 
     # -----------------------------------------------------------------------
 
-    def remove(self, index):
+    def remove(self, index: int) -> None:
         """Remove a workspace of the list and delete the corresponding file.
 
         :param index: (int)
@@ -260,3 +263,7 @@ class sppasWkpsManager(object):
 
         # Delete of the list
         self.__wkps.delete(index)
+
+        # The index of the current workspace changed if it is after the removed one
+        if index < self.__current:
+            self.__current -= 1

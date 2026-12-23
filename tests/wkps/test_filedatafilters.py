@@ -1,38 +1,41 @@
-# -*- coding:utf-8 -*-
+# -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: tests.wkps.test_filedatafilters.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Tests of the filters of the files of a workspace.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    src.files.tests.test_filedatafilters.py
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
 
@@ -41,7 +44,7 @@ import os
 import shutil
 
 from sppas.core.config import paths
-from sppas.core.coreutils import sppasValueError
+from sppas.core.coreutils import sppasKeyError, sppasValueError
 from sppas.core.coreutils import u
 from sppas.src.utils.fileutils import sppasFileUtils
 from sppas.src.filters import sppasBaseValueSet
@@ -49,6 +52,8 @@ from sppas.src.wkps.workspace import sppasWorkspace
 from sppas.src.wkps.filedatacompare import *
 from sppas.src.wkps.filedatafilters import sppasFileDataFilters
 from sppas.src.wkps.filestructure import FileRoot
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -414,3 +419,51 @@ class TestFileDataFiltersResults(unittest.TestCase):
             self.filters.name(exact="AB_one", logic_bool="xor")
         with self.assertRaises(TypeError):
             self.filters.name(exact=1)
+
+# ---------------------------------------------------------------------------
+
+
+class TestFiltersArguments(FolderTestCase):
+    """The arguments of any filter: the functions, and how to combine them."""
+
+    def setUp(self):
+        super().setUp()
+        wkp = sppasWorkspace()
+        wkp.add_file(self.write("content", "abc.wav"))
+        ref = sppasCatReference("abc")
+        wkp.paths[0][0].add_ref(ref)
+        self.f = sppasFileDataFilters(wkp)
+
+    # -----------------------------------------------------------------------
+
+    def test_logic_bool(self):
+        for name in ("path", "root", "file", "name", "ref"):
+            with self.subTest(name=name):
+                function = getattr(self.f, name)
+                self.assertEqual(1, len(function(contains="", icontains="unknown", logic_bool="or")))
+                self.assertEqual(0, len(function(contains="", icontains="unknown", logic_bool="and")))
+                self.assertEqual(0, len(function(contains="", icontains="unknown")))
+
+    # -----------------------------------------------------------------------
+
+    def test_unknown_function(self):
+        for name in ("path", "root", "file", "name", "extension", "ref", "att"):
+            with self.subTest(name=name):
+                with self.assertRaises(sppasKeyError):
+                    getattr(self.f, name)(unknown="abc")
+
+    # -----------------------------------------------------------------------
+
+    def test_values(self):
+        for name in ("path", "root", "file", "name", "ref"):
+            with self.subTest(name=name):
+                result = getattr(self.f, name)(contains="")
+                self.assertEqual([["contains = "]], [result.get_value(fn) for fn in result])
+
+    # -----------------------------------------------------------------------
+
+    def test_result_after_a_change_of_state(self):
+        result = self.f.name(exact="abc")
+        for fn in result:
+            fn.set_state(States().CHECKED)
+        self.assertEqual(1, len(result & self.f.extension(exact=".WAV")))

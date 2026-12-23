@@ -1,38 +1,41 @@
-# -*- coding:utf-8 -*-
+# -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: tests.wkps.test_filedatacompare.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Tests of the comparators of files and references.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    src.files.tests.test_filedatacompare.py
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
 
@@ -40,7 +43,7 @@ import unittest
 import os
 from random import randint
 
-from sppas.core.coreutils import sppasValueError
+from sppas.core.coreutils import sppasTypeError, sppasValueError
 from sppas.core.coreutils import u
 from sppas.src.wkps import FileName, FileRoot, FilePath, sppasCatReference, sppasRefAttribute
 from sppas.src.wkps.filedatacompare import sppasFileBaseCompare
@@ -484,3 +487,55 @@ class TestStateCompare(unittest.TestCase):
         self.assertFalse(self.cmp.lock(filename, False))
         with self.assertRaises(TypeError):
             self.cmp.lock("ref", True)
+
+# ---------------------------------------------------------------------------
+
+
+class TestWrongTypes(unittest.TestCase):
+    """Any function refuses what it can't compare, and says what is expected."""
+
+    # comparator, item it compares, name of the type of this item
+    COMPARATORS = (
+        (sppasFileBaseCompare(), FileName(__file__), "FileBase"),
+        (sppasFileStateCompare(), FileName(__file__), "FileBase"),
+        (sppasFileNameCompare(), FileName(__file__), "FileName"),
+        (sppasFileExtCompare(), FileName(__file__), "FileName"),
+        (sppasFileRefCompare(), sppasCatReference("spk1"), "Reference"),
+        (sppasRefAttributeCompare(), sppasRefAttribute("age"), "sppasRefAttribute")
+    )
+
+    STRINGS = ("exact", "iexact", "startswith", "istartswith", "endswith", "iendswith", "contains", "icontains")
+    # name of the function, name of the expected type of the value
+    VALUES = dict([(name, "<class 'str'>") for name in STRINGS] +
+                  [("state", "States"), ("iequal", "int"), ("fequal", "float")] +
+                  [(name, "int, float") for name in ("equal", "gt", "ge", "lt", "le")])
+
+    # -----------------------------------------------------------------------
+
+    def test_wrong_item(self):
+        for comparator, item, expected in self.COMPARATORS:
+            for name in comparator.get_function_names():
+                with self.subTest(comparator=type(comparator).__name__, name=name):
+                    with self.assertRaises(sppasTypeError) as e:
+                        comparator.get(name)("wrong item", "value")
+                    self.assertIn("wrong item", str(e.exception))
+                    self.assertIn("'{:s}'".format(expected), str(e.exception))
+
+    # -----------------------------------------------------------------------
+
+    def test_wrong_value(self):
+        for comparator, item, expected in self.COMPARATORS:
+            for name in comparator.get_function_names():
+                if name not in self.VALUES:
+                    continue
+                with self.subTest(comparator=type(comparator).__name__, name=name):
+                    with self.assertRaises(sppasTypeError) as e:
+                        comparator.get(name)(item, ["wrong value"])
+                    self.assertIn("wrong value", str(e.exception))
+                    self.assertIn("'{:s}'".format(self.VALUES[name]), str(e.exception))
+
+    # -----------------------------------------------------------------------
+
+    def test_function_names(self):
+        for comparator in (sppasFileNameCompare(), sppasFileExtCompare(), sppasFileRefCompare()):
+            self.assertEqual(sorted(self.STRINGS + ("regexp",)), sorted(comparator.get_function_names()))
