@@ -43,11 +43,18 @@ import os
 import shutil
 import unittest
 
+from sppas.src.anndata import sppasInterval
+from sppas.src.anndata import sppasLabel
+from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTranscription
 from sppas.src.utils.fileutils import sppasFileUtils
 from sppas.src.wkps import FileRoot
 from sppas.src.wkps import sppasCatReference
 from sppas.src.wkps import sppasRefAttribute
 from sppas.src.wkps import sppasWorkspace
+from sppas.ui.wxapp.page_analyze.datalist.trsrisepanel import TrsSummaryPanel
 from sppas.ui.wxapp.page_files.associate import AssociatePanel
 from sppas.ui.wxapp.page_files.associate import sppasRefAttributeFilterDialog
 from sppas.ui.wxapp.page_files.associate import sppasStringFilterDialog
@@ -188,3 +195,61 @@ class TestFilesFilter(unittest.TestCase):
         self.assertEqual(["c"], self.__names(("att", "gt", "age:20")))
         self.assertEqual(["a"], self.__names(("att", "exact", "age:20")))
         self.assertEqual(["b", "c"], self.__names(("att", "not_exact", "age:20")))
+
+# ---------------------------------------------------------------------------
+
+
+class TiersPanel:
+    """The panel of the tiers of a file, without any window."""
+
+    def __init__(self, trs):
+        self._trs = trs
+        self._dirty = False
+        self.added = list()
+
+    def FindWindow(self, name):
+        return self
+
+    def add(self, tier, index):
+        self.added.append(tier)
+
+# ---------------------------------------------------------------------------
+
+
+class TestTiersFilter(unittest.TestCase):
+    """Test the tiers which are added by the filters of the page to analyze."""
+
+    def setUp(self):
+        self.trs = sppasTranscription()
+        for name, tag_type in (("Texts", "str"), ("Numbers", "int")):
+            tier = self.trs.create_tier(name)
+            tier.set_meta("private_checked", "True")
+            for i in range(3):
+                tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))),
+                                       sppasLabel(sppasTag(str(i), tag_type=tag_type)))
+
+    # -----------------------------------------------------------------------
+
+    def __filter(self, *filters):
+        """Return the number of annotations of each tier added by the filters."""
+        panel = TiersPanel(self.trs)
+        nb = TrsSummaryPanel.single_filter(panel, list(filters), match_all=True)
+        self.assertEqual(nb, len(panel.added))
+        return [len(tier) for tier in panel.added]
+
+    # -----------------------------------------------------------------------
+
+    def test_without_result(self):
+        """An empty tier is added if no annotation is matching."""
+        no_result = ("tag", "exact", ["x"])
+        self.assertEqual([0, 0], self.__filter(no_result))
+        self.assertEqual([0, 0], self.__filter(no_result, no_result))
+
+    # -----------------------------------------------------------------------
+
+    def test_several_types(self):
+        """Each checked tier is filtered, whatever the type of its tags."""
+        self.assertEqual([1, 1], self.__filter(("tag", "exact", ["1"])))
+        self.assertEqual([0, 1], self.__filter(("tag", "equal", ["1"])))
+        self.assertEqual([0, 2], self.__filter(("tag", "greater", ["0"])))
+        self.assertEqual([0, 0], self.__filter(("tag", "bool", ["True"])))

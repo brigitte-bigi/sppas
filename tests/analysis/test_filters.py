@@ -606,19 +606,51 @@ class TestFiltersResults(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_single_filter_tier_not_equal(self):
+        """With several values, the functions ne and lne exclude all of them."""
+        # the durations are 1, 2, 3 for the first annotations
+        res = SingleFilterTier([("dur", "ne", ["1"])]).filter_tier(self.tier)
+        self.assertEqual([1, 3, 6, 10], self.__begins(res))
+        res = SingleFilterTier([("dur", "ne", ["1", "2"])]).filter_tier(self.tier)
+        self.assertEqual([3, 6, 10], self.__begins(res))
+        res = SingleFilterTier([("nlab", "lne", ["0", "2"])]).filter_tier(self.tier)
+        self.assertEqual([0, 1, 6], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_text_of_numbers(self):
+        """The functions on texts compare the text of the tags, whatever their type."""
+        for tag_type, contents in (("int", (1, 2, 12)), ("float", (1.5, 2.5, 12.5))):
+            tier = sppasTier("Numbers")
+            for i, content in enumerate(contents):
+                tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))),
+                                       sppasLabel(sppasTag(content, tag_type=tag_type)))
+            first, second = str(contents[0]), str(contents[1])
+            for name, values, expected in (("exact", [first], [0]), ("exact", [first, second], [0, 1]),
+                                           ("not_exact", [first, second], [2]), ("startswith", ["1"], [0, 2]),
+                                           ("icontains", ["2"], [1, 2]), ("regexp", ["^1"], [0, 2]),
+                                           ("not_regexp", ["^1"], [1]), ("not_exact", ["a"], [0, 1, 2])):
+                res = SingleFilterTier([("tag", name, values)]).filter_tier(tier)
+                self.assertEqual(expected, self.__begins(res), (tag_type, name, values))
+            res = SingleFilterTier([("tag", "exact", ["a"])]).filter_tier(tier)
+            self.assertEqual(list(), self.__begins(res))
+
+            # the functions on numbers still compare numbers
+            res = SingleFilterTier([("tag", "not_greater", ["2.5"])]).filter_tier(tier)
+            self.assertEqual([0, 1], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
     def test_single_filter_tier_numbers(self):
         """A number is not truncated if the content or the localization is an integer."""
         tier = sppasTier("Numbers")
         for i in range(4):
             tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))),
                                    sppasLabel(sppasTag(i, tag_type="int")))
-        for name, value, expected in (("equal", 2.5, None), ("equal", "2.5", None), ("equal", "2.0", [2]),
+        for name, value, expected in (("equal", 2.5, []), ("equal", "2.5", []), ("equal", "2.0", [2]),
                                       ("equal", 2, [2]), ("greater", "1.5", [2, 3]), ("lower", 1.5, [0, 1])):
             res = SingleFilterTier([("tag", name, [value])]).filter_tier(tier)
-            if expected is None:
-                self.assertIsNone(res, (name, value))
-            else:
-                self.assertEqual(expected, self.__begins(res), (name, value))
+            self.assertEqual(expected, self.__begins(res), (name, value))
         for name, value, expected in (("rangefrom", 1.5, [2, 3]), ("rangefrom", "1.5", [2, 3]),
                                       ("rangefrom", "1", [1, 2, 3]), ("rangeto", "2.5", [0, 1])):
             res = SingleFilterTier([("loc", name, [value])]).filter_tier(tier)
@@ -638,15 +670,61 @@ class TestFiltersResults(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_single_filter_tier_without_result(self):
-        """None is returned if no annotation is matching, whatever the number of filters."""
+        """The tier is empty if no annotation is matching, whatever the number of filters."""
         no_result = ("tag", "exact", ["x"])
-        self.assertIsNone(SingleFilterTier([no_result]).filter_tier(self.tier))
-        for match_all in (True, False):
-            self.assertIsNone(SingleFilterTier([no_result, no_result], match_all=match_all).filter_tier(self.tier))
+        for filters in ([no_result], [no_result, no_result], [no_result, ("tag", "exact", ["pa"]), no_result]):
+            res = SingleFilterTier(filters).filter_tier(self.tier, "Result")
+            self.assertIsInstance(res, sppasTier)
+            self.assertEqual("Result", res.get_name())
+            self.assertEqual(0, len(res))
+        res = SingleFilterTier([no_result, no_result], match_all=False).filter_tier(self.tier)
+        self.assertEqual(list(), self.__begins(res))
 
         # nothing can be selected in an empty tier
         for single_filter in (("tag", "exact", ["pa"]), ("loc", "rangefrom", ["1"]), ("dur", "ge", ["0"])):
-            self.assertIsNone(SingleFilterTier([single_filter]).filter_tier(sppasTier("Empty")))
+            res = SingleFilterTier([single_filter]).filter_tier(sppasTier("Empty"))
+            self.assertEqual(list(), self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_numbers_and_texts(self):
+        """The functions on numbers do not select the tags which are not numbers."""
+        for name in ("equal", "greater", "lower"):
+            for prefix in ("", "not_"):
+                self.assertEqual(list(), self.__indexes(self.filters.tag(**{prefix + name: 1})))
+                res = SingleFilterTier([("tag", prefix + name, ["1"])]).filter_tier(self.tier)
+                self.assertEqual(list(), self.__begins(res), prefix + name)
+
+        # the other functions are still applied
+        expected = self.__indexes(self.filters.tag(exact="pata"))
+        self.assertGreater(len(expected), 0)
+        self.assertEqual(expected, self.__indexes(self.filters.tag(exact="pata", equal=1, logic_bool="or")))
+        self.assertEqual(list(), self.__indexes(self.filters.tag(exact="pata", equal=1, logic_bool="and")))
+
+        # a boolean is not a number
+        tier = sppasTier("Booleans")
+        tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(0), sppasPoint(1))),
+                               sppasLabel(sppasTag(True, tag_type="bool")))
+        res = SingleFilterTier([("tag", "equal", ["1"])]).filter_tier(tier)
+        self.assertEqual(list(), self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_booleans_and_others(self):
+        """The function on booleans does not select the tags which are not booleans."""
+        numbers = sppasTier("Numbers")
+        numbers.create_annotation(sppasLocation(sppasInterval(sppasPoint(0), sppasPoint(1))),
+                                  sppasLabel(sppasTag(1, tag_type="int")))
+        for tier in (self.tier, numbers):
+            for name in ("bool", "not_bool"):
+                for value in ("True", "False"):
+                    res = SingleFilterTier([("tag", name, [value])]).filter_tier(tier)
+                    self.assertEqual(list(), self.__begins(res), (name, value))
+        self.assertEqual(list(), self.__indexes(self.filters.tag(bool=True)))
+
+        # the other functions are still applied
+        self.assertEqual(self.__indexes(self.filters.tag(exact="pata")),
+                         self.__indexes(self.filters.tag(exact="pata", bool=True, logic_bool="or")))
 
     # -----------------------------------------------------------------------
 
@@ -706,7 +784,7 @@ class TestFiltersResults(unittest.TestCase):
         # no filter, or two filters without any common annotation
         self.assertIsNone(SingleFilterTier(list()).filter_tier(self.tier))
         filters = [("tag", "exact", ["pa"]), ("tag", "exact", ["Ta"])]
-        self.assertIsNone(SingleFilterTier(filters).filter_tier(self.tier))
+        self.assertEqual(list(), self.__begins(SingleFilterTier(filters).filter_tier(self.tier)))
 
 # ---------------------------------------------------------------------------
 

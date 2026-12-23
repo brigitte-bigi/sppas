@@ -67,7 +67,10 @@ class SingleFilterTier(object):
 
     With several values, an annotation is selected if it is matching any of
     them. If the name of the function is prefixed with "not_", it is selected
-    if it is matching none of them.
+    if it is matching none of them. With the functions "ne" and "lne", it is
+    selected if it is different from all of them.
+
+    The functions on texts compare the text of the tags, whatever their type.
 
     """
 
@@ -97,7 +100,7 @@ class SingleFilterTier(object):
         :param tier: (sppasTier)
         :param out_tiername: (str) Name or the filtered tier
         :raises: ValueError: Invalid filter or invalid value for a filter
-        :return: sppasTier or None if no annotation is matching
+        :return: sppasTier, which is empty if no annotation is matching, or None if there's no filter
 
         """
         self.__check_filers()
@@ -112,7 +115,7 @@ class SingleFilterTier(object):
             if len(f[2]) == 0:
                 raise ValueError("No value defined for filter {:s}".format(f[0]))
 
-            value = sppasTierFilters.cast_data(tier, f[0], f[2][0])
+            value = SingleFilterTier.__cast_value(tier, f[0], f[1], f[2][0])
 
             # a little bit of doc:
             #   - getattr() returns the value of the named attributed of object:
@@ -122,15 +125,15 @@ class SingleFilterTier(object):
 
             ann_set = getattr(sfilter, f[0])(**{f[1]: value})
             for i in range(1, len(f[2])):
-                value = sppasTierFilters.cast_data(tier, f[0], f[2][i])
+                value = SingleFilterTier.__cast_value(tier, f[0], f[1], f[2][i])
                 logging.info(" >>>    | filter.{:s}({:s}={!s:s})".format(f[0], f[1], value))
-                if f[1].startswith("not_") is True:
+                if f[1].startswith("not_") is True or f[1] in ("ne", "lne"):
                     ann_set = ann_set & getattr(sfilter, f[0])(**{f[1]: value})
                 else:
                     ann_set = ann_set | getattr(sfilter, f[0])(**{f[1]: value})
             ann_sets.append(ann_set)
 
-        # no annotation is matching
+        # no filter was applied
         if len(ann_sets) == 0:
             return None
 
@@ -139,21 +142,40 @@ class SingleFilterTier(object):
         if self.__match_all:
             for i in range(1, len(ann_sets)):
                 ann_set = ann_set & ann_sets[i]
-                if len(ann_set) == 0:
-                    return None
         else:
             for i in range(1, len(ann_sets)):
                 ann_set = ann_set | ann_sets[i]
-
-        # no annotation is matching
-        if len(ann_set) == 0:
-            return None
 
         # convert the annotation sets into a tier
         filtered_tier = ann_set.to_tier(name=out_tiername,
                                         annot_value=self.__annot_format)
 
         return filtered_tier
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __cast_value(tier, sfilter, function, entry):
+        """Return a value into the type the function is comparing.
+
+        :param tier: (sppasTier)
+        :param sfilter: (str) Name of the filter (tag, loc, ...)
+        :param function: (str) Name of the function, prefixed with "not_" or not
+        :param entry: (str) The value to cast
+        :return: typed value
+
+        """
+        if sfilter == "tag":
+            if function.startswith("not_") is True:
+                function = function[4:]
+            if function == "bool":
+                return sppasTag(entry, tag_type="bool").get_typed_content()
+            if function not in ("equal", "greater", "lower"):
+                return u(entry)
+
+        return sppasTierFilters.cast_data(tier, sfilter, entry)
+
+    # -----------------------------------------------------------------------
 
     def __check_filers(self):
         """Check the actual filters."""
@@ -317,6 +339,10 @@ class sppasTierFilters(sppasBaseValueFilters):
         >>> f.tag(startswith="pa") & f.tag(not_endswith='a')
         >>> f.tag(startswith="pa") | f.tag(startswith="ta")
 
+        The functions on numbers do not select the tags which are not numbers,
+        and the function on booleans does not select the tags which are not
+        booleans, even if they are prefixed with 'not_'.
+
         :param kwargs: logic_bool/any sppasTagCompare() method.
         :returns: (sppasAnnSet)
 
@@ -331,6 +357,18 @@ class sppasTierFilters(sppasBaseValueFilters):
         tag_functions = sppasBaseValueFilters.fix_functions(comparator, **kwargs)
 
         data = sppasAnnSet()
+
+        # the functions which can't be applied on the type of the tags
+        ignored = list()
+        if self._obj.is_int() is False and self._obj.is_float() is False:
+            ignored.extend([sppasTagCompare.equal, sppasTagCompare.greater, sppasTagCompare.lower])
+        if self._obj.is_bool() is False:
+            ignored.append(sppasTagCompare.bool)
+
+        nb_functions = len(tag_functions)
+        tag_functions = [f for f in tag_functions if f[0] not in ignored]
+        if tag_logic_bool == "and" and len(tag_functions) < nb_functions:
+            return data
 
         # search for the annotations to be returned:
         for annotation in self._obj:
