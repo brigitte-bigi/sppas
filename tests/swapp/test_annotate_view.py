@@ -58,6 +58,7 @@ from unittest.mock import patch
 import sppas.src.annotations
 from sppas.core.config import annots
 from sppas.core.coreutils import sppasEnableFeatureError
+from sppas.core.coreutils import sppasTrash
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.param import annotationParam
 
@@ -128,7 +129,7 @@ def errors_said(page: str) -> str:
 
 
 class TestAnnotateView(unittest.TestCase):
-    """TE34 to TE38, TE40 to TE42, TE44, TE46, TE48, TE50, TE51. The page the response bakes."""
+    """TE34 to TE38, TE40 to TE42, TE44, TE46, TE48, TE50, TE51, TE54. The page the response bakes."""
 
     def setUp(self):
         self.local = swapp_settings.served_locally
@@ -137,7 +138,10 @@ class TestAnnotateView(unittest.TestCase):
         self.logs = tempfile.mkdtemp(prefix="test_annotate_view_")
         PathsForTests.logs = self.logs
         LogFileForTests.folder = self.logs
-        self.patchers = [patch.object(annotate_model, "paths", PathsForTests),
+        self.trash = tempfile.mkdtemp(prefix="test_annotate_trash_")
+        PathsForTests.trash = self.trash
+        self.patchers = [patch("sppas.core.coreutils.trash.paths", PathsForTests),
+                         patch.object(annotate_model, "paths", PathsForTests),
                          patch.object(annotate_reports, "paths", PathsForTests),
                          patch.object(annotate_run, "paths", PathsForTests),
                          patch.object(swapp_process, "paths", PathsForTests),
@@ -160,6 +164,7 @@ class TestAnnotateView(unittest.TestCase):
         swapp_settings.served_locally = self.local
         shutil.rmtree(self.folder, ignore_errors=True)
         shutil.rmtree(self.logs, ignore_errors=True)
+        shutil.rmtree(self.trash, ignore_errors=True)
 
     # -----------------------------------------------------------------------
 
@@ -451,6 +456,28 @@ class TestAnnotateView(unittest.TestCase):
         _events["annotate_report"] = _name
         _page = self.recipe.bake(_events)
         self.assertIn("The report is not available", errors_said(_page))
+
+    # -----------------------------------------------------------------------
+
+    def test_te54_the_deleted_reports_are_in_the_trash(self):
+        """TE54. With each of the two buttons, and the page lists the ones which are left. [704], [705], [708]"""
+        _names = ["sppas_report_0001.txt", "sppas_report_0002.txt", "sppas_report_0003.txt"]
+        for _name in _names:
+            with open(os.path.join(self.logs, _name), "w") as fp:
+                fp.write(_name)
+
+        _events = swappPageFields(self.recipe.bake({})).submitted("event_bake", "annotate_delete_checked")
+        _events["annotate_report"] = _names[0]
+        _page = self.recipe.bake(_events)
+        self.assertEqual(2, len(tags_named(_page, "input", "annotate_report")))
+        self.assertEqual(_names[:1], [_item["name"] for _item in sppasTrash().get_content()])
+
+        _events = swappPageFields(_page).submitted("event_bake", "annotate_delete_unchecked")
+        _events["annotate_report"] = _names[1]
+        _page = self.recipe.bake(_events)
+        self.assertEqual(1, len(tags_named(_page, "input", "annotate_report")))
+        self.assertEqual([_names[1]], [_n for _n in os.listdir(self.logs) if _n in _names])
+        self.assertEqual([_names[0], _names[2]], sorted([_item["name"] for _item in sppasTrash().get_content()]))
 
     # -----------------------------------------------------------------------
 

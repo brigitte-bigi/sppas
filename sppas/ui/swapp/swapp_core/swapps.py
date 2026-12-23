@@ -61,6 +61,7 @@ from ..pages import swappCiteResponseRecipe
 from ..pages import swappConfigurationResponseRecipe
 from ..pages import swappFeedbackResponseRecipe
 from ..pages import swappTraceResponseRecipe
+from ..pages import swappTrashResponseRecipe
 
 # Determine if we're running in debug mode (log level lower than DEBUG)
 DEBUG_MODE = logging.getLogger().getEffectiveLevel() <= logging.DEBUG
@@ -96,6 +97,7 @@ WEB_PAGES = [
     swappWebPageInfo(swappAboutResponseRecipe, True),
     swappWebPageInfo(swappCiteResponseRecipe, True),
     swappWebPageInfo(swappConfigurationResponseRecipe, True),
+    swappWebPageInfo(swappTrashResponseRecipe, True),
     swappWebPageInfo(swappFeedbackResponseRecipe, True),
     swappWebPageInfo(swappTraceResponseRecipe, False),
 ]

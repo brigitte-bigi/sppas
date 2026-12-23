@@ -49,6 +49,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from sppas.core.coreutils import sppasTrash
 from sppas.ui.swapp.app_annotate import annotate_reports
 from sppas.ui.swapp.app_annotate.annotate_reports import swappModelReports
 from sppas.ui.swapp.app_annotate.annotate_reports import REPORT_STATES
@@ -57,9 +58,10 @@ from sppas.ui.swapp.app_annotate.annotate_reports import REPORT_STATES
 
 
 class PathsForTests:
-    """The paths of SPPAS, where the folder of the logs is the one of a test."""
+    """The paths of SPPAS, where the folder of the logs and the trash are the ones of a test."""
 
     logs = ""
+    trash = ""
 
 # ---------------------------------------------------------------------------
 
@@ -79,13 +81,19 @@ class TestModelReports(unittest.TestCase):
     def setUp(self):
         self.logs = tempfile.mkdtemp(prefix="test_annotate_reports_")
         PathsForTests.logs = self.logs
-        self.patcher = patch.object(annotate_reports, "paths", PathsForTests)
-        self.patcher.start()
+        self.trash = tempfile.mkdtemp(prefix="test_annotate_trash_")
+        PathsForTests.trash = self.trash
+        self.patchers = [patch.object(annotate_reports, "paths", PathsForTests),
+                         patch("sppas.core.coreutils.trash.paths", PathsForTests)]
+        for _patcher in self.patchers:
+            _patcher.start()
         self.reports = swappModelReports()
 
     def tearDown(self):
-        self.patcher.stop()
+        for _patcher in self.patchers:
+            _patcher.stop()
         shutil.rmtree(self.logs, ignore_errors=True)
+        shutil.rmtree(self.trash, ignore_errors=True)
 
     # -----------------------------------------------------------------------
 
@@ -127,7 +135,7 @@ class TestModelReports(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_te28_deleting_reports(self):
-        """TE28. Those which were named are deleted, and no other file. C21"""
+        """TE28. Those which were named are put into the trash, with their content, and no other file. [708], C21"""
         write_file(self.logs, "sppas_report_0001.txt", ["one"])
         write_file(self.logs, "sppas_report_0002.txt", ["two"])
         write_file(self.logs, "something.txt", ["three"])
@@ -138,6 +146,10 @@ class TestModelReports(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.logs, "sppas_report_0001.txt")))
         self.assertTrue(os.path.exists(os.path.join(self.logs, "sppas_report_0002.txt")))
         self.assertTrue(os.path.exists(os.path.join(self.logs, "something.txt")))
+
+        self.assertEqual(["sppas_report_0001.txt"], [_item["name"] for _item in sppasTrash().get_content()])
+        with open(os.path.join(self.trash, os.listdir(self.trash)[0]), "r") as fp:
+            self.assertEqual("one\n", fp.read())
 
     # -----------------------------------------------------------------------
 
@@ -151,6 +163,21 @@ class TestModelReports(unittest.TestCase):
         self.assertEqual(["something.txt"], list(_left.keys()))
         self.assertFalse(os.path.exists(os.path.join(self.logs, "sppas_report_0001.txt")))
         self.assertTrue(os.path.exists(os.path.join(self.logs, "something.txt")))
+
+        # A report the trash does not take stays where it is, with the reason.
+        write_file(self.logs, "sppas_report_0002.txt", ["two"])
+        write_file(self.logs, "sppas_report_0003.txt", ["three"])
+        _move = shutil.move
+
+        def _denied(source, destination):
+            if os.path.basename(source) == "sppas_report_0002.txt":
+                raise PermissionError("denied")
+            return _move(source, destination)
+
+        with patch("sppas.core.coreutils.trash.shutil.move", side_effect=_denied):
+            _left = self.reports.delete(["sppas_report_0002.txt", "sppas_report_0003.txt"])
+        self.assertEqual({"sppas_report_0002.txt": "denied"}, _left)
+        self.assertEqual(["sppas_report_0002.txt"], self.reports.get_reports())
 
 
 if __name__ == "__main__":

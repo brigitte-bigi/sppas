@@ -43,6 +43,7 @@ import os
 
 from sppas.core.config import sg
 from sppas.core.config import paths
+from sppas.core.coreutils import sppasTrash
 from sppas.ui import _
 
 # ---------------------------------------------------------------------------
@@ -140,7 +141,7 @@ class swappModelReports:
     # -----------------------------------------------------------------------
 
     def delete(self, names: list) -> list:
-        """Delete the reports which are named, each of them on its own.
+        """Put into the trash of SPPAS the reports which are named, each of them on its own.
 
         A report which can't be deleted does not keep the others from being.
         A name which is not the one of a report which is kept deletes no file.
@@ -154,7 +155,7 @@ class swappModelReports:
         for _name in names:
             if (_name in _reports) is True:
                 try:
-                    os.remove(os.path.join(paths.logs, _name))
+                    sppasTrash().put_file_into(os.path.join(paths.logs, _name))
                 except OSError as e:
                     _left[_name] = str(e)
             else:

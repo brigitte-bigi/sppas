@@ -295,7 +295,7 @@ class swappAnnotateModel:
     # -----------------------------------------------------------------------
 
     def delete_reports(self, names: list) -> list:
-        """Delete the reports which are named, and nothing else.
+        """Put into the trash of SPPAS the reports which are named, and nothing else.
 
         :param names: (list of str) Names of reports
         :return: (dict) key=name of a report which could not be deleted, value=the reason

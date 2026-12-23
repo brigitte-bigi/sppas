@@ -2,8 +2,9 @@
 :filename: statics/css/main_swapp_identity.css
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
-:summary:  What identifies SPPAS itself: its reading font and the colors
-           naming one of its things, whatever the theme.
+:summary:  What identifies SPPAS itself: its reading font, the colors naming
+           one of its things, whatever the theme, and the rules of the
+           elements which have an identifier.
 :note:     Loaded on every page and never registered as a theme: a color
            naming a destination, a status or a step does not belong to the
            look of the page, no more than the font the user reads. Whakerexa
@@ -189,3 +190,126 @@ dialog {
     background-color: var(--bg-color);
 }
 */
+
+
+/* ── Exit dialog ─────────────────────────────────────────── */
+
+#exit_dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(2px);
+}
+
+/* ── Footer: the image of SPPAS ──────────────────────────── */
+
+#splash {
+    filter: brightness(0.9);
+}
+
+.dark #splash {
+    filter: brightness(1.4);
+}
+
+/* ── Cards of links: the Dashboard and the About page ────── */
+
+/* Each destination has a color of its own, worn by the border of its card
+   and by the ground of its label. Shared by the Dashboard and the About
+   page: the same place is named the same color on both. */
+
+/* The two cards the About page adds to the ones above. */
+#download_button {
+    border-color: var(--link-download-border-color);
+}
+
+#source_button {
+    border-color: var(--link-source-border-color);
+}
+
+#web_button {
+    border-color: var(--link-web-border-color);
+}
+
+#docu_button {
+    border-color: var(--link-docu-border-color);
+}
+
+#tuto_button {
+    border-color: var(--link-tuto-border-color);
+}
+
+#faq_button {
+    border-color: var(--link-faq-border-color);
+}
+
+#src_button {
+    border-color: var(--link-src-border-color);
+}
+
+#res_button {
+    border-color: var(--link-res-border-color);
+}
+
+#award_button {
+    border-color: var(--link-award-border-color);
+}
+
+
+#web_text {
+    background-color: var(--link-web-bg-color);
+}
+
+#docu_text {
+    background-color: var(--link-docu-bg-color);
+}
+
+#tuto_text {
+    background-color: var(--link-tuto-bg-color);
+}
+
+#faq_text {
+    background-color: var(--link-faq-bg-color);
+}
+
+#src_text {
+    background-color: var(--link-src-bg-color);
+}
+
+#res_text {
+    background-color: var(--link-res-bg-color);
+}
+
+#award_text {
+    background-color: var(--link-award-bg-color);
+}
+
+#download_text {
+    background-color: var(--link-download-bg-color);
+}
+
+#source_text {
+    background-color: var(--link-source-bg-color);
+}
+
+/* ── Actions of the Traces page: the buttons on a single line ── */
+
+#trace_actions {
+    display: flex;
+    gap: 1rem;
+}
+
+/* ── Panels of the Traces page: long lines scroll inside each panel ── */
+
+#trace_panels pre {
+    overflow-x: auto;
+}
+
+/* ── Table of the Trash page: the columns of the type, the size and the date ── */
+
+/* The column is as wide as its header, and no more. */
+.trash-type {
+    width: 1%;
+}
+
+.trash-size,
+.trash-date {
+    text-align: right;
+}

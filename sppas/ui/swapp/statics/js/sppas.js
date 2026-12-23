@@ -43,6 +43,7 @@ import SetupManager from './setup_manager.js';
 import DashboardManager from './dashboard_manager.js';
 import FeedbackManager from './feedback_manager.js';
 import TraceManager from './trace_manager.js';
+import TrashManager from './trash_manager.js';
 import ConvertManager from './convert_manager.js';
 import AnnotateManager from './annotate_manager.js';
 import PluginsManager from './plugins_manager.js';
@@ -384,4 +385,4 @@ class SwappOptions extends SwappManager {
 }
 
 export { SetupManager, DashboardManager, FeedbackManager, TraceManager, ConvertManager, AnnotateManager,
-    PluginsManager, TailorphonManager, SwappOptions };
+    PluginsManager, TailorphonManager, TrashManager, SwappOptions };

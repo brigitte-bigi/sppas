@@ -1739,3 +1739,87 @@ msgstr "Code de la nouvelle langue"
 
 msgid "The code of a language has at most 8 characters: letters without accent, digits and \"_\"."
 msgstr "Le code d'une langue a 8 caractères au maximum : lettres sans accent, chiffres et « _ »."
+
+msgid "The tokens and their pronunciations, syllabified"
+msgstr "Les tokens et leurs prononciations, syllabifiés"
+
+msgid "Syllables"
+msgstr "Syllabes"
+
+msgid "Syllable classes"
+msgstr "Classes de syllabes"
+
+msgid "Syllable structures"
+msgstr "Structures de syllabes"
+
+msgid "Syllabify"
+msgstr "Syllabifier"
+
+msgid "Language whose rules are applied"
+msgstr "Langue dont les règles sont appliquées"
+
+msgid "SPPAS does not syllabify this language."
+msgstr "SPPAS ne syllabifie pas cette langue."
+
+msgid "The dictionary could not be syllabified."
+msgstr "Le dictionnaire n'a pas pu être syllabifié."
+
+msgid "Syllabifying the dictionary"
+msgstr "Syllabification du dictionnaire"
+
+msgid "Trash"
+msgstr "Corbeille"
+
+msgid "The trash could not be emptied."
+msgstr "La corbeille n'a pas pu être vidée."
+
+msgid "Not deleted: {:d}. What remains in the trash is in the table."
+msgstr "Non supprimés : {:d}. Ce qui reste dans la corbeille est dans le tableau."
+
+msgid "Path of the trash:"
+msgstr "Chemin de la corbeille :"
+
+msgid "Files: {files:d}. Folders: {folders:d}. Total size: {size:s}."
+msgstr "Fichiers : {files:d}. Dossiers : {folders:d}. Taille totale : {size:s}."
+
+msgid "The trash is empty."
+msgstr "La corbeille est vide."
+
+msgid "Empty the trash"
+msgstr "Vider la corbeille"
+
+msgid "Emptying the trash"
+msgstr "Vidage de la corbeille"
+
+msgid "This page is only available when SPPAS runs on your computer."
+msgstr "Cette page n'est disponible que si SPPAS s'exécute sur votre ordinateur."
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "B"
+msgstr "o"
+
+msgid "kB"
+msgstr "ko"
+
+msgid "MB"
+msgstr "Mo"
+
+msgid "GB"
+msgstr "Go"
+
+msgid "TB"
+msgstr "To"

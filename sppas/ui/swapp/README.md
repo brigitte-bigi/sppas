@@ -60,7 +60,10 @@ written. A place is kept that way, and nothing is patched in later.
   the value an option arrived with, the bounds of an option, what is said of
   a refused value, and the file of an option where SPPAS answers from a
   server, are designed and not written;
-- `app_wkps/` is being reworked.
+- `app_wkps/` is being reworked;
+- every app which has a long process: the modal dialog of its progress is
+  designed and not written. The page shows the progress in place of the rest,
+  which the stylesheet hides, and the boot makes the items of the nav `inert`.
 
 A service has no page of its own: it is tried alone on a page of `app_test/`,
 `test_files.html` for the provision of files and `test_options.html` for the
@@ -322,6 +325,13 @@ preserves the accessibility parameters when navigating. The "Traces"
 page is declared with False: it is served, but reachable from the nav
 of the apps only.
 
+The Trash page (trash.html) shows what the trash of SPPAS contains and empties
+it. What it knows of the trash is given by `sppasTrash`. Emptying it is a
+process of swapp, as the ones of the apps are: the page has a manager,
+`TrashManager`, which follows it and makes the table sortable. Served by a web
+service, nothing is put into the trash: the page says it is not available, and
+its button is disabled.
+
 ### How the nav of a view is built
 
 The nav is written by `populate_body_nav()` of `swappBaseView`, in sections.
@@ -436,19 +446,35 @@ the thread of the process, and it is given the progress of the process.
 
 ### How a long process holds the page
 
-A long process of an app is modal: while it goes, the page shows its progress,
-and nothing else of the app answers. The sign of it is the progress bar,
-`percent_progress`, which the server writes while the process goes, and only
-then.
+A long process of an app is modal: while it goes, its progress is shown in a
+modal dialog, over the page, and nothing else answers. The page stays as it was
+behind it. The sign of the process is the progress bar, `percent_progress`,
+which the server writes in this dialog while the process goes, and only then.
 
-The boot shared by all the pages watches the main content, because a process
-starts and ends without the page being loaded again. While the progress is
-there, the items of the nav which leave the page or send something are `inert`:
-out of reach of the mouse, of the keyboard and of a screen reader, and a key
-which would click one of them is taken in the capture phase. What changes the
-look of the page stays available -- the pin of the menu, the theme, the
-contrast, the color: it touches nothing of the process. An inert item is not
-dimmed, as no disabled item of the nav is.
+The dialog is one node, the same for every app: `swappProgressDialog`, in
+`nodes/feedback/`. It holds the `swappProgressBar` -- its header, which names the
+dialog, the bar and the text -- and the name of the process. Under them, an app
+places what can be followed while the process goes, if it has something:
+Annotate, the report of the run, folded; Plugins, the results already written.
+Nothing in it closes it.
+
+The boot shared by all the pages shows the dialog. It watches the main content,
+because a process starts and ends without the page being loaded again: the
+dialog is shown as soon as it is there, by the element itself, with
+`showModal()`, and not by the DialogManager, which adds a closing cross to what
+it opens. The browser puts the rest of the page out of reach of the mouse, of
+the keyboard and of a screen reader, the nav included. The shortcuts of the
+page, which are registered on the document, do nothing. Nothing dismisses the
+dialog while the process goes: Escape is refused, and a close shows it again.
+What changes the look of the page -- the pin of the menu, the theme, the
+contrast, the color -- is behind the dialog as well: it is out of reach until
+the process has ended.
+
+Once the process has ended, the app puts in the page what the process gave,
+then the dialog is closed: the browser gives the focus back to what had it. An
+app which shows something new puts the focus there itself, as Annotate does with
+the title of the panel of the report. When the page is asked for again, the
+dialog goes with the former one.
 
 Whether a process goes is said by `is_running()` of `swappBaseResponse`: by
 default, it is read in the file of the process the request names, and it is
@@ -456,13 +482,12 @@ False when the request names none. Annotate and Setup override it: Annotate
 holds its run, as its document requires, Setup holds its installation, and
 each reads whether it goes in the file of its process. While a process goes, the help
 is not answered:
-asking for it is going back to the default view of the app, which then is the
-progress.
+asking for it is going back to the default view of the app, which then shows
+the dialog of the progress.
 
-A page of Annotate or of Setup asked for while it goes, after a reload for
-instance, shows its progress and follows it. A page of Convert does not: it
-has lost the name of the process. While the progress is in the page of
-Convert, its sheet shows it alone.
+A page of Annotate, of Setup or of Plugins asked for while it goes, after a
+reload for instance, is written with the dialog of the progress, and follows the
+process. A page of Convert is not: it has lost the name of the process.
 
 ### How a page is shown
 

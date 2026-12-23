@@ -696,6 +696,11 @@
 				none is.
 			</p>
 
+			<p>
+				A deleted report is put into the trash of SPPAS. The page <b>Trash</b> shows it,
+				until the trash is emptied.
+			</p>
+
 			    <section class="width_30" aria-hidden="true">
 			        <h3>Reports:</h3>
 			        <p>
@@ -1224,7 +1229,8 @@
 					readable whatever happened, including when the run stopped before
 					its end. The user reads it when the annotations have been performed, and
 					reads again the reports of the previous ones; she deletes the ones which
-					are of no use any more.
+					are of no use any more. A deleted report is put into the trash of SPPAS:
+					it is lost only when the trash is emptied.
 				</p>
 
 				<h5>Reaching the produced files</h5>
@@ -1333,7 +1339,8 @@
 				<dt>D13. Procedure outcome report</dt>
 				<dd>What a run wrote of itself, line by line, while it went. Each
 				line carries how what it is about went: OK, ERROR, WARNING, INFO or IGNORED.
-				It is a file, and it is kept until it is deleted.</dd>
+				It is a file, and it is kept until it is deleted: it is then in the trash
+				of SPPAS.</dd>
 				</dl>
 
 			</section>
@@ -1399,8 +1406,8 @@
 
 				<p>Three things are done with that list: the checked report is shown; the
 				checked report is deleted; every report which is not checked is deleted.
-				Showing is offered only when a report is checked and its file is still
-				there.</p>
+				Deleting a report puts it into the trash of SPPAS. Showing is offered only
+				when a report is checked and its file is still there.</p>
 
 				<p>A report which is shown begins with the name of its file. Its lines are
 				shown as they were written, and the state each of them carries is shown as
@@ -1543,7 +1550,9 @@
 				<li>[705] The user can delete every report which is not checked.</li>
 				<li>[706] Deleting a report deletes nothing of what was produced.</li>
 				<li>[707] Online, the system lists no report, and the panel of the reports
-				is collapsed: [701] to [706] hold locally.</li>
+				is collapsed: [701] to [706], and [708], hold locally.</li>
+				<li>[708] A deleted report is put into the trash of SPPAS: it is never
+				removed from the disk by Annotate.</li>
 				</ul>
 
 				<h5>[800] Reaching the results</h5>
@@ -1648,7 +1657,7 @@
 				<li><b>F20. Annotate &rarr; A1</b> &mdash; a report: the text the API wrote, line for line, the state of a result being written in its line; or that it cannot be read; online, a link to download it [601] to [605].</li>
 				<li><b>F21. Annotate &rarr; A1</b> &mdash; locally, the reports which are kept, and the one which is checked [701], [702], [707].</li>
 				<li><b>F22. A1 &rarr; Annotate</b> &mdash; a report checked; show the checked report [702], [703].</li>
-				<li><b>F23. A1 &rarr; Annotate</b> &mdash; delete the checked report, or every report which is not checked [704], [705].</li>
+				<li><b>F23. A1 &rarr; Annotate</b> &mdash; delete the checked report, or every report which is not checked [704], [705], [708].</li>
 				<li><b>F25. Annotate &rarr; A1</b> &mdash; the results: for each root of the batch, its status and the files produced under it, reached without her knowing where they were written; online, the address of each of them, and of one archive holding all of them, the report included [801] to [803].</li>
 				<li><b>F26. A1 &rarr; Annotate</b> &mdash; reset the page [902].</li>
 				</ul>
@@ -2128,22 +2137,22 @@
 				<h5>T11 &mdash; Delete reports</h5>
 				<ul class="mct">
 				<li><strong>Event</strong>: E11, which happens locally only [707].</li>
-				<li><strong>Purpose</strong>: remove the reports which are of no use any
-				more.</li>
+				<li><strong>Purpose</strong>: put into the trash of SPPAS the reports which
+				are of no use any more.</li>
 				<li><strong>Inputs</strong>: user choice: the checked report, or every
 				report which is not checked.</li>
 				<li><strong>Outputs</strong>: the reports which are left.</li>
 				<li><strong>Preconditions</strong>: none.</li>
-				<li><strong>Postconditions</strong>: the reports which were named are gone,
-				and the others are untouched.</li>
+				<li><strong>Postconditions</strong>: the reports which were named are in the
+				trash of SPPAS [708], and the others are untouched.</li>
 				<li><strong>Rules</strong>:
 				  <ul>
 					<li>deleting the checked report leaves no report checked, and nothing to
 					show;</li>
 					<li>deleting every report which is not checked keeps the checked
 					one;</li>
-					<li>a report which cannot be deleted is said so, stays in the list, and
-					the others are deleted all the same;</li>
+					<li>a report which cannot be put into the trash is said so, stays in the
+					list, and the others are deleted all the same;</li>
 					<li>nothing of what a run produced is deleted with its report
 					[706].</li>
 				  </ul>
@@ -2270,8 +2279,10 @@
 			then asks, at regular intervals &mdash; every 200 ms from the local server, every
 			second from a distant one &mdash;, where the run stands, and is answered
 			what that progress holds: a percent, a header and a text. A progress bar says
-			it. When the hundred is reached, the page asks for the results, and what the
-			server wrote replaces what was shown: the report, then the results. RO5</p>
+			it, in the modal dialog of the long processes of swapp: the six steps stay as they
+			were behind it, and nothing of them answers. When the hundred is reached, the page
+			asks for the results, what the server wrote replaces what was shown &mdash; the
+			report, then the results &mdash; and the dialog is closed. RO5, RO6</p>
 
 			<p><b>PF10 and PF11 exist locally only.</b> Locally, the reports stand in the
 			folder of the logs of SPPAS, where every run of that machine wrote
@@ -2338,9 +2349,9 @@
 			were chosen; where a workspace is already there, it says what it holds and
 			offers no way in. What a batch holds is unbounded, and a step which held it
 			would be a step the five others are read around;</li>
-			<li>running the annotations puts the progress in place of the six steps,
-			then the procedure outcome report, and the button at its top asks for the six
-			steps;</li>
+			<li>running the annotations shows the progress in a modal dialog, over the six
+			steps, then puts the procedure outcome report in place of the six steps, and the
+			button at its top asks for them;</li>
 			<li>showing the checked report asks for the procedure outcome report the same
 			way.</li>
 			</ul>
@@ -2381,14 +2392,15 @@
 			of that process, which the progress the API was given writes,
 			and its results replace what was shown when it ends. The failure of one
 			annotation never ends it [503].</li>
-			<li><b>RO6</b> &mdash; One run at a time. While one goes, the page offers
-			nothing which starts another, resets the page or asks for another batch, and
+			<li><b>RO6</b> &mdash; One run at a time. While one goes, its progress is in a
+			modal dialog, and nothing of the page behind it answers: nothing starts another
+			run, resets the page or asks for another batch, and
 			the server refuses what would [032]. The way back is one of those: coming back
 			to the six steps is asking for another batch, which a run going
-			forbids. It is therefore offered and not available, as everything else which
-			cannot answer is.</li>
+			forbids. It is therefore offered with the report, once the run has ended.</li>
 			<li><b>RO7</b> &mdash; Locally, the reports are those of the folder of the logs
-			of SPPAS, and they are listed, shown and deleted. Online, the report is one of
+			of SPPAS, and they are listed, shown and deleted, a deleted one being put into
+			the trash of SPPAS [708]. Online, the report is one of
 			the produced files, no list exists, and the panel of the reports is collapsed
 			[707].</li>
 			<li><b>RO8</b> &mdash; A decision is taken in the page and sent with the next
@@ -2411,9 +2423,9 @@
 			that is done, and where, is that service's to say.</li>
 			</ul>
 
-			<p>RO6 is written because a page offers everything at once. A dialog which
-			covers the page while a run goes would hold the rule by itself; a page
-			has to hold it in what it offers, and the server in what it accepts.</p>
+			<p>RO6 is written because a page offers everything at once. The dialog which
+			covers the page while a run goes holds the rule in that page; the server holds it
+			in what it accepts, since a request can come from another page.</p>
 
 		</section>
 
@@ -2460,7 +2472,7 @@
 			  <tr><td>C18</td><td>Where a run stands is what the API said on the progress it was given: nothing is counted here.</td><td>[505], RO5</td></tr>
 			  <tr><td>C19</td><td>A report is shown as it was written, line for line and alignment kept; nothing is counted from it and nothing is decided from it.</td><td>[603], T10</td></tr>
 			  <tr><td>C20</td><td>Locally, one report at most is checked, and the report of the run which has just ended is.</td><td>[702], T09</td></tr>
-			  <tr><td>C21</td><td>Deleting a report deletes nothing of what was produced.</td><td>[706], T11</td></tr>
+			  <tr><td>C21</td><td>Deleting a report puts it into the trash of SPPAS, and deletes nothing of what was produced.</td><td>[706], [708], T11</td></tr>
 			  <tr><td>C22</td><td>Online, no report is listed: the report is one of the produced files, and it is reached as they are.</td><td>[707], [803], RO7</td></tr>
 			  <tr><td>C23</td><td>Where a produced file is reached is given by the provision of files, and shown by this application.</td><td>[802], T09</td></tr>
 			  <tr><td>C24</td><td>Nothing of what was decided, and nothing of a run, is held on the server between two requests: the page transmits the names of the report, of the results and of the process of the run it follows, and the record of the provision of files.</td><td>RO9</td></tr>
@@ -2632,7 +2644,7 @@
 			  <tr><td>PF8</td><td>Rebuild; ask the provision of files for the batch, and verify one annotation selected, a batch which is not empty and no run going; name the report and the results, and write the results with none; write what was decided in a <code>sppasParam</code>; lock the batch; start the process and answer with the names of the report, of the results and of the process. In the thread of the process: have the API perform the annotations, on the progress of the process; release the batch, give back what was produced, write the results, and say it has finished</td><td>The start: a run is going, or none is. Not the run itself</td></tr>
 			  <tr><td>PF9</td><td>Read the report; locally, add it to the list and check it; take the results of the run; online, ask the provision of files for the address of the report, of each produced file and of the archive; write the section of the report, then the results</td><td>Nothing</td></tr>
 			  <tr><td>PF10</td><td>Read the checked report, and write the section of the report</td><td>Nothing: nothing is written on a disk</td></tr>
-			  <tr><td>PF11</td><td>Delete the checked report, or each report which is not checked, one after another</td><td>The deletion of one report</td></tr>
+			  <tr><td>PF11</td><td>Put into the trash of SPPAS the checked report, or each report which is not checked, one after another</td><td>The deletion of one report</td></tr>
 			  <tr><td>PF12</td><td>Rebuild; ask the provision of files to start over; answer the page with the decisions as they were</td><td>Nothing</td></tr>
 			  <tr><td>PF13</td><td>Rebuild nothing; ask the provision of files to start over; answer the page as PF1 does</td><td>Nothing</td></tr>
 			</tbody>
@@ -2660,8 +2672,8 @@
 
 			<p>The process of the run is what says a run is
 			going. While it has not ended, a request which would start another one, reset the
-			page or start over is refused, and the page, which shows the progress in place
-			of the six steps, offers none of them. C13</p>
+			page or start over is refused, and the page, which shows the progress in a modal
+			dialog over the six steps, lets none of them answer. C13</p>
 
 		</section>
 
@@ -2680,7 +2692,7 @@
 			<tbody>
 			  <tr><td>annotations</td><td>Knows which annotations there are and what each declares, which kinds of output file there are and their extensions; says which annotation is of which type and which languages the page offers. Reads no file of the user</td><td>PF1</td></tr>
 			  <tr><td>run</td><td>Names the report and the results, writes what was decided in what the API is performed with, creates the manager, starts the process in whose thread the manager runs the annotations, says whether the process of a run has ended, gives the batch back once it has, and gives the results of a run, read by their name</td><td>PF8</td></tr>
-			  <tr><td>reports</td><td>Lists the reports, gives back the text of one as it was written, and deletes those which are named</td><td>PF9, PF10, PF11</td></tr>
+			  <tr><td>reports</td><td>Lists the reports, gives back the text of one as it was written, and puts into the trash of SPPAS those which are named</td><td>PF9, PF10, PF11</td></tr>
 			  <tr><td>provision</td><td>Reads the batch the provision of files hands, says what it locks and releases, gives back what was produced, asks for the addresses, and says when it has finished. Alters nothing of the batch</td><td>PF7, PF8, PF9</td></tr>
 			  <tr><td>decisions</td><td>Rebuilds what was decided from what the page transmitted, and says what is still missing</td><td>PF12, PF13, and the beginning of every other</td></tr>
 			  <tr><td>presentation</td><td>Renders the state, collects the decisions, triggers the events</td><td>The view of every procedure; PF2 to PF5, which happen in the page</td></tr>
@@ -2775,7 +2787,8 @@
 			<p><code>ModelReports</code> lists the reports of the folder of the logs
 			&mdash; the text files whose name holds <code>report</code> &mdash;, reads one
 			in the folder it is given &mdash; the one of the logs locally, the one of the
-			files of the batch online &mdash;, and deletes those it is named. Reading gives the lines as they were written,
+			files of the batch online &mdash;, and deletes those it is named: <code>sppasTrash</code> puts them into the trash of SPPAS, and
+			none is removed from the disk. Reading gives the lines as they were written,
 			each with the state it carries: a line which starts a result bears one of OK,
 			ERROR, WARNING, INFO and IGNORED, in the language of the interface, and that
 			word is what the state is read from.</p>
@@ -2939,16 +2952,17 @@
 			resources; its description; and what it requires. An annotation which cannot be
 			performed on that machine is there, disabled.</p>
 
-			<p><code>LogAnnotatePanel</code> presents the progress while the annotations
-			are performed, then the procedure outcome report: a button which comes back to
-			the six steps, the title, and under it what the API says of its work.</p>
+			<p><code>LogAnnotatePanel</code> presents the procedure outcome report: a button
+			which comes back to the six steps, the title, and under it what the API says of
+			its work.</p>
 
-			<p><b>One panel, and two moments.</b> While a run goes, under the
-			title stand the three things the API sets on the progress it was given: which
+			<p><b>One report, and two moments.</b> While a run goes, the modal dialog of the
+			long processes of swapp, <code>swappProgressDialog</code>, shows the three things
+			the API sets on the progress it was given: which
 			annotation is running, how far it has gone, and what it is doing. The report
-			is under them, folded: the person unfolds it to watch it fill, or leaves it
-			folded and waits. When the run has ended, the report is what the panel
-			shows.</p>
+			is under them, in the dialog, folded: the person unfolds it to watch it fill, or
+			leaves it folded and waits. When the run has ended, the dialog is closed, and the
+			report is what the panel shows.</p>
 
 			<p><b>The report is shown as it was written, and nothing of it is rebuilt.</b>
 			The API writes a text: its headers are centered with spaces, its sections are
@@ -2978,9 +2992,10 @@
 			is asked for, it sends the fields of the page without reloading it, and puts
 			in place of the panel which was there the one the server wrote; then it puts
 			the focus on the title of that panel. When she asks for the annotations to be
-			performed, it sends the same fields, puts the progress in place, and asks at
-			regular intervals where the run stands; when the hundred is reached, it
-			asks for the results and puts in the page what the server wrote. Every
+			performed, it sends the same fields, shows the progress in its modal dialog, and
+			asks at regular intervals where the run stands; when the hundred is reached, it
+			asks for the results, puts in the page what the server wrote, closes the dialog,
+			and puts the focus on the title of the panel of the report. Every
 			request it sends goes to the address of the page, with what follows its
 			name: online, Annotate is reached at a secret name, and what authorizes that
 			name goes with each request (C28).</p>
@@ -3108,7 +3123,8 @@
 			  <tr><td><code>AnnotationsPanel</code></td><td>&mdash;</td><td>The annotations of one type</td></tr>
 			  <tr><td><code>FilesAnnotatePanel</code></td><td>&mdash;</td><td>The container the provision of files writes, and nothing of this application but the way back</td></tr>
 			  <tr><td><code>EnableAnnotation</code></td><td>&mdash;</td><td>One annotation: what selects it, what configures it, its references or how far its development has gone, its language, its description, the files it reads, the names of the annotations it requires. Disabled when it cannot be performed on that machine</td></tr>
-			  <tr><td><code>LogAnnotatePanel</code></td><td>&mdash;</td><td>The progress, then the procedure outcome report, line for line as the API wrote it and in a font of one width, and the results under it once the annotations have been performed. Online, a link to the report</td></tr>
+			  <tr><td><code>LogAnnotatePanel</code></td><td>&mdash;</td><td>The procedure outcome report, line for line as the API wrote it and in a font of one width, and the results under it once the annotations have been performed. Online, a link to the report</td></tr>
+			  <tr><td><code>swappProgressDialog</code></td><td>&mdash;</td><td>Given by swapp, and there only while a run goes: the progress, in a modal dialog over the page, the report under it, folded, and the name of the process</td></tr>
 			  <tr><td><code>ResultsPanel</code></td><td>&mdash;</td><td>What came of every root of the batch: its status, then the files produced under it. Online, each produced file is a link to its address, and a link to the archive of all of them</td></tr>
 			</tbody>
 			</table>
@@ -3121,8 +3137,8 @@
 			are the container the service of the options writes, which this view places in
 			the window that service offers, one per annotation. The progress is the three nodes
 			<code>swappProgressBar</code> writes &mdash; the header, the bar and the text
-			&mdash; which <code>LogAnnotatePanel</code> places and the script of the
-			framework fills.</p>
+			&mdash; in the dialog <code>swappProgressDialog</code>, which this view places, with
+			the folded report, and the script of the framework fills.</p>
 
 			<h4>What is tied to what</h4>
 
@@ -3133,6 +3149,7 @@
 			  <tr><td>holds</td><td><code>AnnotateView</code> 1 &mdash; 0..n <code>AnnotationsPanel</code></td><td>A composition: one per type the domain of the annotations declares</td></tr>
 			  <tr><td>holds</td><td><code>AnnotationsPanel</code> 1 &mdash; 0..n <code>EnableAnnotation</code></td><td>A composition: one per annotation of that type</td></tr>
 			  <tr><td>holds</td><td><code>LogAnnotatePanel</code> 1 &mdash; 0..1 <code>ResultsPanel</code></td><td>A composition: written once the annotations have been performed</td></tr>
+			  <tr><td>holds</td><td><code>AnnotateView</code> 1 &mdash; 0..1 <code>swappProgressDialog</code></td><td>A composition: it is there only while a run goes</td></tr>
 			  <tr><td>uses</td><td><code>AnnotateView</code> &rarr; <code>AnnotateRecord</code></td><td>A dependency: it is given it and builds from it</td></tr>
 			</tbody>
 			</table>
@@ -3145,6 +3162,7 @@
 [AnnotateView]++1-1&gt;[FilesAnnotatePanel]
 [AnnotateView]++1-1&gt;[LogAnnotatePanel]
 [LogAnnotatePanel]++1-0..1&gt;[ResultsPanel]
+[AnnotateView]++1-0..1&gt;[swappProgressDialog]
 
 [AnnotateView]-.-&gt;[info_dialog]
 [AnnotateView]-.-&gt;[error_dialog]
@@ -3246,7 +3264,7 @@
 			<thead><tr><th scope="col">State</th><th scope="col">When</th></tr></thead>
 			<tbody>
 			  <tr><td>none</td><td>No thread is alive: the page shows the six steps</td></tr>
-			  <tr><td>going</td><td>The thread is alive: the page shows the progress, and nothing which starts anything</td></tr>
+			  <tr><td>going</td><td>The thread is alive: the page shows the progress in a modal dialog, and nothing behind it answers</td></tr>
 			  <tr><td>ended</td><td>The thread is no longer alive: the page shows the report</td></tr>
 			</tbody>
 			</table>
@@ -3279,7 +3297,7 @@
 			once, and the page is not reloaded; the preconditions are read on what was
 			transmitted and on the batch.</li>
 			<li>The report is named, the batch is locked, and the API performs the selected
-			annotations, in its own order, in a thread. The page shows the progress and
+			annotations, in its own order, in a thread. The page shows the progress in a modal dialog, over the six steps, and
 			asks where the run stands until the hundred is reached.</li>
 			<li>The page asks for the results. The report is shown, with the name of its
 			file; locally, it is at the top of the list of the reports, and checked.</li>
@@ -3460,7 +3478,7 @@
 			  <tr><td><code>AnnotationsPanel</code></td><td>post: the button which comes back, the title naming the type, and one <code>EnableAnnotation</code> per annotation of that type, in the order it was given them</td></tr>
 			  <tr><td><code>FilesAnnotatePanel</code></td><td>post: the button which comes back, the title, and the container the provision of files gives, placed as that service wrote it and altered in nothing. C10</td></tr>
 			  <tr><td><code>EnableAnnotation</code></td><td>post: the annotation it stands for, as it declares itself: what selects it, what configures it, one link per reference, opening in a tab of its own, or the gauge of its development or neither, the choice of its language when it has language resources and no choice otherwise, its description, then a description list: &laquo;&nbsp;Required files&nbsp;&raquo; and the types of file it reads, each name once, then &laquo;&nbsp;Required annotation&nbsp;&raquo; and the names of the annotations it requires, when it requires one; when it is not installed, why, in place of that list. Disabled when the annotation cannot be performed on that machine. C7, C8</td></tr>
-			  <tr><td><code>LogAnnotatePanel</code></td><td>post: while a run goes, what the API set on the progress &mdash; the annotation, how far, what it is doing &mdash; and the report as it fills, folded; the way back is not available for as long. Once it has ended, the report, line for line as the API wrote it, in a font of one width, every line of a result beginning with the state that API wrote in it; that the report is not available, with the reason, when it could not be read; online, the link to the report; once it has ended, the results under the report. C19, C23, RO6</td></tr>
+			  <tr><td><code>LogAnnotatePanel</code></td><td>post: nothing while a run goes: what the API set on the progress &mdash; the annotation, how far, what it is doing &mdash; and the report as it fills, folded, are in the dialog <code>swappProgressDialog</code>. Once it has ended, the way back, and the report, line for line as the API wrote it, in a font of one width, every line of a result beginning with the state that API wrote in it; that the report is not available, with the reason, when it could not be read; online, the link to the report; once it has ended, the results under the report. C19, C23, RO6</td></tr>
 			  <tr><td><code>ResultsPanel</code></td><td>post: one line per root of the batch, in the order it was given them: the root, its status as an icon whose text alternative is the word, then the files produced under it; online, each of them a link to its address, and the link to the archive under the table when there is one. C23, C25</td></tr>
 			</tbody>
 			</table>
@@ -3595,7 +3613,7 @@
 			  <tr><td>TE25</td><td>The reports given are the text files whose name holds <code>report</code>, and no other file of the folder</td><td>[701]</td></tr>
 			  <tr><td>TE26</td><td>A line which states a result bears its state, for each of the five; a line which states none bears no state</td><td>C19</td></tr>
 			  <tr><td>TE27</td><td>A report which is not there is said so, and nothing is given in its place</td><td>[604]</td></tr>
-			  <tr><td>TE28</td><td>Deleting reports deletes those which were named, and no other file</td><td>C21</td></tr>
+			  <tr><td>TE28</td><td>Deleting reports puts into the trash of SPPAS those which were named, with their content, and no other file</td><td>[708], C21</td></tr>
 			  <tr><td>TE29</td><td>A report which cannot be deleted does not keep the others from being, and its name is given back</td><td>T11</td></tr>
 			</tbody>
 			</table>
@@ -3637,6 +3655,7 @@
 			  <tr><td>TE49</td><td>Online, once the annotations have been performed, the page shows the report of the run, with the link which downloads it, and the archive holds it with the produced files</td><td>[601], [605], [803], C22</td></tr>
 			  <tr><td>TE50</td><td>Online, the buttons of the types SPEAKER and INTERACTION are disabled, and the one of the type STANDALONE is not; locally, no button of a type is disabled</td><td>[311], C27</td></tr>
 			  <tr><td>TE51</td><td>Applying the options of an annotation selects it; closing them without applying unselects it, and its options hold what they held</td><td>[309]</td></tr>
+			  <tr><td>TE54</td><td>The reports deleted with each of the two buttons are in the trash of SPPAS, and the page lists the ones which are left</td><td>[704], [705], [708]</td></tr>
 			</tbody>
 			</table>
 
