@@ -37,9 +37,9 @@
 
     -------------------------------------------------------------------------
 
-    TE1 to TE45 of the dossier "A deposit folder for files which have to travel".
-    Eleven need nothing at all, thirty need a disk, four need two threads.
-    TE9 is in test_deposit_middleware.py, TE36 in test_swapp_deposit.py.
+    TE1 to TE47 of the dossier "A deposit folder for files which have to travel".
+    TE9 is in test_deposit_middleware.py, TE36 in test_swapp_deposit.py, with
+    TE48 and TE49.
 
 """
 
@@ -437,7 +437,7 @@ class TestSpaceFolder(unittest.TestCase):
 
 
 class TestDepositSpace(unittest.TestCase):
-    """TE16 to TE19, TE23 to TE28, TE32, TE33, TE35, TE37 to TE43 and TE45. The façade, an order of tasks."""
+    """TE16 to TE19, TE23 to TE28, TE32, TE33, TE35, TE37 to TE43, TE45 to TE47. The façade."""
 
     def setUp(self):
         self.settings = swappDepositSettings()
@@ -906,7 +906,7 @@ class TestDepositSpace(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_te45_served_locally_no_file_is_too_big(self):
-        """TE45. Neither the size of a file nor the volume of a folder is refused. The number of folders is. D2, D3"""
+        """TE45. Neither the size of a file nor the volume of a folder is refused. D2, D3"""
         size = self.settings.file_size + 1
         volume = self.settings.folder_volume + 1
         for local in (True, False):
@@ -919,13 +919,88 @@ class TestDepositSpace(unittest.TestCase):
                 self.assertEqual(local, acceptance.accepts_size(size))
                 self.assertEqual(local, acceptance.accepts_volume(volume))
                 self.assertEqual(local, acceptance.accepts_size(1024 ** 4))
-                self.assertFalse(acceptance.accepts_one_more_folder(settings.max_folders))
 
                 space = swappDepositSpace(settings)
                 self.assertEqual([int, int, int], [type(value) for value in space.what_is_accepted()])
                 folder, _ = space.ask_for_deposit_folder()
                 self.assertEqual(local, space.put(folder, "a.wav", b"x" * size)[0])
                 self.assertEqual(local, space.put(folder, "a.wav", b"y" * size, overwrite=True)[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_te46_served_locally_no_folder_goes(self):
+        """TE46. None is deleted, however long ago it was used, and none is refused for their number. C1, C6"""
+        ago = 30. * 24. * 60. * MINUTE
+        for local in (True, False):
+            with self.subTest(served_locally=local), \
+                    mock.patch.object(swapp_settings, "served_locally", local):
+                settings = swappDepositSettings()
+                settings.space = os.path.join(self.settings.space, str(local))
+                space = swappDepositSpace(settings)
+                folder, _ = space.ask_for_deposit_folder()
+                space.put(folder, "a.wav", b"not saved")
+                swappSpaceFolder(settings).set_last_use(folder, time.time() - ago)
+
+                # Another page asks for a folder, then the first one goes on.
+                given = [space.ask_for_deposit_folder()[0] for _i in range(self.settings.max_folders + 5)]
+                self.assertEqual(local, "" not in given)
+                self.assertEqual(local, space.is_in_duration(folder))
+                self.assertEqual(local, len(space.path_of(folder, "a.wav")) > 0)
+                self.assertEqual(local, space.put(folder, "a.wav", b"saved", overwrite=True)[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_te46bis_what_is_answered_is_the_same_everywhere(self):
+        """TE46. The times are numbers of seconds an hour can be made of. The space is not the one of a server."""
+        spaces = list()
+        for local in (True, False):
+            with self.subTest(served_locally=local), \
+                    mock.patch.object(swapp_settings, "served_locally", local):
+                settings = swappDepositSettings()
+                spaces.append(settings.space)
+                settings.space = os.path.join(self.settings.space, str(local))
+                space = swappDepositSpace(settings)
+                folder, when = space.ask_for_deposit_folder()
+                self.assertEqual(0., when)
+                for seconds in (space.duration(), space.warned_before(), space.time_left(folder)):
+                    self.assertIsInstance(seconds, float)
+                    self.assertGreaterEqual(time.localtime(time.time() + seconds).tm_year, time.localtime().tm_year)
+                self.assertAlmostEqual(space.duration(), space.time_left(folder), delta=2.)
+        self.assertNotEqual(spaces[0], spaces[1])
+
+    # -----------------------------------------------------------------------
+
+    def test_te47_the_folders_are_put_into_the_trash(self):
+        """TE47. Each one is there with its name and all it holds, the ones which ran out too. T12"""
+        trash = tempfile.mkdtemp(prefix="test_deposit_trash_")
+        self.addCleanup(shutil.rmtree, trash, ignore_errors=True)
+        with mock.patch("sppas.core.coreutils.trash.paths", mock.Mock(trash=trash)):
+            # Nothing is put there when there is no folder, or no space.
+            self.space.put_into_trash()
+            shutil.rmtree(self.settings.space)
+            self.space.put_into_trash()
+            self.assertEqual(list(), os.listdir(trash))
+
+            folder, _ = self.space.ask_for_deposit_folder()
+            self.space.put(folder, "a.wav", b"first")
+            self.space.put(folder, "a.wav", b"second", overwrite=True)
+            backup = self.space.backup_of(folder, "a.wav")
+            old = self.an_old_folder()
+            self.space_folder.make_a_file(old, "b.wav", b"old")
+
+            self.space.put_into_trash()
+
+        self.assertEqual(1, len(os.listdir(trash)))
+        moved = os.path.join(trash, os.listdir(trash)[0])
+        self.assertEqual(sorted((folder, old)), sorted(os.listdir(moved)))
+        for where, name, content in ((folder, "a.wav", b"second"), (folder, backup, b"first"), (old, "b.wav", b"old")):
+            with open(os.path.join(moved, where, name), "rb") as fd:
+                self.assertEqual(content, fd.read())
+
+        # The space is empty, and a folder can be asked for.
+        self.assertEqual(list(), self.space_folder.folders())
+        self.assertFalse(self.space.is_in_duration(folder))
+        self.assertGreater(len(self.space.ask_for_deposit_folder()[0]), 0)
 
     # -----------------------------------------------------------------------
 

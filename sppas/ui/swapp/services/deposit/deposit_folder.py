@@ -47,6 +47,7 @@ import shutil
 import tempfile
 import time
 
+from sppas.core.coreutils import sppasTrash
 from sppas.core.coreutils import sppasTypeError
 
 from .deposit_settings import swappDepositSettings
@@ -328,6 +329,20 @@ class swappSpaceFolder:
                 pass
 
         shutil.rmtree(_path, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+
+    def put_into_trash(self) -> None:
+        """Put every deposit folder of the space into the trash of SPPAS.
+
+        The space is moved as a whole, so that each folder keeps its name in
+        the trash. Nothing is put there when the space holds no folder.
+
+        :raises: OSError: The space cannot be moved
+
+        """
+        if len(self.folders()) > 0:
+            sppasTrash().put_folder_into(self.__settings.space)
 
     # -----------------------------------------------------------------------
 

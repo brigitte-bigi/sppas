@@ -378,6 +378,20 @@ class swappDepositSpace:
                 self.__space.delete(_name)
 
     # -----------------------------------------------------------------------
+
+    def put_into_trash(self) -> None:
+        """Put every deposit folder into the trash of SPPAS, whatever it has left.
+
+        SPPAS asks it when it starts on the machine of the person: what the
+        run before left there can be taken back from the trash. Nothing is
+        forgotten before, so nothing is deleted.
+
+        :raises: OSError: The folders cannot be moved
+
+        """
+        self.__space.put_into_trash()
+
+    # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 

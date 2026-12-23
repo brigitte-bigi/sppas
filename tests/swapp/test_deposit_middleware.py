@@ -52,6 +52,7 @@ from sppas.ui.swapp.services.deposit.deposit_folder import swappSpaceFolder
 from sppas.ui.swapp.services.deposit.deposit_settings import swappDepositSettings
 from sppas.ui.swapp.services.files.files_deposit import swappFilesDeposit
 from sppas.ui.swapp.swapp_core.swapp_deposit_middleware import swappDepositMiddleware
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 # ---------------------------------------------------------------------------
 
@@ -61,6 +62,21 @@ SIGNED_URL = {"secret": "a secret for the tests only",
               "pagettl": 86400,
               "protect": [{"prefix": "/deposit/", "suffix": ""}],
               "querykeys": {"ts": "ts", "sig": "sig"}}
+
+# This middleware is the one of a server.
+ONLINE = mock.patch.object(swapp_settings, "served_locally", False)
+
+# ---------------------------------------------------------------------------
+
+
+def setUpModule():
+    """Have SPPAS served by a server."""
+    ONLINE.start()
+
+
+def tearDownModule():
+    """Give the settings of swapp back as they were."""
+    ONLINE.stop()
 
 # ---------------------------------------------------------------------------
 

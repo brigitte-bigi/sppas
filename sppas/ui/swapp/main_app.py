@@ -47,8 +47,10 @@ from whakerpy.httpd import HTTPDHandlerUtils
 
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasKeyError
+from sppas.ui.agnostic import sppasCommClient
 from sppas.ui.agnostic import sppasCommKeys
 from sppas.ui.agnostic import sppasCommServerError
+from sppas.ui.swapp.services.deposit import swappDepositSpace
 from sppas.ui.swapp.services.deposit.deposit_address import swappFileAddress
 from sppas.ui.swapp.services.files import swappResultDelivery
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
@@ -111,10 +113,10 @@ class sppasWebApp:
 
             A file an app produced where the person is not is reached at an
             address the deposit domain made, and that address is answered
-            here: the domain reads the place and the name out of it, and
-            gives nothing at all when the place is out of date, when it
-            names no file, or when it names something of the machine which
-            is no file of a place.
+            here: the domain reads the deposit folder and the name out of
+            it, and gives nothing at all when the folder is out of date,
+            when it names no file, or when it names something of the
+            machine which is no file of a deposit folder.
 
             """
             if self.path.startswith(swappFileAddress.PREFIX) is True:
@@ -224,6 +226,9 @@ class sppasWebApp:
         # server is the collector of the traces of all the SPPAS components.
         logging.getLogger().addHandler(swappTraceHandler(swapp_trace))
 
+        # What the run before left goes before any page asks for a deposit folder.
+        self.__put_deposit_into_trash()
+
         self.__location = "localhost"
         self.__port = self.__port_value()
         self.__server = None
@@ -258,6 +263,29 @@ class sppasWebApp:
         # Any application event -- e.g. the shared workspace changed -- is
         # pushed to the interlocutor registered on this socket, if any.
         swapp_notify.subscribe(self.__socket.push)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __put_deposit_into_trash() -> None:
+        """Put the deposit folders of the run before into the trash of SPPAS.
+
+        They are left where they are when another SPPAS runs: they are the
+        ones its pages work on. SPPAS starts, whether they are moved or not.
+
+        """
+        _client = sppasCommClient(swapp_settings.shost, swapp_settings.sport)
+        try:
+            _client.request(_client.format_request(sppasCommKeys.PING, None), timeout=1.)
+            logging.info("Another SPPAS is running: its deposit folders are left where they are.")
+            return
+        except sppasCommServerError:
+            logging.debug("No other SPPAS is running.")
+
+        try:
+            swappDepositSpace().put_into_trash()
+        except OSError as e:
+            logging.error(f"The deposit folders were not put into the trash: {e}")
 
     # -----------------------------------------------------------------------
 

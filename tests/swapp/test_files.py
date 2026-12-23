@@ -1856,6 +1856,46 @@ class TestPageRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_te70_served_locally_no_file_is_lost(self):
+        """TE70. Without the selection window, a page left open finds its files again, and no end is said.
+        Once SPPAS was started again, they are in the trash: they are said to be lost.
+
+        """
+        trash = tempfile.mkdtemp(prefix="test_files_trash_")
+        self.addCleanup(shutil.rmtree, trash, ignore_errors=True)
+        with mock.patch.object(swapp_settings, "served_locally", True), \
+                mock.patch("sppas.core.coreutils.trash.paths", mock.Mock(trash=trash)):
+            settings = swappDepositSettings()
+            settings.space = self.settings.space
+            space = swappDepositSpace(settings)
+
+            def a_service():
+                return swappFilesManager(self.parent, deposit=swappFilesDeposit(space), reachable=False)
+
+            manager = a_service()
+            page = TestPageRequests.container(manager)
+            manager.consumes(files_request(page, "designate", {"name": "a.wav", "size": "4"}))
+            page = TestPageRequests.container(manager)
+            manager.consumes(file_request(page, "send", {"name": "a.wav"}, b"RIFF"))
+            page = TestPageRequests.container(manager)
+            self.assertNotIn("<dialog", page)
+            self.assertNotIn("data-deposit-folder", page)
+            folder = swappPageFields(page).hidden()["deposit_folder"]
+            swappSpaceFolder(settings).set_last_use(folder, time.time() - 24. * self.settings.duration)
+
+            manager = a_service()
+            manager.consumes(files_request(page, "", dict()))
+            self.assertEqual(["a.wav"], [os.path.basename(one) for one in TestPageRequests.handed(manager)])
+            self.assertIsInstance(manager.time_left(), float)
+
+            space.put_into_trash()
+            manager = a_service()
+            manager.consumes(files_request(page, "", dict()))
+            self.assertEqual(["a.wav"], self.record_of(manager).lost)
+            self.assertIn(MSG_GIVE_AGAIN, TestPageRequests.container(manager))
+
+    # -----------------------------------------------------------------------
+
     def test_te66_until_when_the_files_stay(self):
         """TE66. What the deposit API shows stands in the page, and showing it is not a use. The contracts"""
         manager = self.online()

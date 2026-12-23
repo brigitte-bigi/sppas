@@ -200,7 +200,9 @@
 		when her files stay, she is warned before they are deleted, and she keeps them
 		by one gesture. An app which wants to say it itself asks
 		<code>time_left()</code>: how long is left, in seconds, and zero when there is no
-		deposit folder, or when it has run out. Asking does not keep the files.
+		deposit folder, or when it has run out. Asking does not keep the files. When
+		SPPAS is served locally, no file is deleted while it runs, and nothing is said
+		of an end.
 	</p>
 
 	<p>
@@ -2271,7 +2273,8 @@
 			which stand on the server, and reads nothing of it. A page which does not show
 			the container still shows that node, <code>carried(parent)</code> holding it
 			with the record: a person who reads her results is the one who has most to
-			lose. Where the files stand already, there is none.
+			lose. Where the files stand already, there is none. When SPPAS is served
+			locally and the files are brought, the node of the deposit API holds nothing.
 		</p>
 
 		<p>
@@ -3195,6 +3198,7 @@
 				<tr><td>TE67</td><td>The deposit folder an app gave has run out: what the person sends stands in another one, and an app which gives a new one has it used</td><td>The contract of the manager</td></tr>
 				<tr><td>TE68</td><td>When one file was asked for and was lost, the app is handed none, the container says it and chooses one again</td><td>B18, B20</td></tr>
 				<tr><td>TE69</td><td>Served locally, without the selection window: a file beyond the size and the volume which are accepted online is taken in, sent and handed, and no limit is said. Online, it is refused</td><td>C4</td></tr>
+				<tr><td>TE70</td><td>Served locally, without the selection window: a page left open longer than the duration online finds its files, and says no end. Once SPPAS was started again, the files are in its trash: they are said to be lost, and can be given again</td><td>B20, and the contract of the deposit API</td></tr>
 			</tbody>
 		</table>
 

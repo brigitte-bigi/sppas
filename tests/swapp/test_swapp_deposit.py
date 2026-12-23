@@ -37,8 +37,9 @@
 
     -------------------------------------------------------------------------
 
-    TE30, TE32, TE34 and TE36 of the dossier "A deposit folder for files which
-    have to travel": the container shown to a person, and what the page asks.
+    TE30, TE32, TE34, TE36, TE48 and TE49 of the dossier "A deposit folder for
+    files which have to travel": the container shown to a person, what the page
+    asks, and what SPPAS does when it starts.
 
 """
 
@@ -47,14 +48,20 @@ import json
 import os
 import re
 import shutil
+import socket
 import tempfile
+import threading
 import time
 import unittest
+from unittest.mock import Mock
 from unittest.mock import patch
 
 from whakerpy.htmlmaker import HTMLTree
 
 from sppas.core.coreutils import sppasTypeError
+from sppas.ui.swapp import main_app
+from sppas.ui.swapp.main_app import sppasWebApp
+from sppas.ui.swapp.main_comm import swappCommServer
 from sppas.ui.swapp.services.deposit import deposit_manager
 from sppas.ui.swapp.services.deposit.deposit_folder import swappSpaceFolder
 from sppas.ui.swapp.services.deposit.deposit_manager import swappDepositManager
@@ -65,12 +72,28 @@ from sppas.ui.swapp.services.deposit.deposit_view import MSG_CLOSE
 from sppas.ui.swapp.services.deposit.deposit_view import MSG_DELETED
 from sppas.ui.swapp.services.deposit.deposit_view import MSG_KEEP
 from sppas.ui.swapp.swapp_base.swapp_response import swappBaseResponse
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from tests.swapp.page_requests import swappPageFields
 
 # ---------------------------------------------------------------------------
 
 MINUTE = 60.
+
+# The files of a person go online: the tests are the ones of a server.
+ONLINE = patch.object(swapp_settings, "served_locally", False)
+
+# ---------------------------------------------------------------------------
+
+
+def setUpModule():
+    """Have SPPAS served by a server, as long as a test does not say otherwise."""
+    ONLINE.start()
+
+
+def tearDownModule():
+    """Give the settings of swapp back as they were."""
+    ONLINE.stop()
 
 # ---------------------------------------------------------------------------
 
@@ -265,6 +288,107 @@ class TestDepositManager(unittest.TestCase):
         response.bake({"task": "send"}, {"Accept": "application/json"})
         self.assertEqual(1, len(response.asked))
         self.assertEqual([self.folder], os.listdir(self.settings.space))
+
+    # -----------------------------------------------------------------------
+
+    def test_te48_served_locally_no_end_is_shown(self):
+        """TE48. The container is there, and holds nothing: no sentence, no warning, no folder to follow."""
+        for local in (True, False):
+            for folder in ("", self.folder):
+                with self.subTest(served_locally=local, folder=folder), \
+                        patch.object(swapp_settings, "served_locally", local):
+                    manager = swappDepositManager(HTMLTree("test_deposit").body_main.identifier)
+                    shown = manager.container(folder).serialize()
+                    self.assertIn("deposit-duration", shown)
+                    self.assertEqual(local is False, "<p" in shown)
+                    self.assertEqual(local is False, "data-deposit-folder" in shown)
+                    self.assertEqual(local is False and len(folder) > 0, "<dialog" in shown)
+
+# ---------------------------------------------------------------------------
+
+
+class TestStartOfSPPAS(unittest.TestCase):
+    """TE49. What SPPAS does of the deposit folders of the run before, when it starts."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="test_deposit_")
+        self.trash = os.path.join(self.root, "trash")
+        os.mkdir(self.trash)
+
+        # A port nobody listens to: no other SPPAS is running.
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            self.port = free.getsockname()[1]
+
+        self.patchers = [
+            patch.object(tempfile, "tempdir", self.root),
+            patch("sppas.core.coreutils.trash.paths", Mock(trash=self.trash)),
+            patch.object(swapp_settings, "served_locally", True),
+            patch.object(swapp_settings, "hport", swapp_settings.hport),
+            patch.object(swapp_settings, "shost", "127.0.0.1"),
+            patch.object(swapp_settings, "sport", self.port),
+            patch.object(sppasWebApp, "swappServer"),
+            patch.object(main_app, "swappCommServer"),
+            patch.object(main_app, "swappTraceHandler"),
+            patch.object(main_app, "swapp_notify"),
+            patch.object(main_app.logging, "getLogger")
+        ]
+        for patcher in self.patchers:
+            patcher.start()
+
+        self.folder, _ = swappDepositSpace().ask_for_deposit_folder()
+        swappDepositSpace().put(self.folder, "a.txt", b"not saved")
+
+    def tearDown(self):
+        for patcher in reversed(self.patchers):
+            patcher.stop()
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+
+    def test_te49_the_folders_go_to_the_trash(self):
+        """TE49. They are there before the app is given its pages, and a new folder can be asked for."""
+        stood = list()
+        sppasWebApp.swappServer.return_value.create_pages.side_effect = \
+            lambda name: stood.append(swappDepositSpace().is_in_duration(self.folder))
+
+        sppasWebApp()
+
+        self.assertEqual([False], stood)
+        moved = os.path.join(self.trash, os.listdir(self.trash)[0], self.folder, "a.txt")
+        with open(moved, "rb") as fd:
+            self.assertEqual(b"not saved", fd.read())
+        folder, _ = swappDepositSpace().ask_for_deposit_folder()
+        sppasWebApp()
+        self.assertFalse(swappDepositSpace().is_in_duration(folder))
+
+    # -----------------------------------------------------------------------
+
+    def test_te49bis_another_sppas_is_running(self):
+        """TE49. The folders are the ones its pages work on: they stay."""
+        other = swappCommServer("127.0.0.1", self.port)
+        listening = threading.Thread(target=other.start, daemon=True)
+        listening.start()
+        self.assertTrue(other.wait_ready())
+        try:
+            sppasWebApp()
+        finally:
+            other.shutdown()
+            listening.join(timeout=5.)
+
+        self.assertTrue(swappDepositSpace().is_in_duration(self.folder))
+        self.assertEqual(list(), os.listdir(self.trash))
+
+    # -----------------------------------------------------------------------
+
+    def test_te49ter_the_folders_cannot_be_moved(self):
+        """TE49. It is said in the log, SPPAS starts, and the folders stay."""
+        with patch("sppas.core.coreutils.trash.shutil.move", side_effect=PermissionError("denied")), \
+                patch.object(main_app.logging, "error") as said:
+            sppasWebApp()
+        self.assertEqual(1, said.call_count)
+        self.assertEqual(1, sppasWebApp.swappServer.return_value.create_pages.call_count)
+        self.assertTrue(swappDepositSpace().is_in_duration(self.folder))
 
 # ---------------------------------------------------------------------------
 

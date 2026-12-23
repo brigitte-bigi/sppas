@@ -42,6 +42,8 @@ from __future__ import annotations
 
 from sppas.core.coreutils import sppasTypeError
 
+from ...swapp_core.swappsg import swapp_settings
+
 from .deposit_space import swappDepositSpace
 from .deposit_view import swappDurationView
 
@@ -127,13 +129,15 @@ class swappDepositManager:
     def container(self, folder: str = ""):
         """Return the container which shows until when the files of a folder stay.
 
-        Building it is not a use of the folder.
+        Building it is not a use of the folder. When SPPAS is served locally,
+        no folder is deleted while it runs: the container holds nothing.
 
         :param folder: (str) Name of the deposit folder, empty if the person has none
         :raises: sppasTypeError: The given folder is not a string
         :return: (TagNode)
 
         """
-        self.__view.populate_tree_content(folder, self.__space.time_left(folder))
+        if swapp_settings.served_locally is False:
+            self.__view.populate_tree_content(folder, self.__space.time_left(folder))
 
         return self.__view.node

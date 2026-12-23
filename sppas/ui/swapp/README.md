@@ -417,6 +417,11 @@ and its script starts the other one: an app which uses it has nothing to do.
 An app which holds a deposit folder without it asks `swappDepositManager` for
 the node, and starts `SwappDeposit` in its page.
 
+Served locally, no deposit folder is deleted while SPPAS runs, and their number
+is not limited: the node is given as well, and holds nothing. When SPPAS starts,
+`main_app.py` puts the folders the run before left into the trash of SPPAS,
+unless another SPPAS is running.
+
 What an app shows of the result is not the process's: the results of a
 conversion stay in the report of Convert, and those of a run of Annotate in
 the results of that run, a file whose name the page transmits too, read when

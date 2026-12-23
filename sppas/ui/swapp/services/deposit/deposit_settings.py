@@ -52,6 +52,7 @@ from ...swapp_core.swappsg import swapp_settings
 # ---------------------------------------------------------------------------
 
 MINUTE = 60.
+CENTURY = 100. * 365. * 24. * 60. * MINUTE
 MEGABYTE = 1024 * 1024
 
 # ---------------------------------------------------------------------------
@@ -66,8 +67,11 @@ class swappDepositSettings:
     10 MB, and a request carries the fields of the page with the file.
 
     When SPPAS is served locally, there is no front server, and the disk is
-    the one of the person: the size of a file and the volume of a folder are
-    the largest size a content can have in Python, which no file exceeds.
+    the one of the person. The size of a file and the volume of a folder are
+    the largest size a content can have in Python, which no file exceeds. A
+    folder lasts a century, and their number is not limited either: none is
+    deleted while SPPAS runs. The space is not the one of a server which
+    would run on the same machine, and would delete them.
 
     """
 
@@ -84,8 +88,11 @@ class swappDepositSettings:
         self.__folder_volume = 100 * MEGABYTE
         self.__max_folders = 10
         if swapp_settings.served_locally is True:
+            self.__space = os.path.join(tempfile.gettempdir(), "sppas_deposit_local")
+            self.__duration = CENTURY
             self.__file_size = sys.maxsize
             self.__folder_volume = sys.maxsize
+            self.__max_folders = sys.maxsize
 
     # -----------------------------------------------------------------------
 

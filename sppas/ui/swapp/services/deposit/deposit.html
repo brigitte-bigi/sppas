@@ -181,6 +181,7 @@
 			<li><b>R8</b> — To be told how long a deposit folder has left, without making it last longer.</li>
 			<li><b>R9</b> — To write a file over the one which bears its name, when the caller asks for it.</li>
 			<li><b>R10</b> — That what was written over can be got back.</li>
+			<li><b>R11</b> — That what the run before left can be got back, when SPPAS starts on the machine of the person.</li>
 		</ul>
 
 		<p>
@@ -195,6 +196,7 @@
 			<li><b>B3</b> — To be warned before her files are deleted, early enough to act.</li>
 			<li><b>B4</b> — To keep her files longer, in one gesture, as many times as she wants.</li>
 			<li><b>B5</b> — To know that her files were deleted.</li>
+			<li><b>B6</b> — When SPPAS is served locally, to find what she has not saved as long as SPPAS runs, however long she does nothing.</li>
 		</ul>
 
 	</section>
@@ -274,7 +276,7 @@
 
 		<p>
 			This domain gives a deposit folder, takes files into it, gives an address at which one
-			of them is reached, says how long the folder has left, and forgets. Three
+			of them is reached, says how long the folder has left, and forgets. Four
 			actors border it.
 		</p>
 
@@ -284,6 +286,7 @@
 			<li><b>A1. A caller</b> &mdash; a domain which has files standing nowhere it can read them, and which knows what they are for. It asks what is accepted, asks for a deposit folder, puts files there, and asks for an address. Three are known: the domain of the provision of files of swapp, an app of swapp which asks for a deposit folder of its own, and the app of the spin-off Auto-CS. An app which uses the provision of files as well can give it that folder: a deposit folder belongs to whoever holds its name.</li>
 			<li><b>A2. Whoever holds an address</b> &mdash; it asks at an address for what that address names. It knows the address and nothing else, and it did not necessarily ask for the folder: the machine of a person to whom the address was given is one of them, the caller itself is another.</li>
 			<li><b>A3. The person</b> &mdash; her files stand in a deposit folder. She is shown until when, and she keeps them. She does nothing else here: she gives a file, takes one back and gets one through a caller.</li>
+			<li><b>A4. SPPAS, which starts on the machine of the person</b> &mdash; it has the folders of the run before put into its trash. A server never asks it.</li>
 		</ul>
 
 		<h4>Flows</h4>
@@ -307,6 +310,7 @@
 			<li><b>F16. A3 &rarr; domain</b> &mdash; that she keeps her files (B4).</li>
 			<li><b>F17. A1 &rarr; domain</b> &mdash; which file is the backup of this one? (R10)</li>
 			<li><b>F18. domain &rarr; A1</b> &mdash; the name of the backup, or that there is none (R10).</li>
+			<li><b>F19. A4 &rarr; domain</b> &mdash; that the folders of the run before go to the trash of SPPAS (R11).</li>
 		</ul>
 
 		<p>
@@ -459,6 +463,7 @@
 				<tr><td>E9</td><td>The end of a deposit folder is near</td><td>temporal</td><td>The last use of the folder, C1, and how long before the end a person is warned</td></tr>
 				<tr><td>E10</td><td>The person keeps her files</td><td>external</td><td>F16</td></tr>
 				<tr><td>E11</td><td>A caller asks which file is the backup of another</td><td>external</td><td>F17</td></tr>
+				<tr><td>E12</td><td>SPPAS starts on the machine of the person</td><td>external</td><td>F19</td></tr>
 			</tbody>
 		</table>
 
@@ -807,6 +812,29 @@
 
 		</section>
 
+		<section>
+		<h4>T12 &mdash; Put the deposit folders into the trash of SPPAS</h4>
+
+			<p><b>Purpose:</b> that the folders do not add up on the disk of the person, and that what she had not saved can be got back.</p>
+
+			<table>
+				<thead><tr><th>What</th><th>Says</th></tr></thead>
+				<tbody>
+					<tr><td>Synchronization</td><td>E12, and no other SPPAS is running on that machine</td></tr>
+					<tr><td>Actions</td><td>Move every deposit folder to the trash of SPPAS, with its name and everything it holds</td></tr>
+					<tr><td>Result</td><td>The space holds no folder, and the trash holds them all. When they can be moved</td></tr>
+					<tr><td>Result</td><td>The folders are where they were, and SPPAS starts. When they cannot be moved</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				Nothing is deleted here: the trash of SPPAS is emptied by the person. When
+				another SPPAS runs, the folders are the ones its pages work on, and they
+				stay where they are: the next start moves them.
+			</p>
+
+		</section>
+
 	</section>
 
 	<!-- ----------------------------------------------------------- -->
@@ -828,6 +856,7 @@
 				<tr><td>Forget what is out of date</td><td>No folder which was not used for longer than the one duration remains, nor anything it held. Nobody asks for it: it is done while something else is</td></tr>
 				<tr><td>Write a file over another</td><td>When the caller asks for it, and for that file only. What stood there is kept, as the backup of the new one, in place of the backup there was</td></tr>
 				<tr><td>Say which file is the backup of another</td><td>Its name, which is one a person can read and which an address can be asked for, or nothing</td></tr>
+				<tr><td>Put the deposit folders into the trash of SPPAS</td><td>Each one is there with its name and everything it holds. It is asked when SPPAS starts on the machine of the person, and at no other moment</td></tr>
 				<tr><td>Say how long a deposit folder has left</td><td>The time which is left, and nothing when it is out of date. Asking does not make it last longer</td></tr>
 				<tr><td>Keep a deposit folder</td><td>It lasts the whole duration from now on. One which is out of date is not kept</td></tr>
 				<tr><td>Show a person the end of a deposit folder</td><td>She knows until when her files stay, she is warned before they are deleted and keeps them if she wants, and she is told when they were deleted. Whoever calls places what shows it, and has nothing else to do</td></tr>
@@ -884,6 +913,7 @@
 				<tr><td>PF9 (T09)</td><td>Warns the person before the end</td><td>E9</td><td>the page of the person, then the domain</td><td>the machine of the person, then the one where the space stands</td><td>some time before the end, which is a setting (D5)</td><td>automated</td></tr>
 				<tr><td>PF10 (T10)</td><td>Keeps a deposit folder</td><td>E10</td><td>the person, then the domain</td><td>the same two</td><td>when the person asks</td><td>conversational</td></tr>
 				<tr><td>PF11 (T11)</td><td>Says which file is the backup of another</td><td>E11</td><td>the domain</td><td>the machine where the space stands</td><td>whenever a caller asks</td><td>automated</td></tr>
+				<tr><td>PF12 (T12)</td><td>Puts the deposit folders into the trash of SPPAS</td><td>E12</td><td>SPPAS, then the domain</td><td>the machine of the person</td><td>when SPPAS starts, before any page is made</td><td>automated</td></tr>
 			</tbody>
 		</table>
 
@@ -1056,6 +1086,7 @@
 			<li><b>RO10</b> &mdash; What this domain shows is about the folder. What a person sees of her files &mdash; which ones may be given, what was refused and why, what was produced, which ones were lost &mdash; is shown by whoever calls, which alone knows what they are.</li>
 			<li><b>RO11</b> &mdash; Whoever shows a page places what this domain shows, and has nothing else to do: what the page asks of this domain is answered by it, and the app of that page is asked nothing.</li>
 			<li><b>RO12</b> &mdash; That a file may be written over is said by the caller, at each writing. No setting says it, and no folder holds it: a caller which says nothing is refused a name which is taken.</li>
+			<li><b>RO13</b> &mdash; Served locally, the space is not the one of a server which would run on the same machine: that server would forget its folders after its own duration (T06).</li>
 		</ul>
 
 	</section>
@@ -1082,12 +1113,12 @@
 		<table>
 			<thead><tr><th>No.</th><th>Constraint</th><th>Imposed by</th></tr></thead>
 			<tbody>
-				<tr><td>C1</td><td>A deposit folder lives one single duration after its last use, the same for every folder.</td><td>R5, R7, and that nothing of what was given is kept</td></tr>
+				<tr><td>C1</td><td>A deposit folder lives one single duration after its last use, the same for every folder. Served locally, that duration is longer than any run of SPPAS: no folder goes while it runs.</td><td>R5, R7, and that nothing of what was given is kept by a server. B6, on the machine of the person</td></tr>
 				<tr><td>C2</td><td>The deletion is done during the requests, nothing here holding a clock.</td><td>C1, R5</td></tr>
 				<tr><td>C3</td><td>The last use of a deposit folder is alone in saying whether a file is there. What authorizes reaching it says that the server gave its address, and it lasts as long as a page which is open is answered.</td><td>R7, B4: files which are kept are reached as long as they are there, from the page which shows them</td></tr>
 				<tr><td>C4</td><td>A file put here does not exceed what the machine accepts. Served locally, SPPAS refuses no file for its size.</td><td>The host of that machine, which refuses beyond. There is none on the machine of the person</td></tr>
 				<tr><td>C5</td><td>What one folder holds does not exceed a fixed volume. Served locally, SPPAS refuses no file for the volume.</td><td>A decision of the tool, which shares the disk of a server between those who ask. The disk of the person is hers</td></tr>
-				<tr><td>C6</td><td>The space holds at most a fixed number of folders at a time.</td><td>Whoever runs SPPAS on the machine, who will not have it filled by whoever asks</td></tr>
+				<tr><td>C6</td><td>The space holds at most a fixed number of folders at a time. Served locally, SPPAS refuses no folder for their number.</td><td>Whoever runs SPPAS on a server, who will not have it filled by whoever asks. The person is alone on her machine, and her folders stay as long as SPPAS runs (C1)</td></tr>
 				<tr><td>C7</td><td>A file is written under the name it was given, and under no other.</td><td>R3, and the callers, which find their files again by name</td></tr>
 				<tr><td>C8</td><td>Two files of one name in one folder cannot both stand: the first stays, the second is refused, unless the caller asked to write over it (C16).</td><td>C7, and a deposit folder being a folder</td></tr>
 				<tr><td>C9</td><td>Where the space stands is said once, and never written in the code of whoever calls.</td><td>R1</td></tr>
@@ -1099,6 +1130,7 @@
 				<tr><td>C15</td><td>What is shown is reached by the keyboard, is announced to a screen reader when it changes, and moves nothing by itself.</td><td>B2, B3, B5, and WCAG 2.2, criteria 2.1.1 and 4.1.3</td></tr>
 				<tr><td>C16</td><td>A file which is written over is kept as the backup of the new one, in the same folder, under a name which is not hidden and which ends as the one of the file does. A file has one backup at most, the most recent; a file which is not its backup is never deleted for it.</td><td>R10. A hidden file is not served (C11), and a file is opened on what its name ends with</td></tr>
 				<tr><td>C17</td><td>A file which is written over is there at any moment, whole: what it was, then what it becomes.</td><td>R4, R9: its address may be followed meanwhile, and the writing may fail</td></tr>
+				<tr><td>C18</td><td>What a run of SPPAS left on the machine of the person is moved to its trash by the next one, and is never deleted by it.</td><td>R11</td></tr>
 			</tbody>
 		</table>
 
@@ -1422,6 +1454,11 @@
 					<td>The sweep; read the last use of the folder; read the name of the backup; see that it is there; say it</td>
 					<td>Nothing: nothing is written</td>
 				</tr>
+				<tr>
+					<td>PF12</td>
+					<td>Ask whether another SPPAS answers; list the names of the space; move the space to the trash</td>
+					<td>The move of the space, as a whole: each folder keeps its name</td>
+				</tr>
 			</tbody>
 		</table>
 
@@ -1429,7 +1466,7 @@
 
 		<p>
 			It is written in every row, PF6 excepted, which is that task and nothing else,
-			and PF9, which runs in the page and asks PF8.
+			PF9, which runs in the page and asks PF8, and PF12, which deletes nothing.
 			That is what RO2 becomes here, and it holds even for PF1, which reads neither a
 			deposit folder nor a file: what runs before PF1 is PF6, and T01 still reads nothing. A
 			caller which asks what is accepted is a caller which is about to deposit, so it
@@ -1540,7 +1577,7 @@
 				<tr><th>Module</th><th>What it does</th><th>Procedure</th></tr>
 			</thead>
 			<tbody>
-				<tr><td>folder</td><td>Makes a deposit folder, writes a file in one, reads and writes its last use, reads the names of the space, deletes what is out of date</td><td>PF2, PF3, PF6</td></tr>
+				<tr><td>folder</td><td>Makes a deposit folder, writes a file in one, reads and writes its last use, reads the names of the space, deletes what is out of date, moves the space to the trash of SPPAS</td><td>PF2, PF3, PF6, PF12</td></tr>
 				<tr><td>acceptance</td><td>Says what is accepted, and judges a size, a volume and a number on the numbers it is given</td><td>PF1, and what PF2 and PF3 ask of it</td></tr>
 				<tr><td>address</td><td>Makes an address and what authorizes it, and serves what one names</td><td>PF4, PF5</td></tr>
 				<tr><td>view</td><td>Builds what shows a person the end of a deposit folder, and writes every sentence of it</td><td>What PF9 and PF10 show</td></tr>
@@ -1735,9 +1772,9 @@
 			<tbody>
 				<tr><td><code>DepositFolder</code></td><td>DEPOSIT FOLDER</td><td>name, /moment</td><td>a_name_for(moment), moment(), time_left(last_use), is_in_duration(last_use)</td></tr>
 				<tr><td><code>DepositedFile</code></td><td>FILE</td><td>folder, name, backup</td><td>&mdash;</td></tr>
-				<tr><td><code>DepositSpace</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>what_is_accepted(), duration(), warned_before(), ask_for_deposit_folder(), time_left(), is_in_duration(), keep(), put(folder, name, content, overwrite), backup_of(), remove(), address_of(), path_of(), serve(), forget()</td></tr>
+				<tr><td><code>DepositSpace</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>what_is_accepted(), duration(), warned_before(), ask_for_deposit_folder(), time_left(), is_in_duration(), keep(), put(folder, name, content, overwrite), backup_of(), remove(), address_of(), path_of(), serve(), forget(), put_into_trash()</td></tr>
 				<tr><td><code>SpaceAcceptance</code></td><td>module <i>acceptance</i></td><td>&mdash;</td><td>what_is_accepted(), accepts_size(), accepts_volume(), accepts_one_more_folder()</td></tr>
-				<tr><td><code>SpaceFolder</code></td><td>module <i>folder</i></td><td>&mdash;</td><td>is_hidden(), make_deposit_folder(), folders(), delete(), last_use(), set_last_use(), make_a_file(), write_over_a_file(), backup_of(), delete_a_file(), files(), volume(), read(), filename_of()</td></tr>
+				<tr><td><code>SpaceFolder</code></td><td>module <i>folder</i></td><td>&mdash;</td><td>is_hidden(), make_deposit_folder(), folders(), delete(), put_into_trash(), last_use(), set_last_use(), make_a_file(), write_over_a_file(), backup_of(), delete_a_file(), files(), volume(), read(), filename_of()</td></tr>
 				<tr><td><code>FileAddress</code></td><td>module <i>address</i></td><td>&mdash;</td><td>address_of(), what_it_names()</td></tr>
 				<tr><td><code>DurationView</code></td><td>module <i>view</i></td><td>&mdash;</td><td>populate_tree_content(folder, time_left), node</td></tr>
 				<tr><td><code>DepositManager</code></td><td>module <i>manager</i></td><td>&mdash;</td><td>is_a_task(events), answer(events), container(folder)</td></tr>
@@ -1782,7 +1819,8 @@
 
 		<p>
 			<code>DepositSpace.forget()</code> is called by no caller. It is the first
-			thing the others do.
+			thing the others do, <code>put_into_trash()</code> excepted: it is called by
+			SPPAS when it starts, and what it would delete goes to the trash.
 		</p>
 
 		<p>
@@ -1832,13 +1870,13 @@
 			class diagram.
 		</p>
 
-		<pre class="dark"><code>[DepositSpace|what_is_accepted();duration();warned_before();ask_for_deposit_folder();time_left();is_in_duration();keep();put();backup_of();remove();address_of();path_of();serve();forget()]
+		<pre class="dark"><code>[DepositSpace|what_is_accepted();duration();warned_before();ask_for_deposit_folder();time_left();is_in_duration();keep();put();backup_of();remove();address_of();path_of();serve();forget();put_into_trash()]
 
 [DepositManager|is_a_task(events);answer(events);container(folder)]++1-1&gt;[DurationView|node|populate_tree_content(folder;time_left)]
 [DepositManager]-.-&gt;[DepositSpace]
 
 [DepositSpace]++1-1&gt;[SpaceAcceptance|what_is_accepted();accepts_size();accepts_volume();accepts_one_more_folder()]
-[DepositSpace]++1-1&gt;[SpaceFolder|is_hidden();make_deposit_folder();folders();delete();last_use();set_last_use();make_a_file();write_over_a_file();backup_of();delete_a_file();files();volume();read();filename_of()]
+[DepositSpace]++1-1&gt;[SpaceFolder|is_hidden();make_deposit_folder();folders();delete();put_into_trash();last_use();set_last_use();make_a_file();write_over_a_file();backup_of();delete_a_file();files();volume();read();filename_of()]
 [DepositSpace]++1-1&gt;[FileAddress|address_of();what_it_names()]
 
 [DepositFolder|name;/moment|a_name_for();moment();time_left(last_use);is_in_duration(last_use)]++1-0..*&gt;[DepositedFile|folder;name;backup]
@@ -1951,7 +1989,7 @@
 		<h4>What holds everywhere</h4>
 
 		<ul>
-			<li>The forgetting has run before any operation of the façade answers. No caller asks for it, and no operation is answered on a deposit folder which has outlived its duration.</li>
+			<li>The forgetting has run before any operation of the façade answers, the one which puts the folders into the trash excepted. No caller asks for it, and no operation is answered on a deposit folder which has outlived its duration.</li>
 			<li>Every operation of the façade which does something with a file of a deposit folder, and is not refused, leaves that folder with a last use which is now, and so does keeping it. R7</li>
 			<li>Every operation which only asks something of a deposit folder leaves its last use as it was. C12</li>
 			<li>What is absent gives back an empty thing &mdash; an empty list, a volume of zero &mdash; and never nothing at all. The one exception is what an address names, where nothing at all is the answer and is meant.</li>
@@ -1989,6 +2027,7 @@
 				<tr><td>Take a file out of a deposit folder</td><td>pre: none. post: no file of that name stands in that folder &mdash; or nothing was deleted, when the folder is out of date or holds no file of that name. The folder itself stays, empty or not: it goes with its duration and with nothing else. The backup of a file which is taken out stays too, and it is the backup of nothing any more: a file which is put later under that name has none</td></tr>
 				<tr><td>Say where a file of a deposit folder stands</td><td>pre: none. post: the name of that file on the machine, with its path &mdash; or nothing at all when the folder is out of date or holds no file of that name. It is what a caller which has to read a file where it was written is given, and no other name of the machine is ever answered</td></tr>
 				<tr><td>Forget what is out of date</td><td>pre: none. post: no folder whose duration has run out stands in the space, nor anything it held. It answers nobody, and no caller calls it</td></tr>
+				<tr><td>Put the deposit folders into the trash of SPPAS</td><td>pre: no page works on them. post: the space holds no folder, and the trash holds them all, with their names and what they held, whatever they had left; nothing was put there when there was none. When they cannot be moved, it is raised</td></tr>
 			</tbody>
 		</table>
 
@@ -2024,6 +2063,7 @@
 				<tr><td>Make a deposit folder</td><td>pre: a name which <code>DepositFolder</code> made. post: a folder of the space of that name exists and is empty &mdash; or the name was taken and nothing was made. It counts no folders and refuses for no number: that was judged before it was called</td></tr>
 				<tr><td>Give the folders</td><td>pre: none. post: the names standing in the space, which may be none. It opens none of them, and asks the disk nothing about them</td></tr>
 				<tr><td>Delete a deposit folder</td><td>pre: none. post: neither the folder nor anything it held remains. Deleting what is not there does nothing wrong</td></tr>
+				<tr><td>Put every deposit folder into the trash of SPPAS</td><td>pre: none. post: the space was moved to the trash as a whole, and is made again when a folder is; nothing was done when it held no folder</td></tr>
 				<tr><td>Make a file in a deposit folder</td><td>pre: the folder stands, and the bytes are those of the file. post: a file of that name stands in it and holds those bytes &mdash; or the name was taken, nothing was made, and what already stood there is untouched</td></tr>
 				<tr><td>Write over a file of a deposit folder</td><td>pre: a file of that name stands in the folder, and the bytes are those of the new one. post: the file holds those bytes, what it held is under the name of its backup, the backup it had is there no more, and any other file is untouched. The name bore a whole file all the while (C17)</td></tr>
 				<tr><td>Give the backup of a file</td><td>pre: none. post: the name <code>.session</code> gives, when a file of that name stands in the folder; nothing otherwise, and nothing is raised</td></tr>
@@ -2086,7 +2126,7 @@
 			<tbody>
 				<tr><td>Say whether a request is for this domain</td><td>pre: none. post: true when the events carry one of the two tasks, false otherwise. Nothing is done</td></tr>
 				<tr><td>Answer a request</td><td>pre: none. post: the time which is left, for both tasks, the folder having been kept first when it is what was asked; an empty answer when the events carry neither, and nothing was done. It never raises on what a page sends: a folder which is absent, or is not one, has nothing left</td></tr>
-				<tr><td>Give the container of a deposit folder</td><td>pre: the identifier of the node it is appended to was given when the manager was built. post: the node, for that folder as it is at that instant; the one of a person who has no folder when the name is empty. Building it is not a use</td></tr>
+				<tr><td>Give the container of a deposit folder</td><td>pre: the identifier of the node it is appended to was given when the manager was built. post: the node, for that folder as it is at that instant; the one of a person who has no folder when the name is empty. Served locally, the node holds nothing, no folder having an end while SPPAS runs. Building it is not a use</td></tr>
 			</tbody>
 		</table>
 
@@ -2124,6 +2164,7 @@
 				<tr><td>C15</td><td>The view, for the roles and the names; the script, for the focus and for writing only what changed</td></tr>
 				<tr><td>C16</td><td><code>SpaceFolder</code>, which gives the backup its name and writes it in <code>.session</code>; the fa&ccedil;ade, which calls it only when the caller asked for it</td></tr>
 				<tr><td>C17</td><td><code>SpaceFolder</code>, which writes the bytes beside and puts them under the name in one go</td></tr>
+				<tr><td>C18</td><td><code>SpaceFolder</code>, which moves the space; the start of SPPAS, which asks it, unless another SPPAS answers</td></tr>
 			</tbody>
 		</table>
 
@@ -2226,7 +2267,11 @@
 				<tr><td>TE41</td><td>Asking to write over a name nothing bears puts the file, and makes no backup</td><td>T03</td></tr>
 				<tr><td>TE42</td><td>The backup of a file is still known after the folder was used by any operation; asking for it leaves the last use as it was</td><td>C12, the physical level</td></tr>
 				<tr><td>TE43</td><td>The backup is taken out: the file has none. The file is taken out: its backup stays, and a file which is put later under that name has none</td><td>R2, T11</td></tr>
-				<tr><td>TE45</td><td>What is accepted is three integers, served locally as online. Served locally, a file beyond the size and the volume which are accepted online is put, and written over; the number of folders is still bounded. Online, it is refused</td><td>D2, D3, D4</td></tr>
+				<tr><td>TE45</td><td>What is accepted is three integers, served locally as online. Served locally, a file beyond the size and the volume which are accepted online is put, and written over. Online, it is refused</td><td>D2, D3</td></tr>
+				<tr><td>TE46</td><td>Served locally, a deposit folder used a month ago stands after other ones were asked for, more of them than a server gives: its file is read and written over. Online, it is deleted, and the number is bounded. The times which are answered are numbers of seconds an hour can be made of, served locally as online, and the two spaces are not the same</td><td>C1, C6, B6, RO13</td></tr>
+				<tr><td>TE47</td><td>The deposit folders are put into the trash: each one is there with its name, its files and their backups, the one which had run out too. The space holds none, and another one can be asked for. Nothing is put there when there is no folder</td><td>T12, C18</td></tr>
+				<tr><td>TE48</td><td>Served locally, the container of a deposit folder is given and holds nothing: no sentence, no warning, no folder for the script to follow. Online, it holds them</td><td>The contract of the manager</td></tr>
+				<tr><td>TE49</td><td>SPPAS starts on the machine of the person: the folders of the run before are in the trash before a page is made. When another SPPAS answers, they stay. When they cannot be moved, it is written in the log, and SPPAS starts</td><td>T12, C18</td></tr>
 			</tbody>
 		</table>
 
@@ -2293,11 +2338,12 @@
 			<li><b>A disk which fills.</b> It is raised and not answered, and what catches it is whatever answers a request.</li>
 			<li><b>The routing</b> of a request under the prefix of the space, which belongs to whoever assembles the server.</li>
 			<li><b>The script of the page.</b> What it is given and what it is answered are tested; the hour it writes, the moment it warns at and the focus it sets are not, no test of SPPAS running a browser.</li>
+			<li><b>Three SPPAS on one machine.</b> Another SPPAS is known by its communication server, which the first one started has alone. When the first one ends while a second runs, a third which starts moves the folders of the second to the trash: they are not deleted.</li>
 		</ul>
 
 		<p>
 			The tests stand where the project puts its own, in <code>tests/swapp/</code>,
-			and none of them needs a server, a browser or a person. Eleven need nothing at all, thirty
+			and none of them needs a server, a browser or a person. Eleven need nothing at all, thirty-four
 			need a disk, four need two things running at once &mdash; which is what the
 			cutting into modules was for.
 		</p>
@@ -2332,7 +2378,8 @@
 			<b>D1. How long a deposit folder lives after its last use is a setting</b>, and no
 			chapter of this document depends on its value. What authorizes reaching a file
 			does not depend on it either (C3): its lifetimes are in the configuration of the
-			server.
+			server. <b>Served locally, it is a century</b>: no run of SPPAS lasts as long, and
+			it is a number of seconds like the other one, which an hour can be made of.
 		</p>
 
 		<p>
@@ -2359,7 +2406,9 @@
 			<b>D4. The space holds ten folders.</b> Taken at the judgment of the moment,
 			and it is what bounds the space online: ten folders of a hundred megabytes, and no
 			more. Without it, whoever asks opens folders until the disk gives out, every
-			one of them within its own bound.
+			one of them within its own bound. <b>Served locally, their number is not
+			limited</b>: no folder goes while SPPAS runs, and the person would end by being
+			refused one. The value is the one of D2.
 		</p>
 
 		<p>
@@ -2367,7 +2416,8 @@
 			understood and acted on by somebody who enlarges the page or listens to it, or
 			who comes back to her desk; short enough not to be said while she is at work.
 			It never exceeds half the duration: it is brought down with it, as the life of
-			an address is. It is never set under twenty seconds (C14).
+			an address is. It is never set under twenty seconds (C14). Served locally, there
+			is no end to warn of.
 		</p>
 
 		<p>
