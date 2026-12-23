@@ -1,7 +1,8 @@
 # -*- coding: UTF-8 -*-
 """
 :filename:  num2text.construct.py
-:author:   Barthélémy Drabczuk, Brigitte Bigi
+:author:   Brigitte Bigi
+:contributor: Barthélémy Drabczuk
 :contact:  contact@sppas.org
 :summary:  Construct a Num2Letter system for a given language.
 
@@ -17,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
