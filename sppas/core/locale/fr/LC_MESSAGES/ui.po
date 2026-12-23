@@ -1823,3 +1823,330 @@ msgstr "Go"
 
 msgid "TB"
 msgstr "To"
+
+msgid "A valid regular expression is expected."
+msgstr "Une expression régulière valide est attendue."
+
+msgid "A percentage is expected, from 0 to 100."
+msgstr "Un pourcentage est attendu, de 0 à 100."
+
+msgid "At least one text is expected, and none of them can be empty."
+msgstr "Au moins un texte est attendu, et aucun ne peut être vide."
+
+msgid "A number is expected."
+msgstr "Un nombre est attendu."
+
+msgid "True or false is expected."
+msgstr "Vrai ou faux est attendu."
+
+msgid "An integer is expected, 0 or more."
+msgstr "Un nombre entier est attendu, supérieur ou égal à 0."
+
+msgid "A duration is expected, 0 or more."
+msgstr "Une durée est attendue, supérieure ou égale à 0."
+
+msgid "A time is expected, 0 or more."
+msgstr "Un temps est attendu, supérieur ou égal à 0."
+
+msgid "A duration in seconds is expected, 0 or more."
+msgstr "Une durée en secondes est attendue, supérieure ou égale à 0."
+
+msgid "equal to"
+msgstr "égal à"
+
+msgid "not equal to"
+msgstr "différent de"
+
+msgid "greater than"
+msgstr "supérieur à"
+
+msgid "less than"
+msgstr "inférieur à"
+
+msgid "greater or equal to"
+msgstr "supérieur ou égal à"
+
+msgid "less or equal to"
+msgstr "inférieur ou égal à"
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "equals"
+msgstr "égale"
+
+msgid "before"
+msgstr "avant"
+
+msgid "after"
+msgstr "après"
+
+msgid "meets"
+msgstr "rencontre"
+
+msgid "met by"
+msgstr "est rencontré par"
+
+msgid "overlaps"
+msgstr "chevauche"
+
+msgid "overlapped by"
+msgstr "est chevauché par"
+
+msgid "starts"
+msgstr "commence"
+
+msgid "started by"
+msgstr "est commencé par"
+
+msgid "finishes"
+msgstr "finit"
+
+msgid "finished by"
+msgstr "est fini par"
+
+msgid "during"
+msgstr "pendant"
+
+msgid "contains"
+msgstr "contient"
+
+msgid "X and Y begin together and end together."
+msgstr "X et Y commencent ensemble et finissent ensemble."
+
+msgid "X ends, then Y begins later."
+msgstr "X finit, puis Y commence plus tard."
+
+msgid "Y ends, then X begins later."
+msgstr "Y finit, puis X commence plus tard."
+
+msgid "Y begins exactly when X ends."
+msgstr "Y commence exactement quand X finit."
+
+msgid "X begins exactly when Y ends."
+msgstr "X commence exactement quand Y finit."
+
+msgid "X begins first, and ends while Y lasts."
+msgstr "X commence en premier, et finit pendant que Y dure."
+
+msgid "Y begins first, and ends while X lasts."
+msgstr "Y commence en premier, et finit pendant que X dure."
+
+msgid "X and Y begin together, and X ends first."
+msgstr "X et Y commencent ensemble, et X finit en premier."
+
+msgid "X and Y begin together, and Y ends first."
+msgstr "X et Y commencent ensemble, et Y finit en premier."
+
+msgid "X and Y end together, and X begins last."
+msgstr "X et Y finissent ensemble, et X commence en dernier."
+
+msgid "X and Y end together, and Y begins last."
+msgstr "X et Y finissent ensemble, et Y commence en dernier."
+
+msgid "X begins after Y and ends before it."
+msgstr "X commence après Y et finit avant."
+
+msgid "Y begins after X and ends before it."
+msgstr "Y commence après X et finit avant."
+
+msgid "any"
+msgstr "peu importe"
+
+msgid "shorter"
+msgstr "plus courte"
+
+msgid "as long"
+msgstr "aussi longue"
+
+msgid "longer"
+msgstr "plus longue"
+
+msgid "exact"
+msgstr "exact"
+
+msgid "starts with"
+msgstr "commence par"
+
+msgid "ends with"
+msgstr "finit par"
+
+msgid "match (regexp)"
+msgstr "correspond à l'expression régulière"
+
+msgid "is"
+msgstr "est"
+
+msgid "starting at"
+msgstr "à partir de"
+
+msgid "ending at"
+msgstr "jusqu'à"
+
+msgid "Single filter"
+msgstr "Filtre par critères"
+
+msgid "Relation filter"
+msgstr "Filtre par relations temporelles"
+
+msgid "Filter annotations of tiers"
+msgstr "Filtrer les annotations des tiers"
+
+msgid "Name of the filtered tier:"
+msgstr "Nom de la tier filtrée :"
+
+msgid "Replace the tag by the name of the filter"
+msgstr "Remplacer l'étiquette par le nom du filtre"
+
+msgid "Keep only the intersection of X intervals with Y ones, i.e. fit the tiers."
+msgstr "Ne garder que l'intersection des intervalles de X avec ceux de Y."
+
+msgid "Apply - AND"
+msgstr "Appliquer - ET"
+
+msgid "Apply - OR"
+msgstr "Appliquer - OU"
+
+msgid "Negate the comparison"
+msgstr "Inverser la comparaison"
+
+msgid "Case sensitive"
+msgstr "Sensible à la casse"
+
+msgid "True"
+msgstr "Vrai"
+
+msgid "False"
+msgstr "Faux"
+
+msgid "this value:"
+msgstr "cette valeur :"
+
+msgid "X is an annotation of the tier to filter, and Y is an annotation of the tier to compare with."
+msgstr "X est une annotation de la tier à filtrer, et Y est une annotation de la tier à laquelle elle est comparée."
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Option"
+msgstr "Option"
+
+msgid "Max delay in seconds:"
+msgstr "Délai maximum en secondes :"
+
+msgid "Min overlap:"
+msgstr "Chevauchement minimum :"
+
+msgid "Unit of the overlap:"
+msgstr "Unité du chevauchement :"
+
+msgid "in seconds"
+msgstr "en secondes"
+
+msgid "as a percentage of the duration of X"
+msgstr "en pourcentage de la durée de X"
+
+msgid "Duration of X, compared to the one of Y:"
+msgstr "Durée de X, comparée à celle de Y :"
+
+msgid "not exact"
+msgstr "pas exact"
+
+msgid "not contains"
+msgstr "ne contient pas"
+
+msgid "not starts with"
+msgstr "ne commence pas par"
+
+msgid "not ends with"
+msgstr "ne finit pas par"
+
+msgid "not match (regexp)"
+msgstr "ne correspond pas à l'expression régulière"
+
+msgid "Filter on tags of annotations"
+msgstr "Filtrer sur les étiquettes des annotations"
+
+msgid "Patterns to find, separated by commas:"
+msgstr "Motifs à trouver, séparés par des virgules :"
+
+msgid "Boolean value of the tag is:"
+msgstr "La valeur booléenne de l'étiquette est :"
+
+msgid "The number of labels is:"
+msgstr "Le nombre de labels est :"
+
+msgid "The duration is:"
+msgstr "La durée est :"
+
+msgid "The localization is:"
+msgstr "La localisation est :"
+
+msgid "Label tags"
+msgstr "Étiquettes"
+
+msgid "Location"
+msgstr "Localisation"
+
+msgid "Nb labels"
+msgstr "Nb de labels"
+
+msgid "filter name"
+msgstr "nom du filtre"
+
+msgid "function"
+msgstr "fonction"
+
+msgid "value"
+msgstr "valeur"
+
+msgid "String"
+msgstr "Chaîne"
+
+msgid "Integer"
+msgstr "Entier"
+
+msgid "Float"
+msgstr "Réel"
+
+msgid "Boolean"
+msgstr "Booléen"
+
+msgid "Integer value of the tag is:"
+msgstr "La valeur entière de l'étiquette est :"
+
+msgid "Float value of the tag is:"
+msgstr "La valeur réelle de l'étiquette est :"
+
+msgid "Filter on localization of annotations"
+msgstr "Filtrer sur la localisation des annotations"
+
+msgid "Filter on duration of annotations"
+msgstr "Filtrer sur la durée des annotations"
+
+msgid "Filter on number of labels of annotations"
+msgstr "Filtrer sur le nombre de labels des annotations"
+
+msgid "An integer is expected."
+msgstr "Un entier est attendu."
+
+msgid "X: Interval, Y: Interval"
+msgstr "X : intervalle, Y : intervalle"
+
+msgid "X: Interval, Y: Point"
+msgstr "X : intervalle, Y : point"
+
+msgid "X: Point, Y: Interval"
+msgstr "X : point, Y : intervalle"
+
+msgid "X: Point, Y: Point"
+msgstr "X : point, Y : point"
+
+msgid "Non efficient"
+msgstr "Non efficient"
+
+msgid "Add filters to the table, then apply them to create the filtered tier."
+msgstr "Ajouter des filtres dans la table puis appliquer pour créer la tier filtrée."

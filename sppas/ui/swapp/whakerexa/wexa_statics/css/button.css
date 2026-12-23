@@ -203,6 +203,13 @@ This banner notice must not be removed.
         box-shadow: 0 0 calc(var(--font-size) / 3) var(--shadow-color);
     }
 
+    /* A switch which is disabled: the input carries the state, and what is
+       seen is the slider. */
+    .switch input:disabled + .switch-slider {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
     /* -----------------------------------------------------------------------
      Text-reveal button: img + a span text displayed on hover.
      No transition is defined because of "width: auto".

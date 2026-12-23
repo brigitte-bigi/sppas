@@ -472,6 +472,31 @@ label.switch + label {
     margin-left: var(--typography-spacing-horizontal);
 }
 
+/* ── The filters of tiers: the table of the time relations ───
+   The columns are as wide as what they hold. The switch of a relation and
+   its name stand on one line, the texts keep a width at which they are
+   read, and a drawing has neither the border of a "pre", nor its room. The
+   table scrolls in the panel which holds it. */
+
+#filters_relations {
+    width: auto;
+    max-width: none;
+}
+
+#filters_relations th[scope="row"] {
+    white-space: nowrap;
+}
+
+#filters_relations .filters-texts {
+    min-width: calc(14 * var(--font-size));
+}
+
+#filters_relations pre {
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+
 /* ── Application cards ───────────────────────────────────── */
 
 /* The grid comes from .cards-panel of layout.css. What is written here is

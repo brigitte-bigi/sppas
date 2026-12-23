@@ -325,14 +325,15 @@
 			<p>From the actors to the service:</p>
 			<ul>
 			<li><b>F1. A2 &rarr; service</b> — the filter system to set: the criteria [401] to [404], or
-			the time relations [406].</li>
+			the time relations [406]; for the time relations, whether one of the tiers has points
+			[410].</li>
 			<li><b>F2. A1 &rarr; service</b> — a criterion to add [401] to [404], [413], [414], or the
 			one to remove [415].</li>
 			<li><b>F3. A1 &rarr; service</b> — what they set, when they ask to apply it: whether an
 			annotation meets all the criteria, or at least one [405]; the time relations and their
 			options [406] to [410]; the name of the filtered tier [411]; what its labels are
 			[412].</li>
-			<li><b>F4. A1 &rarr; service</b> — they give up.</li>
+			<li><b>F4. A1 &rarr; service</b> — they cancel.</li>
 			<li><b>F5. A2 &rarr; service</b> — the tiers to filter and, for the time relations, the tier
 			to compare with.</li>
 			<li><b>F6. A3 &rarr; service</b> — the filtered tiers [411].</li>
@@ -345,7 +346,7 @@
 			<li><b>F8. service &rarr; A1</b> — the criteria they have set [415].</li>
 			<li><b>F9. service &rarr; A1</b> — the value that cannot be used, and why [416].</li>
 			<li><b>F10. service &rarr; A2</b> — whether the filters are ready to be applied, or the user
-			gave up.</li>
+			canceled.</li>
 			<li><b>F11. service &rarr; A3</b> — the filters, and the tiers.</li>
 			<li><b>F12. service &rarr; A2</b> — the filtered tiers [411].</li>
 			</ul>
@@ -415,7 +416,7 @@
 				<tr><td>E2</td><td>The user adds a criterion</td><td>external</td><td>F2</td></tr>
 				<tr><td>E3</td><td>The user removes a criterion</td><td>external</td><td>F2</td></tr>
 				<tr><td>E4</td><td>The user asks to apply what they set</td><td>external</td><td>F3</td></tr>
-				<tr><td>E5</td><td>The user gives up</td><td>external</td><td>F4</td></tr>
+				<tr><td>E5</td><td>The user cancels</td><td>external</td><td>F4</td></tr>
 				<tr><td>E6</td><td>The app gives the tiers</td><td>external</td><td>F5</td></tr>
 			</tbody>
 			</table>
@@ -434,8 +435,12 @@
 				<ul>
 				<li>in both systems, the name of the filtered tier is "Filtered", and its annotations
 				keep their labels;</li>
-				<li>every criterion can be negated [413]; it is not at the start;</li>
-				<li>each time relation is described in words, as in D20.</li>
+				<li>a criterion can be negated [413]; it is not at the start. For true or false, the number
+				of labels and the duration, there is nothing to negate: the contrary of each choice is a
+				choice too;</li>
+				<li>each time relation is described in words, as in D20;</li>
+				<li>the intersection exists only between two intervals: it cannot be asked for when one of
+				the tiers, to filter or to compare with, has points [410].</li>
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F7.</li>
@@ -448,11 +453,12 @@
 			</thead>
 			<tbody>
 				<tr><td>text</td><td>exact, contains, starts with, ends with, regular expression</td><td>one or several texts separated by commas; case matters or not. For a regular expression: one, in which a comma is a character like the others, and case always matters</td><td>contains; case matters</td></tr>
-				<tr><td>number</td><td>equal to, greater than, less than</td><td>a number</td><td>greater than 0</td></tr>
+				<tr><td>integer</td><td>equal to, greater than, less than</td><td>an integer</td><td>greater than 0</td></tr>
+				<tr><td>float</td><td>the same as the integer</td><td>a number</td><td>equal to 0</td></tr>
 				<tr><td>true or false</td><td>is</td><td>true or false</td><td>true</td></tr>
 				<tr><td>number of labels</td><td>equal to, not equal to, greater than, less than, greater or equal to, less or equal to</td><td>an integer, 0 or more</td><td>equal to 0</td></tr>
 				<tr><td>duration</td><td>the same as the number of labels</td><td>a duration, 0 or more</td><td>equal to 0</td></tr>
-				<tr><td>localization</td><td>starting at, ending at</td><td>a time, 0 or more</td><td>ending at 0</td></tr>
+				<tr><td>localization</td><td>starting at, ending at</td><td>a time, a float or an integer, 0 or more</td><td>ending at 0</td></tr>
 			</tbody>
 			</table>
 
@@ -466,7 +472,7 @@
 				<tr><td>maximum delay</td><td>before, after; one for each</td><td>a duration in seconds; the delay must be shorter</td><td>3.0</td></tr>
 				<tr><td>minimum overlap</td><td>overlaps, overlapped by; one for each</td><td>a duration in seconds, or a percentage of the duration of X, from 0 to 100; the overlap must be as long, or longer</td><td>0.030 seconds</td></tr>
 				<tr><td>compared length</td><td>before, after, meets, met by, overlaps, overlapped by</td><td>any, or X is shorter than, as long as, or longer than Y</td><td>any</td></tr>
-				<tr><td>intersection</td><td>all the chosen relations</td><td>yes or no</td><td>no</td></tr>
+				<tr><td>intersection</td><td>all the chosen relations</td><td>yes or no; only no when one of the tiers has points</td><td>no</td></tr>
 			</tbody>
 			</table>
 
@@ -527,7 +533,7 @@
 			<li><strong>Rules</strong>:
 				<ul>
 				<li>when the user is setting criteria and none is set, nothing is applied, as if they had
-				given up;</li>
+				canceled;</li>
 				<li>a delay or an overlap that is not of the kind stated in T01 cannot be used
 				[416];</li>
 				<li>what the user set stays in the form when a value is refused.</li>
@@ -536,7 +542,7 @@
 			<li><strong>Emission</strong>: F10, if every value can be used; otherwise F9.</li>
 			</ul>
 
-			<h5>T05 — Give up</h5>
+			<h5>T05 — Cancel</h5>
 			<ul class="mct">
 			<li><strong>Event</strong>: E5.</li>
 			<li><strong>Purpose</strong>: leave without filtering.</li>
@@ -566,9 +572,9 @@
 				<li>a criterion on a number keeps nothing in a tier whose tags are not numbers, and a
 				criterion on true or false keeps nothing in a tier whose tags are neither, even when the
 				criterion is negated;</li>
-				<li>when the user asked for the intersection, the annotations that are kept are cut to the
-				part they share with those of the tier to compare with; when one of the two is a point,
-				this part is the point [410];</li>
+				<li>when the user asked for the intersection, the localization of each annotation of the
+				filtered tier is the intersection of two intervals: the one of an annotation that is kept,
+				and the one of an annotation of the tier to compare with [410];</li>
 				<li>when the user asked for it, the labels are replaced by the name of the filter
 				[412];</li>
 				<li>a filtered tier is given even when no annotation is kept: it is then empty;</li>
@@ -612,7 +618,7 @@
 			<tr><td>PF2 (T02)</td><td>Add a criterion</td><td>E2</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF3 (T03)</td><td>Remove a criterion</td><td>E3</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF4 (T04)</td><td>Accept what is set</td><td>E4</td><td>the user</td><td>the server</td><td>when the user asks to apply the filters</td><td>conversational</td></tr>
-			<tr><td>PF5 (T05)</td><td>Give up</td><td>E5</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF5 (T05)</td><td>Cancel</td><td>E5</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF6 (T06)</td><td>Filter the tiers</td><td>E6</td><td>the app</td><td>the server; sppas filters</td><td>once what is set was accepted</td><td>automated, in the long process of the app if it has one</td></tr>
 		</tbody>
 		</table>
@@ -694,18 +700,30 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the fields of one property</td><td>the same form, with this criterion at the end of the list, or why its value cannot be used</td><td>Add this criterion</td><td>PF2</td><td>[401] to [404], [413], [414], [416]</td></tr>
-			<tr><td>a criterion of the list</td><td>the same form, without this criterion</td><td>Remove this criterion</td><td>PF3</td><td>[415]</td></tr>
-			<tr><td>the end of the form</td><td>the app</td><td>Apply: all the criteria</td><td>PF4</td><td>[405], [411], [412]</td></tr>
-			<tr><td>the end of the form</td><td>the app</td><td>Apply: at least one criterion</td><td>PF4</td><td>[405], [411], [412]</td></tr>
+			<tr><td>the buttons of the filters</td><td>the dialog of this filter</td><td>Label tags, Location, Duration, or Nb labels</td><td></td><td>[401] to [404]</td></tr>
+			<tr><td>a dialog</td><td>the same form, with this criterion at the end of the table, or the same dialog, with why its value cannot be used</td><td>Okay</td><td>PF2</td><td>[401] to [404], [413], [414], [416]</td></tr>
+			<tr><td>a dialog</td><td>the same form</td><td>Cancel</td><td></td><td></td></tr>
+			<tr><td>the row which is selected in the table</td><td>the same form, without this criterion</td><td>Remove</td><td>PF3</td><td>[415]</td></tr>
 			<tr><td>the end of the form</td><td>the app</td><td>Cancel</td><td>PF5</td><td></td></tr>
+			<tr><td>the end of the form</td><td>the app</td><td>Apply - OR: at least one criterion</td><td>PF4</td><td>[405], [411], [412]</td></tr>
+			<tr><td>the end of the form</td><td>the app</td><td>Apply - AND: all the criteria</td><td>PF4</td><td>[405], [411], [412]</td></tr>
 		</tbody>
 		</table>
 
 		<p>
-			The user first says which property the criterion is about: text, number, true or false,
-			number of labels, duration, or localization. Only the fields of this property are then
-			shown.
+			This form is the one of the page Analyze of wxapp, in the same order: the buttons "Label
+			tags", "Location", "Duration", "Nb labels" and "Remove"; the table of the criteria; the name
+			of the filtered tier; whether the labels are replaced; then "Cancel", "Apply - OR" and
+			"Apply - AND". A criterion of the table can be selected. Its columns are the name of the
+			filter, the function and the value, as they are given to sppas. Nothing is removed when no
+			criterion is selected.
+		</p>
+
+		<p>
+			Each of the first four buttons opens its own modal dialog, whose buttons are "Cancel" and
+			"Okay". In the one of the tags, the user chooses between String, Integer, Float and Boolean;
+			in the one of the localization, between Float and Integer. Only the fields of this choice
+			are shown. A dialog opens with the starting values of T01.
 		</p>
 
 		<table>
@@ -714,14 +732,54 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the end of the form</td><td>the app, or the same form with why a value cannot be used</td><td>Apply</td><td>PF4</td><td>[406] to [412], [416]</td></tr>
 			<tr><td>the end of the form</td><td>the app</td><td>Cancel</td><td>PF5</td><td></td></tr>
+			<tr><td>the end of the form</td><td>the app, or the same form with why a value cannot be used</td><td>Okay</td><td>PF4</td><td>[406] to [412], [416]</td></tr>
 		</tbody>
 		</table>
 
 		<p>
-			Each time relation is a box to check, with its name, what it means in words, and its own
-			options.
+			The time relations are in the table of the page Analyze of wxapp. Each row is a switch,
+			with the name of the relation, its own options, and four drawings: for two intervals,
+			for an interval and a point, for a point and an interval, and for two points. A column is
+			added to it: what the relation means, in words. When the table is wider than the page, it
+			scrolls. The box of the intersection is disabled when one of the tiers has points.
+		</p>
+
+		<h4>The texts of the forms</h4>
+
+		<p>
+			The first form is the "Single filter", and the second one is the "Relation filter". Their
+			texts are the ones of the page Analyze of wxapp.
+		</p>
+
+		<ul>
+		<li>in both forms: "Name of the filtered tier:", "Replace the
+		tag by the name of the filter";</li>
+		<li>for the buttons: "Label tags", "Location", "Duration", "Nb labels", "Remove", and for the
+		table: "filter name", "function", "value";</li>
+		<li>for the dialogs: "Filter on tags of annotations", "Filter on localization of annotations",
+		"Filter on duration of annotations", "Filter on number of labels of annotations";</li>
+		<li>for a string: "Patterns to find, separated by commas:",
+		"exact", "contains", "starts with", "ends with", "match (regexp)", "not exact", "not
+		contains", "not starts with", "not ends with", "not match (regexp)", "Case sensitive";</li>
+		<li>for an integer: "Integer value of the tag is:", and for a float: "Float value of the tag
+		is:"; for both: "equal to", "greater than", "less than", "this value:";</li>
+		<li>for a boolean: "Boolean value of the tag is:", "False", "True";</li>
+		<li>for a number of labels: "The number of labels is:", and for a duration: "The duration is:";
+		for both: "equal to", "not equal to", "greater than", "less than", "greater or equal to",
+		"less or equal to", "this value:";</li>
+		<li>for a localization: "The localization is:",
+		"starting at", "ending at", "this value:";</li>
+		<li>for the time relations: "Name", "Option", what X and Y are in each column of drawings, "Non
+		efficient" where there is no drawing, "Keep only the intersection of X intervals with
+		Y ones, i.e. fit the tiers."</li>
+		</ul>
+
+		<p>
+			What wxapp does not have has its own texts: "Add filters to the table, then apply them to
+			create the filtered tier.", under the title of the "Single filter"; "Negate the comparison" for an
+			integer, a float and a localization, the description of the time relations, the unit of the overlap, the compared
+			length, and why a value cannot be used.
 		</p>
 
 	</section>
@@ -763,7 +821,7 @@
 			<tr><td>PF2</td><td>Read what is set; verify each value of the criterion; add it to the setting, or say why it cannot be used; build the form</td></tr>
 			<tr><td>PF3</td><td>Read what is set; remove the criterion; build the form</td></tr>
 			<tr><td>PF4</td><td>Read what is set; verify each option; say that the filters are ready, or build the form with why a value cannot be used</td></tr>
-			<tr><td>PF5</td><td>Say that the user gave up</td></tr>
+			<tr><td>PF5</td><td>Say that the user canceled</td></tr>
 			<tr><td>PF6</td><td>Give sppas the filters and the tier; give the filtered tier to the app</td></tr>
 		</tbody>
 		</table>
@@ -785,7 +843,9 @@
 			<tr><th scope="col">Module</th><th scope="col">What it does</th><th scope="col">Procedure</th></tr>
 		</thead>
 		<tbody>
-			<tr><td><code>filters_choices.py</code></td><td>Says what can be set: the properties, the comparisons, the time relations and what they mean, their options, and the starting values</td><td>PF1</td></tr>
+			<tr><td><code>filters_choices.py</code></td><td>Says what can be set: the properties, the comparisons, the time relations, what they mean and their drawings, their options, and the starting values</td><td>PF1</td></tr>
+			<tr><td><code>filters_criterion.py</code></td><td>Holds one criterion and its values</td><td>PF2 to PF6</td></tr>
+			<tr><td><code>filters_relation.py</code></td><td>Holds one chosen time relation and its options</td><td>PF4, PF6</td></tr>
 			<tr><td><code>filters_acceptance.py</code></td><td>Says whether a value can be used, and why it cannot</td><td>PF2, PF4</td></tr>
 			<tr><td><code>filters_setting.py</code></td><td>Holds what is set, and reads it again from what the page sent</td><td>PF1 to PF5</td></tr>
 			<tr><td><code>filters_tier.py</code></td><td>Gives sppas the filters and a tier, and returns the filtered tier. It is the only module that knows the filters of sppas</td><td>PF6</td></tr>
@@ -797,15 +857,21 @@
 		</table>
 
 		<p>
-			The script is <code>statics/js/swapp_filters.js</code>. It shows the fields of the chosen
-			property, sends the form to the address of the page, with <code>SwappManager</code>, and
+			The script is <code>statics/js/swapp_filters.js</code>. It opens and closes the dialogs,
+			shows the fields of the chosen property, sends the form to the address of the page, with <code>SwappManager</code>, and
 			puts the answer in its place. It has no rule of its own (RO3).
 		</p>
 
 		<p>
+			The app creates a <code>SwappFilters</code> with the identifier of its own form, whose fields
+			are sent too, and with what it does once the filters are ready or canceled. As long as they
+			are being set, the app answers the container under the name <code>filters</code>.
+		</p>
+
+		<p>
 			The service is tried alone on the page <code>test_filters.html</code> of
-			<code>app_test/</code>: this page asks for each of the two forms, gives tiers it creates
-			itself, and shows the filtered tiers.
+			<code>app_test/</code>: this page asks for each of the two forms, the second one with a tier
+			of intervals or of points to compare with, gives tiers it creates itself, and shows the filtered tiers.
 		</p>
 
 	</section>
@@ -827,7 +893,7 @@
 		</thead>
 		<tbody>
 			<tr><td>text</td><td><code>tag</code></td><td><code>exact</code>, <code>contains</code>, <code>startswith</code>, <code>endswith</code>, <code>regexp</code>; when case does not matter: <code>iexact</code>, <code>icontains</code>, <code>istartswith</code>, <code>iendswith</code></td></tr>
-			<tr><td>number</td><td><code>tag</code></td><td><code>equal</code>, <code>greater</code>, <code>lower</code></td></tr>
+			<tr><td>integer, float</td><td><code>tag</code></td><td><code>equal</code>, <code>greater</code>, <code>lower</code></td></tr>
 			<tr><td>true or false</td><td><code>tag</code></td><td><code>bool</code></td></tr>
 			<tr><td>number of labels</td><td><code>nlab</code></td><td><code>leq</code>, <code>lne</code>, <code>lgt</code>, <code>llt</code>, <code>lge</code>, <code>lle</code></td></tr>
 			<tr><td>duration</td><td><code>dur</code></td><td><code>eq</code>, <code>ne</code>, <code>gt</code>, <code>lt</code>, <code>ge</code>, <code>le</code></td></tr>
@@ -858,17 +924,6 @@
 			<code>match_all</code> that all the criteria must be met.
 		</p>
 
-		<h4>What sppas must correct</h4>
-
-		<ul>
-		<li><code>fit()</code> raises an error when one of the two tiers is made of points. The part
-		they share is then the point [410].</li>
-		</ul>
-
-		<p>
-			This correction is made in sppas, and not around it in the service.
-		</p>
-
 	</section>
 
 </section>
@@ -889,22 +944,23 @@
 		<table>
 		<thead><tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
 		<tbody>
-			<tr><td><code>swappFiltersChoices</code></td><td>T01</td><td>&mdash;</td><td>get_properties(), get_comparisons(property), get_relations(), get_meaning(relation), get_options(relation)</td></tr>
-			<tr><td><code>swappFiltersAcceptance</code></td><td>T02, T04</td><td>&mdash;</td><td>accepts_criterion(criterion), accepts_relation(relation), what_is_expected(property), what_is_expected_of(relation)</td></tr>
-			<tr><td><code>swappFiltersSetting</code></td><td>SETTING</td><td>system, match_all, fit, tier_name, labels_replaced</td><td>get_criteria(), add_criterion(criterion), remove_criterion(rank), get_relations(), choose_relation(relation), serialize(), rebuild(data)</td></tr>
-			<tr><td><code>swappFilterCriterion</code></td><td>CRITERION, VALUE</td><td>property, comparison, negated, case_sensitive, values</td><td>&mdash;</td></tr>
-			<tr><td><code>swappFilterRelation</code></td><td>CHOSEN RELATION</td><td>name, max_delay, min_overlap, percent, length</td><td>&mdash;</td></tr>
-			<tr><td><code>swappFilterTier</code></td><td>T06</td><td>&mdash;</td><td>filter_tier(tier, other_tier)</td></tr>
+			<tr><td><code>swappFilterChoices</code></td><td>T01</td><td>&mdash;</td><td>get_filters(), get_properties(), get_comparisons(property), can_be_negated(property), get_starting_criterion(property), get_relations(), get_description(relation), get_drawings(relation), get_options(relation), get_lengths()</td></tr>
+			<tr><td><code>swappFilterAcceptance</code></td><td>T02, T04</td><td>&mdash;</td><td>accepts(given), what_is_expected(given)</td></tr>
+			<tr><td><code>swappFilterSetting</code></td><td>SETTING</td><td>system, match_all, fit, tiername, annot_format</td><td>get_criteria(), add_criterion(criterion), remove_criterion(rank), get_relations(), choose_relation(relation), remove_relation(name), serialize(), rebuild(data, system)</td></tr>
+			<tr><td><code>swappFilterCriterion</code></td><td>CRITERION, VALUE</td><td>name (the property), comparison, negated, case_sensitive, values</td><td>&mdash;</td></tr>
+			<tr><td><code>swappFilterRelation</code></td><td>CHOSEN RELATION</td><td>name, max_delay, overlap_min, percent, length</td><td>get_options()</td></tr>
+			<tr><td><code>swappFilterTier</code></td><td>T06</td><td>&mdash;</td><td>criterion_of(criterion), filter_tier(tier, other_tier)</td></tr>
 		</tbody>
 		</table>
 
 		<h4>In yUML</h4>
 
-		<pre class="dark"><code>[swappFiltersSetting|system;match_all;fit;tier_name;labels_replaced|get_criteria();add_criterion();remove_criterion();get_relations();choose_relation();serialize();rebuild()]++1-0..*&gt;[swappFilterCriterion|property;comparison;negated;case_sensitive;values]
-[swappFiltersSetting]++1-0..13&gt;[swappFilterRelation|name;max_delay;min_overlap;percent;length]
+		<pre class="dark"><code>[swappFilterSetting|system;match_all;fit;tiername;annot_format|get_criteria();add_criterion();remove_criterion();get_relations();choose_relation();remove_relation();serialize();rebuild()]++1-0..*&gt;[swappFilterCriterion|name;comparison;negated;case_sensitive;values]
+[swappFilterSetting]++1-0..13&gt;[swappFilterRelation|name;max_delay;overlap_min;percent;length|get_options()]
 
-[swappFiltersAcceptance|accepts_criterion();accepts_relation();what_is_expected();what_is_expected_of()]-.-&gt;[swappFiltersChoices|get_properties();get_comparisons();get_relations();get_meaning();get_options()]
-[swappFilterTier|filter_tier()]-.-&gt;[swappFiltersSetting]
+[swappFilterAcceptance|accepts();what_is_expected()]-.-&gt;[swappFilterChoices|get_filters();get_properties();get_comparisons();can_be_negated();get_starting_criterion();get_relations();get_description();get_drawings();get_options();get_lengths()]
+[swappFilterSetting]-.-&gt;[swappFilterAcceptance]
+[swappFilterTier|criterion_of();filter_tier()]-.-&gt;[swappFilterSetting]
 [swappFilterTier]-.-&gt;[SingleFilterTier]
 [swappFilterTier]-.-&gt;[RelationFilterTier]</code></pre>
 
@@ -918,14 +974,15 @@
 		<table>
 		<thead><tr><th scope="col">Class</th><th scope="col">Operations</th><th scope="col">What it shows</th></tr></thead>
 		<tbody>
-			<tr><td><code>swappFiltersView</code></td><td>get_node(), populate_tree_content(record)</td><td>The form of one of the two filter systems, filled in with what is set, and why a value cannot be used</td></tr>
+			<tr><td><code>swappFiltersView</code></td><td>get_node(), populate_tree_content(record, with_points)</td><td>The form of one of the two filter systems, filled in with what is set, and why a value cannot be used</td></tr>
 		</tbody>
 		</table>
 
 		<h4>In yUML</h4>
 
 		<pre class="dark"><code>[swappFiltersView|get_node();populate_tree_content()]-.-&gt;[swappFiltersRecord]
-[swappFiltersView]-.-&gt;[swappFiltersChoices]</code></pre>
+[swappFiltersView]-.-&gt;[swappFilterChoices]
+[swappFiltersView]-.-&gt;[swappFilterTier]</code></pre>
 
 	</section>
 
@@ -937,27 +994,27 @@
 		<table>
 		<thead><tr><th scope="col">Class</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr></thead>
 		<tbody>
-			<tr><td><code>swappFiltersManager</code></td><td>&mdash;</td><td>container(), consumes(events), is_ready(), is_given_up(), filtering()</td></tr>
-			<tr><td><code>swappFiltersController</code></td><td>record</td><td>is_a_task(data), handle(data), populate_view(), get_setting()</td></tr>
-			<tr><td><code>swappFiltersRecord</code></td><td>task, asked, setting, given, said</td><td>serialize(), parse(data)</td></tr>
+			<tr><td><code>swappFiltersManager</code></td><td>&mdash;</td><td>container(), consumes(events), is_ready(), is_canceled(), get_filter_tier()</td></tr>
+			<tr><td><code>swappFiltersController</code></td><td>record</td><td>is_a_task(data), handle(data), populate_view(), get_setting(), is_ready(), is_canceled()</td></tr>
+			<tr><td><code>swappFiltersRecord</code></td><td>task, asked, setting, given, said</td><td>serialize(), parse(data, system), field_of(name, field), get_property_given(), forget(name), cancel(), say(name, message)</td></tr>
 		</tbody>
 		</table>
 
 		<p>
 			<code>swappFiltersManager</code> is created with the identifier of the node the form is
-			appended to, and the filter system to set. It is the only object of the service that an app
-			creates. <code>filtering()</code> gives it a <code>swappFilterTier</code>, which the long
+			appended to, the filter system to set, and whether one of the tiers has points. It is the only object of the service that an app
+			creates. <code>get_filter_tier()</code> gives it a <code>swappFilterTier</code>, which the long
 			process of the app uses for each tier (RO4).
 		</p>
 
 		<h4>In yUML</h4>
 
-		<pre class="dark"><code>[swappFiltersManager|container();consumes();is_ready();is_given_up();filtering()]++1-1&gt;[swappFiltersController|record|is_a_task();handle();populate_view();get_setting()]
+		<pre class="dark"><code>[swappFiltersManager|container();consumes();is_ready();is_canceled();get_filter_tier()]++1-1&gt;[swappFiltersController|record|is_a_task();handle();populate_view();get_setting();is_ready();is_canceled()]
 [swappFiltersManager]++1-1&gt;[swappFiltersView]
-[swappFiltersController]++1-1&gt;[swappFiltersRecord|task;asked;setting;given;said|serialize();parse()]
-[swappFiltersRecord]++1-1&gt;[swappFiltersSetting]
+[swappFiltersController]++1-1&gt;[swappFiltersRecord|task;asked;setting;given;said|serialize();parse();field_of();get_property_given();forget();cancel();say()]
+[swappFiltersRecord]++1-1&gt;[swappFilterSetting]
 
-[swappFiltersController]-.-&gt;[swappFiltersAcceptance]
+[swappFiltersController]-.-&gt;[swappFilterAcceptance]
 [swappFiltersController]-.-&gt;[swappFiltersView]
 [swappFiltersManager]-.-&gt;[swappFilterTier]</code></pre>
 
@@ -974,7 +1031,7 @@
 		<tbody>
 			<tr><td>being set</td><td>from the first request, and as long as a value is refused</td><td>it shows the form</td></tr>
 			<tr><td>ready</td><td>the user asked to apply the filters, and every value can be used</td><td>it gives the tiers</td></tr>
-			<tr><td>given up</td><td>the user canceled, or asked to apply without any criterion</td><td>it removes the form</td></tr>
+			<tr><td>canceled</td><td>the user canceled, or asked to apply without any criterion</td><td>it removes the form</td></tr>
 		</tbody>
 		</table>
 
@@ -991,7 +1048,7 @@
 		<li>The user adds and removes criteria, or chooses time relations. The app gives each request
 		to <code>consumes()</code>, and shows the container again.</li>
 		<li>The user asks to apply the filters, and <code>is_ready()</code> is true.</li>
-		<li>The app asks for <code>filtering()</code>, and gives it the tiers, one at a time.</li>
+		<li>The app asks for <code>get_filter_tier()</code>, and gives it the tiers, one at a time.</li>
 		<li>For each one, the app receives a filtered tier, and does what it wants with it.</li>
 		</ol>
 
@@ -1042,8 +1099,8 @@
 			<tr><td><code>container()</code></td><td>pre: none. post: the form of the filter system, to be appended by the app, filled in with what is set</td></tr>
 			<tr><td><code>consumes(events)</code></td><td>pre: the events of a request. post: true, and the task is done, when it is one of this service; false, and nothing has changed, when it is not</td></tr>
 			<tr><td><code>is_ready()</code></td><td>pre: none. post: true when the user asked to apply the filters, and every value can be used</td></tr>
-			<tr><td><code>is_given_up()</code></td><td>pre: none. post: true when the user canceled, or asked to apply without any criterion</td></tr>
-			<tr><td><code>filtering()</code></td><td>pre: the filters are ready. post: what filters a tier with these filters; it no longer depends on the request</td></tr>
+			<tr><td><code>is_canceled()</code></td><td>pre: none. post: true when the user canceled, or asked to apply without any criterion</td></tr>
+			<tr><td><code>get_filter_tier()</code></td><td>pre: the filters are ready. post: what filters a tier with these filters; it no longer depends on the request</td></tr>
 		</tbody>
 		</table>
 
@@ -1051,32 +1108,34 @@
 		<caption>swappFilterTier</caption>
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
+			<tr><td><code>criterion_of(criterion)</code></td><td>pre: the criterion was accepted. post: the name of the filter, the one of its function, and the values, as they are given to sppas; they are also what the table of the criteria shows</td></tr>
 			<tr><td><code>filter_tier(tier, other_tier)</code></td><td>pre: a tier; for the time relations, the tier to compare with. post: a new tier with the name the user gave, which contains the annotations that are kept, and is empty when there is none; the given tiers have not changed</td></tr>
 		</tbody>
 		</table>
 
 		<table>
-		<caption>swappFiltersSetting</caption>
+		<caption>swappFilterSetting</caption>
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
 			<tr><td><code>add_criterion(criterion)</code></td><td>pre: the criterion was accepted, and the system is the one of the criteria. post: it is the last one</td></tr>
 			<tr><td><code>remove_criterion(rank)</code></td><td>pre: none. post: the criterion at this rank is no longer there, and the others are in the same order; nothing has changed when there is none at this rank</td></tr>
 			<tr><td><code>choose_relation(relation)</code></td><td>pre: the relation was accepted, and the system is the one of the time relations. post: it is chosen, with its own options, instead of the one with the same name if there was one</td></tr>
-			<tr><td><code>serialize()</code>, <code>rebuild(data)</code></td><td>pre: none. post: a setting that is serialized, then rebuilt, is the same</td></tr>
+			<tr><td><code>remove_relation(name)</code></td><td>pre: none. post: the relation is no longer chosen; nothing has changed when it was not</td></tr>
+			<tr><td><code>serialize()</code>, <code>rebuild(data, system)</code></td><td>pre: none. post: a setting that is serialized, then rebuilt, is the same</td></tr>
 		</tbody>
 		</table>
 
 		<table>
-		<caption>swappFiltersAcceptance</caption>
+		<caption>swappFilterAcceptance</caption>
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
-			<tr><td><code>accepts_criterion(criterion)</code>, <code>accepts_relation(relation)</code></td><td>pre: none. post: true when every value is of the kind stated in T01; nothing has changed</td></tr>
-			<tr><td><code>what_is_expected(property)</code>, <code>what_is_expected_of(relation)</code></td><td>pre: none. post: what the value of this property, or the options of this relation, must be, whether or not a value was refused. The form says it when a value cannot be used</td></tr>
+			<tr><td><code>accepts(given)</code></td><td>pre: a criterion, or a time relation. post: true when every value is of the kind stated in T01; nothing has changed</td></tr>
+			<tr><td><code>what_is_expected(given)</code></td><td>pre: a criterion, or a time relation. post: what its values, or its options, must be, whether or not a value was refused. The form says it when a value cannot be used</td></tr>
 		</tbody>
 		</table>
 
 		<table>
-		<caption>swappFiltersChoices</caption>
+		<caption>swappFilterChoices</caption>
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
 			<tr><td>all of them</td><td>pre: none. post: what the tables of T01 and D20 say, in the same order</td></tr>
@@ -1088,10 +1147,14 @@
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
 			<tr><td><code>is_a_task(data)</code></td><td>pre: none. post: true when what the page sent carries a task of this service</td></tr>
-			<tr><td><code>handle(data)</code></td><td>pre: called once per request. post: what was set is read again, and the task is done</td></tr>
+			<tr><td><code>handle(data)</code></td><td>pre: called once per request. post: what was set is read again, without the intersection when a tier has points, and the task is done</td></tr>
 			<tr><td><code>populate_view()</code></td><td>pre: none. post: the view has built the form from the record</td></tr>
 			<tr><td><code>get_setting()</code></td><td>pre: none. post: what is set</td></tr>
-			<tr><td><code>serialize()</code>, <code>parse(data)</code></td><td>pre: none. post: everything the next request needs; what is absent gives a setting with its starting values</td></tr>
+			<tr><td><code>is_ready()</code>, <code>is_canceled()</code></td><td>pre: none. post: what swappFiltersManager answers</td></tr>
+			<tr><td><code>forget(name)</code></td><td>pre: none. post: the fields of this property have their starting values again: a criterion was added</td></tr>
+			<tr><td><code>cancel()</code></td><td>pre: none. post: nothing that was set or given remains</td></tr>
+			<tr><td><code>say(name, message)</code></td><td>pre: none. post: the form says this message beside the field of this property, or of this relation</td></tr>
+			<tr><td><code>serialize()</code>, <code>parse(data, system)</code></td><td>pre: none. post: everything the next request needs; what is absent gives a setting with its starting values</td></tr>
 		</tbody>
 		</table>
 
@@ -1100,7 +1163,7 @@
 		<thead><tr><th scope="col">Operation</th><th scope="col">Contract</th></tr></thead>
 		<tbody>
 			<tr><td><code>get_node()</code></td><td>pre: none. post: the container of the form</td></tr>
-			<tr><td><code>populate_tree_content(record)</code></td><td>pre: a record. post: the form of its filter system. Every field has a label. The comparisons of a property are a group, named by the property; the options of a time relation are a group, named by the relation. The button that removes a criterion is named by its own text followed by this criterion. A time relation is described in words, and no drawing is needed to understand it. Why a value cannot be used is linked to its field, and announced</td></tr>
+			<tr><td><code>populate_tree_content(record, with_points)</code></td><td>pre: a record. post: the form of its filter system; the box of the intersection is disabled when a tier has points. Every field has a label. The fields of a property are a group, named by the property; the options of a time relation are a group, named by the relation. A dialog is named by its title. What selects a criterion is named by the cells of its row. A time relation is described in words, which are also the text of its drawings: no drawing is needed to understand it. Why a value cannot be used is linked to its field, which gets the focus, in its dialog, which is opened again: a screen reader then reads it. When a criterion is added or removed, the table of the criteria gets the focus. The Enter key adds the criterion in a dialog, and does nothing in the form of the filters</td></tr>
 		</tbody>
 		</table>
 
@@ -1115,12 +1178,12 @@
 		<thead><tr><th scope="col">No.</th><th scope="col">Held by</th></tr></thead>
 		<tbody>
 			<tr><td>[401] to [404], [413], [414]</td><td><code>swappFilterCriterion</code>, <code>swappFilterTier</code></td></tr>
-			<tr><td>[405], [411], [412]</td><td><code>swappFiltersSetting</code>, <code>swappFilterTier</code></td></tr>
+			<tr><td>[405], [411], [412]</td><td><code>swappFilterSetting</code>, <code>swappFilterTier</code></td></tr>
 			<tr><td>[406] to [409]</td><td><code>swappFilterRelation</code>, <code>swappFilterTier</code></td></tr>
-			<tr><td>[410]</td><td><code>swappFiltersSetting</code>, <code>swappFilterTier</code></td></tr>
-			<tr><td>[415]</td><td><code>swappFiltersSetting</code>, <code>swappFiltersView</code></td></tr>
-			<tr><td>[416]</td><td><code>swappFiltersAcceptance</code>, <code>swappFiltersView</code></td></tr>
-			<tr><td>Accessibility</td><td><code>swappFiltersChoices</code>, for the words; <code>swappFiltersView</code></td></tr>
+			<tr><td>[410]</td><td><code>swappFilterSetting</code>, <code>swappFilterTier</code></td></tr>
+			<tr><td>[415]</td><td><code>swappFilterSetting</code>, <code>swappFiltersView</code></td></tr>
+			<tr><td>[416]</td><td><code>swappFilterAcceptance</code>, <code>swappFiltersView</code></td></tr>
+			<tr><td>Accessibility</td><td><code>swappFilterChoices</code>, for the words; <code>swappFiltersView</code></td></tr>
 		</tbody>
 		</table>
 
@@ -1152,27 +1215,23 @@
 			<tr><td>TE1</td><td>The properties, the comparisons, the relations and the starting values are those of T01, and each relation has a meaning in words</td><td>T01, Accessibility</td></tr>
 			<tr><td>TE2</td><td>For each property and each comparison, sppas has the function that is given to it, negated or not; so it is for each relation, with each compared length it can have</td><td>[401] to [404], [406], [409], [413]</td></tr>
 			<tr><td>TE3</td><td>An empty text, a regular expression that is not valid, a text instead of a number, a negative duration, and a percentage over 100 are refused, and why is said</td><td>[416]</td></tr>
-			<tr><td>TE4</td><td>Several texts are separated at the commas, without the spaces around them; a comma stays in a regular expression</td><td>[414]</td></tr>
+			<tr><td>TE4</td><td>A criterion is negated only when the contrary of its comparison is not a choice. Several texts are separated at the commas, without the spaces around them; a comma stays in a regular expression</td><td>[414]</td></tr>
 			<tr><td>TE5</td><td>A criterion that is refused is not added, and what was set has not changed</td><td>T02</td></tr>
 			<tr><td>TE6</td><td>When a criterion is removed, the others are in the same order</td><td>[415]</td></tr>
 			<tr><td>TE7</td><td>A setting that is serialized, then rebuilt, is the same, for each filter system</td><td>RO1, RO2</td></tr>
 			<tr><td>TE8</td><td>What the service did not give is ignored</td><td>error policy</td></tr>
-			<tr><td>TE9</td><td>Applying without any criterion is giving up</td><td>T04</td></tr>
+			<tr><td>TE9</td><td>Applying without any criterion is canceling</td><td>T04</td></tr>
 			<tr><td>TE10</td><td>The filtered tier is the one sppas gives with the same filters, with all the criteria and with at least one</td><td>[405], [411]</td></tr>
 			<tr><td>TE11</td><td>The filtered tier is empty when no annotation is kept, and the given tiers have not changed</td><td>T06</td></tr>
 			<tr><td>TE12</td><td>The labels are replaced by the name of the filter only when the user asked for it</td><td>[412]</td></tr>
 			<tr><td>TE13</td><td>"before" and "after", chosen together with two different delays, use their own; so do "overlaps" and "overlapped by", one with a duration and the other with a percentage</td><td>[407], [408]</td></tr>
-			<tr><td>TE14</td><td>The intersection is right between two tiers of intervals, and when one of them is made of points</td><td>[410]</td></tr>
-			<tr><td>TE15</td><td>The form contains a label for each field, one line per criterion with its button, and why a value is refused, linked to its field</td><td>[415], [416], Accessibility</td></tr>
+			<tr><td>TE14</td><td>The intersection is right between two tiers of intervals</td><td>[410]</td></tr>
+			<tr><td>TE15</td><td>The form contains a label for each field, the buttons, the table and the dialogs of the page of wxapp, one row per criterion that can be selected, and why a value is refused, linked to its field</td><td>[415], [416], Accessibility</td></tr>
 			<tr><td>TE16</td><td>The events of an app are not consumed, and nothing has changed</td><td>contract of <code>consumes()</code></td></tr>
 			<tr><td>TE17</td><td>Asking for the filtering raises an exception when the filters are not ready</td><td>error policy</td></tr>
+			<tr><td>TE18</td><td>When a tier has points, the intersection is disabled in the form, and is ignored if the page sends it; the tier is filtered</td><td>[410]</td></tr>
 		</tbody>
 		</table>
-
-		<p>
-			TE14 needs the correction of sppas (What is given to sppas), which also has its own tests,
-			with those of sppas.
-		</p>
 
 	</section>
 

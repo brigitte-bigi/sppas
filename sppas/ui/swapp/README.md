@@ -53,7 +53,7 @@ written. A place is kept that way, and nothing is patched in later.
   shows its nav and its help, and nothing else yet;
 - `app_convert/`: holds its code; the remediation of what a format cannot
   hold is designed and not written;
-- `services/deposit/`, `services/files/`: hold their code;
+- `services/deposit/`, `services/files/`, `services/filters/`: hold their code;
 - `services/options/`: holds the code of what the options panel of the
   desktop interface does -- one field per option, suited to its kind, and the
   values handed back to the app. The description on demand, the way back to
@@ -66,8 +66,8 @@ written. A place is kept that way, and nothing is patched in later.
   which the stylesheet hides, and the boot makes the items of the nav `inert`.
 
 A service has no page of its own: it is tried alone on a page of `app_test/`,
-`test_files.html` for the provision of files and `test_options.html` for the
-options.
+`test_files.html` for the provision of files, `test_options.html` for the
+options and `test_filters.html` for the filters.
 
 The unit tests are in `tests/swapp/`. The ones of what is not written yet
 fail: a failure there is expected, not a regression. The ones of the options
@@ -182,7 +182,7 @@ every app of swapp, and the ones to come.
 A service is not decided by the criterion above: it shows no content of its
 own. Each one has its design document in `services/`.
 
-Examples: the deposit, the provision of files, the options.
+Examples: the deposit, the provision of files, the options, the filters.
 
 
 ## Serving mechanism
