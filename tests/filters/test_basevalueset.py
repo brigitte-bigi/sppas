@@ -225,6 +225,43 @@ class TestBaseValueSet(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_values_are_not_shared(self):
+        """The values of a data are not the ones of another data nor of a copy."""
+        values = ["exact = a"]
+        d = sppasBaseValueSet()
+        d.append("a", values)
+        d.append("b", values)
+        c = d.copy()
+        d.get_value("a").append("contains = a")
+        self.assertEqual(["exact = a", "contains = a"], d.get_value("a"))
+        self.assertEqual(["exact = a"], d.get_value("b"))
+        self.assertEqual(["exact = a"], c.get_value("a"))
+        self.assertEqual(["exact = a"], values)
+
+    # -----------------------------------------------------------------------
+
+    def test_operators_without_values(self):
+        """The data of a set without values have an empty list of values."""
+        d = sppasBaseValueSet()
+        d.append("a", ["exact = a"])
+        d.append("b", ["exact = b"])
+        other = sppasFilteredSet()
+        other.append("a")
+        other.append("c")
+
+        res = d | other
+        self.assertIsInstance(res, sppasBaseValueSet)
+        self.assertEqual(["a", "b", "c"], list(res))
+        self.assertEqual(["exact = a"], res.get_value("a"))
+        self.assertEqual(list(), res.get_value("c"))
+
+        res = d & other
+        self.assertIsInstance(res, sppasBaseValueSet)
+        self.assertEqual(["a"], list(res))
+        self.assertEqual(["exact = a"], res.get_value("a"))
+
+    # -----------------------------------------------------------------------
+
     def test_filtered_set(self):
         """It is a filtered set, and it says what is added and removed."""
         d = sppasBaseValueSet()

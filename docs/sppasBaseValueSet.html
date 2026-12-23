@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+
+        <head>
+            
+            <title>sppas doc</title>
+
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+            <meta name="description" content="Python Class Documentation of sppasBaseValueSet. Manager for filtered data, each one with a list of values." />
+
+            <link rel="logo icon" href="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" id="wexa-theme" href="../sppas/ui/swapp/statics/clamming_theme.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/statics/clamming.css" type="text/css" />
+
+       </head>
+       
+       <body>
+        <header>
+
+            <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
+                Go to main content
+            </a>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
+                <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
+            </nav>
+        
+    <h1>sppas 5.2.1</h1>
+        <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
+        <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
+    </header>
+    <aside id="nav-book" class="book-toc-aside" aria-label="Table of contents">
+    <h1>Table of Contents</h1>
+    <ul>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.structs.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="sppasFilteredSet.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="sppas.src.anndata.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
+    </ul>
+    <ul id="toc"></ul>
+    <hr>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
+</aside>
+    <main id="main-content">
+    <section id="#sppas.src.filters" class="chapter nonumber">    <h1>Module sppas.src.filters</h1>
+<section id="#sppasBaseValueSet">
+<h2>Class sppasBaseValueSet</h2>
+
+<section>
+<h3 id="#description_sppasBaseValueSet">Description</h3>
+    <article class="docstring">
+<p><em>Manager for filtered data, each one with a list of values.</em></p>
+
+<p>A value is, for example, the string representing the filter which selected
+the data. The data are stored in a dictionary, so they must be hashable:</p>
+
+<ul>
+<li>key: a data</li>
+<li>value: the list of the values of this data</li>
+</ul>
+
+<p>When two sets are combined with the operators '|' or '&amp;', the values of
+a data which is in both sets are merged. The data of a sppasFilteredSet(),
+which has no values, are considered with an empty list of values.</p>
+
+<h5>Example</h5>
+
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">fs1</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">fs1</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"item1"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"startswith = i"</span><span class="p">])</span>
+ <span class="o">&gt;</span> <span class="kc">True</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">fs2</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">fs2</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"item1"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"endswith = 1"</span><span class="p">])</span>
+ <span class="o">&gt;</span> <span class="kc">True</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">fs</span> <span class="o">=</span> <span class="n">fs1</span> <span class="o">&amp;</span> <span class="n">fs2</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">fs</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="s2">"item1"</span><span class="p">)</span>
+ <span class="o">&gt;</span> <span class="p">[</span><span class="s1">'startswith = i'</span><span class="p">,</span> <span class="s1">'endswith = 1'</span><span class="p">]</span>
+</code></pre></div>
+
+    </article>
+</section>
+<section>
+<h3 id="#constructor_sppasBaseValueSet">Constructor</h3>
+<h4>__init__</h4>
+
+    <article class="docstring">
+<p><em>Create a sppasBaseValueSet instance.</em></p>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Create a sppasBaseValueSet instance."""</span>
+    <span class="nb">super</span><span class="p">(</span><span class="n">sppasBaseValueSet</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#public_fct_sppasBaseValueSet">Public functions</h3>
+<h4>get_value</h4>
+
+    <article class="docstring">
+<p><em>Return the values of a data.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>data</strong>: (<em>object</em>)</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> | None) The values, or None if the data is not in the set</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the values of a data.</span>
+
+<span class="sd">        :param data: (object)</span>
+<span class="sd">        :return: (list | None) The values, or None if the data is not in the set</span>
+
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>append</h4>
+
+    <article class="docstring">
+<p><em>Append a data in the data set, with the given values.</em></p>
+
+<p>If the data is already in the set, the given values are added to the
+ones it has.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>data</strong>: (<em>object</em>)</li>
+<li><strong>value</strong>: (<em>list</em>) The values of the data</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: The given value is not a list</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>) Added or not</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">append</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Append a data in the data set, with the given values.</span>
+
+<span class="sd">        If the data is already in the set, the given values are added to the</span>
+<span class="sd">        ones it has.</span>
+
+<span class="sd">        :param data: (object)</span>
+<span class="sd">        :param value: (list) The values of the data</span>
+<span class="sd">        :raises: sppasTypeError: The given value is not a list</span>
+<span class="sd">        :return: (bool) Added or not</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">sppasTypeError</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s1">'list'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">[</span><span class="n">data</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">[</span><span class="n">data</span><span class="p">]</span> <span class="o">+</span> <span class="n">value</span><span class="p">))</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">[</span><span class="n">data</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">True</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>remove</h4>
+
+    <article class="docstring">
+<p><em>Remove the data of the data set, and its values.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>data</strong>: (<em>object</em>)</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>) Removed or not</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Remove the data of the data set, and its values.</span>
+
+<span class="sd">        :param data: (object)</span>
+<span class="sd">        :return: (bool) Removed or not</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">:</span>
+        <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">[</span><span class="n">data</span><span class="p">]</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>copy</h4>
+
+    <article class="docstring">
+<p><em>Return a new set with the same data and the same values.</em></p>
+
+<p>The data are not copied: they are shared by both sets.</p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(sppasBaseValueSet)</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">copy</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a new set with the same data and the same values.</span>
+
+<span class="sd">        The data are not copied: they are shared by both sets.</span>
+
+<span class="sd">        :return: (sppasBaseValueSet)</span>
+
+<span class="sd">        """</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">:</span>
+        <span class="n">d</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">[</span><span class="n">data</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">d</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#private_fct_sppasBaseValueSet">Private functions</h3>
+<h4>_get_other_value</h4>
+
+    <article class="docstring">
+<p><em>Return the values a data has in another set.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>other</strong>: (sppasFilteredSet)</li>
+<li><strong>data</strong>: (<em>object</em>) A data of the other set</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>) An empty list if the other set has no values</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_other_value</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the values a data has in another set.</span>
+
+<span class="sd">        :param other: (sppasFilteredSet)</span>
+<span class="sd">        :param data: (object) A data of the other set</span>
+<span class="sd">        :return: (list) An empty list if the other set has no values</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">sppasBaseValueSet</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">other</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#overloads_sppasBaseValueSet">Overloads</h3>
+<h4>__iter__</h4>
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+        <span class="k">yield</span> <span class="n">data</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__eq__</h4>
+
+    <article class="docstring">
+<p><em>Check if data sets are equals, i.e. same data with same values.</em></p>
+
+<p>The values are ignored if the other one has no values.</p>
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>other</strong></li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__eq__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Check if data sets are equals, i.e. same data with same values.</span>
+
+<span class="sd">        The values are ignored if the other one has no values.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">super</span><span class="p">(</span><span class="n">sppasBaseValueSet</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__eq__</span><span class="p">(</span><span class="n">other</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">sppasBaseValueSet</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">[</span><span class="n">data</span><span class="p">])</span> <span class="o">!=</span> <span class="nb">set</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">data</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">True</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__or__</h4>
+
+    <article class="docstring">
+<p><em>Implements the '|' operator between 2 data sets.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>other</strong>: (sppasFilteredSet)</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(sppasBaseValueSet) Union of two filtered sets.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__or__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Implements the '|' operator between 2 data sets.</span>
+
+<span class="sd">        :param other: (sppasFilteredSet)</span>
+<span class="sd">        :return: (sppasBaseValueSet) Union of two filtered sets.</span>
+
+<span class="sd">        """</span>
+    <span class="n">_d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">other</span><span class="p">:</span>
+        <span class="n">_d</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_other_value</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">data</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">_d</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__and__</h4>
+
+    <article class="docstring">
+<p><em>Implements the '&amp;' operator between 2 data sets.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>other</strong>: (sppasFilteredSet)</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(sppasBaseValueSet) Intersection of two filtered sets.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__and__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Implements the '&amp;' operator between 2 data sets.</span>
+
+<span class="sd">        :param other: (sppasFilteredSet)</span>
+<span class="sd">        :return: (sppasBaseValueSet) Intersection of two filtered sets.</span>
+
+<span class="sd">        """</span>
+    <span class="n">_d</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_set</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">other</span><span class="p">:</span>
+            <span class="n">_d</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+            <span class="n">_d</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_other_value</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">data</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">_d</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+</section>    </section>    </main>
+    
+            <footer>
+                <p class="copyright">Copyright (C) 2011-2026  Brigitte Bigi, CNRS</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
+            </footer>
+        
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="../sppas/ui/swapp/whakerexa/wexa_statics/js/wexa.loader.js"
+            data-base="../sppas/ui/swapp/whakerexa/wexa_statics/"
+            data-extras="js/extras/book.js"
+            data-themes-base="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/themes/"
+            data-themes="clamming_theme:../sppas/ui/swapp/statics/clamming_theme.css"
+            data-default="clamming_theme" ></script>
+
+</body>
+</html>

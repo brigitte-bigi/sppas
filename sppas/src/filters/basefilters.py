@@ -89,13 +89,9 @@ class sppasBaseFilters:
         :raises: sppasKeyError: Invalid argument for the given comparator.
 
         """
-        names = ["logic_bool"]
-        for name in comparator.get_function_names():
-            names.append(name)
-            names.append("not_" + name)
-
+        names = sppasBaseFilters._get_predicate_names(comparator)
         for func_name in kwargs:
-            if func_name not in names:
+            if func_name != "logic_bool" and func_name not in names:
                 raise sppasKeyError("kwargs", func_name)
 
     # -----------------------------------------------------------------------
@@ -143,3 +139,19 @@ class sppasBaseFilters:
                 f_functions.append((comparator.get(func_name), value, logical_not))
 
         return f_functions
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _get_predicate_names(comparator: sppasBaseComparator) -> list:
+        """Return the names of the functions, without and with "not_".
+
+        :param comparator: (sppasBaseComparator)
+        :return: (list) List of strings
+
+        """
+        names = list()
+        for name in comparator.get_function_names():
+            names.append(name)
+            names.append("not_" + name)
+        return names

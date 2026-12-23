@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+
+        <head>
+            
+            <title>sppas doc</title>
+
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+            <meta name="description" content="Python Class Documentation of sppasTips. Manage a set of tips." />
+
+            <link rel="logo icon" href="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" id="wexa-theme" href="../sppas/ui/swapp/statics/clamming_theme.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/statics/clamming.css" type="text/css" />
+
+       </head>
+       
+       <body>
+        <header>
+
+            <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
+                Go to main content
+            </a>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
+                <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
+            </nav>
+        
+    <h1>sppas 5.2.1</h1>
+        <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
+        <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
+    </header>
+    <aside id="nav-book" class="book-toc-aside" aria-label="Table of contents">
+    <h1>Table of Contents</h1>
+    <ul>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.structs.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="sppasMetaInfo.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="sppas.src.anndata.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
+    </ul>
+    <ul id="toc"></ul>
+    <hr>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
+</aside>
+    <main id="main-content">
+    <section id="#sppas.src.filters" class="chapter nonumber">
+    <h1>sppas.src.filters module</h1>
+    <section id="readme">
+
+<h2>Purpose</h2>
+
+<p>The main principle is to create base classes and methods to allow the definition of a predicate, or a combination of predicates, that will be used as parameters to create a filter of a set of entries, 
+for example with name <code>SomeFilter.predicate(comparator=value)</code>.</p>
+
+<p>Comparators are implemented to filter strings, dates or numbers. Other comparators can be added further.</p>
+
+<h3>Pattern selection</h3>
+
+<p>Pattern selection is an important part to extract data and is obviously an important part of any filtering system. 
+Thus, the following functions are proposed:</p>
+
+<ul>
+<li>exact match: predicate(exact = P) is true if the string strictly corresponds to the pattern P;</li>
+<li>contains: predicate(contains = P) is true if the string contains the expected pattern P;</li>
+<li>starts with, predicate(startswith = P) is true if the string starts with the expected pattern P;</li>
+<li>ends with, predicate(endswith = P) is true if the string ends with the expected pattern P.</li>
+</ul>
+
+<p>All these matches can be reversed to represent respectively: not exactly match, not contains, not starts with or not ends with.
+Moreover, this pattern matching can be either case-sensitive or not: the prefix 'i' makes it case-insensitive, like in predicate(iexact = P), and the prefix 'a' makes it both case-insensitive and diacritics-insensitive, like in predicate(aexact = P). And for complex search, a selection based on regular expressions is available for advanced users, as predicate(regexp = R), where R is the expected regexp. It is true if R is found anywhere in the string. </p>
+
+<h3>Filtering dates</h3>
+
+<p>The following comparators allow to compare dates:</p>
+
+<ul>
+<li>equal to compare equality between two dates</li>
+<li>lt to compare if the first date is lower than the second one</li>
+<li>either 'le' or 'before' can be used to test if the first datetime is before or equal to the second datetime</li>
+<li>gt to compare if the first date is greater than the second one</li>
+<li>'ge', or 'after' can be used to test if the first datetime is after or equal to the second datetime</li>
+</ul>
+
+<h3>Filtering numbers</h3>
+
+<p>The comparators equal, lt, le, gt and ge allow to compare numbers. Both numbers must be of the same type:
+either 'int' or 'float'.</p>
+
+<h3>Filtering lists</h3>
+
+<p>The comparators leq, lne, lgt, llt, lle and lge allow to compare the number of elements of a list with a number.</p>
+
+<h3>Multiple selections</h3>
+
+<p>A multiple pattern selection as well as dates can be expressed with the operator ”|” to represent the logical ”or” and the operator ”&amp;” to represent the logical ”and”, with for example the filters of the class <code>PersonFilter</code>, described below:</p>
+
+<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">startswith</span><span class="o">=</span><span class="s2">"pa"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">f</span><span class="o">.</span><span class="n">birthdate</span><span class="p">(</span><span class="n">after</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">date</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+</code></pre></div>
+
+<h3>Values of the filtered data</h3>
+
+<p>The result of a filter is a <code>sppasFilteredSet</code>: it contains the data which were selected. With a <code>sppasBaseValueSet</code>,
+each data has a list of values, for example the strings representing the filters which selected it. When two sets are
+combined with "|" or "&amp;", the values of a data which is in both sets are merged.
+These strings are given by <code>fix_function_values()</code> of <code>sppasBaseValueFilters</code>, a subclass of <code>sppasBaseFilters</code>.</p>
+
+<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">[</span><span class="s2">"startswith = pa"</span><span class="p">])</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">data</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</code></pre></div>
+
+<h2>Subclass example</h2>
+
+<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="k">class</span><span class="w"> </span><span class="nc">PersonFilter</span><span class="p">(</span><span class="n">sppasBaseFilters</span><span class="p">):</span>
+<span class="o">&gt;&gt;&gt;</span>    <span class="k">def</span><span class="w"> </span><span class="nf">name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sppasFilteredSet</span><span class="p">:</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="c1"># extract the information from the arguments</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">string_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="c1"># search for the persons matching the given filters</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">data</span> <span class="o">=</span> <span class="n">sppasFilteredSet</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
+<span class="o">&gt;&gt;&gt;</span>            <span class="n">is_matching</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">string_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>            <span class="k">if</span> <span class="n">is_matching</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+<span class="o">&gt;&gt;&gt;</span>                <span class="c1"># Store the item of the object</span>
+<span class="o">&gt;&gt;&gt;</span>                <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="k">return</span> <span class="n">data</span>
+<span class="o">&gt;&gt;&gt;</span>    <span class="k">def</span><span class="w"> </span><span class="nf">birthdate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sppasFilteredSet</span><span class="p">:</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasDatetimeComparator</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">date_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="n">data</span> <span class="o">=</span> <span class="n">sppasFilteredSet</span><span class="p">()</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
+<span class="o">&gt;&gt;&gt;</span>            <span class="k">if</span> <span class="n">sppasDatetimeComparator</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">birthdate</span><span class="p">,</span> <span class="n">date_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+<span class="o">&gt;&gt;&gt;</span>                <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span>        <span class="k">return</span> <span class="n">data</span>
+</code></pre></div>
+
+<p>Typical usage of such class is:</p>
+
+<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">f</span> <span class="o">=</span> <span class="n">PersonFilter</span><span class="p">(</span><span class="n">persons</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">icontains</span><span class="o">=</span><span class="s2">"Arthur"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">startswith</span><span class="o">=</span><span class="s2">"pa"</span><span class="p">,</span> <span class="n">not_endswith</span><span class="o">=</span><span class="s1">'a'</span><span class="p">,</span> <span class="n">logic_bool</span><span class="o">=</span><span class="s2">"and"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">startswith</span><span class="o">=</span><span class="s2">"pa"</span><span class="p">)</span> <span class="o">|</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">startswith</span><span class="o">=</span><span class="s2">"ta"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">startswith</span><span class="o">=</span><span class="s2">"pa"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">(</span><span class="n">startswith</span><span class="o">=</span><span class="s2">"ta"</span><span class="p">)</span>
+</code></pre></div>
+
+
+
+    </section>
+
+<h2>List of classes</h2>
+
+        <section class="cards-panel">
+        <article class="card">
+            <div class="card-header"><span>1</span></div>
+            <div class="card-body">
+                <h3>sppasBaseComparator</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasBaseComparator" class="wexa-link" data-target="_self" href="sppasBaseComparator.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>2</span></div>
+            <div class="card-body">
+                <h3>sppasStringComparator</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasStringComparator" class="wexa-link" data-target="_self" href="sppasStringComparator.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>3</span></div>
+            <div class="card-body">
+                <h3>sppasDatetimeComparator</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasDatetimeComparator" class="wexa-link" data-target="_self" href="sppasDatetimeComparator.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>4</span></div>
+            <div class="card-body">
+                <h3>sppasNumericComparator</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasNumericComparator" class="wexa-link" data-target="_self" href="sppasNumericComparator.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>5</span></div>
+            <div class="card-body">
+                <h3>sppasListComparator</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasListComparator" class="wexa-link" data-target="_self" href="sppasListComparator.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>6</span></div>
+            <div class="card-body">
+                <h3>sppasBaseFilters</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasBaseFilters" class="wexa-link" data-target="_self" href="sppasBaseFilters.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>7</span></div>
+            <div class="card-body">
+                <h3>sppasBaseValueFilters</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasBaseValueFilters" class="wexa-link" data-target="_self" href="sppasBaseValueFilters.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>8</span></div>
+            <div class="card-body">
+                <h3>sppasFilteredSet</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasFilteredSet" class="wexa-link" data-target="_self" href="sppasFilteredSet.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>9</span></div>
+            <div class="card-body">
+                <h3>sppasBaseValueSet</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-sppasBaseValueSet" class="wexa-link" data-target="_self" href="sppasBaseValueSet.html">Read me →</a>
+            </div>
+        </article>
+        </section>
+    </section>    </main>
+    
+            <footer>
+                <p class="copyright">Copyright (C) 2011-2026  Brigitte Bigi, CNRS</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
+            </footer>
+        
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="../sppas/ui/swapp/whakerexa/wexa_statics/js/wexa.loader.js"
+            data-base="../sppas/ui/swapp/whakerexa/wexa_statics/"
+            data-extras="js/extras/book.js"
+            data-themes-base="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/themes/"
+            data-themes="clamming_theme:../sppas/ui/swapp/statics/clamming_theme.css"
+            data-default="clamming_theme" ></script>
+
+</body>
+</html>

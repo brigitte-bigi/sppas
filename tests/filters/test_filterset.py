@@ -93,6 +93,20 @@ class TestFilterSet(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_remove_in_loop(self):
+        """All the items can be removed during the iteration."""
+        d = sppasFilteredSet()
+        for i in range(6):
+            d.append(i)
+        items = list()
+        for item in d:
+            items.append(item)
+            d.remove(item)
+        self.assertEqual([0, 1, 2, 3, 4, 5], items)
+        self.assertEqual(0, len(d))
+
+    # -----------------------------------------------------------------------
+
     def test_copy(self):
         """Test the copy of a data set."""
 

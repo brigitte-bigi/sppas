@@ -37,13 +37,12 @@ either 'int' or 'float'.
 
 The comparators leq, lne, lgt, llt, lle and lge allow to compare the number of elements of a list with a number.
 
-
 ### Multiple selections
 
-A multiple pattern selection as well as dates can be expressed with the operator ”|” to represent the logical ”or” and the operator ”&” to represent the logical ”and”, with for example:
+A multiple pattern selection as well as dates can be expressed with the operator ”|” to represent the logical ”or” and the operator ”&” to represent the logical ”and”, with for example the filters of the class `PersonFilter`, described below:
 
-```
-SelStr(startswith=P1) & SelDate(after=d)
+```python
+>>> f.name(startswith="pa") & f.birthdate(after=datetime.date(2000, 1, 1))
 ```
 
 ### Values of the filtered data
@@ -62,9 +61,7 @@ These strings are given by `fix_function_values()` of `sppasBaseValueFilters`, a
 ## Subclass example
 
 ```python
->>> class PersonFilter:
->>>    def __init__(self, obj):
->>>        self.__obj = obj
+>>> class PersonFilter(sppasBaseFilters):
 >>>    def name(self, **kwargs) -> sppasFilteredSet:
 >>>        comparator = sppasStringComparator()
 >>>        # extract the information from the arguments
@@ -73,10 +70,20 @@ These strings are given by `fix_function_values()` of `sppasBaseValueFilters`, a
 >>>        string_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
 >>>        # search for the persons matching the given filters
 >>>        data = sppasFilteredSet()
->>>        for item in self.__obj:
+>>>        for item in self._obj:
 >>>            is_matching = sppasStringComparator.match(item.name, string_functions, logic_bool)
 >>>            if is_matching is True:
 >>>                # Store the item of the object
+>>>                data.append(item)
+>>>        return data
+>>>    def birthdate(self, **kwargs) -> sppasFilteredSet:
+>>>        comparator = sppasDatetimeComparator()
+>>>        sppasBaseFilters.test_args(comparator, **kwargs)
+>>>        logic_bool = sppasBaseFilters.fix_logic_bool(**kwargs)
+>>>        date_functions = sppasBaseFilters.fix_functions(comparator, **kwargs)
+>>>        data = sppasFilteredSet()
+>>>        for item in self._obj:
+>>>            if sppasDatetimeComparator.match(item.birthdate, date_functions, logic_bool) is True:
 >>>                data.append(item)
 >>>        return data
 ```

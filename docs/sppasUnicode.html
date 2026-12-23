@@ -272,6 +272,69 @@ View Source
     </details>
 
 
+<h4>remove_diacritics</h4>
+
+    <article class="docstring">
+<p><em>Remove the diacritics and replace the letters œ, æ, ø and ß.</em></p>
+
+<p>These letters are replaced by "oe", "ae", "o" and "ss". All the other
+characters are kept.</p>
+
+<p>The diacritics are the characters of the Unicode block "Combining
+Diacritical Marks". The vowel signs of the scripts which have some,
+like Devanagari or Thai, are not in this block: they are kept.</p>
+
+<h5>Example</h5>
+
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="s2">"São Tomé 日本語"</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+ <span class="o">&gt;</span> <span class="s2">"Sao Tome 日本語"</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="s2">"cœur"</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+ <span class="o">&gt;</span> <span class="s2">"coeur"</span>
+</code></pre></div>
+
+<h5>Returns</h5>
+
+<ul>
+<li>unicode</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">remove_diacritics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Remove the diacritics and replace the letters œ, æ, ø and ß.</span>
+
+<span class="sd">        These letters are replaced by "oe", "ae", "o" and "ss". All the other</span>
+<span class="sd">        characters are kept.</span>
+
+<span class="sd">        The diacritics are the characters of the Unicode block "Combining</span>
+<span class="sd">        Diacritical Marks". The vowel signs of the scripts which have some,</span>
+<span class="sd">        like Devanagari or Thai, are not in this block: they are kept.</span>
+
+<span class="sd">        :example:</span>
+<span class="sd">        &gt;&gt;&gt; sppasUnicode("São Tomé 日本語").remove_diacritics()</span>
+<span class="sd">        "Sao Tome 日本語"</span>
+<span class="sd">        &gt;&gt;&gt; sppasUnicode("cœur").remove_diacritics()</span>
+<span class="sd">        "coeur"</span>
+
+<span class="sd">        :returns: unicode</span>
+
+<span class="sd">        """</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s1">'NFD'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">unicode</span><span class="p">())</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'[̀-ͯ]'</span><span class="p">,</span> <span class="s1">''</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">letter</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__LATIN_LETTERS</span><span class="p">:</span>
+        <span class="n">e</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">letter</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__LATIN_LETTERS</span><span class="p">[</span><span class="n">letter</span><span class="p">])</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_entry</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s1">'NFC'</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>is_restricted_ascii</h4>
 
     <article class="docstring">

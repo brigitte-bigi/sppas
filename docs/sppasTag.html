@@ -40,7 +40,7 @@
     <aside id="nav-book" class="book-toc-aside" aria-label="Table of contents">
     <h1>Table of Contents</h1>
     <ul>
-<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.structs.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.filters.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
 <li><a role="button" tabindex="0" id="nav-prev-class" href="sppasLabel.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
 <li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
 <li><a role="button" tabindex="0" id="nav-next-class" href="sppasFuzzyPoint.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
@@ -297,7 +297,9 @@ View Source
         <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">AnnDataTypeError</span><span class="p">(</span><span class="n">tag_content</span><span class="p">,</span> <span class="s1">'int'</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">tag_type</span> <span class="o">==</span> <span class="s1">'bool'</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">tag_content</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'False'</span><span class="p">,</span> <span class="s1">'True'</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">tag_content</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'false'</span><span class="p">:</span>
+            <span class="n">tag_content</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">else</span><span class="p">:</span>
             <span class="n">tag_content</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">tag_content</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">tag_type</span> <span class="o">==</span> <span class="s1">'point'</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">tag_content</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>

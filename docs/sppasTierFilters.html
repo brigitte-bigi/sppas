@@ -159,6 +159,52 @@ View Source
 </section>
 <section>
 <h3 id="#public_fct_sppasTierFilters">Public functions</h3>
+<h4>test_args</h4>
+
+    <article class="docstring">
+<p><em>Raise an exception if any of the kwargs is not correct.</em></p>
+
+<p>Overridden to accept "logic<em>bool</em>label", the predicate between labels.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>comparator</strong>: (sppasBaseComparator)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasKeyError</em>: Invalid argument for the given comparator.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Raise an exception if any of the kwargs is not correct.</span>
+
+<span class="sd">        Overridden to accept "logic_bool_label", the predicate between labels.</span>
+
+<span class="sd">        :param comparator: (sppasBaseComparator)</span>
+<span class="sd">        :raises: sppasKeyError: Invalid argument for the given comparator.</span>
+
+<span class="sd">        """</span>
+    <span class="n">arguments</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s1">'logic_bool_label'</span><span class="p">:</span>
+            <span class="n">arguments</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+    <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">arguments</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>tag</h4>
 
     <article class="docstring">
@@ -209,13 +255,13 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasTagCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">tag_logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">label_logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool_label</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">tag_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">tag_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">tag_logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">label_logic_bool</span> <span class="o">=</span> <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">__fix_logic_bool_label</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">tag_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">tag_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">sppasAnnSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
         <span class="n">is_matching</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">annotation</span><span class="o">.</span><span class="n">get_labels</span><span class="p">():</span>
             <span class="n">is_matching</span> <span class="o">=</span> <span class="n">label</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">tag_functions</span><span class="p">,</span> <span class="n">tag_logic_bool</span><span class="p">)</span>
@@ -273,12 +319,12 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasDurationCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">dur_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">dur_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">dur_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">dur_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">sppasAnnSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
         <span class="n">location</span> <span class="o">=</span> <span class="n">annotation</span><span class="o">.</span><span class="n">get_location</span><span class="p">()</span>
         <span class="n">is_matching</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">match_duration</span><span class="p">(</span><span class="n">dur_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_matching</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
@@ -331,12 +377,12 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasLocalizationCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">loc_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">loc_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">loc_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">loc_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">sppasAnnSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
         <span class="n">location</span> <span class="o">=</span> <span class="n">annotation</span><span class="o">.</span><span class="n">get_location</span><span class="p">()</span>
         <span class="n">is_matching</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">match_localization</span><span class="p">(</span><span class="n">loc_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_matching</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
@@ -355,7 +401,7 @@ View Source
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>kwargs</strong>: logic_bool/any sppasListCompare() method.</li>
+<li><strong>kwargs</strong>: logic_bool/any sppasListComparator() method.</li>
 </ul>
 
 <h5>Returns</h5>
@@ -379,20 +425,20 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">nlab</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Apply functions on number of labels in annotations.</span>
 
-<span class="sd">        :param kwargs: logic_bool/any sppasListCompare() method.</span>
+<span class="sd">        :param kwargs: logic_bool/any sppasListComparator() method.</span>
 <span class="sd">        :returns: (sppasAnnSet)</span>
 
 <span class="sd">        :Example:</span>
 <span class="sd">        &gt;&gt;&gt; f.nlab(leq=1)</span>
 
 <span class="sd">        """</span>
-    <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasListCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">nlab_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">nlab_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasListComparator</span><span class="p">()</span>
+    <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">nlab_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">nlab_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">sppasAnnSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="n">annotation</span><span class="o">.</span><span class="n">get_labels</span><span class="p">()</span>
         <span class="n">matches</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">func</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">logical_not</span> <span class="ow">in</span> <span class="n">nlab_functions</span><span class="p">:</span>
@@ -416,6 +462,10 @@ View Source
 
     <article class="docstring">
 <p><em>Apply functions of relations between localizations of annotations.</em></p>
+
+<p>An annotation is selected if it has at least one of the relations.
+Each function can be prefixed with 'not_': it means that the
+annotation has this relation with none of the ones of the other tier.</p>
 
 <h5>Parameters</h5>
 
@@ -456,6 +506,10 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">rel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other_tier</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Apply functions of relations between localizations of annotations.</span>
 
+<span class="sd">        An annotation is selected if it has at least one of the relations.</span>
+<span class="sd">        Each function can be prefixed with 'not_': it means that the</span>
+<span class="sd">        annotation has this relation with none of the ones of the other tier.</span>
+
 <span class="sd">        :param other_tier: the tier to be in relation with.</span>
 <span class="sd">        :param args: any sppasIntervalCompare() method.</span>
 <span class="sd">        :param kwargs: any option of the methods.</span>
@@ -476,11 +530,11 @@ View Source
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasIntervalCompare</span><span class="p">()</span>
     <span class="n">rel_functions</span> <span class="o">=</span> <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">__fix_relation_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">sppasAnnSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="p">:</span>
         <span class="n">location</span> <span class="o">=</span> <span class="n">annotation</span><span class="o">.</span><span class="n">get_location</span><span class="p">()</span>
         <span class="n">match_values</span> <span class="o">=</span> <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">__connect</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">other_tier</span><span class="p">,</span> <span class="n">rel_functions</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">match_values</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">annotation</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">match_values</span><span class="p">)))</span>
+            <span class="n">data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">annotation</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">match_values</span><span class="p">)))</span>
     <span class="k">return</span> <span class="n">data</span>
 </code></pre></div>
 
@@ -529,7 +583,7 @@ View Source
         <span class="k">elif</span> <span class="n">tier</span><span class="o">.</span><span class="n">is_int</span><span class="p">():</span>
             <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">tier</span><span class="o">.</span><span class="n">is_bool</span><span class="p">():</span>
-            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">sppasTag</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">tag_type</span><span class="o">=</span><span class="s1">'bool'</span><span class="p">)</span><span class="o">.</span><span class="n">get_typed_content</span><span class="p">()</span>
     <span class="k">elif</span> <span class="n">sfilter</span> <span class="o">==</span> <span class="s1">'loc'</span><span class="p">:</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">tier</span><span class="o">.</span><span class="n">get_first_point</span><span class="p">()</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">get_midpoint</span><span class="p">(),</span> <span class="nb">int</span><span class="p">):</span>
@@ -547,6 +601,53 @@ View Source
 </section>
 <section>
 <h3 id="#protected_fct_sppasTierFilters">Protected functions</h3>
+<h4>__fix_logic_bool_label</h4>
+
+    <article class="docstring">
+<p><em>Return the value of the logic boolean predicate between labels.</em></p>
+
+<p>Expect the "logic<em>bool</em>label" argument.</p>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasValueError</em>: Invalid logic bool label value.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) "all" or "any". By default, "any" is returned.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">__fix_logic_bool_label</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the value of the logic boolean predicate between labels.</span>
+
+<span class="sd">        Expect the "logic_bool_label" argument.</span>
+
+<span class="sd">        :raises: sppasValueError: Invalid logic bool label value.</span>
+<span class="sd">        :return: (str) "all" or "any". By default, "any" is returned.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="s1">'logic_bool_label'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'any'</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s1">'logic_bool_label'</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'all'</span><span class="p">,</span> <span class="s1">'any'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">sppasValueError</span><span class="p">(</span><span class="s1">'logic_bool_label'</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">value</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>__fix_relation_functions</h4>
 
     <article class="docstring">
@@ -606,14 +707,46 @@ View Source
 <span class="k">def</span><span class="w"> </span><span class="nf">__connect</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">other_tier</span><span class="p">,</span> <span class="n">rel_functions</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Find connections between location and the other tier."""</span>
     <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">func</span><span class="p">,</span> <span class="n">complement</span> <span class="ow">in</span> <span class="n">rel_functions</span><span class="p">:</span>
+        <span class="n">is_connected</span> <span class="o">=</span> <span class="n">sppasTierFilters</span><span class="o">.</span><span class="n">__is_connected</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">other_tier</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">complement</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">and</span> <span class="n">is_connected</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'not_'</span> <span class="o">+</span> <span class="n">func</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">complement</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">and</span> <span class="n">is_connected</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">func</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">values</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__is_connected</h4>
+
+    <article class="docstring">
+<p><em>Return True if location is in relation with the other tier.</em></p>
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>location</strong></li>
+<li><strong>other_tier</strong></li>
+<li><strong>func</strong></li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">__is_connected</span><span class="p">(</span><span class="n">location</span><span class="p">,</span> <span class="n">other_tier</span><span class="p">,</span> <span class="n">func</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return True if location is in relation with the other tier."""</span>
     <span class="k">for</span> <span class="n">other_ann</span> <span class="ow">in</span> <span class="n">other_tier</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">localization</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="n">location</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">other_loc</span><span class="p">,</span> <span class="n">other_score</span> <span class="ow">in</span> <span class="n">other_ann</span><span class="o">.</span><span class="n">get_location</span><span class="p">():</span>
-                <span class="k">for</span> <span class="n">func_name</span><span class="p">,</span> <span class="n">complement</span> <span class="ow">in</span> <span class="n">rel_functions</span><span class="p">:</span>
-                    <span class="n">is_connected</span> <span class="o">=</span> <span class="n">func_name</span><span class="p">(</span><span class="n">localization</span><span class="p">,</span> <span class="n">other_loc</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">is_connected</span><span class="p">:</span>
-                        <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">func_name</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">values</span>
+                <span class="k">if</span> <span class="n">func</span><span class="p">(</span><span class="n">localization</span><span class="p">,</span> <span class="n">other_loc</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span>
 </code></pre></div>
 
     </details>

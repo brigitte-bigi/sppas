@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,13 +41,10 @@ if the feature is not enabled.
 
 """
 
-import logging
-
-logging.debug("********** Initializing SPPAS src package ************")
-
 # Global data structures and utilities
 from .utils import *
 from .structs import *
+from .filters import *
 from .calculus import *
 
 # Data structures to manage files to work with and data knowledge files

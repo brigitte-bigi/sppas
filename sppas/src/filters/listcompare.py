@@ -40,7 +40,6 @@
 """
 
 from sppas.core.coreutils import sppasTypeError
-from sppas.src.utils.datatype import sppasType
 
 from .basecompare import sppasBaseComparator
 
@@ -49,6 +48,18 @@ from .basecompare import sppasBaseComparator
 
 class sppasListComparator(sppasBaseComparator):
     """Comparison methods for the number of elements of a list.
+
+    The number to compare with is an int, a float, or a string representing
+    one of them.
+
+    :example:
+    >>> lc = sppasListComparator()
+    >>> lc.leq(["a", "b"], 2)
+    True
+    >>> lc.get('llt')(["a", "b"], 2.5)
+    True
+    >>> lc.lge(["a", "b"], "3")
+    False
 
     """
 
@@ -67,21 +78,48 @@ class sppasListComparator(sppasBaseComparator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def leq(elements, x):
-        """Return True if number of elements in the list is equal to x.
+    def _check_elements(elements) -> None:
+        """Raise sppasTypeError if the given parameter is not a list.
 
-        :param elements: (list)
-        :param x: (int)
-        :raises: sppasTypeError: Invalid type of elements or x
-        :return: (bool)
+        :param elements: (list|tuple) The elements to be checked.
+        :raises: sppasTypeError: elements is not of the expected type
 
         """
         if isinstance(elements, (list, tuple)) is False:
             raise sppasTypeError(elements, "list")
-        if sppasType().is_number(x) is False:
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _fix_number(x):
+        """Return the number represented by the given parameter.
+
+        :param x: (int|float|str) A number
+        :raises: sppasTypeError: x does not represent a number
+        :return: (int|float)
+
+        """
+        if isinstance(x, int) is True:
+            return x
+        try:
+            return float(x)
+        except (TypeError, ValueError):
             raise sppasTypeError(x, "int/float")
 
-        x = int(x)
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def leq(elements, x):
+        """Return True if number of elements in the list is equal to x.
+
+        :param elements: (list)
+        :param x: (int|float|str) A number
+        :raises: sppasTypeError: Invalid type of elements or x
+        :return: (bool)
+
+        """
+        sppasListComparator._check_elements(elements)
+        x = sppasListComparator._fix_number(x)
         return len(elements) == x
 
     # -----------------------------------------------------------------------
@@ -91,17 +129,13 @@ class sppasListComparator(sppasBaseComparator):
         """Return True if number of elements in the list is not equal to x.
 
         :param elements: (list)
-        :param x: (int)
+        :param x: (int|float|str) A number
         :raises: sppasTypeError: Invalid type of elements or x
         :return: (bool)
 
         """
-        if isinstance(elements, (list, tuple)) is False:
-            raise sppasTypeError(elements, "list")
-        if sppasType().is_number(x) is False:
-            raise sppasTypeError(x, "int/float")
-
-        x = int(x)
+        sppasListComparator._check_elements(elements)
+        x = sppasListComparator._fix_number(x)
         return len(elements) != x
 
     # -----------------------------------------------------------------------
@@ -111,17 +145,13 @@ class sppasListComparator(sppasBaseComparator):
         """Return True if number of elements in the list is greater than x.
 
         :param elements: (list)
-        :param x: (int)
+        :param x: (int|float|str) A number
         :raises: sppasTypeError: Invalid type of elements or x
         :return: (bool)
 
         """
-        if isinstance(elements, (list, tuple)) is False:
-            raise sppasTypeError(elements, "list")
-        if sppasType().is_number(x) is False:
-            raise sppasTypeError(x, "int/float")
-
-        x = int(x)
+        sppasListComparator._check_elements(elements)
+        x = sppasListComparator._fix_number(x)
         return len(elements) > x
 
     # -----------------------------------------------------------------------
@@ -131,17 +161,13 @@ class sppasListComparator(sppasBaseComparator):
         """Return True if number of elements in the list is lower than x.
 
         :param elements: (list)
-        :param x: (int)
+        :param x: (int|float|str) A number
         :raises: sppasTypeError: Invalid type of elements or x
         :return: (bool)
 
         """
-        if isinstance(elements, (list, tuple)) is False:
-            raise sppasTypeError(elements, "list")
-        if sppasType().is_number(x) is False:
-            raise sppasTypeError(x, "int/float")
-
-        x = int(x)
+        sppasListComparator._check_elements(elements)
+        x = sppasListComparator._fix_number(x)
         return len(elements) < x
 
     # -----------------------------------------------------------------------
@@ -151,17 +177,13 @@ class sppasListComparator(sppasBaseComparator):
         """Return True if number of elements in the list is greater or equal than x.
 
         :param elements: (list)
-        :param x: (int)
+        :param x: (int|float|str) A number
         :raises: sppasTypeError: Invalid type of elements or x
         :return: (bool)
 
         """
-        if isinstance(elements, (list, tuple)) is False:
-            raise sppasTypeError(elements, "list")
-        if sppasType().is_number(x) is False:
-            raise sppasTypeError(x, "int/float")
-
-        x = int(x)
+        sppasListComparator._check_elements(elements)
+        x = sppasListComparator._fix_number(x)
         return len(elements) >= x
 
     # -----------------------------------------------------------------------
@@ -171,15 +193,11 @@ class sppasListComparator(sppasBaseComparator):
         """Return True if number of elements in the list is lower or equal than x.
 
         :param elements: (list)
-        :param x: (int)
+        :param x: (int|float|str) A number
         :raises: sppasTypeError: Invalid type of elements or x
         :return: (bool)
 
         """
-        if isinstance(elements, (list, tuple)) is False:
-            raise sppasTypeError(elements, "list")
-        if sppasType().is_number(x) is False:
-            raise sppasTypeError(x, "int/float")
-
-        x = int(x)
+        sppasListComparator._check_elements(elements)
+        x = sppasListComparator._fix_number(x)
         return len(elements) <= x

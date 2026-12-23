@@ -56,7 +56,8 @@ class sppasBaseValueSet(sppasFilteredSet):
         - value: the list of the values of this data
 
     When two sets are combined with the operators '|' or '&', the values of
-    a data which is in both sets are merged.
+    a data which is in both sets are merged. The data of a sppasFilteredSet(),
+    which has no values, are considered with an empty list of values.
 
     :example:
     >>> fs1 = sppasBaseValueSet()
@@ -109,7 +110,7 @@ class sppasBaseValueSet(sppasFilteredSet):
             self._data_set[data] = list(dict.fromkeys(self._data_set[data] + value))
             return False
 
-        self._data_set[data] = value
+        self._data_set[data] = list(value)
         return True
 
     # -----------------------------------------------------------------------
@@ -176,13 +177,13 @@ class sppasBaseValueSet(sppasFilteredSet):
     def __or__(self, other):
         """Implements the '|' operator between 2 data sets.
 
-        :param other: (sppasBaseValueSet)
+        :param other: (sppasFilteredSet)
         :return: (sppasBaseValueSet) Union of two filtered sets.
 
         """
         _d = self.copy()
         for data in other:
-            _d.append(data, other.get_value(data))
+            _d.append(data, self._get_other_value(other, data))
         return _d
 
     # -----------------------------------------------------------------------
@@ -190,7 +191,7 @@ class sppasBaseValueSet(sppasFilteredSet):
     def __and__(self, other):
         """Implements the '&' operator between 2 data sets.
 
-        :param other: (sppasBaseValueSet)
+        :param other: (sppasFilteredSet)
         :return: (sppasBaseValueSet) Intersection of two filtered sets.
 
         """
@@ -198,5 +199,20 @@ class sppasBaseValueSet(sppasFilteredSet):
         for data in self._data_set:
             if data in other:
                 _d.append(data, self.get_value(data))
-                _d.append(data, other.get_value(data))
+                _d.append(data, self._get_other_value(other, data))
         return _d
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _get_other_value(other, data) -> list:
+        """Return the values a data has in another set.
+
+        :param other: (sppasFilteredSet)
+        :param data: (object) A data of the other set
+        :return: (list) An empty list if the other set has no values
+
+        """
+        if isinstance(other, sppasBaseValueSet) is True:
+            return other.get_value(data)
+        return list()

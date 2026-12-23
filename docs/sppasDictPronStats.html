@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+
+        <head>
+            
+            <title>sppas doc</title>
+
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+            <meta name="description" content="sppasDictPronStats. Estimate statistics and search among the pronunciations of a dictionary." />
+
+            <link rel="logo icon" href="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" id="wexa-theme" href="../sppas/ui/swapp/statics/clamming_theme.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/statics/clamming.css" type="text/css" />
+
+       </head>
+       
+       <body>
+        <header>
+
+            <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
+                Go to main content
+            </a>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
+                <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
+            </nav>
+        
+    <h1>sppas 5.2.1</h1>
+        <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
+        <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
+    </header>
+    <aside id="nav-book" class="book-toc-aside" aria-label="Table of contents">
+    <h1>Table of Contents</h1>
+    <ul>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.resources.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="RelationFilterTier.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="sppas.src.annotations.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
+    </ul>
+    <ul id="toc"></ul>
+    <hr>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
+</aside>
+    <main id="main-content">
+    <section id="#sppas.src.analysis" class="chapter nonumber">    <h1>Module sppas.src.analysis</h1>
+<section id="#sppasDictPronStats">
+<h2>Class sppasDictPronStats</h2>
+
+<section>
+<h3 id="#description_sppasDictPronStats">Description</h3>
+    <article class="docstring">
+<p><em>Estimate statistics and search among the pronunciations of a dictionary.</em></p>
+
+<p>The dictionary is never changed. The fillers are entries of the dictionary,
+but they are not tokens: no statistic and no search looks at them.</p>
+
+<h5>Example</h5>
+
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">dictionary</span> <span class="o">=</span> <span class="n">sppasDictPron</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">dictionary</span><span class="o">.</span><span class="n">add_pron</span><span class="p">(</span><span class="s2">"bol"</span><span class="p">,</span> <span class="s2">"b-O-l"</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">dictionary</span><span class="o">.</span><span class="n">add_pron</span><span class="p">(</span><span class="s2">"vol"</span><span class="p">,</span> <span class="s2">"v-O-l"</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">stats</span> <span class="o">=</span> <span class="n">sppasDictPronStats</span><span class="p">(</span><span class="n">dictionary</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">stats</span><span class="o">.</span><span class="n">get_minimal_pairs</span><span class="p">()</span>
+ <span class="o">&gt;</span> <span class="p">[(</span><span class="s1">'bol'</span><span class="p">,</span> <span class="s1">'b-O-l'</span><span class="p">,</span> <span class="s1">'vol'</span><span class="p">,</span> <span class="s1">'v-O-l'</span><span class="p">)]</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">stats</span><span class="o">.</span><span class="n">get_phonemes_distribution</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+ <span class="o">&gt;</span> <span class="p">[(</span><span class="s1">'O-l'</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="s1">'b-O'</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="s1">'v-O'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
+</code></pre></div>
+
+    </article>
+</section>
+<section>
+<h3 id="#constructor_sppasDictPronStats">Constructor</h3>
+<h4>__init__</h4>
+
+    <article class="docstring">
+<p><em>Create the statistics of a dictionary.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>dictionary</strong>: (sppasDictPron) The pronunciation dictionary</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dictionary</span><span class="p">:</span> <span class="n">sppasDictPron</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Create the statistics of a dictionary.</span>
+
+<span class="sd">    :param dictionary: (sppasDictPron) The pronunciation dictionary</span>
+
+<span class="sd">    """</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__dictionary</span> <span class="o">=</span> <span class="n">dictionary</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#public_fct_sppasDictPronStats">Public functions</h3>
+<h4>get_pronunciations</h4>
+
+    <article class="docstring">
+<p><em>Return the pronunciations of an entry of the dictionary.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>token</strong>: (<em>str</em>) The token, or the name of a filler</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasKeyError</em>: The dictionary does not contain the token</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) The token and one of its pronunciations each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_pronunciations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the pronunciations of an entry of the dictionary.</span>
+
+<span class="sd">        :param token: (str) The token, or the name of a filler</span>
+<span class="sd">        :raises: sppasKeyError: The dictionary does not contain the token</span>
+<span class="sd">        :return: (list of tuple) The token and one of its pronunciations each</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">token</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__dictionary</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">sppasKeyError</span><span class="p">(</span><span class="s1">'dictionary'</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+    <span class="n">spelling</span> <span class="o">=</span> <span class="n">sppasDictPron</span><span class="o">.</span><span class="n">format_token</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+    <span class="n">pronunciations</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__dictionary</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">token</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">variants</span><span class="p">):</span>
+        <span class="n">pronunciations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">spelling</span><span class="p">,</span> <span class="n">pronunciation</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">pronunciations</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_tokens</h4>
+
+    <article class="docstring">
+<p><em>Return the tokens of the dictionary, and not its fillers.</em></p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) A token and one of its pronunciations each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_tokens</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the tokens of the dictionary, and not its fillers.</span>
+
+<span class="sd">        :return: (list of tuple) A token and one of its pronunciations each</span>
+
+<span class="sd">        """</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__dictionary</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">entry</span> <span class="ow">in</span> <span class="n">symbols</span><span class="o">.</span><span class="n">ortho</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="n">tokens</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_pronunciations</span><span class="p">(</span><span class="n">entry</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">tokens</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_phonemes_distribution</h4>
+
+    <article class="docstring">
+<p><em>Estimate the distribution of the n-grams of phonemes.</em></p>
+
+<p>The most frequent n-grams are the first ones. Those which occur as
+many times as each other are in the order of the dictionary.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>n</strong>: (<em>int</em>) The n of the n-grams</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasValueError</em>: n is less than 1</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) An n-gram and its number of occurrences each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_phonemes_distribution</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Estimate the distribution of the n-grams of phonemes.</span>
+
+<span class="sd">        The most frequent n-grams are the first ones. Those which occur as</span>
+<span class="sd">        many times as each other are in the order of the dictionary.</span>
+
+<span class="sd">        :param n: (int) The n of the n-grams</span>
+<span class="sd">        :raises: sppasValueError: n is less than 1</span>
+<span class="sd">        :return: (list of tuple) An n-gram and its number of occurrences each</span>
+
+<span class="sd">        """</span>
+    <span class="n">sequences</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">():</span>
+        <span class="n">sequences</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pronunciation</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__get_distribution</span><span class="p">(</span><span class="n">sequences</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_syllables_distribution</h4>
+
+    <article class="docstring">
+<p><em>Estimate the distribution of the n-grams of syllables.</em></p>
+
+<p>A dictionary has no syllables: they are given, and they can also be
+written with their classes or with their structures. The n-grams are
+in the same order as the ones of phonemes.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>syllables</strong>: (<em>list</em> of <em>list</em> of <em>str</em>) The syllables of a pronunciation each</li>
+<li><strong>n</strong>: (<em>int</em>) The n of the n-grams</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasValueError</em>: n is less than 1</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) An n-gram and its number of occurrences each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_syllables_distribution</span><span class="p">(</span><span class="n">syllables</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Estimate the distribution of the n-grams of syllables.</span>
+
+<span class="sd">        A dictionary has no syllables: they are given, and they can also be</span>
+<span class="sd">        written with their classes or with their structures. The n-grams are</span>
+<span class="sd">        in the same order as the ones of phonemes.</span>
+
+<span class="sd">        :param syllables: (list of list of str) The syllables of a pronunciation each</span>
+<span class="sd">        :param n: (int) The n of the n-grams</span>
+<span class="sd">        :raises: sppasValueError: n is less than 1</span>
+<span class="sd">        :return: (list of tuple) An n-gram and its number of occurrences each</span>
+
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__get_distribution</span><span class="p">(</span><span class="n">syllables</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">separators</span><span class="o">.</span><span class="n">syllables</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_homophones</h4>
+
+    <article class="docstring">
+<p><em>Find the homophones: the tokens which share a pronunciation.</em></p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) A pronunciation and one of its tokens each, grouped by pronunciation</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_homophones</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Find the homophones: the tokens which share a pronunciation.</span>
+
+<span class="sd">        :return: (list of tuple) A pronunciation and one of its tokens each, grouped by pronunciation</span>
+
+<span class="sd">        """</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">():</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">pronunciation</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="n">tokens</span><span class="p">[</span><span class="n">pronunciation</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="n">tokens</span><span class="p">[</span><span class="n">pronunciation</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+    <span class="n">homophones</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">pronunciation</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">[</span><span class="n">pronunciation</span><span class="p">]:</span>
+                <span class="n">homophones</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pronunciation</span><span class="p">,</span> <span class="n">token</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">homophones</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_minimal_pairs</h4>
+
+    <article class="docstring">
+<p><em>Find the minimal pairs.</em></p>
+
+<p>Two tokens are a minimal pair when a single phoneme is replaced by
+another one between a pronunciation of the first and a pronunciation
+of the second. The pronunciations which are the same once the phoneme
+at a given rank is masked are gathered, then compared: comparing each
+pronunciation with all the others would be far too long.</p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) A token, its pronunciation, another token and its pronunciation each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_minimal_pairs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Find the minimal pairs.</span>
+
+<span class="sd">        Two tokens are a minimal pair when a single phoneme is replaced by</span>
+<span class="sd">        another one between a pronunciation of the first and a pronunciation</span>
+<span class="sd">        of the second. The pronunciations which are the same once the phoneme</span>
+<span class="sd">        at a given rank is masked are gathered, then compared: comparing each</span>
+<span class="sd">        pronunciation with all the others would be far too long.</span>
+
+<span class="sd">        :return: (list of tuple) A token, its pronunciation, another token and its pronunciation each</span>
+
+<span class="sd">        """</span>
+    <span class="n">entries</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">()</span>
+    <span class="n">gathered</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">pronunciation</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">entries</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">masked</span> <span class="ow">in</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__get_masked</span><span class="p">(</span><span class="n">pronunciation</span><span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">masked</span> <span class="ow">in</span> <span class="n">gathered</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+                <span class="n">gathered</span><span class="p">[</span><span class="n">masked</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+            <span class="n">gathered</span><span class="p">[</span><span class="n">masked</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">pronunciation</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">entries</span><span class="p">):</span>
+        <span class="n">others</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">masked</span> <span class="ow">in</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__get_masked</span><span class="p">(</span><span class="n">pronunciation</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">gathered</span><span class="p">[</span><span class="n">masked</span><span class="p">]:</span>
+                <span class="n">other</span><span class="p">,</span> <span class="n">other_pronunciation</span> <span class="o">=</span> <span class="n">entries</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">j</span> <span class="o">&gt;</span> <span class="n">i</span> <span class="ow">and</span> <span class="n">other</span> <span class="o">!=</span> <span class="n">token</span> <span class="ow">and</span> <span class="p">(</span><span class="n">other_pronunciation</span> <span class="o">!=</span> <span class="n">pronunciation</span><span class="p">):</span>
+                    <span class="n">others</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">j</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">others</span><span class="p">):</span>
+            <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entries</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">entries</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">pairs</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_orthographic_neighbors</h4>
+
+    <article class="docstring">
+<p><em>Find the orthographic neighbors of a token.</em></p>
+
+<p>They differ from the token only by the substitution of a single
+letter. The dictionary may not contain the token.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>token</strong>: (<em>str</em>) The token</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) A neighbor and one of its pronunciations each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_orthographic_neighbors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Find the orthographic neighbors of a token.</span>
+
+<span class="sd">        They differ from the token only by the substitution of a single</span>
+<span class="sd">        letter. The dictionary may not contain the token.</span>
+
+<span class="sd">        :param token: (str) The token</span>
+<span class="sd">        :return: (list of tuple) A neighbor and one of its pronunciations each</span>
+
+<span class="sd">        """</span>
+    <span class="n">spelling</span> <span class="o">=</span> <span class="n">sppasDictPron</span><span class="o">.</span><span class="n">format_token</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">other</span><span class="p">,</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__is_one_substitution</span><span class="p">(</span><span class="n">spelling</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">other</span><span class="p">,</span> <span class="n">pronunciation</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">found</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_pronunciation_neighbors</h4>
+
+    <article class="docstring">
+<p><em>Find the pronunciation neighbors of a token.</em></p>
+
+<p>They form a minimal pair with the token, and are given with all their
+pronunciations.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>token</strong>: (<em>str</em>) The token</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasKeyError</em>: The dictionary does not contain the token</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) A neighbor and one of its pronunciations each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_pronunciation_neighbors</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Find the pronunciation neighbors of a token.</span>
+
+<span class="sd">        They form a minimal pair with the token, and are given with all their</span>
+<span class="sd">        pronunciations.</span>
+
+<span class="sd">        :param token: (str) The token</span>
+<span class="sd">        :raises: sppasKeyError: The dictionary does not contain the token</span>
+<span class="sd">        :return: (list of tuple) A neighbor and one of its pronunciations each</span>
+
+<span class="sd">        """</span>
+    <span class="n">spelling</span> <span class="o">=</span> <span class="n">sppasDictPron</span><span class="o">.</span><span class="n">format_token</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+    <span class="n">own</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">entry</span><span class="p">,</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_pronunciations</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+        <span class="n">own</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pronunciation</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="p">))</span>
+    <span class="n">neighbors</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">other</span><span class="p">,</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">other</span> <span class="o">==</span> <span class="n">spelling</span> <span class="ow">or</span> <span class="n">other</span> <span class="ow">in</span> <span class="n">neighbors</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">phonemes</span> <span class="o">=</span> <span class="n">pronunciation</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">own_phonemes</span> <span class="ow">in</span> <span class="n">own</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__is_one_substitution</span><span class="p">(</span><span class="n">own_phonemes</span><span class="p">,</span> <span class="n">phonemes</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="n">neighbors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+                <span class="k">break</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">neighbor</span> <span class="ow">in</span> <span class="n">neighbors</span><span class="p">:</span>
+        <span class="n">found</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_pronunciations</span><span class="p">(</span><span class="n">neighbor</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">found</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_default_thresholds</h4>
+
+    <article class="docstring">
+<p><em>Return the thresholds a pronunciation is suspicious with by default.</em></p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>dict</em>) The values of FEWER, MORE and FAR_MORE</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_default_thresholds</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the thresholds a pronunciation is suspicious with by default.</span>
+
+<span class="sd">        :return: (dict) The values of FEWER, MORE and FAR_MORE</span>
+
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_THRESHOLDS</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>get_suspicious_pronunciations</h4>
+
+    <article class="docstring">
+<p><em>Find the suspicious pronunciations, according to the thresholds.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>thresholds</strong>: (<em>dict</em>) The values of FEWER, MORE and FAR<em>MORE, as in DEFAULT</em>THRESHOLDS</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) A token, its pronunciation, its number of phonemes, the number of characters of the token, and the threshold which is exceeded each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_suspicious_pronunciations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Find the suspicious pronunciations, according to the thresholds.</span>
+
+<span class="sd">        :param thresholds: (dict) The values of FEWER, MORE and FAR_MORE, as in DEFAULT_THRESHOLDS</span>
+<span class="sd">        :return: (list of tuple) A token, its pronunciation, its number of phonemes, the number of characters</span>
+<span class="sd">            of the token, and the threshold which is exceeded each</span>
+
+<span class="sd">        """</span>
+    <span class="n">suspicious</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">pronunciation</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_tokens</span><span class="p">():</span>
+        <span class="n">phonemes</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pronunciation</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="p">))</span>
+        <span class="n">exceeded</span> <span class="o">=</span> <span class="n">sppasDictPronStats</span><span class="o">.</span><span class="n">__get_exceeded</span><span class="p">(</span><span class="n">phonemes</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">token</span><span class="p">),</span> <span class="n">thresholds</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">exceeded</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">suspicious</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">token</span><span class="p">,</span> <span class="n">pronunciation</span><span class="p">,</span> <span class="n">phonemes</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">token</span><span class="p">),</span> <span class="n">exceeded</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">suspicious</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#protected_fct_sppasDictPronStats">Protected functions</h3>
+<h4>__get_distribution</h4>
+
+    <article class="docstring">
+<p><em>Return the n-grams of sequences, the most frequent ones first.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>sequences</strong>: (<em>list</em> of <em>list</em> of <em>str</em>) The phonemes or the syllables of a pronunciation each</li>
+<li><strong>n</strong>: (<em>int</em>) The n of the n-grams</li>
+<li><strong>separator</strong>: (<em>str</em>) What separates two phonemes or two syllables of an n-gram</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasValueError</em>: n is less than 1</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>tuple</em>) An n-gram and its number of occurrences each</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">__get_distribution</span><span class="p">(</span><span class="n">sequences</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">separator</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the n-grams of sequences, the most frequent ones first.</span>
+
+<span class="sd">        :param sequences: (list of list of str) The phonemes or the syllables of a pronunciation each</span>
+<span class="sd">        :param n: (int) The n of the n-grams</span>
+<span class="sd">        :param separator: (str) What separates two phonemes or two syllables of an n-gram</span>
+<span class="sd">        :raises: sppasValueError: n is less than 1</span>
+<span class="sd">        :return: (list of tuple) An n-gram and its number of occurrences each</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">sppasValueError</span><span class="p">(</span><span class="s1">'n'</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="n">occurrences</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">sequence</span> <span class="ow">in</span> <span class="n">sequences</span><span class="p">:</span>
+        <span class="n">items</span> <span class="o">=</span> <span class="n">symbols_to_items</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+            <span class="n">ngram</span> <span class="o">=</span> <span class="n">separator</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+            <span class="n">occurrences</span><span class="p">[</span><span class="n">ngram</span><span class="p">]</span> <span class="o">=</span> <span class="n">occurrences</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ngram</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">items</span><span class="p">[</span><span class="n">item</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">occurrences</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">occurrence</span><span class="p">:</span> <span class="n">occurrence</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__get_masked</h4>
+
+    <article class="docstring">
+<p><em>Return a pronunciation with each of its phonemes masked in turn.</em></p>
+
+<p>The mask is the separator of the variants, which no phoneme is.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>pronunciation</strong>: (<em>str</em>) The pronunciation</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em> of <em>str</em>) As many as there are phonemes</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">__get_masked</span><span class="p">(</span><span class="n">pronunciation</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a pronunciation with each of its phonemes masked in turn.</span>
+
+<span class="sd">        The mask is the separator of the variants, which no phoneme is.</span>
+
+<span class="sd">        :param pronunciation: (str) The pronunciation</span>
+<span class="sd">        :return: (list of str) As many as there are phonemes</span>
+
+<span class="sd">        """</span>
+    <span class="n">phonemes</span> <span class="o">=</span> <span class="n">pronunciation</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="p">)</span>
+    <span class="n">all_masked</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">phonemes</span><span class="p">)):</span>
+        <span class="n">masked</span> <span class="o">=</span> <span class="n">phonemes</span><span class="p">[:</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">separators</span><span class="o">.</span><span class="n">variants</span><span class="p">]</span> <span class="o">+</span> <span class="n">phonemes</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]</span>
+        <span class="n">all_masked</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">separators</span><span class="o">.</span><span class="n">phonemes</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">masked</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">all_masked</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__is_one_substitution</h4>
+
+    <article class="docstring">
+<p><em>Return True if a single element is replaced between two sequences.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>first</strong>: (<em>str</em>|<em>list</em>) The letters of a token, or the phonemes of a pronunciation</li>
+<li><strong>second</strong>: (<em>str</em>|<em>list</em>) The letters of another token, or the phonemes of another pronunciation</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>) False when one is longer than the other</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">__is_one_substitution</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return True if a single element is replaced between two sequences.</span>
+
+<span class="sd">        :param first: (str|list) The letters of a token, or the phonemes of a pronunciation</span>
+<span class="sd">        :param second: (str|list) The letters of another token, or the phonemes of another pronunciation</span>
+<span class="sd">        :return: (bool) False when one is longer than the other</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">second</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">replaced</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">first</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">first</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="n">second</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+            <span class="n">replaced</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">replaced</span> <span class="o">==</span> <span class="mi">1</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__get_exceeded</h4>
+
+    <article class="docstring">
+<p><em>Return the threshold a ratio exceeds.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>ratio</strong>: (<em>float</em>) The number of phonemes divided by the number of characters</li>
+<li><strong>thresholds</strong>: (<em>dict</em>) The values of FEWER, MORE and FAR_MORE</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) FEWER, MORE or FAR_MORE, empty if none is exceeded</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">__get_exceeded</span><span class="p">(</span><span class="n">ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">thresholds</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the threshold a ratio exceeds.</span>
+
+<span class="sd">        :param ratio: (float) The number of phonemes divided by the number of characters</span>
+<span class="sd">        :param thresholds: (dict) The values of FEWER, MORE and FAR_MORE</span>
+<span class="sd">        :return: (str) FEWER, MORE or FAR_MORE, empty if none is exceeded</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="o">&lt;</span> <span class="n">thresholds</span><span class="p">[</span><span class="n">FEWER</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">FEWER</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="o">&gt;</span> <span class="n">thresholds</span><span class="p">[</span><span class="n">FAR_MORE</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">FAR_MORE</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="o">&gt;</span> <span class="n">thresholds</span><span class="p">[</span><span class="n">MORE</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">MORE</span>
+    <span class="k">return</span> <span class="s1">''</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+</section>    </section>    </main>
+    
+            <footer>
+                <p class="copyright">Copyright (C) 2011-2026  Brigitte Bigi, CNRS</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
+            </footer>
+        
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="../sppas/ui/swapp/whakerexa/wexa_statics/js/wexa.loader.js"
+            data-base="../sppas/ui/swapp/whakerexa/wexa_statics/"
+            data-extras="js/extras/book.js"
+            data-themes-base="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/themes/"
+            data-themes="clamming_theme:../sppas/ui/swapp/statics/clamming_theme.css"
+            data-default="clamming_theme" ></script>
+
+</body>
+</html>

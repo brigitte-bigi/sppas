@@ -129,6 +129,6 @@ class sppasAnnSet(sppasBaseValueSet):
         for data in self:
             if data in other:
                 d.append(data, self.get_value(data))
-                d.append(data, other.get_value(data))
+                d.append(data, self._get_other_value(other, data))
 
         return d

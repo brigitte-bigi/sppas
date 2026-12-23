@@ -161,12 +161,12 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasFileBaseCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">path_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">path_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
+    <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">path_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">path_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
         <span class="n">is_matching</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_matching</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">fr</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
@@ -231,12 +231,12 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasFileBaseCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">path_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">path_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
+    <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">path_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">path_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">root</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
             <span class="n">is_matching</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">is_matching</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
@@ -478,12 +478,12 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasFileRefCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">ref_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">ref_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
+    <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">ref_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">ref_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">fr</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">references</span><span class="p">:</span>
                 <span class="n">is_matching</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">ref_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>
@@ -549,12 +549,12 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasRefAttributeCompare</span><span class="p">()</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">att_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">att_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">fp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
+    <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">att_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">att_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">fp</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">fr</span> <span class="ow">in</span> <span class="n">fp</span><span class="p">:</span>
             <span class="n">matches</span> <span class="o">=</span> <span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">att_functions</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">fr</span><span class="o">.</span><span class="n">get_references</span><span class="p">():</span>
@@ -601,7 +601,7 @@ Each function can be prefixed with 'not_', like in the next example.</p>
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>comparator</strong>: (sppasBaseCompare)</li>
+<li><strong>comparator</strong>: (sppasBaseComparator)</li>
 <li><strong>kwargs</strong>: logic_bool/any sppasFileNameCompare() method.</li>
 </ul>
 
@@ -624,17 +624,17 @@ View Source
 <span class="sd">        Each argument is made of a function name and its expected value.</span>
 <span class="sd">        Each function can be prefixed with 'not_', like in the next example.</span>
 
-<span class="sd">        :param comparator: (sppasBaseCompare)</span>
+<span class="sd">        :param comparator: (sppasBaseComparator)</span>
 <span class="sd">        :param kwargs: logic_bool/any sppasFileNameCompare() method.</span>
 <span class="sd">        :returns: (sppasDataSet) Set of FileName() instances</span>
 
 <span class="sd">        """</span>
-    <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">path_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">path_functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseSet</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
+    <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">path_fct_values</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">path_functions</span> <span class="o">=</span> <span class="n">sppasBaseValueFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">sppasBaseValueSet</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="o">.</span><span class="n">get_paths</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">fr</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">fr</span><span class="p">:</span>
                 <span class="n">is_matching</span> <span class="o">=</span> <span class="n">fn</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path_functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">)</span>

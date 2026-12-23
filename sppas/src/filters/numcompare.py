@@ -139,7 +139,7 @@ class sppasNumericComparator(sppasBaseComparator):
 
     @staticmethod
     def le(a: int | float, b: int | float) -> bool:
-        """Test if the first number is before or equal to the second number.
+        """Test if the first number is lower than or equal to the second number.
 
         :param a: (int|float) number to compare.
         :param b: (int|float) number to be compared with.
@@ -159,7 +159,7 @@ class sppasNumericComparator(sppasBaseComparator):
 
     @staticmethod
     def gt(a: int | float, b: int | float) -> bool:
-        """Test if the first number is after the second number.
+        """Test if the first number is greater than the second number.
 
         :param a: (int|float) number to compare.
         :param b: (int|float) number to be compared with.
@@ -179,7 +179,7 @@ class sppasNumericComparator(sppasBaseComparator):
 
     @staticmethod
     def ge(a: int | float, b: int | float) -> bool:
-        """Test if the first number is after or equal to the second number.
+        """Test if the first number is greater than or equal to the second number.
 
         :param a: (int|float) number to compare.
         :param b: (int|float) number to be compared with.

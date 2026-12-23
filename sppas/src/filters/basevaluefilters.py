@@ -78,11 +78,7 @@ class sppasBaseValueFilters(sppasBaseFilters):
         :return: (list) List of strings "name = value"
 
         """
-        names = list()
-        for name in comparator.get_function_names():
-            names.append(name)
-            names.append("not_" + name)
-
+        names = sppasBaseFilters._get_predicate_names(comparator)
         fct_values = list()
         for func_name, value in kwargs.items():
             if func_name in names:

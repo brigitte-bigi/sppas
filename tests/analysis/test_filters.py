@@ -55,6 +55,7 @@ from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annotation import sppasAnnotation
 
 from sppas.src.anndata.ann.annset import sppasAnnSet
+from sppas.src.filters import sppasFilteredSet
 from sppas.src.analysis.tierfilters import sppasTierFilters
 from sppas.src.analysis.tierfilters import SingleFilterTier
 from sppas.src.analysis.tierfilters import RelationFilterTier
@@ -590,6 +591,28 @@ class TestFiltersResults(unittest.TestCase):
         # localization
         res = SingleFilterTier([("loc", "rangefrom", ["6"])]).filter_tier(self.tier)
         self.assertEqual([6, 10], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_single_filter_tier_nlab(self):
+        """The number of labels is compared with a number which is not truncated."""
+        for name, value, expected in (("llt", "1.5", [0, 1, 6, 10]), ("lge", "1.5", [3]), ("leq", "2.0", [3])):
+            res = SingleFilterTier([("nlab", name, [value])]).filter_tier(self.tier)
+            self.assertEqual(expected, self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_filtered_set_without_values(self):
+        """The annotations are combined with a set which has no values."""
+        selected = sppasFilteredSet()
+        selected.append(self.tier[2])
+        selected.append(self.tier[3])
+        res = self.filters.tag(exact="pa") & selected
+        self.assertEqual([2], self.__indexes(res))
+        self.assertEqual(["exact = pa"], res.get_value(self.tier[2]))
+        res = self.filters.tag(exact="pa") | selected
+        self.assertEqual([0, 2, 3], self.__indexes(res))
+        self.assertEqual(list(), res.get_value(self.tier[3]))
 
     # -----------------------------------------------------------------------
 

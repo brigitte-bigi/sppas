@@ -88,6 +88,27 @@ class TestListComparator(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_decimal_numbers(self):
+        """The number is not truncated, even if it is given in a string."""
+        expected = {
+            "leq": (False, False),
+            "lne": (True, True),
+            "lgt": (True, False),
+            "llt": (False, True),
+            "lle": (False, True),
+            "lge": (True, False)
+        }
+        for name in expected:
+            with self.subTest(name=name):
+                function = self.lc.get(name)
+                self.assertEqual(expected[name], (function(self.elements, 2.5), function(self.elements, 3.5)))
+                self.assertEqual(expected[name], (function(self.elements, "2.5"), function(self.elements, "3.5")))
+                self.assertEqual(function(self.elements, 3), function(self.elements, "3.0"))
+                with self.assertRaises(sppasTypeError):
+                    function(self.elements, "\xbd")
+
+    # -----------------------------------------------------------------------
+
     def test_types(self):
         """The elements are in a list or in a tuple, and the number can be in a string."""
         for name in self.lc.get_function_names():

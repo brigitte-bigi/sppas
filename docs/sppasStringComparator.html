@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+
+        <head>
+            
+            <title>sppas doc</title>
+
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+            <meta name="description" content="Python Class Documentation of sppasStringComparator. Comparison methods for strings." />
+
+            <link rel="logo icon" href="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" id="wexa-theme" href="../sppas/ui/swapp/statics/clamming_theme.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="../sppas/ui/swapp/statics/clamming.css" type="text/css" />
+
+       </head>
+       
+       <body>
+        <header>
+
+            <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
+                Go to main content
+            </a>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
+                <button id="btn-css-theme" class="menuitem print-off" type="button" aria-label="Switch CSS theme" title="Switch CSS theme" onclick="window.themes && window.themes.next()"></button>
+            </nav>
+        
+    <h1>sppas 5.2.1</h1>
+        <p><img class="small-logo" src="../sppas/ui/swapp/statics/logos/sppas-logo-v5.png" alt="Software logo"/></p>
+        <p><a class="external-link" href="https://sppas.org/">https://sppas.org/</a></p>
+    </header>
+    <aside id="nav-book" class="book-toc-aside" aria-label="Table of contents">
+    <h1>Table of Contents</h1>
+    <ul>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.structs.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="sppasBaseComparator.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" href="sppasDatetimeComparator.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="sppas.src.anndata.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
+    </ul>
+    <ul id="toc"></ul>
+    <hr>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
+</aside>
+    <main id="main-content">
+    <section id="#sppas.src.filters" class="chapter nonumber">    <h1>Module sppas.src.filters</h1>
+<section id="#sppasStringComparator">
+<h2>Class sppasStringComparator</h2>
+
+<section>
+<h3 id="#description_sppasStringComparator">Description</h3>
+    <article class="docstring">
+<p><em>Comparison methods for strings.</em></p>
+
+<p>Extend sppasBaseComparator() to provide various string comparison methods.
+It includes methods for exact matches, case-insensitive matches,
+diacritics-insensitive matches, and pattern matching using regular
+expressions.
+The class ensures that the inputs are strings and raises appropriate
+errors for invalid inputs.</p>
+
+<h5>Example</h5>
+
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">sc</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">sc</span><span class="o">.</span><span class="n">exact</span><span class="p">(</span><span class="s2">"abc"</span><span class="p">,</span> <span class="s2">"abc"</span><span class="p">)</span>
+ <span class="o">&gt;</span> <span class="kc">True</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">sc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'exact'</span><span class="p">)(</span><span class="s2">"abc"</span><span class="p">,</span> <span class="s2">"abc"</span><span class="p">)</span>
+ <span class="o">&gt;</span> <span class="kc">True</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">sc</span><span class="o">.</span><span class="n">istartswith</span><span class="p">(</span><span class="s2">"hello"</span><span class="p">,</span> <span class="s2">"HE"</span><span class="p">)</span>
+ <span class="o">&gt;</span> <span class="kc">True</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">sc</span><span class="o">.</span><span class="n">regexp</span><span class="p">(</span><span class="s2">"hello123"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"\d+"</span><span class="p">)</span>
+ <span class="o">&gt;</span> <span class="kc">True</span>
+</code></pre></div>
+
+    </article>
+</section>
+<section>
+<h3 id="#constructor_sppasStringComparator">Constructor</h3>
+<h4>__init__</h4>
+
+    <article class="docstring">
+<p><em>Create a sppasStringComparator instance.</em></p>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Create a sppasStringComparator instance.</span>
+
+<span class="sd">    """</span>
+    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'exact'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">exact</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'iexact'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">iexact</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'aexact'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">aexact</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'startswith'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">startswith</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'istartswith'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">istartswith</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'astartswith'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">astartswith</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'endswith'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">endswith</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'iendswith'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">iendswith</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'aendswith'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">aendswith</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'contains'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">contains</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'icontains'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">icontains</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'acontains'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">acontains</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'regexp'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">regexp</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#public_fct_sppasStringComparator">Public functions</h3>
+<h4>exact</h4>
+
+    <article class="docstring">
+<p><em>Test if two strings strictly contain the same characters.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">exact</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if two strings strictly contain the same characters.</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s1</span> <span class="o">==</span> <span class="n">s2</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>iexact</h4>
+
+    <article class="docstring">
+<p><em>Test if two strings contain the same characters (case-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">iexact</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if two strings contain the same characters (case-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>aexact</h4>
+
+    <article class="docstring">
+<p><em>Test if two strings contain the same characters (case-insensitive, diacritics-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">aexact</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if two strings contain the same characters (case-insensitive, diacritics-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="n">s1</span> <span class="o">=</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span> <span class="o">==</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>startswith</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string starts with the second string.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">startswith</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string starts with the second string.</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>istartswith</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string starts with the second string (case-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">istartswith</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string starts with the second string (case-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>astartswith</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string starts with the second string (case-insensitive, diacritics-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">astartswith</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string starts with the second string (case-insensitive, diacritics-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="n">s1</span> <span class="o">=</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">s1</span> <span class="o">=</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>endswith</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string ends with the second string.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">endswith</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string ends with the second string.</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>iendswith</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string ends with the second string (case-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">iendswith</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string ends with the second string (case-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>aendswith</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string ends with the second string (case-insensitive, diacritics-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">aendswith</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string ends with the second string (case-insensitive, diacritics-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="n">s1</span> <span class="o">=</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">s1</span> <span class="o">=</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">s1</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>contains</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string contains the second string.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string contains the second string.</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s2</span> <span class="ow">in</span> <span class="n">s1</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>icontains</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string contains the second string (case-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">icontains</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string contains the second string (case-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>acontains</h4>
+
+    <article class="docstring">
+<p><em>Test if the first string contains the second string (case-insensitive and diacritics-insensitive).</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s1</strong>: (<em>str</em>) String to compare.</li>
+<li><strong>s2</strong>: (<em>str</em>) String to be compared with.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">acontains</span><span class="p">(</span><span class="n">s1</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the first string contains the second string (case-insensitive and diacritics-insensitive).</span>
+
+<span class="sd">        :param s1: (str) String to compare.</span>
+<span class="sd">        :param s2: (str) String to be compared with.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span>
+    <span class="n">s1</span> <span class="o">=</span> <span class="n">s1</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="n">s2</span> <span class="o">=</span> <span class="n">s2</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s2</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span> <span class="ow">in</span> <span class="n">sppasUnicode</span><span class="p">(</span><span class="n">s1</span><span class="p">)</span><span class="o">.</span><span class="n">remove_diacritics</span><span class="p">()</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>regexp</h4>
+
+    <article class="docstring">
+<p><em>Test if the pattern is found anywhere in the string.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s</strong>: (<em>str</em>) String.</li>
+<li><strong>pattern</strong>: (<em>str</em>) Pattern to match in string.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: invalid given parameter.</li>
+<li><em>sppasValueError</em>: the pattern is not a valid regular expression.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">regexp</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Test if the pattern is found anywhere in the string.</span>
+
+<span class="sd">        :param s: (str) String.</span>
+<span class="sd">        :param pattern: (str) Pattern to match in string.</span>
+<span class="sd">        :return: (bool)</span>
+<span class="sd">        :raises: sppasTypeError: invalid given parameter.</span>
+<span class="sd">        :raises: sppasValueError: the pattern is not a valid regular expression.</span>
+
+<span class="sd">        """</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="n">sppasStringComparator</span><span class="o">.</span><span class="n">_check_string</span><span class="p">(</span><span class="n">pattern</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">re</span><span class="o">.</span><span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">sppasValueError</span><span class="p">(</span><span class="s1">'regexp'</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#private_fct_sppasStringComparator">Private functions</h3>
+<h4>_check_string</h4>
+
+    <article class="docstring">
+<p><em>Raise sppasTypeError if the given parameter is not a string.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>s</strong>: (<em>str</em>) A string to be checked.</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasTypeError</em>: If the given parameter is not a string.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_string</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Raise sppasTypeError if the given parameter is not a string.</span>
+
+<span class="sd">        :param s: (str) A string to be checked.</span>
+<span class="sd">        :raises: sppasTypeError: If the given parameter is not a string.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">sppasTypeError</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="s1">'str'</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+</section>    </section>    </main>
+    
+            <footer>
+                <p class="copyright">Copyright (C) 2011-2026  Brigitte Bigi, CNRS</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
+            </footer>
+        
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="../sppas/ui/swapp/whakerexa/wexa_statics/js/wexa.loader.js"
+            data-base="../sppas/ui/swapp/whakerexa/wexa_statics/"
+            data-extras="js/extras/book.js"
+            data-themes-base="../sppas/ui/swapp/whakerexa/wexa_statics/css.min/themes/"
+            data-themes="clamming_theme:../sppas/ui/swapp/statics/clamming_theme.css"
+            data-default="clamming_theme" ></script>
+
+</body>
+</html>

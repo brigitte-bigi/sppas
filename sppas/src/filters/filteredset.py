@@ -93,7 +93,6 @@ class sppasFilteredSet:
 
         """
         if data in self._data_set:
-            # del self._data_set[data]
             self._data_set.remove(data)
             return True
         return False
@@ -119,7 +118,8 @@ class sppasFilteredSet:
     # -----------------------------------------------------------------------
 
     def __iter__(self):
-        for data in self._data_set:
+        # The data can be removed during the iteration.
+        for data in list(self._data_set):
             yield data
 
     # -----------------------------------------------------------------------

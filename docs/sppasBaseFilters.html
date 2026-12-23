@@ -40,10 +40,10 @@
     <aside id="nav-book" class="book-toc-aside" aria-label="Table of contents">
     <h1>Table of Contents</h1>
     <ul>
-<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.utils.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" id="nav-prev-class" href="sppasListCompare.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="sppas.src.structs.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="sppasListComparator.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
 <li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" id="nav-next-class" href="sppasBaseSet.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" href="sppasBaseValueFilters.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
 <li><a role="button" tabindex="0" id="nav-next-module" href="sppas.src.anndata.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <ul id="toc"></ul>
@@ -51,7 +51,7 @@
     <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </aside>
     <main id="main-content">
-    <section id="#sppas.src.structs" class="chapter nonumber">    <h1>Module sppas.src.structs</h1>
+    <section id="#sppas.src.filters" class="chapter nonumber">    <h1>Module sppas.src.filters</h1>
 <section id="#sppasBaseFilters">
 <h2>Class sppasBaseFilters</h2>
 
@@ -59,6 +59,27 @@
 <h3 id="#description_sppasBaseFilters">Description</h3>
     <article class="docstring">
 <p><em>Base class for any filter system.</em></p>
+
+<p>Provides a foundational framework for filtering objects using various
+comparison methods. It ensures that the filtering criteria are valid and
+processes logical operations on these criteria.</p>
+
+<h5>Example</h5>
+
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">obj</span> <span class="o">=</span> <span class="n">SomeObject</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">comparator</span> <span class="o">=</span> <span class="n">sppasBaseComparator</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">comparator</span><span class="o">.</span><span class="n">_methods</span><span class="p">[</span><span class="s1">'exact'</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">x</span> <span class="o">==</span> <span class="n">y</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'exact'</span><span class="p">:</span> <span class="s2">"10"</span><span class="p">}</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="c1"># Here it is:</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">base_filters</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">logic_bool</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">functions</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="c1"># search for the object items matching the given filter</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">obj</span><span class="p">:</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="k">if</span> <span class="n">comparator</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">functions</span><span class="p">,</span> <span class="n">logic_bool</span><span class="p">):</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="k">yield</span> <span class="n">item</span>
+</code></pre></div>
 
     </article>
 </section>
@@ -72,7 +93,7 @@
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>obj</strong>: (<em>object</em>) The object to be filtered.</li>
+<li><strong>obj</strong>: (<em>object</em>) Any type of object to be filtered.</li>
 </ul>
 
     </article>
@@ -82,13 +103,13 @@
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">):</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="nb">object</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Create a sppasBaseFilters instance.</span>
 
-<span class="sd">    :param obj: (object) The object to be filtered.</span>
+<span class="sd">    :param obj: (object) Any type of object to be filtered.</span>
 
 <span class="sd">    """</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">obj</span> <span class="o">=</span> <span class="n">obj</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span> <span class="o">=</span> <span class="n">obj</span>
 </code></pre></div>
 
     </details>
@@ -100,12 +121,18 @@ View Source
 <h4>test_args</h4>
 
     <article class="docstring">
-<p><em>Raise an exception if any of the args is not correct.</em></p>
+<p><em>Raise an exception if any of the kwargs is not correct.</em></p>
 
 <h5>Parameters</h5>
 
 <ul>
 <li><strong>comparator</strong>: (sppasBaseComparator)</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasKeyError</em>: Invalid argument for the given comparator.</li>
 </ul>
 
     </article>
@@ -116,18 +143,17 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Raise an exception if any of the args is not correct.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_args</span><span class="p">(</span><span class="n">comparator</span><span class="p">:</span> <span class="n">sppasBaseComparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Raise an exception if any of the kwargs is not correct.</span>
 
 <span class="sd">        :param comparator: (sppasBaseComparator)</span>
+<span class="sd">        :raises: sppasKeyError: Invalid argument for the given comparator.</span>
 
 <span class="sd">        """</span>
-    <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'logic_bool'</span><span class="p">,</span> <span class="s1">'logic_bool_label'</span><span class="p">]</span> <span class="o">+</span> <span class="n">comparator</span><span class="o">.</span><span class="n">get_function_names</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">func_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">func_name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'not_'</span><span class="p">):</span>
-            <span class="n">func_name</span> <span class="o">=</span> <span class="n">func_name</span><span class="p">[</span><span class="mi">4</span><span class="p">:]</span>
-        <span class="k">if</span> <span class="n">func_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">sppasKeyError</span><span class="p">(</span><span class="s1">'kwargs function name'</span><span class="p">,</span> <span class="n">func_name</span><span class="p">)</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="n">sppasBaseFilters</span><span class="o">.</span><span class="n">_get_predicate_names</span><span class="p">(</span><span class="n">comparator</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">func_name</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">func_name</span> <span class="o">!=</span> <span class="s1">'logic_bool'</span> <span class="ow">and</span> <span class="n">func_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">sppasKeyError</span><span class="p">(</span><span class="s1">'kwargs'</span><span class="p">,</span> <span class="n">func_name</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -138,7 +164,13 @@ View Source
     <article class="docstring">
 <p><em>Return the value of a logic boolean predicate.</em></p>
 
-<p>Expect the "logic_bool" argument.</p>
+<p>Expect at least the "logic_bool" argument.</p>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>sppasValueError</em>: Invalid logic bool value.</li>
+</ul>
 
 <h5>Returns</h5>
 
@@ -146,10 +178,6 @@ View Source
 <li>(<em>str</em>) "and" or "or". By default, the logical "and" is returned.</li>
 </ul>
 
-<h5>Raises</h5>
-
-<p>sppasValueError</p>
-
     </article>
 
 
@@ -158,101 +186,21 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fix_logic_bool</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the value of a logic boolean predicate.</span>
 
-<span class="sd">        Expect the "logic_bool" argument.</span>
+<span class="sd">        Expect at least the "logic_bool" argument.</span>
 
+<span class="sd">        :raises: sppasValueError: Invalid logic bool value.</span>
 <span class="sd">        :return: (str) "and" or "or". By default, the logical "and" is returned.</span>
-<span class="sd">        :raise: sppasValueError</span>
 
 <span class="sd">        """</span>
     <span class="k">for</span> <span class="n">func_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="n">func_name</span> <span class="o">==</span> <span class="s1">'logic_bool'</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'and'</span><span class="p">,</span> <span class="s1">'or'</span><span class="p">]:</span>
-                <span class="k">raise</span> <span class="n">sppasValueError</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s1">'logic bool'</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="n">sppasValueError</span><span class="p">(</span><span class="n">func_name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">value</span>
     <span class="k">return</span> <span class="s1">'and'</span>
-</code></pre></div>
-
-    </details>
-
-
-<h4>fix_logic_bool_label</h4>
-
-    <article class="docstring">
-<p><em>Return the value of a logic boolean predicate.</em></p>
-
-<p>Expect the "logic<em>bool</em>label" args.</p>
-
-<h5>Returns</h5>
-
-<ul>
-<li>(<em>str</em>) "all" or "any". By default, "any" is returned.</li>
-</ul>
-
-<h5>Raises</h5>
-
-<p>sppasValueError</p>
-
-    </article>
-
-
-    <details>
-    <summary>
-View Source
-    </summary>
-<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">fix_logic_bool_label</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the value of a logic boolean predicate.</span>
-
-<span class="sd">        Expect the "logic_bool_label" args.</span>
-
-<span class="sd">        :return: (str) "all" or "any". By default, "any" is returned.</span>
-<span class="sd">        :raise: sppasValueError</span>
-
-<span class="sd">        """</span>
-    <span class="k">for</span> <span class="n">func_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">func_name</span> <span class="o">==</span> <span class="s1">'logic_bool_label'</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'all'</span><span class="p">,</span> <span class="s1">'any'</span><span class="p">]:</span>
-                <span class="k">raise</span> <span class="n">sppasValueError</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s1">'logic bool label'</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">value</span>
-    <span class="k">return</span> <span class="s1">'any'</span>
-</code></pre></div>
-
-    </details>
-
-
-<h4>fix_function_values</h4>
-
-    <article class="docstring">
-<p><em>Return the list of function names and the expected value.</em></p>
-
-<h5>Parameters</h5>
-
-<ul>
-<li><strong>comparator</strong>: (sppasBaseComparator)</li>
-</ul>
-
-    </article>
-
-
-    <details>
-    <summary>
-View Source
-    </summary>
-<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">fix_function_values</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the list of function names and the expected value.</span>
-
-<span class="sd">        :param comparator: (sppasBaseComparator)</span>
-
-<span class="sd">        """</span>
-    <span class="n">fct_values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
-    <span class="k">for</span> <span class="n">func_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">func_name</span> <span class="ow">in</span> <span class="n">comparator</span><span class="o">.</span><span class="n">get_function_names</span><span class="p">():</span>
-            <span class="n">fct_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'</span><span class="si">{:s}</span><span class="s1"> = </span><span class="si">{!s:s}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">func_name</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">fct_values</span>
 </code></pre></div>
 
     </details>
@@ -261,12 +209,22 @@ View Source
 <h4>fix_functions</h4>
 
     <article class="docstring">
-<p><em>Parse the args to get the list of function/value/complement.</em></p>
+<p><em>Parse the args to get the list of (function,value,complement).</em></p>
+
+<p>The complement is a boolean which is True if the function is prefixed
+with "not_", meaning that the expected result is the opposite of the
+function.</p>
 
 <h5>Parameters</h5>
 
 <ul>
 <li><strong>comparator</strong>: (sppasBaseComparator)</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>) List of tuples with (function, value, complement)</li>
 </ul>
 
     </article>
@@ -277,10 +235,15 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Parse the args to get the list of function/value/complement.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fix_functions</span><span class="p">(</span><span class="n">comparator</span><span class="p">:</span> <span class="n">sppasBaseComparator</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Parse the args to get the list of (function,value,complement).</span>
+
+<span class="sd">        The complement is a boolean which is True if the function is prefixed</span>
+<span class="sd">        with "not_", meaning that the expected result is the opposite of the</span>
+<span class="sd">        function.</span>
 
 <span class="sd">        :param comparator: (sppasBaseComparator)</span>
+<span class="sd">        :return: (list) List of tuples with (function, value, complement)</span>
 
 <span class="sd">        """</span>
     <span class="n">f_functions</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
@@ -292,6 +255,51 @@ View Source
         <span class="k">if</span> <span class="n">func_name</span> <span class="ow">in</span> <span class="n">comparator</span><span class="o">.</span><span class="n">get_function_names</span><span class="p">():</span>
             <span class="n">f_functions</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">comparator</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">func_name</span><span class="p">),</span> <span class="n">value</span><span class="p">,</span> <span class="n">logical_not</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">f_functions</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#private_fct_sppasBaseFilters">Private functions</h3>
+<h4>_get_predicate_names</h4>
+
+    <article class="docstring">
+<p><em>Return the names of the functions, without and with "not_".</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>comparator</strong>: (sppasBaseComparator)</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>) List of strings</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_predicate_names</span><span class="p">(</span><span class="n">comparator</span><span class="p">:</span> <span class="n">sppasBaseComparator</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the names of the functions, without and with "not_".</span>
+
+<span class="sd">        :param comparator: (sppasBaseComparator)</span>
+<span class="sd">        :return: (list) List of strings</span>
+
+<span class="sd">        """</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">comparator</span><span class="o">.</span><span class="n">get_function_names</span><span class="p">():</span>
+        <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'not_'</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">names</span>
 </code></pre></div>
 
     </details>
