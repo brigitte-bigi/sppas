@@ -1,35 +1,42 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.TextNorm.num2text.num_pol.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Convert numbers into words for Polish.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
+    -------------------------------------------------------------------------
 
-        ---------------------------------------------------------------------
 """
 
 from .num_europ_lang import sppasNumEuropeanType
@@ -40,7 +47,7 @@ from .num_europ_lang import sppasNumEuropeanType
 class sppasNumPolish(sppasNumEuropeanType):
     """Return an instance of sppasNumPolish
 
-    :retruns: (sppasNumPolish)
+    :returns: (sppasNumPolish)
 
     """
     # reference https://www.languagesandnumbers.com/comment-compter-en-polonais/fr/pol/
@@ -81,7 +88,7 @@ class sppasNumPolish(sppasNumEuropeanType):
                 if int(str(number)[1:]) == 0:
                     if 199 < number < 300:
                         return 'dwieście'
-                    elif 399 < number < 500:
+                    elif 299 < number < 500:
                         return mult + 'sta'
                     else:
                         return mult + 'set'
@@ -90,7 +97,7 @@ class sppasNumPolish(sppasNumEuropeanType):
                         return 'dwieście' \
                                + self.separator \
                                + self._tenth(number % 100)
-                    elif 399 < number < 500:
+                    elif 299 < number < 500:
                         return mult + 'sta' \
                                + self.separator \
                                + self._tenth(number % 100)
@@ -102,11 +109,17 @@ class sppasNumPolish(sppasNumEuropeanType):
     # ---------------------------------------------------------------------------
 
     def _thousands(self, number):
+        """Return the "wordified" version of a thousand number.
+
+        :param number: (int) number to convert in word
+        :returns: (str)
+
+        """
         if number < 1000:
             return self._hundreds(number)
         else:
             mult = None
-            if number / 1000 * 1000 != 1000:
+            if number // 1000 != 1:
                 mult = self._hundreds(int(number / 1000))
 
             if mult is None:
@@ -117,32 +130,11 @@ class sppasNumPolish(sppasNumEuropeanType):
                            + self.separator \
                            + self._hundreds(number % 1000)
             else:
-                if int(str(number)[1:]) == 0:
-                    if 1000 < number < 2000:
-                        return mult + self.separator \
-                               + self._lang_dict['1000']
-                    elif 1999 < number < 5000:
-                        return mult + self.separator \
-                               + 'tysiące'
-                    else:
-                        return mult + self.separator \
-                               + 'tysięcy'
+                text = mult + self.separator + self.__plural(number // 1000, 'tysiące', 'tysięcy')
+                if number % 1000 == 0:
+                    return text
                 else:
-                    if 1000 < number < 2000:
-                        return mult + self.separator \
-                               + self._lang_dict['1000'] \
-                               + self.separator \
-                               + self._hundreds(number % 1000)
-                    elif 1999 < number < 5000:
-                        return mult + self.separator \
-                               + 'tysiące' \
-                               + self.separator \
-                               + self._hundreds(number % 1000)
-                    else:
-                        return mult + self.separator \
-                               + 'tysięcy' \
-                               + self.separator \
-                               + self._hundreds(number % 1000)
+                    return text + self.separator + self._hundreds(number % 1000)
 
     # ---------------------------------------------------------------------------
 
@@ -170,13 +162,11 @@ class sppasNumPolish(sppasNumEuropeanType):
                     return self._lang_dict['1000000'] + self.separator \
                            + self._thousands(number % 1000000)
             else:
-                if int(str(number)[1:]) == 0:
-                    return mult + self.separator \
-                           + self._lang_dict['1000000']
+                text = mult + self.separator + self.__plural(number // 1000000, 'miliony', 'milionów')
+                if number % 1000000 == 0:
+                    return text
                 else:
-                    return mult + self.separator \
-                           + self._lang_dict['1000000'] + self.separator \
-                           + self._thousands(number % 1000000)
+                    return text + self.separator + self._thousands(number % 1000000)
 
     # ---------------------------------------------------------------------------
 
@@ -192,12 +182,10 @@ class sppasNumPolish(sppasNumEuropeanType):
         """
         if number < 1000000000:
             return self._millions(number)
-        elif number > 1000000000000:
-            return None
         else:
             mult = None
-            if int(number / 1000000000) * 1000000000 != 1000000000:
-                mult = self._hundreds(int(number / 1000000000))
+            if number // 1000000000 != 1:
+                mult = self._billions(number // 1000000000)
 
             if mult is None:
                 if int(str(number)[1:]) == 0:
@@ -206,10 +194,24 @@ class sppasNumPolish(sppasNumEuropeanType):
                     return self._lang_dict['1000000000'] + self.separator \
                            + self._millions(number % 1000000000)
             else:
-                if int(str(number)[1:]) == 0:
-                    return mult + self.separator \
-                           + self._lang_dict['1000000000']
+                text = mult + self.separator + self.__plural(number // 1000000000, 'miliardy', 'miliardów')
+                if number % 1000000000 == 0:
+                    return text
                 else:
-                    return mult + self.separator \
-                           + self._lang_dict['1000000000'] + self.separator \
-                           + self._millions(number % 1000000000)
+                    return text + self.separator + self._millions(number % 1000000000)
+
+    # ---------------------------------------------------------------------------
+
+    @staticmethod
+    def __plural(number, few, many):
+        """Return the plural of a noun which follows the given number.
+
+        :param number: (int) number which is greater than 1
+        :param few: (str) plural after a number which ends with 2, 3 or 4, except 12, 13 and 14
+        :param many: (str) plural after the other numbers
+        :returns: (str)
+
+        """
+        if number % 10 in (2, 3, 4) and number % 100 not in (12, 13, 14):
+            return few
+        return many

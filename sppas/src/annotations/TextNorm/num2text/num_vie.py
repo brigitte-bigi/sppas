@@ -1,36 +1,41 @@
-
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.TextNorm.num2text.num_vie.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Convert numbers into words for Vietnamese.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
+    -------------------------------------------------------------------------
 
 """
 
@@ -83,7 +88,7 @@ class sppasNumVietnamese(sppasNumEuropeanType):
                            + self.separator \
                            + self._hundreds(number % 1000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000 == 0:
                     return mult + self.separator \
                            + 'nghìn'
                 else:
@@ -108,8 +113,8 @@ class sppasNumVietnamese(sppasNumEuropeanType):
             return self._millions(number)
         else:
             mult = None
-            if int(number / 1000000000) * 1000000000 != 1000000000:
-                mult = self._thousands(int(number / 100000000))
+            if number // 1000000000 != 1:
+                mult = self._billions(number // 1000000000)
 
             if mult is None:
                 if int(str(number)[1:]) == 0:
@@ -121,13 +126,13 @@ class sppasNumVietnamese(sppasNumEuropeanType):
                            + self.separator \
                            + self._lang_dict['1000000000'] \
                            + self.separator \
-                           + self._millions(number % 100000000)
+                           + self._millions(number % 1000000000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000000000 == 0:
                     return mult + self.separator \
                            + self._lang_dict['1000000000']
                 else:
                     return mult + self.separator \
                            + self._lang_dict['1000000000'] \
                            + self.separator \
-                           + self._millions(number % 100000000)
+                           + self._millions(number % 1000000000)

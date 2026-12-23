@@ -114,7 +114,7 @@ class sppasNumAsianType(sppasNumBase):
                            + self._lang_dict['10000'] \
                            + self._thousands(number % 10000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 10000 == 0:
                     return mult + self._lang_dict['10000']
                 else:
                     return mult + self._lang_dict['10000'] \
@@ -123,10 +123,10 @@ class sppasNumAsianType(sppasNumBase):
     # ---------------------------------------------------------------------------
 
     def _billions(self, number):
-        """Return the "wordified" version of a billion number
+        """Return the "wordified" version of a hundred of millions number.
 
-        Returns the word corresponding to the given billion number within the
-        current language dictionary
+        The Asian languages do not count in billions: they have a word for a
+        hundred of millions.
 
         :param number: (int) number to convert in word
         :returns: (str)
@@ -136,8 +136,8 @@ class sppasNumAsianType(sppasNumBase):
             return self._tenth_of_thousands(number)
         else:
             mult = None
-            if int(number/1000000000)*1000000000 != 1000000000:
-                mult = self._thousands(int(number/1000000000))
+            if number // 100000000 != 1:
+                mult = self._tenth_of_thousands(number // 100000000)
 
             if mult is None:
                 if int(str(number)[1:]) == 0:
@@ -148,7 +148,7 @@ class sppasNumAsianType(sppasNumBase):
                            + self._lang_dict['100000000'] \
                            + self._tenth_of_thousands(number % 100000000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 100000000 == 0:
                     return mult + self._lang_dict['100000000']
                 else:
                     return mult + self._lang_dict['100000000'] \

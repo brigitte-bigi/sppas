@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -171,6 +171,14 @@ class TestMethods(unittest.TestCase):
             self.assertEqual(u("a string"), "a string")
             self.assertEqual(u(3), str(3))
 
+    def test_u_bytes(self):
+        """The bytes are decoded, except if they are not the ones of a text."""
+        self.assertEqual("abc", u(b"abc"))
+        self.assertEqual("été", u("été".encode("utf-8")))
+        self.assertEqual("été", u(b("été")))
+        self.assertEqual("", u(b""))
+        self.assertEqual(str(b"\xff"), u(b"\xff"))
+
     def test_b(self):
         if sys.version_info < (3,):
             self.assertEqual(b("a string"), "a string")
@@ -178,6 +186,13 @@ class TestMethods(unittest.TestCase):
         else:
             self.assertEqual(b("a string"), b"a string")
             self.assertEqual(b(3), b"3")
+
+    def test_b_bytes(self):
+        """The bytes are returned as they are."""
+        self.assertEqual(b"abc", b(b"abc"))
+        self.assertEqual("été".encode("utf-8"), b(b("été")))
+        self.assertEqual(b"", b(b""))
+        self.assertEqual(b"\xff", b(b"\xff"))
 
     # -----------------------------------------------------------------------
 
@@ -208,6 +223,19 @@ class TestMakeUnicode(unittest.TestCase):
             sppasUnicode(1)
         with self.assertRaises(TypeError):
             sppasUnicode(True)
+
+    # -----------------------------------------------------------------------
+
+    def test_bytes(self):
+        """The bytes of a text are processed like this text."""
+        s = "  Été  à la mer "
+        entry = s.encode("utf-8")
+        self.assertEqual(s, sppasUnicode(entry).unicode())
+        self.assertEqual("Été à la mer", sppasUnicode(entry).to_strip())
+        self.assertEqual("Été_à_la_mer", sppasUnicode(entry).clear_whitespace())
+        self.assertEqual("  été  à la mer ", sppasUnicode(entry).to_lower())
+        self.assertEqual("  _t_  _ la mer ", sppasUnicode(entry).to_ascii())
+        self.assertEqual("  Ete  a la mer ", sppasUnicode(entry).remove_diacritics())
 
     # -----------------------------------------------------------------------
 

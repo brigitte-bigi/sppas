@@ -301,7 +301,7 @@ class TestNormalizer(unittest.TestCase):
 
         cmn = os.path.join(paths.resources, "repl", "cmn.repl")
         if os.path.exists(cmn):
-            repl = sppasDictRepl(ita, nodump=True)
+            repl = sppasDictRepl(cmn, nodump=True)
             self.tok.set_repl(repl)
             s = self.tok.replace(text)
             self.assertEqual(u("的平方 个百分比 摄氏度 公里每小时 etc € ¥ $"),

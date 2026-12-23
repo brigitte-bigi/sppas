@@ -50,6 +50,7 @@ from .num_ita import sppasNumItalian
 from .num_khm import sppasNumKhmer
 from .num_vie import sppasNumVietnamese
 from .num_cmn import sppasNumMandarinChinese
+from .num_yue import sppasNumCantonese
 from .por_num import sppasNumPortuguese
 from .num_pol import sppasNumPolish
 from .num_asian_lang import sppasNumAsianType
@@ -70,6 +71,7 @@ class sppasNumConstructor(object):
         "vie": sppasNumVietnamese,
         "jpn": sppasNumJapanese,
         "cmn": sppasNumMandarinChinese,
+        "yue": sppasNumCantonese,
         "por": sppasNumPortuguese,
         "pol": sppasNumPolish,
     }

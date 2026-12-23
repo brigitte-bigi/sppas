@@ -232,8 +232,7 @@ class sppasNumBase(object):
             else:
                 if int(str(number)[1:]) == 0:
                     if self.__lang in sppasNumBase.ASIAN_TYPED_LANGUAGES:
-                        return mult + self._lang_dict['100']\
-                               + self._tenth(number % 100)
+                        return mult + self._lang_dict['100']
                     else:
                         return mult + self.separator\
                                + self._lang_dict['100']
@@ -263,8 +262,8 @@ class sppasNumBase(object):
             return self._hundreds(number)
         else:
             mult = None
-            if number/1000*1000 != 1000:
-                mult = self._hundreds(int(number/1000))
+            if number // 1000 != 1:
+                mult = self._hundreds(number // 1000)
 
             if mult is None:
                 if int(str(number)[1:]) == 0:
@@ -281,14 +280,15 @@ class sppasNumBase(object):
                                + self._lang_dict['1000'] \
                                + self._hundreds(number % 1000)
                     else:
-                        return self._lang_dict['1000'] \
+                        return self._lang_dict['1']\
+                                + self.separator\
+                                + self._lang_dict['1000'] \
                                 + self.separator\
                                 + self._hundreds(number % 1000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000 == 0:
                     if self.__lang in sppasNumBase.ASIAN_TYPED_LANGUAGES:
-                        return mult + self._lang_dict['1000'] \
-                                + self._hundreds(number % 1000)
+                        return mult + self._lang_dict['1000']
                     else:
                         return mult + self.separator\
                                 + self._lang_dict['1000']
@@ -336,7 +336,7 @@ class sppasNumBase(object):
         res = ''
         if len(stringyfied_number) > 1:
             if stringyfied_number.startswith('0'):
-                while '0' == stringyfied_number[0]:
+                while '0' == stringyfied_number[0] and len(stringyfied_number) > 1:
                     res += self._lang_dict['0'] + self.separator
                     stringyfied_number = stringyfied_number[1:]
 

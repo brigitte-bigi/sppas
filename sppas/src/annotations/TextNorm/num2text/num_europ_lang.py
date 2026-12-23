@@ -125,7 +125,7 @@ class sppasNumEuropeanType(sppasNumBase):
                             + self._lang_dict['1000000'] + self.separator \
                             + self._thousands(number % 1000000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000000 == 0:
                     return mult + self.separator \
                            + self._lang_dict['1000000']
                 else:
@@ -147,12 +147,10 @@ class sppasNumEuropeanType(sppasNumBase):
         """
         if number < 1000000000:
             return self._millions(number)
-        elif number > 1000000000000:
-            return None
         else:
             mult = None
-            if int(number/1000000000)*1000000000 != 1000000000:
-                mult = self._hundreds(int(number/1000000000))
+            if number // 1000000000 != 1:
+                mult = self._billions(number // 1000000000)
 
             if mult is None:
                 if int(str(number)[1:]) == 0:
@@ -163,7 +161,7 @@ class sppasNumEuropeanType(sppasNumBase):
                             + self._lang_dict['1000000000'] + self.separator \
                             + self._millions(number % 1000000000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000000000 == 0:
                     return mult + self.separator \
                             + self._lang_dict['1000000000']
                 else:

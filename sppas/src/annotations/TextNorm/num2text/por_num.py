@@ -1,36 +1,41 @@
-
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.TextNorm.num2text.por_num.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Convert numbers into words for Portuguese.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
+    -------------------------------------------------------------------------
 
 """
 
@@ -42,9 +47,9 @@ from .num_europ_lang import sppasNumEuropeanType
 class sppasNumPortuguese(sppasNumEuropeanType):
 
     def __init__(self, dictionary):
-        """Create an instance of sppasNumVietnamese.
+        """Create an instance of sppasNumPortuguese.
 
-        :returns: (sppasNumVietnamese)
+        :returns: (sppasNumPortuguese)
 
         """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
@@ -96,11 +101,13 @@ class sppasNumPortuguese(sppasNumEuropeanType):
         """
         if number < 100:
             return self._tenth(number)
+        elif number == 100:
+            return 'cem'
         else:
             if int(str(number)[1:]) == 0:
                 return self._lang_dict[str(int(number / 10) * 10)]
             else:
-                if 200 < number < 1000:
+                if 100 < number < 1000:
                     return self._lang_dict[str(int((number / 100)) * 100)] \
                            + self.separator \
                            + 'e' \
@@ -135,19 +142,19 @@ class sppasNumPortuguese(sppasNumEuropeanType):
                     return self._lang_dict['1000']
                 else:
                     return self._lang_dict['1000'] \
-                            + self.separator \
+                            + self.__link(number % 1000) \
                             + self._hundreds(number % 1000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000 == 0:
                     return mult + self.separator \
                             + self._lang_dict['1000']
                 else:
                     return mult + self.separator \
                             + self._lang_dict['1000'] \
-                            + self.separator \
+                            + self.__link(number % 1000) \
                             + self._hundreds(number % 1000)
 
-        # ---------------------------------------------------------------------------
+    # ---------------------------------------------------------------------------
 
     def _millions(self, number):
         """Return the "wordified" version of a million number.
@@ -172,13 +179,53 @@ class sppasNumPortuguese(sppasNumEuropeanType):
                             + self._lang_dict['1000000']
                 else:
                     return self._lang_dict['1'] + self.separator \
-                            + self._lang_dict['1000000'] + self.separator \
+                            + self._lang_dict['1000000'] + self.__link(number % 1000000) \
                             + self._thousands(number % 1000000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000000 == 0:
                     return mult + self.separator \
                             + 'milhões'
                 else:
                     return mult + self.separator \
-                            + 'milhões' + self.separator \
+                            + 'milhões' + self.__link(number % 1000000) \
                             + self._thousands(number % 1000000)
+
+    # ---------------------------------------------------------------------------
+
+    def _billions(self, number):
+        """Return the "wordified" version of a billion number.
+
+        :param number: (int) number to convert in word
+        :returns: (str)
+
+        """
+        if number < 1000000000:
+            return self._millions(number)
+        else:
+            mult = None
+            if number // 1000000000 != 1:
+                mult = self._billions(number // 1000000000)
+
+            if mult is None:
+                text = self._lang_dict['1'] + self.separator + self._lang_dict['1000000000']
+            else:
+                text = mult + self.separator + 'bilhões'
+
+            if number % 1000000000 == 0:
+                return text
+            return text + self.__link(number % 1000000000) + self._millions(number % 1000000000)
+
+    # ---------------------------------------------------------------------------
+
+    def __link(self, number):
+        """Return what is written before the end of a number.
+
+        There is an "e" if this end is lower than 100, or is a round hundred.
+
+        :param number: (int) the end of the number
+        :returns: (str)
+
+        """
+        if number < 100 or (number < 1000 and number % 100 == 0):
+            return self.separator + 'e' + self.separator
+        return self.separator

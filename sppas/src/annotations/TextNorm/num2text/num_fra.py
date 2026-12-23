@@ -79,10 +79,14 @@ class sppasNumFrench(sppasNumEuropeanType):
         :returns: (str)
 
         """
-        if 70 <= number < 80:
+        if number == 71:
+            return self._tenth(60) + '-et-' + self._tenth(11)
+        elif 70 <= number < 80:
             return self._tenth(60) + self.separator \
                    + self._tenth(number - 60) if number - 60 > 0 else ''
-        elif 80 <= number < 90:
+        elif number == 80:
+            return self._units(4) + '-' + self._tenth(20)
+        elif 80 < number < 90:
             return self._units(4) + '-' \
                    + self._tenth(20) + self.separator \
                    + self._units(int(str(number)[1:]))
@@ -97,3 +101,21 @@ class sppasNumFrench(sppasNumEuropeanType):
 
         else:
             return sppasNumEuropeanType._tenth(self, number)
+
+    # ---------------------------------------------------------------------------
+
+    def _thousands(self, number):
+        """Return the "wordified" version of a thousand number.
+
+        There is no "un" before "mille".
+
+        :param number: (int) number to convert in word
+        :returns: (str)
+
+        """
+        if number == 1000:
+            return self._lang_dict['1000']
+        if 1000 < number < 2000:
+            return self._lang_dict['1000'] + self.separator + self._hundreds(number % 1000)
+
+        return super(sppasNumFrench, self)._thousands(number)

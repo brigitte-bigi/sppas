@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -102,23 +102,34 @@ else:
     basestring = str
 
     def u(x):
-        """Convert to unicode (i.e. do nothing).
+        """Convert to unicode: only the bytes have to be decoded.
 
-        :param x: a string
-        :returns: a unicode string
+        The bytes which are not the ones of a text can't be decoded: their
+        representation is returned.
+
+        :param x: (any) A string, some bytes, or any other data to convert
+        :return: (str) A unicode string
 
         """
+        if isinstance(x, bytes) is True:
+            try:
+                return x.decode(sg.__encoding__)
+            except UnicodeDecodeError:
+                return str(x)
+
         return str(x)
 
     def b(x):
-        """Convert to byte using encode().
+        """Convert to bytes: the bytes are returned as they are.
 
-        :param x: a unicode string
-        :returns: a string
+        :param x: (any) A string, some bytes, or any other data to convert
+        :return: (bytes) The encoded string
 
         """
-        s = str(x)
-        return s.encode(sg.__encoding__)
+        if isinstance(x, bytes) is True:
+            return x
+
+        return str(x).encode(sg.__encoding__)
 
 
 # ---------------------------------------------------------------------------

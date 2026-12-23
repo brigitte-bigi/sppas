@@ -1,113 +1,62 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.TextNorm.num2text.num_cmn.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Convert numbers into words for Mandarin Chinese.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
+    -------------------------------------------------------------------------
 
 """
-from .num_asian_lang import sppasNumAsianType
+
+from __future__ import annotations
+
+from sppas.src.resources import sppasDictRepl
+
+from .num_chinese import sppasNumChineseType
 
 # ---------------------------------------------------------------------------
 
 
-class sppasNumMandarinChinese(sppasNumAsianType):
+class sppasNumMandarinChinese(sppasNumChineseType):
+    """Convert numbers into words for Mandarin Chinese."""
 
-    def __init__(self, dictionary):
+    def __init__(self, dictionary: sppasDictRepl):
         """Create an instance of sppasNumMandarinChinese.
 
-        :returns: (sppasNumMandarinChinese)
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
 
         """
-        # Very important if sppasNumAsianType.NUMBER_LIST has been modified before !
-        sppasNumAsianType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
-                                         20, 30, 40, 50, 60, 70, 80, 90,
-                                         100, 1000, 10000,)
-        super(sppasNumMandarinChinese, self).__init__('cmn', dictionary)
-
-    # ---------------------------------------------------------------------------
-
-    def _hundreds(self, number):
-        """"Return the "wordified" version of a hundred number.
-
-        Returns the word corresponding to the given hundred number within the
-        current language dictionary
-
-        :param number: (int) number to convert in word
-        :returns: (str)
-
-        """
-        if number < 100:
-            return self._tenth(number)
-        else:
-            mult = None
-            if int(str(number)[0])*100 != 100:
-                mult = self._units(int(number/100))
-
-            if mult is None:
-                if int(str(number)[1:]) == 0:
-                    return self._lang_dict['1']\
-                           + self._lang_dict['100']
-                else:
-                    return self._lang_dict['1']\
-                           + self._lang_dict['100'] \
-                           + self._lang_dict['0'] \
-                           + self._tenth(number % 100)
-            else:
-                if int(str(number)[1:]) == 0:
-                    return mult + self._lang_dict['100'] \
-                           + self._lang_dict['0'] \
-                           + self._tenth(number % 100)
-                else:
-                    return mult + self._lang_dict['100'] \
-                           + self._lang_dict['0'] \
-                           + self._tenth(number % 100)
-
-    # ---------------------------------------------------------------------------
-
-    def _billions(self, number):
-        if number < 100000000:
-            return self._tenth_of_thousands(number)
-        else:
-            mult = None
-            if int(number/1000000000)*1000000000 != 1000000000:
-                mult = self._thousands(int(number/1000000000))
-
-            if mult is None:
-                if int(str(number)[1:]) == 0:
-                    return self._lang_dict['1000000000']
-                else:
-                    return self._lang_dict['1000000000'] \
-                           + self._tenth_of_thousands(number % 1000000000)
-            else:
-                if int(str(number)[1:]) == 0:
-                    return mult + self._lang_dict['1000000000']
-                else:
-                    return mult + self._lang_dict['1000000000'] \
-                            + self._tenth_of_thousands(number % 1000000000)
+        super(sppasNumMandarinChinese, self).__init__("cmn", dictionary)

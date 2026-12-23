@@ -1,35 +1,42 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.TextNorm.num2text.num_ita.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Convert numbers into words for Italian.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
+    -------------------------------------------------------------------------
 
-        ---------------------------------------------------------------------
 """
 
 from .num_europ_lang import sppasNumEuropeanType
@@ -40,7 +47,7 @@ from .num_europ_lang import sppasNumEuropeanType
 class sppasNumItalian(sppasNumEuropeanType):
     """Return an instance of sppasNumItalian
 
-    :retruns: (sppasNumItalian)
+    :returns: (sppasNumItalian)
 
     """
     # reference https://www.languagesandnumbers.com/comment-compter-en-italien/fr/ita/
@@ -51,6 +58,41 @@ class sppasNumItalian(sppasNumEuropeanType):
                                             40, 50, 60, 70, 80, 90, 100, 1000, 1000000, 1000000000)
         super(sppasNumItalian, self).__init__('ita', dictionary)
         self.separator = ""
+
+    # ---------------------------------------------------------------------------
+
+    def convert(self, number):
+        """Return the whole "wordified" given number.
+
+        A word which ends with "tre" has an accent, but not "tre" itself.
+
+        :param number: (int) number to convert into word
+        :returns: (str)
+
+        """
+        words = list()
+        for word in super(sppasNumItalian, self).convert(number).split('_'):
+            if word.endswith('tre') and word != 'tre':
+                word = word[:-1] + 'é'
+            words.append(word)
+
+        return '_'.join(words)
+
+    # ---------------------------------------------------------------------------
+
+    def _tenth(self, number):
+        """Return the "wordified" version of a tenth number.
+
+        The tens lose their last vowel before "uno" and "otto".
+
+        :param number: (int) number to convert in word
+        :returns: (str)
+
+        """
+        if number > 30 and number % 10 in (1, 8):
+            return self._lang_dict[str(number // 10 * 10)][:-1] + self._units(number % 10)
+
+        return super(sppasNumItalian, self)._tenth(number)
 
     # ---------------------------------------------------------------------------
 
@@ -68,7 +110,7 @@ class sppasNumItalian(sppasNumEuropeanType):
             return self._hundreds(number)
         else:
             mult = None
-            if number/1000*1000 != 1000:
+            if number // 1000 != 1:
                 mult = self._hundreds(int(number/1000))
 
             if mult is None:
@@ -79,7 +121,7 @@ class sppasNumItalian(sppasNumEuropeanType):
                            + self.separator \
                            + self._hundreds(number % 1000)
             else:
-                if int(str(number)[1:]) == 0:
+                if number % 1000 == 0:
                     return mult + 'mila'
                 else:
                     return mult + 'mila' \
@@ -115,13 +157,15 @@ class sppasNumItalian(sppasNumEuropeanType):
                            + '_' \
                            + self._thousands(number % 1000000)
             else:
-                if int(str(number)[1:]) == 0:
-                    return mult + self._lang_dict['1000000']
+                if number % 1000000 == 0:
+                    return mult + '_' + 'milioni'
                 else:
                     return mult + '_' \
-                           + self._lang_dict['1000000'] \
+                           + 'milioni' \
                            + '_' \
                            + self._thousands(number % 1000000)
+
+    # ---------------------------------------------------------------------------
 
     def _billions(self, number):
         """Return the "wordified" version of a billion number.
@@ -137,8 +181,8 @@ class sppasNumItalian(sppasNumEuropeanType):
             return self._millions(number)
         else:
             mult = None
-            if int(number/1000000000)*1000000000 != 1000000000:
-                mult = self._millions(int(number/1000000000))
+            if number // 1000000000 != 1:
+                mult = self._millions(number // 1000000000)
 
             if mult is None:
                 if int(str(number)[1:]) == 0:
@@ -148,12 +192,12 @@ class sppasNumItalian(sppasNumEuropeanType):
                     return 'un' + '_' \
                            + self._lang_dict['1000000000'] \
                            + '_' \
-                           + self._thousands(number % 1000000000)
+                           + self._millions(number % 1000000000)
             else:
-                if int(str(number)[1:]) == 0:
-                    return mult + self._lang_dict['1000000000']
+                if number % 1000000000 == 0:
+                    return mult + '_' + 'miliardi'
                 else:
                     return mult + '_' \
-                           + self._lang_dict['1000000000'] \
+                           + 'miliardi' \
                            + '_' \
-                           + self._thousands(number % 1000000000)
+                           + self._millions(number % 1000000000)
