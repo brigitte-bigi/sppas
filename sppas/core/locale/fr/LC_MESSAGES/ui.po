@@ -414,7 +414,7 @@ msgid "For a general citation of SPPAS, use the reference below:"
 msgstr "Pour une citation générale de SPPAS, utilisez la référence ci-dessous :"
 
 msgid "please refer to the related specific publication"
-msgstr "Pour une fonctionnalité spécifique de SPPAS, comme la syllabification automatique, l’alignement forcé ou le système de requêtes, veuillez vous référer à la publication spécifique correspondante."
+msgstr "Pour une fonctionnalité spécifique de SPPAS, comme la syllabation automatique, l’alignement forcé ou le système de requêtes, veuillez vous référer à la publication spécifique correspondante."
 
 msgid "Click here to get all references"
 msgstr "Cliquez ici pour obtenir toutes les références"
@@ -1024,6 +1024,11 @@ msgstr "Le sélecteur de fichiers n'a pas pu être ouvert sur cette machine."
 msgid "What you asked could not be done. Nothing has changed."
 msgstr "Ce que vous avez demandé n'a pas pu être fait. Rien n'a changé."
 
+msgid "The file could not be read. Choose it again, or choose another one."
+msgstr ""
+"Le fichier n'a pas pu être lu. Choisissez-le à nouveau, ou choisissez-en un "
+"autre."
+
 msgid "No file was obtained."
 msgstr "Aucun fichier n'a été obtenu."
 
@@ -1450,7 +1455,7 @@ msgid "Extract the tokens that meet criteria"
 msgstr "Extraire les tokens qui répondent à des critères"
 
 msgid "Syllabify the dictionary"
-msgstr "Syllabifier le dictionnaire"
+msgstr "Syllaber le dictionnaire"
 
 msgid "See the pronunciations in a representation or by a phonetic feature"
 msgstr "Voir les prononciations dans une représentation ou par un trait phonétique"
@@ -1594,7 +1599,7 @@ msgid "Each threshold has to be a number."
 msgstr "Chaque seuil doit être un nombre."
 
 msgid "SPPAS no longer provides the rules the dictionary was syllabified with."
-msgstr "SPPAS ne fournit plus les règles avec lesquelles le dictionnaire a été syllabifié."
+msgstr "SPPAS ne fournit plus les règles avec lesquelles le dictionnaire a été syllabé."
 
 msgid "1 phoneme"
 msgstr "1 phonème"
@@ -1713,8 +1718,8 @@ msgstr "La prononciation « {:s} » a été donnée plusieurs fois : elle n'est 
 msgid "Choose the language of the dictionary, or give a new one."
 msgstr "Choisir la langue du dictionnaire, ou en donner une nouvelle."
 
-msgid "A new language must have a name and a code."
-msgstr "Une nouvelle langue doit avoir un nom et un code."
+msgid "A new language must have a code."
+msgstr "Une nouvelle langue doit avoir un code."
 
 msgid "SPPAS already provides a language with the code \"{:s}\"."
 msgstr "SPPAS fournit déjà une langue dont le code est « {:s} »."
@@ -1731,9 +1736,6 @@ msgstr "Une nouvelle langue"
 msgid "Choose a language"
 msgstr "Choisir une langue"
 
-msgid "Name of the new language"
-msgstr "Nom de la nouvelle langue"
-
 msgid "Code of the new language"
 msgstr "Code de la nouvelle langue"
 
@@ -1741,7 +1743,7 @@ msgid "The code of a language has at most 8 characters: letters without accent, 
 msgstr "Le code d'une langue a 8 caractères au maximum : lettres sans accent, chiffres et « _ »."
 
 msgid "The tokens and their pronunciations, syllabified"
-msgstr "Les tokens et leurs prononciations, syllabifiés"
+msgstr "Les tokens et leurs prononciations, syllabés"
 
 msgid "Syllables"
 msgstr "Syllabes"
@@ -1753,19 +1755,19 @@ msgid "Syllable structures"
 msgstr "Structures de syllabes"
 
 msgid "Syllabify"
-msgstr "Syllabifier"
+msgstr "Syllaber"
 
 msgid "Language whose rules are applied"
 msgstr "Langue dont les règles sont appliquées"
 
 msgid "SPPAS does not syllabify this language."
-msgstr "SPPAS ne syllabifie pas cette langue."
+msgstr "SPPAS ne syllabe pas cette langue."
 
 msgid "The dictionary could not be syllabified."
-msgstr "Le dictionnaire n'a pas pu être syllabifié."
+msgstr "Le dictionnaire n'a pas pu être syllabé."
 
 msgid "Syllabifying the dictionary"
-msgstr "Syllabification du dictionnaire"
+msgstr "Syllabation du dictionnaire"
 
 msgid "Trash"
 msgstr "Corbeille"
@@ -1823,6 +1825,93 @@ msgstr "Go"
 
 msgid "TB"
 msgstr "To"
+
+msgid "{:s} is a dictionary of SPPAS. Do you want to replace it?"
+msgstr "{:s} est un dictionnaire de SPPAS. Voulez-vous le remplacer ?"
+
+msgid "The dictionary could not be saved."
+msgstr "Le dictionnaire n'a pas pu être enregistré."
+
+msgid "The file was written: {:s}"
+msgstr "Le fichier a été écrit : {:s}"
+
+msgid "The file is ready. Download it:"
+msgstr "Le fichier est prêt. Téléchargez-le :"
+
+msgid "The process was interrupted: SPPAS has had no news of it for too long."
+msgstr "Le traitement a été interrompu : SPPAS n'en a plus de nouvelles depuis trop longtemps."
+
+msgid "SPPAS does not answer any more. The process may be interrupted."
+msgstr "SPPAS ne répond plus. Le traitement est peut-être interrompu."
+
+msgid "The long processes"
+msgstr "Les traitements longs"
+
+msgid "Refresh the progress every (seconds)"
+msgstr "Actualiser la progression toutes les (secondes)"
+
+msgid "SPPAS reports that it is still working every (seconds)"
+msgstr "SPPAS signale qu'il travaille toujours toutes les (secondes)"
+
+msgid "Consider the process interrupted if SPPAS reports nothing for (seconds)"
+msgstr "Considérer le traitement comme interrompu si SPPAS ne signale rien pendant (secondes)"
+
+msgid "If your computer is slow, increase these durations. The third one can't be shorter than three times the second one: if the second one is 10 seconds, the third one is at least 30 seconds."
+msgstr "Si votre ordinateur est lent, augmentez ces durées. La troisième ne peut pas être inférieure à trois fois la deuxième : si la deuxième est de 10 secondes, la troisième est d'au moins 30 secondes."
+
+msgid "A duration is a whole number of seconds, equal to 1 at least. The durations were not changed."
+msgstr "Une durée est un nombre entier de secondes, au moins égal à 1. Les durées n'ont pas été modifiées."
+
+msgid "Computing the distribution"
+msgstr "Calcul de la distribution"
+
+msgid "Finding the homophones"
+msgstr "Recherche des homophones"
+
+msgid "Finding the minimal pairs"
+msgstr "Recherche des paires minimales"
+
+msgid "Finding the orthographic neighbors"
+msgstr "Recherche des voisins orthographiques"
+
+msgid "Finding the pronunciation neighbors"
+msgstr "Recherche des voisins de prononciation"
+
+msgid "Finding the suspicious pronunciations"
+msgstr "Recherche des prononciations suspectes"
+
+msgid "The action could not be performed."
+msgstr "L'action n'a pas pu être effectuée."
+
+msgid "The conversion stopped before its last file."
+msgstr "La conversion s'est arrêtée avant son dernier fichier."
+
+msgid "The annotations stopped before their end. The report says what was done."
+msgstr "Les annotations se sont arrêtées avant leur fin. Le rapport indique ce qui a été fait."
+
+msgid "Writing the minimal pairs"
+msgstr "Écriture des paires minimales"
+
+msgid "A file named \"{:s}\" already exists there. Choose another name."
+msgstr "Un fichier nommé « {:s} » existe déjà à cet endroit. Choisissez un autre nom."
+
+msgid "The result could not be saved."
+msgstr "Le résultat n'a pas pu être enregistré."
+
+msgid "The path of the file has to be the one of an existing folder."
+msgstr "Le chemin du fichier doit être celui d'un dossier qui existe."
+
+msgid "Give the name of the file, without its path."
+msgstr "Donnez le nom du fichier, sans son chemin."
+
+msgid "They cannot be saved: their file would be too large to be downloaded."
+msgstr "Elles ne peuvent pas être enregistrées : leur fichier serait trop gros pour être téléchargé."
+
+msgid "Save the result"
+msgstr "Enregistrer le résultat"
+
+msgid "Path"
+msgstr "Chemin"
 
 msgid "A valid regular expression is expected."
 msgstr "Une expression régulière valide est attendue."
@@ -2147,6 +2236,9 @@ msgstr "X : point, Y : point"
 
 msgid "Non efficient"
 msgstr "Non efficient"
+
+msgid "No dictionary of SPPAS is installed. Run Setup to install some."
+msgstr "Aucun dictionnaire de SPPAS n'est installé. Lancez Setup pour en installer."
 
 msgid "Add filters to the table, then apply them to create the filtered tier."
 msgstr "Ajouter des filtres dans la table puis appliquer pour créer la tier filtrée."

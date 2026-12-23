@@ -64,6 +64,7 @@ from .files_workspace import swappWorkspaceFiles
 # ---------------------------------------------------------------------------
 
 MSG_FAILED = _("What you asked could not be done. Nothing has changed.")
+MSG_NOT_READ = _("The file could not be read. Choose it again, or choose another one.")
 MSG_NO_FILE = _("No file was obtained.")
 MSG_ACCEPTED_HERE = _("{:d} of {:d} bytes accepted here. Up to {:d} bytes per file.")
 MSG_ON_SERVER = _("Files on the server: {:d}.")
@@ -115,6 +116,8 @@ class swappFilesController:
         self.__deposit_view = deposit_view
         self.__reachable = reachable
         self.__has_workspace = has_workspace
+        self.__no_window = ""
+        self.__why_no_file = ""
         self.__record = swappFilesRecord()
         self.__record.reachable = reachable
         self.__record.has_workspace = has_workspace
@@ -128,12 +131,24 @@ class swappFilesController:
     # -----------------------------------------------------------------------
 
     def say(self, message: str) -> None:
-        """Have the page say one thing, until the record is made anew.
+        """Have the page say, at every request, why the files are brought.
+
+        An app which asks for one file is given it too: see why_no_file().
 
         :param message: (str) What is to be said to the person
 
         """
-        self.__to_be_shown("failed", message)
+        self.__no_window = message
+
+    # -----------------------------------------------------------------------
+
+    def why_no_file(self) -> str:
+        """Return why the request handled last obtained no file, when an app asked for one.
+
+        :return: (str) Empty when there is nothing to say
+
+        """
+        return self.__why_no_file
 
     # -----------------------------------------------------------------------
 
@@ -198,6 +213,7 @@ class swappFilesController:
         # reachable: an app which speaks says a task, and nothing of it.
         _from_page = ("task" in data) is False or ("reachable" in data) is True
 
+        self.__why_no_file = ""
         _transmitted = self.__record
         self.__record = swappFilesRecord()
         self.__record.parse(data)
@@ -235,7 +251,12 @@ class swappFilesController:
             self.__do(_task, data)
         except Exception as e:
             logging.error(e)
-            self.__to_be_shown("failed", MSG_FAILED)
+            if _task != TASK_ONE_FILE:
+                self.__to_be_shown("failed", MSG_FAILED)
+            elif self.__reachable is True:
+                self.__why_no_file = MSG_NOT_READ
+            else:
+                self.__to_be_shown("failed", MSG_NOT_READ)
 
         self.__record.workspace = self.__model.workspace()
 
@@ -255,6 +276,8 @@ class swappFilesController:
             self.__to_be_shown("workspace_name", self.__model.workspace_name())
         if self.__reachable is False:
             self.__to_be_shown("on_server", MSG_ON_SERVER.format(len(self.__record.deposited)))
+        if len(self.__no_window) > 0:
+            self.__to_be_shown("no_window", self.__no_window)
 
         self.__deposit_view.populate_tree_content(self.__record)
         self.__append_end_of_deposit(self.__deposit_view.node)
@@ -498,6 +521,9 @@ class swappFilesController:
         checked. A file which is refused is not left in what is to be sent.
         An app given a declared workspace never asks for one file.
 
+        Why no file came is for the app: the container is not in its page
+        when the file chooser is opened.
+
         :param data: (dict) What a page sent, or what an app says
 
         """
@@ -510,11 +536,12 @@ class swappFilesController:
 
         if self.__reachable is True:
             if len(self.__model.ask_for_one_file()) == 0:
-                self.__to_be_shown("failed", self.__model.why_no_file())
+                self.__why_no_file = self.__model.why_no_file()
             return
 
         # An app which asks says the task, and nothing of the record.
         if ("reachable" in data) is False:
+            self.__why_no_file = self.__no_window
             return
 
         _contents = swappFilesController.__contents_of(data)

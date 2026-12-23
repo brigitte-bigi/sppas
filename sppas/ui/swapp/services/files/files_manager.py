@@ -200,6 +200,20 @@ class swappFilesManager:
 
     # -----------------------------------------------------------------------
 
+    def why_no_file(self) -> str:
+        """Return why no file was obtained, when an app asked for one.
+
+        It is read in the request this service consumed last: an app asks it
+        after consumes(), and shows it. The file chooser could not be opened,
+        the file could not be read, or this machine has no such window.
+
+        :return: (str) Empty when the person closed the file chooser, when a file was obtained, or none asked for
+
+        """
+        return self.__controller.why_no_file()
+
+    # -----------------------------------------------------------------------
+
     def produced(self, workspace) -> dict:
         """Write what an app produced into the workspace, and check it.
 

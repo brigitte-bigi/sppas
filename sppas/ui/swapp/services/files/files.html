@@ -166,7 +166,13 @@
 		<code>files_for_app()</code>: the container shows nothing, and
 		<code>carried(parent)</code> is placed instead. Online, the container shows
 		one control, and the request which brings the file is the one where the app
-		is handed it. Choosing again replaces the file given before.
+		is handed it. Choosing again replaces the file given before. When the app is
+		handed none, it asks <code>why_no_file()</code> in that same request, and shows
+		what it is answered: the reason when the file chooser could not be opened or
+		the file could not be read, and nothing when the person closed it. The container
+		says nothing of it. A machine which has no such window is as online: the
+		container shows the control which brings the file, and
+		<code>why_no_file()</code> gives the explanation.
 	</p>
 
 	<p>
@@ -413,7 +419,8 @@
 			One machine of the first situation behaves as one of the second: designating
 			a file where it stands opens a window of the computer, and a computer without
 			that window cannot be asked. The person then deposits her files, exactly as
-			she would on a web service, and the page says why. It is not a third case:
+			she would on a web service, and the page says why, at every request and not
+			only when it is opened. It is not a third case:
 			it is the second one, reached for another reason.
 
 			B5 is the need which holds the two situations together without naming either:
@@ -617,6 +624,7 @@
 			<li><b>F13. A4 &rarr; domain</b> — what it accepts, the deposit folder it gives or its refusal with when to come back, the address at which a file is reached, how long the folder has left, and what shows it to the person.</li>
 			<li><b>F14. A2 &rarr; domain</b> — the request for files, when what it received does not suffice it.</li>
 			<li><b>F15. domain &rarr; A1</b> — where each file she gave stands: added, deposited, refused, treated, or no longer reachable (B17).</li>
+			<li><b>F16. domain &rarr; A2</b> — why no file was obtained, when an app asked for one and the person could not give it (B18).</li>
 		</ul>
 
 		<p>
@@ -884,6 +892,7 @@
 					<tr><td>Actions</td><td>Read the workspace; make a workspace holding the files to be treated and them only; hand it to the app which asked</td></tr>
 					<tr><td>Result</td><td>A workspace holding the files to be treated (F6). When a workspace exists</td></tr>
 					<tr><td>Result</td><td>E5, there is no workspace. When none exists</td></tr>
+					<tr><td>Result</td><td>Why no file was obtained (F16). When an app asked for one file and the person could not give it</td></tr>
 				</tbody>
 			</table>
 
@@ -1470,6 +1479,23 @@
 		</p>
 
 		<p>
+			<b>When no file comes of it, the app is given the reason.</b> The person
+			closed the file chooser: she knows it, and there is nothing to say. The file
+			chooser could not be opened, or the file she chose could not be read: she
+			would see nothing happen, so the app is given the reason (F16), and shows it
+			as it shows what goes wrong. This domain writes it nowhere: the container is
+			not in the page. The same holds for what fails after the file was given.
+		</p>
+
+		<p>
+			<b>A machine which has no such window</b> asks for the file as online: the
+			container is in the page, with the control which brings it, and says why it has
+			to be brought. The app is given
+			the explanation in the request which asks for the file, and nothing any
+			longer once the person brought it.
+		</p>
+
+		<p>
 			<b>Where the files have to be brought</b>, the container is one control,
 			which chooses one file or takes the drop of one. As soon as the person
 			chooses it, its name, its size and its content travel together, in one
@@ -1483,7 +1509,10 @@
 		<p>
 			<b>Choosing again replaces.</b> The file given before is taken back
 			(T09), then the new one is given: what is handed holds one file, which is
-			what the app asked for.
+			what the app asked for. It is taken back even when the new one cannot be
+			read: the app would otherwise be handed a file which was not the one chosen.
+			What is said then is that the file could not be read, and to choose again
+			&mdash; never that nothing has changed.
 		</p>
 
 		<p>
@@ -2490,7 +2519,7 @@
 		<table>
 			<thead><tr><th>Class</th><th>From</th><th>Attributes</th><th>Operations</th></tr></thead>
 			<tbody>
-				<tr><td><code>FileProvision</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>what_is_accepted(), accepts_deposit_folder(), time_left(), container(), give_up(), feed(), take_back(), send(), ask_for_files(), make_known(), works_on(), files_for_app(), lock(), release(), produced(), finished()</td></tr>
+				<tr><td><code>FileProvision</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>what_is_accepted(), accepts_deposit_folder(), time_left(), container(), give_up(), feed(), take_back(), send(), ask_for_files(), ask_for_one_file(), why_no_file(), make_known(), works_on(), files_for_app(), lock(), release(), produced(), finished()</td></tr>
 				<tr><td><code>DepositAcceptance</code></td><td>module <i>acceptance</i></td><td>&mdash;</td><td>what_is_accepted(), accepts(), accepts_volume(), accepts_one_more_deposit(), accepts_content()</td></tr>
 				<tr><td><code>FilesDeposit</code></td><td>module <i>deposit</i></td><td>&mdash;</td><td>what_is_accepted(), ask_for_deposit_folder(), time_left(), is_in_duration(), container(), when_there_will_be_room(), put(), why_not(), address_of(), path_of(), serve()</td></tr>
 				<tr><td><code>WorkspaceAccess</code></td><td>module <i>workspace</i></td><td>&mdash;</td><td>make_workspace(), make_known(), check(), checked_files(), locked_files(), exists(), is_known(), known_files(), workspace(), works_on(), give_back(), lock(), release(), remove(), write_produced(), validate_filenames()</td></tr>
@@ -2591,7 +2620,7 @@
 			class diagram.
 		</p>
 
-		<pre class="dark"><code>[FileProvision|what_is_accepted();accepts_deposit_folder();time_left();container();give_up();feed();take_back();send();ask_for_files();make_known();works_on();files_for_app();lock();release();produced();finished()]++1-0..1&gt;[DepositAcceptance|what_is_accepted();accepts();accepts_volume();accepts_one_more_deposit();accepts_content()]
+		<pre class="dark"><code>[FileProvision|what_is_accepted();accepts_deposit_folder();time_left();container();give_up();feed();take_back();send();ask_for_files();ask_for_one_file();why_no_file();make_known();works_on();files_for_app();lock();release();produced();finished()]++1-0..1&gt;[DepositAcceptance|what_is_accepted();accepts();accepts_volume();accepts_one_more_deposit();accepts_content()]
 [FileProvision]++1-0..1&gt;[FilesDeposit|what_is_accepted();ask_for_deposit_folder();time_left();is_in_duration();container();when_there_will_be_room();put();why_not();address_of();path_of();serve()]
 [FileProvision]++1-1&gt;[WorkspaceAccess|make_workspace();make_known();check();checked_files();locked_files();exists();is_known();known_files();workspace();works_on();give_back();lock();release();remove();write_produced()]
 [FileProvision]++1-1&gt;[FilesForApp|for_app();back_from_app()]
@@ -2671,10 +2700,10 @@
 		<table>
 			<thead><tr><th>Class</th><th>Attributes</th><th>Operations</th></tr></thead>
 			<tbody>
-				<tr><td><code>FilesController</code></td><td>record</td><td>handle(data), populate_view(), carried(parent), time_left()</td></tr>
+				<tr><td><code>FilesController</code></td><td>record</td><td>handle(data), why_no_file(), populate_view(), carried(parent), time_left()</td></tr>
 				<tr><td><code>FilesRecord</code></td><td>task, reachable, has_workspace, single_file, deposit_folder, workspace, fed, deposited, treated, produced, lost, to_be_shown</td><td>serialize(), parse(data)</td></tr>
 				<tr><td colspan="3">A record comes from no table: it is what one request holds, it serializes itself for transport and parses itself back, and it is held by nobody between two requests</td></tr>
-				<tr><td><code>FilesManager</code></td><td>&mdash;</td><td>files_for_app(), lock(), release(), produced(), consumes(events), is_ready(), start_over(), set_deposit_folder(folder), time_left(), populate_view(), container(), carried(parent)</td></tr>
+				<tr><td><code>FilesManager</code></td><td>&mdash;</td><td>files_for_app(), why_no_file(), lock(), release(), produced(), consumes(events), is_ready(), start_over(), set_deposit_folder(folder), time_left(), populate_view(), container(), carried(parent)</td></tr>
 			</tbody>
 		</table>
 
@@ -2700,8 +2729,8 @@
 
 		<h4>In yUML</h4>
 
-		<pre class="dark"><code>[FilesManager|files_for_app();lock();release();produced();consumes();is_ready();start_over();set_deposit_folder();time_left();populate_view();container();carried()]++1-1&gt;[FileProvision]
-[FilesManager]++1-1&gt;[FilesController|record|handle();populate_view();carried();time_left()]
+		<pre class="dark"><code>[FilesManager|files_for_app();why_no_file();lock();release();produced();consumes();is_ready();start_over();set_deposit_folder();time_left();populate_view();container();carried()]++1-1&gt;[FileProvision]
+[FilesManager]++1-1&gt;[FilesController|record|handle();why_no_file();populate_view();carried();time_left()]
 [FilesManager]++1-1&gt;[DepositView]
 [FilesController]++1-1&gt;[FilesRecord|task;reachable;has_workspace;single_file;deposit_folder;workspace;fed;deposited;treated;produced;lost;to_be_shown|serialize();parse()]
 
@@ -2988,9 +3017,9 @@
 				<tr><td>Handle what the page sent</td><td>pre: none — what transmits no record gives the record back to its default values, and the copy back to the one the app was entered with. post: the record holds what the page transmitted, the façade has been called at most once, and nothing is held after it answered. An app which speaks in the request it answers, without sending anything of the page, is answered on the record that request transmitted</td></tr>
 				<tr><td>Give up a deposit folder which has run out</td><td>pre: the record was rebuilt, and carries a deposit folder. post: when that folder is in its duration, nothing has changed. Otherwise every file which was deposited is lost, the workspace holds none of them nor of what was produced from them, the record carries no deposit folder, and what was only added is as it was. What an app speaks of in that same request is handled after it. T13</td></tr>
 				<tr><td>Rebuild what is fed</td><td>pre: none. post: the record holds exactly the names and the sizes the page transmitted, in the order they were fed; empty when it transmitted nothing. No content, ever</td></tr>
-				<tr><td>Take the one file an app asks for</td><td>pre: an app asked for one file. post: what she gave before is taken back, and the file chosen is known and checked. Where the files stand already, the file chooser was opened for one file; where they have to be brought, the file was taken in, written in a deposit folder and made known in the request which carried its content. Nothing is left fed which waits to be sent. B18</td></tr>
+				<tr><td>Take the one file an app asks for</td><td>pre: an app asked for one file. post: what she gave before is taken back, and the file chosen is known and checked. Where the files stand already, the file chooser was opened for one file; where they have to be brought, the file was taken in, written in a deposit folder and made known in the request which carried its content. Nothing is left fed which waits to be sent. When none came where the files stand already, the reason is for the app, and the record holds nothing of it to be shown. When the file could not be read, no file is handed, and the reason says to choose again. B18</td></tr>
 				<tr><td>Read a file which came encoded</td><td><b>On hold.</b> pre: the record says the person chose the encoded version. post: the bytes are those of the file on her machine; or that file is refused with its reason, nothing is written, and the others are not concerned. Without that choice, nothing is ever decoded. B19</td></tr>
-				<tr><td>Populate the view</td><td>pre: what the page sent has been handled. post: the view has built its tree from the record, and the controller has changed nothing meanwhile</td></tr>
+				<tr><td>Populate the view</td><td>pre: what the page sent has been handled. post: the view has built its tree from the record, and the controller has changed nothing meanwhile. On a machine which has no window to choose files, the record says why they are brought, at every request</td></tr>
 			</tbody>
 		</table>
 
@@ -2998,7 +3027,8 @@
 			It never raises. What goes wrong is put in the record and written where
 			whoever runs the machine reads it — a refusal with its reason, an hour to
 			come back — because a person is never left before a page which does nothing
-			without a reason. That is what the controllers of the apps already do, and
+			without a reason. When the container is not in the page, why no file was obtained
+			is given to the app instead, and what fails afterward is written in the log. That is what the controllers of the apps already do, and
 			this one does not invent another way.
 		</p>
 
@@ -3010,6 +3040,7 @@
 				<tr><td>Answer whether an event was for this domain</td><td>pre: none. post: true when it was consumed, false when it was not — and nothing is changed in that second case. It is never an error here: what nobody consumed is the app's to answer</td></tr>
 				<tr><td>Say whether the workspace is ready</td><td>pre: an event was consumed. post: true when the request carried <code>ready</code> (E7), false otherwise. Nothing is changed</td></tr>
 				<tr><td>Give an app the files it is to treat</td><td>pre: none. post: what the façade answers, handed on untouched</td></tr>
+				<tr><td>Say why no file was obtained</td><td>pre: an event was consumed. post: about the request consumed last, the reason when an app asked for one file and the file chooser could not be opened, when the file chosen could not be read, or when the machine has no such window; an empty string when the person closed it, when a file was obtained, or when none was asked for. F16</td></tr>
 				<tr><td>Take note of what an app holds</td><td>pre: none. post: the files it takes are locked and the files it gives back are checked, in the copy and on the workspace which is held; an app which says nothing holds nothing, as far as this domain and the other interface can tell</td></tr>
 				<tr><td>Set the deposit folder, which an app gives</td><td>pre: the deposit API gave that folder to the app. post: what the person sends is put in that folder, and no other is asked for; the record carries it as it carries one this service asked for. When that folder is out of date, it is as if none was given</td></tr>
 				<tr><td>Say how long the files stay</td><td>pre: none. post: how long the deposit folder of the record has left, in seconds; zero when there is none, or when it has run out. Nothing is changed</td></tr>
@@ -3038,7 +3069,7 @@
 			<caption>the view</caption>
 			<thead><tr><th>Operation</th><th>Contract</th></tr></thead>
 			<tbody>
-				<tr><td>Populate the tree of a deposit</td><td>pre: the record comes from the controller. post: what is accepted, what has been fed, the volume against the bound, every refusal with its reason, and what sends — and nothing the record did not say</td></tr>
+				<tr><td>Populate the tree of a deposit</td><td>pre: the record comes from the controller. post: what is accepted, what has been fed, the volume against the bound, every refusal with its reason, why the files are brought when the machine has no window to choose them, and what sends — and nothing the record did not say</td></tr>
 				<tr><td>Populate the tree of a workspace which is there</td><td>pre: the record says the files stand where SPPAS reads them, and that a workspace holds some. post: the name of the workspace, and nothing else: no list of files, no control which designates, none which validates, no bound. A workspace which is there is used, so nothing is asked of her &mdash; she is told which one it is</td></tr>
 				<tr><td>Populate the tree of a deposit which goes into the workspace</td><td>pre: the record says the files stand where SPPAS reads them. post: a control which designates a file by its path, the list of what was designated, and what validates it. No bound of any kind is shown, and no file is marked refused: C4 binds what is deposited, C7 to C12 bind what is deposited, and nothing is deposited here &mdash; the organizational level saying it in one line, « the announcement exists only where there is a refusal, and nothing is refused here »</td></tr>
 				<tr><td>Populate it when no deposit can be made</td><td>pre: the record says there is no deposit folder. post: no control which sends is built at all. Not one which is built and disabled: one which is not there</td></tr>
@@ -3047,7 +3078,7 @@
 				<tr><td>Place what shows the end of the deposit folder</td><td>pre: the deposit API built that node, under the identifier of the container. post: it stands under the number of files which stand on the server, or with the record when the container is not shown; the view has read nothing of it. None is placed where the files stand already</td></tr>
 				<tr><td>Give what was built</td><td>pre: the tree was populated. post: the HTML of its node and of what stands under it, and nothing of a page: no head, no header, no footer. It is the node of the view which is serialized, and WhakerPy which serializes it</td></tr>
 				<tr><td>Empty what was built before</td><td>pre: none. post: the container holds what this request says and nothing of the request before. The node is the same from one request to the next, and what it held is cleared before it is built again</td></tr>
-				<tr><td>Populate the tree when one file is asked for</td><td>pre: the record says an app asked for one file. post: where the files stand already, nothing but the record carried back; where they have to be brought, one control which chooses one file or takes the drop of one, said in the singular, and no list, no control which takes back, none which sends. B18</td></tr>
+				<tr><td>Populate the tree when one file is asked for</td><td>pre: the record says an app asked for one file. post: where the files stand already, nothing but the record carried back, whatever the task and whatever failed, and the container is hidden; where they have to be brought, what is to be said, and one control which chooses one file or takes the drop of one, said in the singular, and no list, no control which takes back, none which sends. B18</td></tr>
 				<tr><td>Show the choice of the encoded version</td><td><b>On hold.</b> pre: the record says an app offers it, and that the files have to be brought. post: one checkbox and its label, with the size of file then accepted, before what designates the files; checked when the record says so; disabled as long as a file waits to be sent. Nothing of it is built when the app does not offer it, nor where the files stand already. B19</td></tr>
 				<tr><td>Carry the record back</td><td>pre: none. post: what is built holds the serialized record, so that the next request brings it back. A tree without it breaks the request which follows</td></tr>
 			</tbody>
@@ -3129,8 +3160,11 @@
 				<tr><td>TE30</td><td><code>ready</code> sends nothing and asks nothing of the deposit API; <code>is_ready()</code> answers true after it, and false after any other task</td><td>E7</td></tr>
 				<tr><td>TE47</td><td>Where the files stand already and one file is asked for, the file chooser is opened for one file, and what it answered is what is handed</td><td>B18</td></tr>
 				<tr><td>TE48</td><td>Choosing again when one file is asked for replaces the file given before: what is handed holds one file</td><td>B18, T09</td></tr>
-				<tr><td>TE49</td><td>When one file is asked for, the container holds one control which takes one file where the files have to be brought, and no list, no control which takes back, none which sends; where they stand already, it holds nothing but the record carried back</td><td>The contract of the view</td></tr>
+				<tr><td>TE49</td><td>When one file is asked for, the container holds one control which takes one file where the files have to be brought, and no list, no control which takes back, none which sends; where they stand already, it is hidden and holds nothing but the record carried back, even when the end of the treatment failed</td><td>The contract of the view</td></tr>
 				<tr><td>TE51</td><td>When one file is asked for online, a drop of several files is refused: nothing is deposited, the app is handed none of them, and the page says that one file is expected</td><td>B18</td></tr>
+				<tr><td>TE37</td><td>On a machine which has no window to choose files, the container is the one of a deposit and says why, when the page is opened, in the requests which follow, when one file is asked for, when something else is said, and after <code>start_over()</code>. With the window, nothing is said</td><td>T07, the contracts of the controller and of the view</td></tr>
+				<tr><td>TE71</td><td>Where the files stand already and one file is asked for, <code>why_no_file()</code> gives the reason when the file chooser could not be opened, and when the file chosen could not be read, no file being handed then, and the container shows nothing of it. It gives an empty string when the person closed it, when a file is chosen after a failure, and in the requests which follow</td><td>B18, F16, the contract of the manager</td></tr>
+				<tr><td>TE72</td><td>On a machine which has no window to choose a file, <code>why_no_file()</code> gives the explanation when one file is asked for, and an empty string once the person brought it, or on a web service</td><td>B18, F16</td></tr>
 				<tr><td>TE60</td><td>A name which begins with a dot is refused when the file is added, with its reason, before anything travels</td><td>C16</td></tr>
 				<tr><td>TE55</td><td><b>On hold.</b> The choice of the encoded version is built when an app offers it and the files have to be brought, not checked at first, whether one file is asked for or several; it is not built when no app offers it, nor where the files stand already</td><td>B19, the contract of the view</td></tr>
 				<tr><td>TE56</td><td><b>On hold.</b> With the choice taken, the largest file accepted is the one whose encoded version is at the bound of the deposit API, and one byte more is refused; without it, the bound is unchanged</td><td>B19, C4</td></tr>
@@ -3414,6 +3448,7 @@
 			<li>One word is not settled: the one for a file designated and not yet duplicated. What is sent at one time is written <i>deposit</i> throughout, and that one is settled.</li>
 			<li><b>Settled.</b> The name of the task an app asks for one file with is <code>one_file</code>, and the name of the entry of the record which says one file is asked for is <code>single_file</code>: the table of the events it consumes holds the row of that task.</li>
 			<li>Locally, while the selection window is open, the page says it waits for the files in it. When one file is asked for, the container shows nothing: where that is said is not settled.</li>
+			<li><b>Settled.</b> Locally, when an app asked for one file, the end of the treatment may fail: a file cannot be read when it is reported on the workspace. It is written in the log, and that is enough: the container shows nothing, and the app is not given the reason.</li>
 			<li><b>Settled.</b> Online, the server of sppas.org takes a request of 10 MB at most: a file of 9.9 MB passes, one of 11 MB does not. A request carries the hidden fields with the file: the deposit API bounds a file at 9800000 bytes, which leaves them their room.</li>
 			<li><b>Settled.</b> Where the files stand already, what the person designates is a path, and the record carries it inside the workspace the files are made known to: the two lists which would have said the same thing are one.</li>
 			<li><b>Settled.</b> The name of the operation an app gives its own deposit folder with is <code>set_deposit_folder()</code>.</li>

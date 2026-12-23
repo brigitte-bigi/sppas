@@ -80,6 +80,7 @@ from sppas.ui.swapp.services.files.files_record import swappFilesRecord
 from sppas.ui.swapp.services.files.files_view import swappDepositView
 from sppas.ui.swapp.services.files.files_controller import MSG_ACCEPTED_HERE
 from sppas.ui.swapp.services.files.files_controller import MSG_FAILED
+from sppas.ui.swapp.services.files.files_controller import MSG_NOT_READ
 from sppas.ui.swapp.services.files.files_view import MSG_TREATED
 from sppas.ui.swapp.services.files.files_view import MSG_ONE_EXPECTED
 from sppas.ui.swapp.services.files.files_manager import swappFilesManager
@@ -639,6 +640,27 @@ class TestNoWindow(unittest.TestCase):
         self.assertIn('type="file"', shown)
         self.assertIn(MSG_NO_WINDOW, shown)
         self.assertNotIn('name="designate"', shown)
+
+    # -----------------------------------------------------------------------
+
+    def test_te37ter_it_is_said_at_every_request(self):
+        """TE37. The page says why once, whatever is asked, beside what failed, and after starting over. T07"""
+        with mock.patch("sppas.ui.swapp.services.files.files_manager.cfg.feature_installed",
+                        side_effect=lambda name: name != "tkinter"):
+            manager = swappFilesManager(self.parent, reachable=True)
+
+        for events in (dict(), {"event": "of_the_app"}, {"task": "take_back_all"}, {"task": "one_file"}):
+            manager.consumes(events)
+            self.assertEqual(1, TestPageRequests.container(manager).count(MSG_NO_WINDOW))
+
+        with mock.patch.object(swappFileProvision, "finished", side_effect=OSError("not read")):
+            manager.consumes({"task": "finished"})
+        shown = TestPageRequests.container(manager)
+        self.assertEqual(1, shown.count(MSG_NO_WINDOW))
+        self.assertEqual(1, shown.count(MSG_FAILED))
+
+        manager.start_over()
+        self.assertEqual(1, TestPageRequests.container(manager).count(MSG_NO_WINDOW))
 
     # -----------------------------------------------------------------------
 
@@ -1468,6 +1490,72 @@ class TestPageRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_te71_an_app_knows_why_it_has_no_file(self):
+        """TE71. The reason when the file chooser could not be opened; nothing when closed, or a file chosen. B18"""
+        class _Window(object):
+            answered = None
+
+            def ask_file(self, **kwargs):
+                if _Window.answered is None:
+                    raise OSError("no window")
+                return _Window.answered
+
+        with mock.patch("sppas.ui.swapp.services.files.files_chooser.FileChooserMixin", _Window):
+            manager = swappFilesManager(self.parent, swappWorkspaceFiles(), reachable=True)
+            self.assertEqual("", manager.why_no_file())
+
+            manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual(MSG_NO_CHOOSER, manager.why_no_file())
+            self.assertEqual(list(), TestPageRequests.handed(manager))
+
+            _Window.answered = self.paths[0]
+            manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual("", manager.why_no_file())
+            self.assertEqual([self.paths[0]], TestPageRequests.handed(manager))
+
+            _Window.answered = ""
+            manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual("", manager.why_no_file())
+            self.assertEqual(list(), TestPageRequests.handed(manager))
+
+            # The file which was chosen cannot be read: it is said to the app, which is not handed the one before.
+            _Window.answered = self.paths[0]
+            manager.consumes({"task": TASK_ONE_FILE})
+            _Window.answered = self.paths[1]
+            with mock.patch.object(swappWorkspaceFiles, "make_known", side_effect=OSError("not read")):
+                manager.consumes({"task": TASK_ONE_FILE})
+            self.assertEqual(MSG_NOT_READ, manager.why_no_file())
+            self.assertEqual(list(), TestPageRequests.handed(manager))
+            self.assertNotIn(MSG_NOT_READ, TestPageRequests.container(manager))
+
+            # Nothing is said any longer in the request which follows.
+            manager.consumes(swappPageFields(TestPageRequests.container(manager)).hidden())
+            self.assertEqual("", manager.why_no_file())
+
+    # -----------------------------------------------------------------------
+
+    def test_te72_an_app_knows_there_is_no_window(self):
+        """TE72. The explanation when one file is asked for; nothing once it was brought, nor on a web service. B18"""
+        with mock.patch("sppas.ui.swapp.services.files.files_manager.cfg.feature_installed",
+                        side_effect=lambda name: name != "tkinter"):
+            manager = swappFilesManager(self.parent, deposit=swappFilesDeposit(swappDepositSpace(self.settings)),
+                                        reachable=True)
+        manager.consumes(dict())
+        self.assertEqual("", manager.why_no_file())
+        manager.consumes({"task": TASK_ONE_FILE})
+        self.assertEqual(MSG_NO_WINDOW, manager.why_no_file())
+
+        manager.consumes(file_request(TestPageRequests.container(manager), TASK_ONE_FILE,
+                                      {"name": "a.wav", "size": "5"}, b"12345"))
+        self.assertEqual("", manager.why_no_file())
+        self.assertEqual(1, len(TestPageRequests.handed(manager)))
+
+        manager = self.online()
+        manager.consumes({"task": TASK_ONE_FILE})
+        self.assertEqual("", manager.why_no_file())
+
+    # -----------------------------------------------------------------------
+
     def test_te49_the_container_when_one_file_is_asked_for(self):
         """TE49. One control for one file where it has to be brought; nothing but the record where it stands."""
         manager = self.online()
@@ -1492,7 +1580,7 @@ class TestPageRequests(unittest.TestCase):
         self.assertNotIn("dropzone", container)
         self.assertEqual("True", swappPageFields(container).hidden()["single_file"])
 
-        # The window which could not be opened is said, in a container which is not hidden.
+        # The window which could not be opened is said to the app, and not in the container.
         class _Broken(object):
             def ask_file(self, **kwargs):
                 raise OSError("no window")
@@ -1501,8 +1589,16 @@ class TestPageRequests(unittest.TestCase):
             manager = swappFilesManager(self.parent, swappWorkspaceFiles(), reachable=True)
             manager.consumes({"task": TASK_ONE_FILE})
             container = TestPageRequests.container(manager)
-        self.assertNotIn(" hidden>", container.strip().split("\n")[0])
-        self.assertIn(MSG_NO_CHOOSER, container)
+        self.assertIn(" hidden>", container.strip().split("\n")[0])
+        self.assertNotIn(MSG_NO_CHOOSER, container)
+        self.assertEqual(MSG_NO_CHOOSER, manager.why_no_file())
+
+        # Neither is what fails afterward.
+        with mock.patch.object(swappFileProvision, "finished", side_effect=OSError("not read")):
+            manager.consumes({"task": "finished"})
+        container = TestPageRequests.container(manager)
+        self.assertIn(" hidden>", container.strip().split("\n")[0])
+        self.assertNotIn("<p", container)
 
     # -----------------------------------------------------------------------
 

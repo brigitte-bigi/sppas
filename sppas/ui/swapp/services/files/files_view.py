@@ -330,6 +330,9 @@ class swappDepositView(swappFilesBaseView):
 
         swappDepositView.__append_take_back_all(_zone, _takeable)
 
+        if "no_window" in _shown:
+            _zone.append_child(HTMLNode(_zone.identifier, None, "p", value=_shown["no_window"]))
+
         if "failed" in _shown:
             _zone.append_child(HTMLNode(_zone.identifier, None, "p",
                                         value=_shown["failed"]))
@@ -364,10 +367,9 @@ class swappDepositView(swappFilesBaseView):
 
         Where the files stand already, the file chooser of the machine was
         opened: nothing but the record is carried back, and the container is
-        hidden, unless why no file came has to be said. Where they have to be brought,
-        one control chooses one file or takes the drop of one. Choosing is
-        sending: there is no list, no control which takes back, none which
-        sends.
+        hidden. Where they have to be brought, one control chooses one file
+        or takes the drop of one. Choosing is sending: there is no list, no
+        control which takes back, none which sends.
 
         :param record: (swappFilesRecord) What is to be shown
 
@@ -376,26 +378,25 @@ class swappDepositView(swappFilesBaseView):
         _form = self._append_form(self._node)
         self._append_record(_form, record)
 
-        _parent = _form
-        if record.reachable is False:
-            _parent = TagNode(_form.identifier, None, "div", attributes={"class": "dropzone"})
-            _form.append_child(_parent)
-            _parent.append_child(HTMLNode(_parent.identifier, None, "label", value=MSG_SELECT_ONE,
-                                          attributes={"for": "files_input"}))
-            _parent.append_child(EmptyNode(_parent.identifier, "files_input", "input",
-                                           attributes={"id": "files_input", "type": "file"}))
-            _parent.append_child(HTMLNode(_parent.identifier, "files_browse_button", "button", value=MSG_BROWSE,
-                                          attributes={"id": "files_browse_button", "type": "button",
-                                                      "class": "action-button"}))
-
-            # It is hidden until several files are dropped together.
-            _expected = TagNode(_parent.identifier, None, "div", attributes={"role": "status"})
-            _parent.append_child(_expected)
-            _expected.append_child(HTMLNode(_expected.identifier, None, "p", value=MSG_ONE_EXPECTED,
-                                            attributes={"id": "files_one_expected", "hidden": None}))
-
-        elif len(_shown.get("failed", "")) == 0:
+        if record.reachable is True:
             self._node.add_attribute("hidden", None)
+            return
+
+        _parent = TagNode(_form.identifier, None, "div", attributes={"class": "dropzone"})
+        _form.append_child(_parent)
+        _parent.append_child(HTMLNode(_parent.identifier, None, "label", value=MSG_SELECT_ONE,
+                                      attributes={"for": "files_input"}))
+        _parent.append_child(EmptyNode(_parent.identifier, "files_input", "input",
+                                       attributes={"id": "files_input", "type": "file"}))
+        _parent.append_child(HTMLNode(_parent.identifier, "files_browse_button", "button", value=MSG_BROWSE,
+                                      attributes={"id": "files_browse_button", "type": "button",
+                                                  "class": "action-button"}))
+
+        # It is hidden until several files are dropped together.
+        _expected = TagNode(_parent.identifier, None, "div", attributes={"role": "status"})
+        _parent.append_child(_expected)
+        _expected.append_child(HTMLNode(_expected.identifier, None, "p", value=MSG_ONE_EXPECTED,
+                                        attributes={"id": "files_one_expected", "hidden": None}))
 
         _refused = dict()
         for _name in record.lost:
@@ -406,7 +407,7 @@ class swappDepositView(swappFilesBaseView):
             _parent.append_child(HTMLNode(_parent.identifier, None, "p", value=_said,
                                           attributes={"class": "file-status file-status-error"}))
 
-        for _key in ("failed", "no_deposit_folder", "accepted"):
+        for _key in ("no_window", "failed", "no_deposit_folder", "accepted"):
             if len(_shown.get(_key, "")) > 0:
                 _parent.append_child(HTMLNode(_parent.identifier, None, "p", value=_shown[_key]))
 
