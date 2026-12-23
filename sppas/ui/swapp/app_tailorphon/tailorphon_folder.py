@@ -54,10 +54,11 @@ from ..services.deposit import swappDepositSpace
 # ---------------------------------------------------------------------------
 
 # The files of the folder of a session: the dictionary; the name of its file, whether it is saved, its language
-# and its code; its syllables, with the language whose rules were applied.
+# and its code; its syllables, with the language whose rules were applied; its history.
 DICTIONARY_NAME = "dictionary.dict"
 STATE_NAME = "dictionary.json"
 SYLLABLES_NAME = "syllables.json"
+HISTORY_NAME = "history.json"
 
 # The extension of a dictionary while it is written, before it is put in the folder of the session.
 WRITTEN_EXTENSION = ".part"
@@ -78,6 +79,10 @@ class swappModelFolder:
     the folder from one request to the next. A folder which is out of date
     holds nothing any more.
 
+    It is made for one request. The dictionary is read once, when the request
+    needs it, and kept until the response: once it is written, it is the one
+    which was written.
+
     """
 
     def __init__(self, folder: str):
@@ -92,6 +97,7 @@ class swappModelFolder:
 
         self.__space = swappDepositSpace()
         self.__folder = folder
+        self.__dictionary = None
 
     # -----------------------------------------------------------------------
 
@@ -106,6 +112,7 @@ class swappModelFolder:
         """
         if self.__space.is_in_duration(self.__folder) is False:
             self.__folder, _when = self.__space.ask_for_deposit_folder()
+            self.__dictionary = None
 
         return self.__folder
 
@@ -122,13 +129,16 @@ class swappModelFolder:
     # -----------------------------------------------------------------------
 
     def read_dictionary(self) -> sppasDictPron:
-        """Read the dictionary of the page.
+        """Return the dictionary of the page, which is read once.
 
         :raises: IOError: The dictionary cannot be read
         :return: (sppasDictPron)
 
         """
-        return sppasDictPron(self.__get_filename(DICTIONARY_NAME), nodump=True)
+        if self.__dictionary is None:
+            self.__dictionary = sppasDictPron(self.__get_filename(DICTIONARY_NAME), nodump=True)
+
+        return self.__dictionary
 
     # -----------------------------------------------------------------------
 
@@ -153,7 +163,7 @@ class swappModelFolder:
 
         The name of its file, whether it is saved, its language and its code
         are written with it: when they cannot be, the dictionary which was
-        there is put back.
+        there is put back, and it is the one which is read next.
 
         :param dictionary: (sppasDictPron) The dictionary
         :param filename: (str) The file it was read from or saved in, with its path
@@ -163,6 +173,7 @@ class swappModelFolder:
         :raises: IOError: The dictionary cannot be written
 
         """
+        self.__dictionary = None
         _state = json.dumps({"filename": filename, "saved": saved, "language": language, "code": code})
         _former = None
         if self.has_dictionary() is True:
@@ -176,18 +187,22 @@ class swappModelFolder:
             if _former is not None:
                 self.__put(DICTIONARY_NAME, _former)
             raise
+        self.__dictionary = dictionary
 
     # -----------------------------------------------------------------------
 
     def clear(self) -> None:
-        """Take out of the folder the syllables, which belong to the dictionary another one took the place of.
+        """Take out of the folder what belongs to the dictionary another one took the place of.
+
+        They are its syllables and its history.
 
         :raises: IOError: They cannot be taken out
 
         """
-        self.__space.remove(self.__folder, SYLLABLES_NAME)
-        if len(self.__space.path_of(self.__folder, SYLLABLES_NAME)) > 0:
-            raise sppasIOError(SYLLABLES_NAME)
+        for _name in (SYLLABLES_NAME, HISTORY_NAME):
+            self.__space.remove(self.__folder, _name)
+            if len(self.__space.path_of(self.__folder, _name)) > 0:
+                raise sppasIOError(_name)
 
     # -----------------------------------------------------------------------
 
@@ -222,25 +237,47 @@ class swappModelFolder:
 
     # -----------------------------------------------------------------------
 
-    def read_history(self) -> None:
-        """Read the history.
+    def read_history(self) -> list:
+        """Read the removed tokens of the history.
 
-        :raises: NotImplementedError
+        :raises: IOError: They cannot be read
+        :return: (list of tuple) A token, and the list of its pronunciations before the removal, in their rank
 
         """
-        raise NotImplementedError
+        if len(self.__space.path_of(self.__folder, HISTORY_NAME)) == 0:
+            return list()
+
+        with open(self.__get_filename(HISTORY_NAME), "r", encoding=sg.__encoding__) as fd:
+            _data = json.load(fd)
+
+        _removed = list()
+        for _token, _pronunciations in _data:
+            _removed.append((_token, _pronunciations))
+
+        return _removed
 
     # -----------------------------------------------------------------------
 
-    def write_removal(self, dictionary, history) -> None:
+    def write_removal(self, dictionary: sppasDictPron, history) -> None:
         """Write the dictionary and the history: both, or neither.
 
+        The dictionary is no more the one of its file.
+
         :param dictionary: (sppasDictPron) The dictionary
-        :param history: The history
-        :raises: NotImplementedError
+        :param history: (swappHistory) The history
+        :raises: IOError: One of them cannot be written
 
         """
-        raise NotImplementedError
+        self.__dictionary = None
+        _filename, _saved, _language, _code = self.read_state()
+        _former = self.read_history()
+
+        self.__put_history(history.get_removed())
+        try:
+            self.write_dictionary(dictionary, _filename, False, _language, _code)
+        except OSError:
+            self.__put_history(_former)
+            raise
 
     # -----------------------------------------------------------------------
 
@@ -301,6 +338,18 @@ class swappModelFolder:
                 return fd.read()
         finally:
             os.remove(_written)
+
+    # -----------------------------------------------------------------------
+
+    def __put_history(self, removed: list) -> None:
+        """Put the removed tokens of the history in the folder of the session.
+
+        :param removed: (list of tuple) A token, and the list of its pronunciations before the removal, in their rank
+        :raises: IOError: They cannot be written
+
+        """
+        _data = json.dumps(removed, ensure_ascii=False, separators=(",", ":"))
+        self.__put(HISTORY_NAME, _data.encode(sg.__encoding__))
 
     # -----------------------------------------------------------------------
 

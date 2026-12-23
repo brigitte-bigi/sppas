@@ -38,15 +38,17 @@
 
 """
 
-import os
 import logging
-import xml.etree.cElementTree as ET
+import os
+import shutil
+import warnings
 
 from sppas.core.config import symbols
 from sppas.core.config import sg
-from sppas.core.config import paths
 from sppas.core.config import separators
+from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasUnicode
+from sppas.core.coreutils import sppasValueError
 
 from .dumpfile import sppasDumpFile
 from .resourcesexc import FileIOError, FileUnicodeError, FileFormatError
@@ -65,10 +67,11 @@ class sppasDictPron:
         acted [acted] { k t e d
         acted(2) [acted] { k t i d
     The first columns indicates the tokens, eventually followed by the variant
-    number into braces. The second column (with brackets) is ignored. It should
-    contain the token. Other columns are the phones separated by whitespace.
-    sppasDictPron accepts missing variant numbers, empty brackets, or missing
-    brackets.
+    number into parentheses. The second column (with brackets) is ignored. It
+    should contain the token. Other columns are the phones separated by
+    whitespace. sppasDictPron accepts missing variant numbers, empty brackets,
+    or missing brackets. A line without a token or without a pronunciation is
+    ignored, with a warning.
 
         >>> d = sppasDictPron('eng.dict')
         >>> d.add_pron('acted', '{ k t e')
@@ -87,14 +90,22 @@ class sppasDictPron:
 
     Notice that tokens in the dict are case-insensitive.
 
+    The entries are always given in the alphabetical order, whatever the one
+    of the file, and an added token is at its place:
+
+        >>> d = sppasDictPron()
+        >>> d.add_pron('b', 'b i')
+        >>> d.add_pron('a', 'e I')
+        >>> list(d)
+        >>> ['a', 'b']
+
     """
 
     def __init__(self, dict_filename=None, nodump=False):
         """Create a sppasDictPron instance.
 
-        A dump file is a binary version of the dictionary. Its size is greater
-        than the original ASCII dictionary but the time to load is divided
-        by two or three.
+        A dump file is a binary version of the dictionary, which is loaded
+        much faster than the original ASCII one.
 
         :param dict_filename: (str) Name of the file of the pronunciation dict
         :param nodump: (bool) Create or not a dump file.
@@ -102,8 +113,11 @@ class sppasDictPron:
         """
         self._filename = ""
 
-        # The pronunciation dictionary
+        # The pronunciation dictionary, and whether its entries are sorted.
+        # They are sorted when their order is asked for, and not at each
+        # addition: adding many tokens sorts them only once.
         self._dict = dict()
+        self.__sorted = False
 
         # Either read the dictionary from a dumped file or from the original
         # ASCII one.
@@ -113,8 +127,7 @@ class sppasDictPron:
             dp = sppasDumpFile(dict_filename)
             data = None
 
-            # Try first to get the dict from a dump file
-            # (at least 2 times faster)
+            # Try first to get the dict from a dump file, which is faster
             if nodump is False:
                 data = dp.load_from_dump()
 
@@ -123,6 +136,7 @@ class sppasDictPron:
             if data is None:
                 self.load(dict_filename)
                 if nodump is False:
+                    self.__sort()
                     dp.save_as_dump(self._dict)
             else:
                 self._dict = data
@@ -227,30 +241,70 @@ class sppasDictPron:
     def add_pron(self, token, pron):
         """Add a token/pron to the dict.
 
+        A new token is at its place in the alphabetical order. A token which
+        has pronunciations does not get an empty one, nor one it already has.
+
         :param token: (str) Unicode string of the token to add
         :param pron: (str) A pronunciation in which the phonemes are separated by whitespace
 
         """
-        entry = sppasDictPron.format_token(token)
+        self.__add(sppasDictPron.format_token(token), sppasDictPron.__format_pron(pron))
 
-        new_pron = sppasUnicode(pron).to_strip()
-        new_pron = new_pron.replace(" ", separators.phonemes)
+    # -----------------------------------------------------------------------
 
-        # Already a pronunciation for this token?
-        cur_pron = ""
-        if entry in self._dict:
-            # ... don't append an already known pronunciation
-            if self.is_pron_of(entry, new_pron) is False:
-                cur_pron = self.get_pron(entry) + separators.variants
-            else:
-                cur_pron = self.get_pron(entry)
-                new_pron = ""
+    def remove(self, entry):
+        """Remove an entry, with all its pronunciations.
 
-        # Get the current pronunciation and append the new one
-        new_pron = cur_pron + new_pron
+        :param entry: (str) A token to find in the dictionary
+        :raises: sppasKeyError: The entry is not in the dictionary
 
-        # Add (or change) the entry in the dict
-        self._dict[entry] = new_pron
+        """
+        s = sppasDictPron.format_token(entry)
+        if s not in self._dict:
+            raise sppasKeyError("dictionary", entry)
+
+        self._dict.pop(s)
+
+    # -----------------------------------------------------------------------
+
+    def remove_pron(self, token, pron):
+        """Remove a pronunciation of a token.
+
+        A token has at least one pronunciation: when it loses the last one,
+        the token is removed from the dictionary.
+
+        :param token: (str) A token to find in the dictionary
+        :param pron: (str) A pronunciation in which the phonemes are separated by whitespace or by "-"
+        :raises: sppasKeyError: The token is not in the dictionary, or it does not have this pronunciation
+
+        """
+        variants = self.__get_variants_with(token, pron)
+        variants.remove(sppasDictPron.__format_pron(pron))
+
+        if len(variants) == 0:
+            self.remove(token)
+        else:
+            self._dict[sppasDictPron.format_token(token)] = separators.variants.join(variants)
+
+    # -----------------------------------------------------------------------
+
+    def replace_pron(self, token, pron, new_pron):
+        """Replace a pronunciation of a token by another one, at the same rank.
+
+        :param token: (str) A token to find in the dictionary
+        :param pron: (str) A pronunciation in which the phonemes are separated by whitespace or by "-"
+        :param new_pron: (str) The pronunciation which takes its place, written the same way
+        :raises: sppasKeyError: The token is not in the dictionary, or it does not have this pronunciation
+        :raises: sppasValueError: The new pronunciation is empty, or the token already has it
+
+        """
+        variants = self.__get_variants_with(token, pron)
+        new_variant = sppasDictPron.__format_pron(new_pron)
+        if len(new_variant) == 0 or new_variant in variants:
+            raise sppasValueError("pronunciation", new_pron)
+
+        variants[variants.index(sppasDictPron.__format_pron(pron))] = new_variant
+        self._dict[sppasDictPron.format_token(token)] = separators.variants.join(variants)
 
     # -----------------------------------------------------------------------
 
@@ -263,12 +317,16 @@ class sppasDictPron:
         :return: a sppasDictPron instance with mapped phones
 
         """
+        reverse = map_table.get_reverse()
         map_table.set_reverse(True)
         delimiters = [separators.variants, separators.phonemes]
         new_dict = sppasDictPron()
 
-        for key, value in self._dict.items():
-            new_dict._dict[key] = map_table.map(value, delimiters)
+        try:
+            for key, value in self._dict.items():
+                new_dict._dict[key] = map_table.map(value, delimiters)
+        finally:
+            map_table.set_reverse(reverse)
 
         return new_dict
 
@@ -277,69 +335,58 @@ class sppasDictPron:
     # -----------------------------------------------------------------------
 
     def load(self, filename):
-        """Load a pronunciation dictionary.
+        """Load a pronunciation dictionary from an HTK-ASCII file.
 
         :param filename: (str) Pronunciation dictionary file name
+        :raises: FileIOError: the file can't be read
+        :raises: FileUnicodeError: the file has not the expected encoding
+        :raises: FileFormatError: the file is an XML one
 
         """
-        try:
-            with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
-                self._filename = filename
-                first_line = fd.readline()
-                fd.close()
-        except IOError:
-            raise FileIOError(filename)
-        except UnicodeDecodeError:
-            raise FileUnicodeError(filename)
-
-        if first_line.startswith('<?xml'):
-            self.load_from_pls(filename)
-        else:
-            self.load_from_ascii(filename)
+        self.load_from_ascii(filename)
+        self._filename = filename
 
     # -----------------------------------------------------------------------
 
     def load_from_ascii(self, filename):
         """Load a pronunciation dictionary from an HTK-ASCII file.
 
+        A line without a token or without a pronunciation is ignored: it is
+        logged, and a warning gives the number of ignored lines of the file.
+
         :param filename: (str) Pronunciation dictionary file name
+        :raises: FileIOError: the file can't be read
+        :raises: FileUnicodeError: the file has not the expected encoding
+        :raises: FileFormatError: the file is an XML one
 
         """
         try:
             with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
                 lines = fd.readlines()
-                fd.close()
+        except UnicodeDecodeError:
+            raise FileUnicodeError(filename)
         except Exception:
             raise FileIOError(filename)
 
-        for l, line in enumerate(lines):
+        if len(lines) > 0 and lines[0].startswith("<?xml") is True:
+            raise FileFormatError(1, lines[0].strip())
 
-            uline = sppasUnicode(line).to_strip()
-            # Ignore empty lines and check the number of columns
-            if len(uline) == 0:
+        ignored = 0
+        for number, line in enumerate(lines, 1):
+            line = sppasDictPron.__strip(line)
+            if len(line) == 0:
                 continue
-            if len(uline) == 1:
-                raise FileFormatError(l, uline)
 
-            # The entry is before the "[" and
-            # the pronunciation is after the "]"
-            i = uline.find("[")
-            if i == -1:
-                i = uline.find(" ")
-            entry = uline[:i]
-            endline = uline[i:]
-            j = endline.find("]")
-            if j == -1:
-                j = endline.find(" ")
-            new_pron = endline[j+1:]
+            entry, pron = sppasDictPron.__parse_line(line)
+            if len(entry) == 0 or len(pron) == 0:
+                logging.warning("{:s}: {:s}".format(filename, str(FileFormatError(number, line))))
+                ignored += 1
+            else:
+                self.__add(entry, pron)
 
-            # Phonetic variant of an entry (i.e. entry ends with (XX))
-            i = entry.find("(")
-            if i > -1:
-                if ")" in entry[i:]:
-                    entry = entry[:i]
-
-            self.add_pron(entry, new_pron)
+        if ignored > 0:
+            warnings.warn("{:s}: {:d} ignored line(s), without a token or without a pronunciation."
+                          "".format(filename, ignored), stacklevel=2)
 
     # -----------------------------------------------------------------------
 
@@ -349,136 +396,153 @@ class sppasDictPron:
                       with_filled_brackets=True):
         """Save the pronunciation dictionary in HTK-ASCII format.
 
+        If the dictionary can't be written, the error is logged and the file,
+        if it exists, does not change.
+
         :param filename: (str) Dictionary file name
         :param with_variant_nb: (bool) Write the variant number or not
         :param with_filled_brackets: (bool) Fill the bracket with the token
+        :return: (bool) The dictionary is written
 
         """
+        # The file a link refers to is replaced, and not the link.
+        target = os.path.realpath(filename)
+        written = "{:s}.{:d}.tmp".format(target, os.getpid())
         try:
-            with open(filename, 'w', encoding=sg.__encoding__, newline="") as output:
+            with open(written, 'w', encoding=sg.__encoding__, newline="") as output:
+                for entry in self:
+                    brackets = entry
+                    if with_filled_brackets is False:
+                        brackets = ""
 
-                for entry, value in sorted(self._dict.items(),
-                                           key=lambda x: x[0]):
-                    variants = value.split(separators.variants)
-
-                    for i, variant in enumerate(variants, 1):
-                        variant = variant.replace(separators.phonemes, " ")
-                        brackets = entry
-                        if with_filled_brackets is False:
-                            brackets = ""
+                    for i, variant in enumerate(self._dict[entry].split(separators.variants), 1):
+                        variant_nb = ""
                         if i > 1 and with_variant_nb is True:
-                            line = "{:s}({:d}) [{:s}] {:s}\n" \
-                                   "".format(entry, i, brackets, variant)
-                        else:
-                            line = "{:s} [{:s}] {:s}\n" \
-                                   "".format(entry, brackets, variant)
-                        output.write(line)
+                            variant_nb = "({:d})".format(i)
+                        output.write("{:s}{:s} [{:s}] {:s}\n".format(
+                            entry, variant_nb, brackets, variant.replace(separators.phonemes, " ")))
+
+            if os.path.exists(target) is True:
+                shutil.copymode(target, written)
+            os.replace(written, target)
 
         except Exception as e:
-            logging.info('Saving the dictionary in ASCII failed: {:s}'
-                         ''.format(str(e)))
+            logging.error("Saving the dictionary {:s} failed: {:s}".format(filename, str(e)))
+            if os.path.exists(written) is True:
+                os.remove(written)
             return False
 
         return True
 
     # ------------------------------------------------------------------------
+    # Private
+    # ------------------------------------------------------------------------
 
-    def load_from_pls(self, filename):
-        """Load a pronunciation dictionary from a pls file (xml).
+    def __sort(self):
+        """Sort the entries in the alphabetical order, if they are not."""
+        if self.__sorted is False:
+            self._dict = dict(sorted(self._dict.items(), key=lambda x: x[0]))
+            self.__sorted = True
 
-        xmlns="http://www.w3.org/2005/01/pronunciation-lexicon
+    # ------------------------------------------------------------------------
 
-        :param filename: (str) Pronunciation dictionary file name
+    def __add(self, entry, pron):
+        """Add a pronunciation to an entry, both already formatted.
+
+        :param entry: (str) A formatted token
+        :param pron: (str) A pronunciation in which the phonemes are separated by "-"
 
         """
-        # Load the file in an XML element tree.
-        try:
-            tree = ET.parse(filename)
-            root = tree.getroot()
-            try:
-                uri = root.tag[:root.tag.index('}') + 1]
-            except ValueError:
-                # raised by index if uri is not specified
-                uri = ""
-        except Exception as e:
-            logging.info('{:s}: {:s}'
-                         ''.format(str(FileIOError(filename)), str(e)))
-            raise FileIOError(filename)
-
-        # Load the sampa-ipa conversion dict (if any)
-        conversion = dict()
-        alphabet = root.attrib['alphabet']
-        if alphabet == "ipa":
-            conversion = sppasDictPron.load_sampa_ipa()
-
-        # Get each grapheme/phoneme association.
-        for lexeme_root in tree.iter(tag=uri+'lexeme'):
-
-            # Get the grapheme
-            grapheme_root = lexeme_root.find(uri+'grapheme')
-            if grapheme_root.text is None:
-                continue
-            grapheme = grapheme_root.text
-
-            # Get each pronunciation
-            for phoneme_root in lexeme_root.findall(uri+'phoneme'):
-                if phoneme_root.text is None:
-                    continue
-                phoneme = sppasUnicode(phoneme_root.text).to_strip()
-                if len(phoneme) == 0:
-                    continue
-                if alphabet == "ipa":
-                    phoneme = sppasDictPron.ipa_to_sampa(conversion, phoneme)
-                self.add_pron(grapheme, phoneme)
+        if entry not in self._dict:
+            self._dict[entry] = pron
+            self.__sorted = False
+        elif len(self._dict[entry]) == 0:
+            self._dict[entry] = pron
+        elif len(pron) > 0 and pron not in self._dict[entry].split(separators.variants):
+            self._dict[entry] += separators.variants + pron
 
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def load_sampa_ipa():
-        """Load the sampa-ipa conversion file.
+    def __strip(text):
+        """Return a text without multiple whitespace, nor the mark of its encoding.
 
-        Return it as a dict().
+        It gives the same result as sppasUnicode().to_strip(), but faster: it
+        is called several times for each line of a file.
+
+        :param text: (str)
+        :return: (str)
 
         """
-        conversion = dict()
-        ipa_sampa_mapfile = os.path.join(paths.resources,
-                                         "dict",
-                                         "sampa-ipa.txt")
-
-        with open(ipa_sampa_mapfile, "r", encoding='utf-8', newline="") as f:
-            for line in f.readlines():
-                tab_line = line.split()
-                if len(tab_line) > 1:
-                    # 1: IPA; 0: SAMPA
-                    conversion[tab_line[1].strip()] = tab_line[0].strip()
-            f.close()
-
-        return conversion
+        return " ".join(text.split()).replace("\ufeff", "")
 
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def ipa_to_sampa(conversion, ipa_entry):
-        """Convert a string in IPA to SAMPA.
+    def __parse_line(line):
+        """Return the token and the pronunciation of a line.
 
-        :param conversion: (dict)
-        :param ipa_entry: (str)
+        The token is before the "[", and the pronunciation is after the "]".
+        A missing bracket is replaced by the first whitespace.
+
+        :param line: (str) A line of an HTK-ASCII file, without multiple whitespace
+        :return: (tuple) The formatted token and its pronunciation; one of them is empty if it is missing
 
         """
-        sampa = list()
+        i = line.find("[")
+        if i == -1:
+            i = line.find(" ")
+        if i == -1:
+            i = len(line)
+        entry = line[:i]
+        columns = line[i:]
+        j = columns.find("]")
+        if j == -1:
+            j = columns.find(" ")
+        if j == -1:
+            j = len(columns)
+        pron = columns[j+1:]
 
-        for p in ipa_entry:
-            # the "_" is used in the conversion file to represent a symbol to
-            # ignore. Also used here to represent any unknown symbol.
-            sampa_p = conversion.get(p, "_")
-            if sampa_p != "_":
-                if len(sampa) > 0 and sampa_p == ":" or \
-                        sampa_p.startswith("_"):
-                    sampa[-1] = sampa[-1]+sampa_p
-                else:
-                    sampa.append(sampa_p)
+        # Phonetic variant of an entry (i.e. entry ends with (XX))
+        i = entry.find("(")
+        if i > -1 and ")" in entry[i:]:
+            entry = entry[:i]
 
-        return separators.phonemes.join(sampa)
+        return (sppasDictPron.__strip(entry).lower(),
+                sppasDictPron.__strip(pron).replace(" ", separators.phonemes))
+
+    # ------------------------------------------------------------------------
+
+    @staticmethod
+    def __format_pron(pron):
+        """Return a pronunciation, its phonemes separated as in the dictionary.
+
+        :param pron: (str) A pronunciation in which the phonemes are separated by whitespace or by "-"
+        :return: (str)
+
+        """
+        return sppasUnicode(pron).to_strip().replace(" ", separators.phonemes)
+
+    # ------------------------------------------------------------------------
+
+    def __get_variants_with(self, token, pron):
+        """Return the pronunciations of a token, which has the given one.
+
+        :param token: (str) A token to find in the dictionary
+        :param pron: (str) One of its pronunciations
+        :raises: sppasKeyError: The token is not in the dictionary, or it does not have this pronunciation
+        :return: (list of str)
+
+        """
+        s = sppasDictPron.format_token(token)
+        if s not in self._dict:
+            raise sppasKeyError("dictionary", token)
+
+        variants = self._dict[s].split(separators.variants)
+        if sppasDictPron.__format_pron(pron) not in variants:
+            raise sppasKeyError(token, pron)
+
+        return variants
 
     # ------------------------------------------------------------------------
     # Overloads
@@ -496,5 +560,7 @@ class sppasDictPron:
     # ------------------------------------------------------------------------
 
     def __iter__(self):
+        """Iterate over the entries, in the alphabetical order."""
+        self.__sort()
         for a in self._dict:
             yield a

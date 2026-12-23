@@ -41,13 +41,23 @@
 
 import unittest
 import os.path
+import stat
+import tempfile
+import warnings
+from unittest import mock
 
 from sppas.core.config import paths
+from sppas.core.coreutils import sppasKeyError
+from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
 
 from sppas.src.resources.dictpron import sppasDictPron
 from sppas.src.resources.dictrepl import sppasDictRepl
+from sppas.src.resources.dumpfile import sppasDumpFile
 from sppas.src.resources.mapping import sppasMapping
+from sppas.src.resources.resourcesexc import FileFormatError
+from sppas.src.resources.resourcesexc import FileIOError
+from sppas.src.resources.resourcesexc import FileUnicodeError
 from sppas.src.resources.unigram import sppasUnigram
 from sppas.src.resources.wordstrain import sppasWordStrain
 
@@ -57,8 +67,6 @@ DICT_TEST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
                          "data", "dict.txt")
 DICT_TEST_OK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "data", "dict_ok.txt")
-DICT_TEST_XML = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                             "data", "dict_xml.txt")
 STRAIN_TEST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                            "data", "vocab.lem")
 
@@ -92,6 +100,115 @@ class TestDictPron(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_the_entries_are_sorted(self):
+        """Whatever their order in the file or in its dump, and after each change."""
+        expected = ["bol", "petit", "vil", "été"]
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "unsorted.dict")
+            with open(filename, "w", encoding="utf-8") as fd:
+                fd.write("vil [vil] v i l\nbol [bol] b O l\nété [été] e t e\npetit [petit] p @ t i\n"
+                         "vil(2) [vil] v i\n")
+            d = sppasDictPron(filename, nodump=True)
+            self.assertEqual(expected, list(d))
+            self.assertEqual("v-i-l|v-i", d.get("vil"))
+
+            # A dump which is not sorted, and the one which is written.
+            dump = sppasDumpFile(filename)
+            dump.save_as_dump({"vil": "v-i-l", "été": "e-t-e", "bol": "b-O-l", "petit": "p-t-i"})
+            with mock.patch.object(sppasDictPron, "load", side_effect=AssertionError):
+                self.assertEqual(expected, list(sppasDictPron(filename)))
+            os.remove(dump.get_dump_filename())
+            sppasDictPron(filename)
+            self.assertEqual(expected, list(dump.load_from_dump()))
+
+            # The file which is saved has the order of the dictionary.
+            d.add_pron("pot", "p o")
+            d.save_as_ascii(filename)
+            self.assertEqual(list(d), list(sppasDictPron(filename, nodump=True)))
+
+        # At the first place, between two entries, and at the last place.
+        d.add_pron("arc", "a R k")
+        self.assertEqual(["arc", "bol", "petit", "pot", "vil", "été"], list(d))
+        d.add_pron("île", "i l")
+        self.assertEqual(["arc", "bol", "petit", "pot", "vil", "été", "île"], list(d))
+
+        # A token which is there keeps its place.
+        d.add_pron("bol", "b o l")
+        d.replace_pron("vil", "v i", "v i l @")
+        d.remove("petit")
+        self.assertEqual(["arc", "bol", "pot", "vil", "été", "île"], list(d))
+
+    # -----------------------------------------------------------------------
+
+    def test_many_additions_sort_once(self):
+        """The entries are sorted when their order is asked for, and not at each addition."""
+        d = sppasDictPron()
+        with mock.patch("sppas.src.resources.dictpron.sorted", create=True, side_effect=sorted) as sort:
+            for i in range(100, 0, -1):
+                d.add_pron("t{:03d}".format(i), "t")
+                self.assertEqual("t", d.get("t{:03d}".format(i)))
+            self.assertEqual(0, sort.call_count)
+            self.assertEqual(["t{:03d}".format(i) for i in range(1, 101)], list(d))
+            self.assertEqual(100, len(list(d)))
+            self.assertEqual(1, sort.call_count)
+
+    # -----------------------------------------------------------------------
+
+    def test_remove(self):
+        """Remove an entry, whatever its case, and nothing else."""
+        d = sppasDictPron()
+        d.add_pron("petit", "p @ t i")
+        d.add_pron("petit", "p t i")
+        d.add_pron("été", "e t e")
+        d.remove(" PETIT ")
+        self.assertEqual(["été"], list(d))
+        with self.assertRaises(sppasKeyError):
+            d.remove("petit")
+        d.remove("Été")
+        self.assertEqual(0, len(d))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_pron(self):
+        """Remove a pronunciation; the token goes with the last one."""
+        d = sppasDictPron()
+        for pron in ("p @ t i", "p t i", "p @ t i t"):
+            d.add_pron("petit", pron)
+        d.remove_pron("Petit", "p-t-i")
+        self.assertEqual("p-@-t-i|p-@-t-i-t", d.get_pron("petit"))
+        d.remove_pron("petit", " p @ t i ")
+        self.assertEqual("p-@-t-i-t", d.get_pron("petit"))
+
+        # Neither a part of a pronunciation, nor the one of another token.
+        for token, pron in (("petit", "p-@-t-i"), ("petit", ""), ("vol", "v-O-l")):
+            with self.assertRaises(sppasKeyError):
+                d.remove_pron(token, pron)
+        self.assertEqual("p-@-t-i-t", d.get_pron("petit"))
+
+        d.remove_pron("petit", "p-@-t-i-t")
+        self.assertFalse("petit" in d)
+        self.assertEqual(0, len(d))
+
+    # -----------------------------------------------------------------------
+
+    def test_replace_pron(self):
+        """Replace a pronunciation, which keeps its rank among the variants."""
+        d = sppasDictPron()
+        for pron in ("p @ t i", "p t i", "p @ t i t"):
+            d.add_pron("petit", pron)
+        d.replace_pron("Petit", "p-t-i", "p t i t")
+        self.assertEqual("p-@-t-i|p-t-i-t|p-@-t-i-t", d.get_pron("petit"))
+
+        for token, pron in (("petit", "p-t-i"), ("vol", "v-O-l")):
+            with self.assertRaises(sppasKeyError):
+                d.replace_pron(token, pron, "a")
+        for new_pron in ("p-@-t-i", "p-t-i-t", "", "  "):
+            with self.assertRaises(sppasValueError):
+                d.replace_pron("petit", "p-t-i-t", new_pron)
+        self.assertEqual("p-@-t-i|p-t-i-t|p-@-t-i-t", d.get_pron("petit"))
+
+    # -----------------------------------------------------------------------
+
     def test_is_unk(self):
         d = sppasDictPron(DICT_TEST, nodump=True)
         self.assertTrue(d.is_unk('azerty'))
@@ -110,7 +227,8 @@ class TestDictPron(unittest.TestCase):
     def test_get_pron(self):
         d = sppasDictPron(DICT_TEST, nodump=True)
         self.assertEqual(d.get_pron(u('sil')), "s-i-l")
-        self.assertEqual(d.get_pron(u('azerty')), "dummy")
+        # An unknown token: any acoustic model has "sil", but not always "dummy".
+        self.assertEqual(d.get_pron(u('azerty')), "sil")
         self.assertEqual(d.get_pron(u('abc')), "a-b-c|a-c")
         self.assertEqual(d.get_pron(u('toto')), "t-o-t-o")
         self.assertEqual(d.get_pron(u('titi')), "t-i-t-i")
@@ -134,35 +252,317 @@ class TestDictPron(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_load_xml(self):
-        """Load a pronunciation dictionary from a RALF dic file (xml)."""
+        """An XML file is not a dictionary: it is refused, and no dump is created."""
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "lexicon.dict")
+            with open(filename, "w", encoding="utf-8") as fd:
+                fd.write('<?xml version="1.0" encoding="UTF-8"?>\n<lexicon version="1.0" alphabet="ipa">\n'
+                         '<lexeme><grapheme>bol</grapheme><phoneme>b</phoneme></lexeme>\n</lexicon>\n')
+            for nodump in (True, False):
+                with self.assertRaises(FileFormatError) as error:
+                    sppasDictPron(filename, nodump=nodump)
+                self.assertIn("<?xml", str(error.exception))
+            self.assertEqual(["lexicon.dict"], os.listdir(folder))
 
-        d = sppasDictPron(DICT_TEST_XML)
-        self.assertGreater(len(d), 7500)
-        self.assertEqual(u("y:-p-s-t"), d.get_pron("übst"))
-        self.assertEqual(u("g-e:-s-t-@-n|g-e:-s-t-n"), d.get_pron("Gesten"))
+# ---------------------------------------------------------------------------
+
+
+class TestDictPronFiles(unittest.TestCase):
+    """The files sppasDictPron reads and writes, in several writing systems."""
+
+    DATA = os.path.dirname(DICT_TEST)
+
+    # The tokens of the files in tests/data, without the lines which have an error.
+    EXPECTED = {
+        "dict_ben.txt": {
+            "laugh": "laugh", "noise": "noise", "#": "sil",
+            "\u0997\u09b2\u09cd\u200c\u09ab": "g-O-l-f",
+            "\u0997\u09b2\u09cd\u200c\u09ab\u09be\u09b0": "g-O-l-f-a-r",
+            "\u09ac\u09c8\u099a\u09bf\u09a4\u09cd\u09b0\u200d\u09cd\u09af\u09c7": "b-o-i-c-i-t-r-e",
+            "\u09b0\u200d\u09cd\u09af\u09be\u09ae\u09a8": "r-{-m-o-n",
+            "nutrition": "n-i-u-t`-r-i-S-@-n", "nx": "e-n-e-k-s", "obak": "O-b-a-k",
+            "উত্তর": "u-t-t-O-r|u-t-t-o-r"
+        },
+        "dict_yue.txt": {
+            "#": "sil|s-i:-l", "夾": "k-6-p|k-a:-p|k-i:-p", "夾住": "k-a:-p-ts-y:",
+            "爛銅爛鐵": "l-a:-n-t_h-U-N-l-a:-n-t_h-i:-t"
+        },
+        "dict_jpn.txt": {
+            "#": "sil", "×": "b-a-i|b-a-ts-u|k-a-k-e-r-u", "ドリーム": "d-o-r-i:-m-u", "ドル": "d-o-r-u",
+            "ドル売り": "d-o-r-u-u-r-i", "ドル安": "d-o-r-u-y-a-s-u", "耐え": "t-a-e", "耐える": "t-a-e-r-u",
+            "耐久": "t-a-i-ky-u:"
+        },
+        "dict_ara.txt": {
+            "#": "sil", "كِتَاب": "k-i-t-a:-b", "كتب": "k-a-t-a-b-a|k-u-t-u-b", "مَدْرَسَة": "m-a-d-r-a-s-a",
+            "الشمس": "a-S-S-a-m-s", "قـلب": "q-a-l-b", "لا": "l-a:", "؟": "sil"
+        }
+    }
 
     # -----------------------------------------------------------------------
 
-    def test_ipa_to_sampa(self):
-        """Convert a string in IPA to SAMPA."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
 
-        conv = dict()
-        conv[u('ɑ')] = 'A'
-        conv[u('ɛ')] = 'E'
-        conv[u('ː')] = ':'
-        conv[u('̠ ')] = '_'
+    # -----------------------------------------------------------------------
 
-        s = sppasDictPron.ipa_to_sampa(conv, u("ɑ"))
-        self.assertEqual("A", s)
+    def write(self, content, name="test.dict"):
+        """Write a file in the temporary folder, and return its name."""
+        filename = os.path.join(self.folder, name)
+        with open(filename, "wb") as fd:
+            fd.write(content if isinstance(content, bytes) is True else content.encode("utf-8"))
+        return filename
 
-        s = sppasDictPron.ipa_to_sampa(conv, u("ɑɛ"))
-        self.assertEqual("A-E", s)
+    # -----------------------------------------------------------------------
 
-        s = sppasDictPron.ipa_to_sampa(conv, u("ɑː"))
-        self.assertEqual("A:", s)
+    @staticmethod
+    def read(filename):
+        """Return the entries of a file, and the warnings of its reading."""
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            d = sppasDictPron(filename, nodump=True)
+        return {token: d.get(token) for token in d}, [str(w.message) for w in caught]
 
-        s = sppasDictPron.ipa_to_sampa(conv, u("ɑ̠"))
-        self.assertEqual("A", s)
+    # -----------------------------------------------------------------------
+    # What is read and written
+    # -----------------------------------------------------------------------
+
+    def test_writing_systems(self):
+        """Bengali, Cantonese, Japanese and Arabic: each token has its pronunciations, in their order."""
+        for name in ("dict_jpn.txt", "dict_ara.txt"):
+            self.assertEqual((self.EXPECTED[name], []), self.read(os.path.join(self.DATA, name)))
+
+        for name in ("dict_ben.txt", "dict_yue.txt"):
+            entries = self.read(os.path.join(self.DATA, name))[0]
+            for token in self.EXPECTED[name]:
+                if token != "夾":
+                    self.assertEqual(self.EXPECTED[name][token], entries[token])
+
+    # -----------------------------------------------------------------------
+
+    def test_a_token_is_found_as_it_is_written(self):
+        """The joiners, the vowel marks and the compositions make different tokens; the case does not."""
+        d = sppasDictPron(os.path.join(self.DATA, "dict_ben.txt"), nodump=True)
+        self.assertTrue("\u0997\u09b2\u09cd\u200c\u09ab" in d)
+        self.assertFalse("\u0997\u09b2\u09cd\u09ab" in d)
+        d = sppasDictPron(os.path.join(self.DATA, "dict_ara.txt"), nodump=True)
+        self.assertTrue(" كِتَاب " in d)
+        self.assertFalse("كتاب" in d)
+        d = sppasDictPron(os.path.join(self.DATA, "dict_yue.txt"), nodump=True)
+        self.assertEqual("k-a:-p-ts-y:", d.get_pron("\u3000夾住"))
+
+        entries = {"\u00e9t\u00e9": "e-t-e", "e\u0301te\u0301": "e-t-E", "οδος": "o-D-o-s", "i\u0307i": "i-i",
+                   "stra\u00dfe": "S-t"}
+        filename = self.write("\u00c9T\u00c9 [] e t e\nE\u0301TE\u0301 [] e t E\nΟΔΟΣ [] o D o s\n\u0130I [] i i\n"
+                              "Stra\u00dfe [] S t\n")
+        self.assertEqual((entries, []), self.read(filename))
+
+    # -----------------------------------------------------------------------
+
+    def test_saved_then_read_again(self):
+        """Nothing is lost, nor changed."""
+        for name in self.EXPECTED:
+            d = sppasDictPron(os.path.join(self.DATA, name), nodump=True)
+            filename = os.path.join(self.folder, name)
+            self.assertTrue(d.save_as_ascii(filename))
+            again = sppasDictPron(filename, nodump=True)
+            self.assertEqual([(token, d.get(token)) for token in d], [(token, again.get(token)) for token in again])
+
+    # -----------------------------------------------------------------------
+
+    def test_lines(self):
+        """The brackets, the number of a variant and the ends of line are the ones HTK and its users write."""
+        content = "\ufeffvil [vil] v i l\r\n\r\n  bol\t[x y]\tb  O l \nabc a b c\n   \nVIL(2) [] v i\n" \
+                  "vil(3) [vil] v i l\ntata [ t a\ntutu ] t u\ntyty [tyty t y\n" \
+                  "vol [] v\u00a0O\u3000l\rpot(2) [] p o\n( [] noise\nchewing(4 [] S w i\nx(y)z [] x\n<s> [] sil\n+ [] sp\nfin [] f e~"
+        expected = {"vil": "v-i-l|v-i", "bol": "b-O-l", "abc": "a-b-c", "tata": "t-a", "tutu": "t-u",
+                    "tyty": "t-y", "vol": "v-O-l", "pot": "p-o", "(": "noise", "chewing(4": "S-w-i", "x": "x",
+                    "<s>": "sil", "+": "sp", "fin": "f-e~"}
+        self.assertEqual((expected, []), self.read(self.write(content)))
+        self.assertEqual((dict(), []), self.read(self.write("")))
+
+    # -----------------------------------------------------------------------
+
+    def test_any_whitespace(self):
+        """The tokens and the pronunciations of a file are cleaned like the ones which are added."""
+        spaces = [chr(i) for i in range(0x3001) if chr(i).isspace() is True and chr(i) not in "\n\r"]
+        self.assertGreater(len(spaces), 20)
+        for space in spaces:
+            for token in ("a" + space + "b", space + "a" + space, space + "\ufeffa"):
+                pron = space + "k" + space + space + "l" + space
+                d = sppasDictPron()
+                d.add_pron(token, pron)
+                self.assertEqual("k-l", d.get(token))
+                self.assertEqual(({sppasDictPron.format_token(token): "k-l"}, []),
+                                 self.read(self.write(token + "[]" + pron + "\n")))
+
+    # -----------------------------------------------------------------------
+
+    def test_several_files_in_one_dictionary(self):
+        """Loading a file adds its entries to the ones which are there."""
+        d = sppasDictPron(self.write("vil [] v i l\n", "one.dict"), nodump=True)
+        second = self.write("vil [] v i\nvil [] v i l\nbol [] b O l\n", "two.dict")
+        d.load(second)
+        self.assertEqual(["bol", "vil"], list(d))
+        self.assertEqual("v-i-l|v-i", d.get("vil"))
+        self.assertEqual(second, d.get_filename())
+
+    # -----------------------------------------------------------------------
+
+    def test_dump(self):
+        """The dump has the same entries as the file, in the same order."""
+        for name in ("dict_jpn.txt", "dict_ara.txt"):
+            with open(os.path.join(self.DATA, name), "rb") as fd:
+                filename = self.write(fd.read(), name)
+            first = sppasDictPron(filename)
+            os.utime(filename, (0, 0))
+            with mock.patch.object(sppasDictPron, "load", side_effect=AssertionError):
+                second = sppasDictPron(filename)
+            self.assertEqual(self.EXPECTED[name], {token: second.get(token) for token in second})
+            self.assertEqual(list(first), list(second))
+
+    # -----------------------------------------------------------------------
+
+    def test_save_options(self):
+        """The number of a variant and the token between the brackets are written, or not."""
+        d = sppasDictPron()
+        for token, pron in (("夾", "k 6 p"), ("夾", "k a: p"), ("كتب", "k a t a b a")):
+            d.add_pron(token, pron)
+        filename = os.path.join(self.folder, "saved.dict")
+        for options, expected in (
+                ((True, True), "كتب [كتب] k a t a b a\n夾 [夾] k 6 p\n夾(2) [夾] k a: p\n"),
+                ((False, True), "كتب [كتب] k a t a b a\n夾 [夾] k 6 p\n夾 [夾] k a: p\n"),
+                ((True, False), "كتب [] k a t a b a\n夾 [] k 6 p\n夾(2) [] k a: p\n")):
+            self.assertTrue(d.save_as_ascii(filename, *options))
+            with open(filename, "rb") as fd:
+                self.assertEqual(expected.encode("utf-8"), fd.read())
+            self.assertEqual(["saved.dict"], os.listdir(self.folder))
+        self.assertFalse(d.save_as_ascii(os.path.join(self.folder, "missing", "saved.dict")))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.skipIf(os.name == "nt", "The permissions and the links are the ones of POSIX")
+    def test_save_keeps_the_file(self):
+        """The permissions of a file which is replaced, and the link to it, are kept."""
+        filename = self.write("a [] a\n")
+        os.chmod(filename, 0o664)
+        link = os.path.join(self.folder, "link.dict")
+        os.symlink(filename, link)
+        d = sppasDictPron()
+        d.add_pron("b", "b")
+        self.assertTrue(d.save_as_ascii(link))
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(0o664, stat.S_IMODE(os.stat(filename).st_mode))
+        self.assertEqual(({"b": "b"}, []), self.read(filename))
+
+    # -----------------------------------------------------------------------
+
+    def test_map_phones(self):
+        """The phonemes are mapped in each variant, and the dictionary does not change."""
+        table = sppasMapping()
+        table.add("tS", "ts`")
+        table.add("aa", "a:")
+        d = sppasDictPron()
+        for token, pron in (("夾", "k a: p"), ("夾", "ts` a"), ("a", "a")):
+            d.add_pron(token, pron)
+        mapped = d.map_phones(table)
+        self.assertEqual([("a", "a"), ("夾", "k-aa-p|tS-a")], [(token, mapped.get(token)) for token in mapped])
+        self.assertEqual("k-a:-p|ts`-a", d.get("夾"))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_file_which_is_not_read(self):
+        """It does not exist, or it is not in UTF-8."""
+        with self.assertRaises(FileIOError):
+            sppasDictPron(os.path.join(self.folder, "missing.dict"), nodump=True)
+        with self.assertRaises(FileUnicodeError):
+            sppasDictPron(self.write("été [] e t e\n".encode("latin-1")), nodump=True)
+
+    # -----------------------------------------------------------------------
+    # The errors
+    # -----------------------------------------------------------------------
+
+    def test_an_encoding_error_anywhere(self):
+        """It is the same error at the beginning of a file and far from it."""
+        filename = self.write(b"ab [ab] a b\n" * 5000 + "été [] e t e\n".encode("latin-1"))
+        with self.assertRaises(FileUnicodeError):
+            sppasDictPron(filename, nodump=True)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_line_with_an_error(self):
+        """It is ignored: it is logged with its number, a warning is raised, and the other lines are read."""
+        filename = self.write("ab [ab] a b\nabc\nx\nabd [abd]\n\n[] o\nab(2) []\n夾 [ ]\ncd [cd] c d\n(2) [] c\n"
+                              "tyty [tyty\ntutu ]\n")
+        with self.assertLogs(level="WARNING") as logs:
+            entries, caught = self.read(filename)
+        self.assertEqual({"ab": "a-b", "cd": "c-d"}, entries)
+
+        self.assertEqual(9, len(logs.output))
+        numbers = (2, 3, 4, 6, 7, 8, 10, 11, 12)
+        lines = ("abc", "x", "abd [abd]", "[] o", "ab(2) []", "夾 [ ]", "(2) [] c", "tyty [tyty", "tutu ]")
+        for number, line, message in zip(numbers, lines, logs.output):
+            self.assertTrue(message.startswith("WARNING:"))
+            self.assertIn(filename, message)
+            self.assertIn(str(FileFormatError(number, line)), message)
+
+        self.assertEqual(1, len(caught))
+        self.assertIn(filename, caught[0])
+        self.assertIn("9", caught[0].replace(filename, ""))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_errors_of_the_resources(self):
+        """The Bengali line has no token, and the Cantonese one has no pronunciation."""
+        for name, number in (("dict_ben.txt", 10), ("dict_yue.txt", 3)):
+            with self.assertLogs(level="WARNING") as logs:
+                entries, caught = self.read(os.path.join(self.DATA, name))
+            self.assertEqual(self.EXPECTED[name], entries)
+            self.assertEqual(1, len(logs.output))
+            self.assertIn(str(number), logs.output[0])
+            self.assertEqual(1, len(caught))
+
+    # -----------------------------------------------------------------------
+
+    def test_add_an_empty_pronunciation(self):
+        """It is not a variant of the ones the token has, nor does it stay beside the ones it gets."""
+        d = sppasDictPron()
+        d.add_pron("夾", "k 6 p")
+        d.add_pron("夾", " ")
+        self.assertEqual("k-6-p", d.get("夾"))
+        d.add_pron("a", "")
+        self.assertEqual("", d.get("a"))
+        d.add_pron("a", "a")
+        self.assertEqual("a", d.get("a"))
+
+    # -----------------------------------------------------------------------
+
+    def test_map_phones_keeps_the_direction_of_the_table(self):
+        """The table of the caller is the one it was."""
+        d = sppasDictPron()
+        d.add_pron("a", "a")
+        for reverse in (True, False):
+            table = sppasMapping()
+            table.add("aa", "a")
+            table.set_reverse(reverse)
+            self.assertEqual("aa", d.map_phones(table).get("a"))
+            self.assertEqual(reverse, table.get_reverse())
+
+    # -----------------------------------------------------------------------
+
+    def test_a_save_which_fails(self):
+        """The file is still the one it was, nothing else is written, and the error is logged."""
+        filename = self.write("a [] a\n")
+        d = sppasDictPron()
+        d.add_pron("a", "b")
+        d.add_pron("b", "\ud800")
+        with self.assertLogs(level="ERROR") as logs:
+            self.assertFalse(d.save_as_ascii(filename))
+        self.assertIn(filename, logs.output[0])
+        with open(filename, "rb") as fd:
+            self.assertEqual(b"a [] a\n", fd.read())
+        self.assertEqual(["test.dict"], os.listdir(self.folder))
 
 # ---------------------------------------------------------------------------
 

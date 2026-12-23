@@ -43,6 +43,7 @@ import logging
 import os
 
 from sppas.core.config import separators
+from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
@@ -58,6 +59,7 @@ from ..services.files.files_view import MSG_ONE_EXPECTED
 
 from .tailorphon_consultation import UNIT_PHONEMES
 from .tailorphon_model import swappTailorphonModel
+from .tailorphon_modification import swappRefusedModification
 from .tailorphon_panels import MSG_NO_TOKEN
 from .tailorphon_panels import MSG_PRONUNCIATION
 from .tailorphon_panels import MSG_TOKEN
@@ -79,7 +81,15 @@ from .tailorphon_record import TASK_MINIMAL_PAIRS
 from .tailorphon_record import TASK_ORTHOGRAPHIC_NEIGHBORS
 from .tailorphon_record import TASK_PRONUNCIATION_NEIGHBORS
 from .tailorphon_record import TASK_SUSPICIOUS
+from .tailorphon_record import TASK_ADD_TOKEN
+from .tailorphon_record import TASK_REMOVE_TOKEN
+from .tailorphon_record import TASK_ADD_PRONUNCIATION
+from .tailorphon_record import TASK_CHANGE_PRONUNCIATION
+from .tailorphon_record import TASK_REMOVE_PRONUNCIATION
+from .tailorphon_record import TASK_RESTORE
+from .tailorphon_record import TASKS_CHANGING_TOKENS
 from .tailorphon_record import TASKS_WITH_FORM
+from .tailorphon_record import TASKS_WITH_NEXT_FORM
 from .tailorphon_view import swappTailorphonView
 
 # ---------------------------------------------------------------------------
@@ -90,6 +100,10 @@ MSG_NOT_READ = _("The dictionary can no longer be read. Open it again.")
 MSG_REPLACE = _("The dictionary that is open has changes that are not saved. Do you want to replace it?")
 MSG_WRONG_N = _("n has to be an integer, and at least 1.")
 MSG_WRONG_THRESHOLDS = _("Each threshold has to be a number.")
+MSG_NOT_WRITTEN = _("The dictionary could not be changed. It stays as it was.")
+MSG_IGNORED_EMPTY = _("An empty pronunciation was ignored.")
+MSG_IGNORED_TWICE = _("The pronunciation \"{:s}\" was given more than once: it was added only once.")
+MSG_NOT_IN_HISTORY = _("This token is no longer among the removed ones.")
 MSG_NO_RULES = _("SPPAS no longer provides the rules the dictionary was syllabified with.")
 
 # Why a pronunciation is suspicious.
@@ -223,10 +237,14 @@ class swappTailorphonController:
 
         Nothing is done when the action is not relevant. When the task asks
         for the form of an action, this form is given. A search changes
-        nothing of the dictionary: what it found is shown in a dialog.
+        nothing of the dictionary: what it found is shown in a dialog. When
+        tokens or pronunciations are changed, the rows of these tokens are
+        given, with the token they come after, the actions that are relevant
+        then, each one by the value of its button, and the footer of the
+        dictionary; the form is given too when what it proposes has changed.
 
-        :return: (dict) The form under "form", or the dialog under "dialog", or what was refused or failed
-            under "error"
+        :return: (dict) The form under "form", or the dialog under "dialog", or what was changed under "rows",
+            "relevant" and "footer", with "form" and "info" if any; what was refused or failed under "error"
 
         """
         _changed = dict()
@@ -235,8 +253,18 @@ class swappTailorphonController:
         if _action in _relevant:
             self.__record.show("asked", _action)
             self.__record.show("languages", self.__model.get_langlist())
-            self.__record.show("proposed", self.__get_proposed(_action))
-            _changed["form"] = self.__view.get_form(self.__record).serialize()
+            try:
+                _proposed = self.__get_proposed(_action)
+                self.__record.show("proposed", _proposed)
+                _changed["form"] = self.__view.get_form(self.__record).serialize()
+                if _action in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION):
+                    if len(_proposed["token"]) > 0 and len(_proposed["variants"]) == 0:
+                        self.__record.show("error", MSG_NO_TOKEN.format(_proposed["token"]))
+            except Exception as e:
+                logging.error("The form of the action could not be filled in: {}".format(e))
+                self.__record.show("error", MSG_NOT_READ)
+        elif self.__record.get_task() in TASKS_CHANGING_TOKENS and self.__record.get_task() in _relevant:
+            self.__change_tokens()
         elif self.__record.get_task() in _relevant:
             self.__search()
 
@@ -245,6 +273,16 @@ class swappTailorphonController:
             _changed["error"] = _shown["error"]
         elif "result" in _shown:
             _changed["dialog"] = self.__view.get_dialog(self.__record).serialize()
+        elif "rows" in _shown:
+            _changed["rows"] = list()
+            for _token, _after, _rows in self.__view.get_rows(self.__record):
+                _changed["rows"].append({"token": _token, "after": _after, "rows": _rows})
+            _changed["relevant"] = self.__get_relevant_buttons()
+            _changed["footer"] = self.__view.get_footer(self.__record).serialize()
+            if "proposed" in _shown:
+                _changed["form"] = self.__view.get_form(self.__record).serialize()
+            if "info" in _shown:
+                _changed["info"] = _shown["info"]
 
         return _changed
 
@@ -275,8 +313,9 @@ class swappTailorphonController:
 
         While a dictionary is loading, no action is relevant. The action to
         import one is relevant only when the server is the local one, and the
-        actions to save it, to export it and to search in it only when a
-        dictionary is open.
+        actions to save it, to export it, to search in it and to change it only
+        when a dictionary is open. The one to restore a token requires that one
+        was removed.
 
         :return: (list of str) The tasks of the actions
 
@@ -293,6 +332,10 @@ class swappTailorphonController:
             _relevant.append(TASK_SAVE)
             _relevant.append(TASK_EXPORT)
             _relevant.extend(RESULT_COLUMNS)
+            _relevant.extend((TASK_ADD_TOKEN, TASK_REMOVE_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION,
+                              TASK_REMOVE_PRONUNCIATION))
+            if self.__has_removed() is True:
+                _relevant.append(TASK_RESTORE)
 
         return _relevant
 
@@ -316,10 +359,31 @@ class swappTailorphonController:
         if _task in (TASK_OPEN, TASK_CREATE):
             return _task
         for _action in TASKS_WITH_FORM:
-            if TASKS_WITH_FORM[_action] == _task:
+            if _task in (TASKS_WITH_FORM[_action], TASKS_WITH_NEXT_FORM.get(_action)):
                 return _action
 
         return ""
+
+    # -----------------------------------------------------------------------
+
+    def __has_removed(self) -> bool:
+        """Return True if the history holds at least one removed token (bool)."""
+        try:
+            return len(self.__model.read_history()) > 0
+        except Exception as e:
+            logging.error("The history of the dictionary could not be read: {}".format(e))
+
+        return False
+
+    # -----------------------------------------------------------------------
+
+    def __get_relevant_buttons(self) -> list:
+        """Return the values of the buttons of the actions whose preconditions hold (list of str)."""
+        _values = list()
+        for _task in self.get_relevant_actions():
+            _values.append(TASKS_WITH_FORM.get(_task, _task))
+
+        return _values
 
     # -----------------------------------------------------------------------
 
@@ -343,15 +407,51 @@ class swappTailorphonController:
         """Return what the form of an action proposes.
 
         :param task: (str) The task of the action
-        :return: (dict) The units and the relevant ones, or the thresholds, or nothing
+        :return: (dict) The units and the relevant ones, or the thresholds, or the removed tokens, or what the
+            user wrote with what the change needs, or nothing
 
         """
         if task == TASK_DISTRIBUTION:
             return {"units": self.__model.get_units(), "relevant_units": self.__get_relevant_units()}
         if task == TASK_SUSPICIOUS:
             return {"thresholds": self.__model.get_default_thresholds()}
+        if task == TASK_RESTORE:
+            return {"removed": self.__model.read_history()}
+        if task in TASKS_CHANGING_TOKENS:
+            return self.__get_proposed_change(task)
 
         return dict()
+
+    # -----------------------------------------------------------------------
+
+    def __get_proposed_change(self, task: str) -> dict:
+        """Return what the form of an action which changes the dictionary proposes.
+
+        The form is empty when the user asks for it. It holds what the user
+        wrote when it is asked for again, or when the action is done.
+
+        :param task: (str) The task of the action
+        :return: (dict) What the fields hold, the pronunciations of the token, and the phonemes of the dictionary
+
+        """
+        _proposed = {"token": "", "pronunciation": "", "new": "", "pronunciations": [""], "variants": list(),
+                     "phonemes": list()}
+        if self.__record.get_task() != TASKS_WITH_FORM[task]:
+            _proposed["token"] = self.__record.get_token()
+            _proposed["pronunciation"] = self.__record.get_pronunciation()
+            _proposed["new"] = self.__record.get_new_pronunciation()
+            _proposed["pronunciations"] = list(self.__record.get_pronunciations())
+            if self.__record.get_task() == TASKS_WITH_NEXT_FORM.get(task) or len(_proposed["pronunciations"]) == 0:
+                _proposed["pronunciations"].append("")
+
+        if task in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION) and len(_proposed["token"]) > 0:
+            for _token, _pronunciation in self.__model.look_up(_proposed["token"]):
+                _proposed["variants"].append(_pronunciation)
+
+        if task in (TASK_ADD_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION):
+            _proposed["phonemes"] = self.__model.get_dictionary_phonemes()
+
+        return _proposed
 
     # -----------------------------------------------------------------------
 
@@ -405,6 +505,133 @@ class swappTailorphonController:
         except Exception as e:
             logging.error("The dictionary of the session could not be read: {}".format(e))
             self.__record.show("error", MSG_NOT_READ)
+
+    # -----------------------------------------------------------------------
+
+    def __change_tokens(self) -> None:
+        """Do the change of tokens or pronunciations the user asked for.
+
+        The rows of these tokens and the state of the file are put in the
+        record, with the form when what it proposes has changed.
+
+        """
+        _task = self.__record.get_task()
+        _token = self.__record.get_token()
+        _pronunciation = self.__record.get_pronunciation()
+        _operations = {
+            TASK_ADD_TOKEN: (self.__model.add_token, (_token, self.__record.get_pronunciations())),
+            TASK_REMOVE_TOKEN: (self.__model.remove_token, (_token,)),
+            TASK_ADD_PRONUNCIATION: (self.__model.add_pronunciation, (_token, _pronunciation)),
+            TASK_CHANGE_PRONUNCIATION: (self.__model.change_pronunciation,
+                                        (_token, _pronunciation, self.__record.get_new_pronunciation())),
+            TASK_REMOVE_PRONUNCIATION: (self.__model.remove_pronunciation, (_token, _pronunciation)),
+            TASK_RESTORE: (self.__model.restore, (self.__record.get_rank(),))
+        }
+        _operation, _given = _operations[_task]
+
+        try:
+            _former = self.__get_proposed(_task)
+        except Exception as e:
+            logging.error("The dictionary of the session could not be read: {}".format(e))
+            self.__record.show("error", MSG_NOT_READ)
+            return
+
+        _returned = self.__change(_operation, _given)
+        if "error" in self.__record.get_to_be_shown():
+            return
+
+        _tokens = [sppasDictPron.format_token(_token)]
+        if _task == TASK_RESTORE:
+            _tokens = _returned
+        if _task == TASK_ADD_TOKEN:
+            self.__show_ignored(_returned)
+
+        try:
+            self.__show_rows(_tokens)
+            self.__show_state()
+            _proposed = self.__get_proposed(_task)
+        except Exception as e:
+            logging.error("The dictionary of the session could not be read: {}".format(e))
+            self.__record.show("error", MSG_NOT_READ)
+            return
+
+        if _task == TASK_CHANGE_PRONUNCIATION:
+            # The pronunciation the user chose is the one which was changed.
+            _proposed["pronunciation"] = _returned[2]
+        if _proposed != _former:
+            self.__record.show("asked", _task)
+            self.__record.show("proposed", _proposed)
+
+    # -----------------------------------------------------------------------
+
+    def __show_rows(self, tokens: list) -> None:
+        """Put in the record the rows of tokens, as the dictionary has them now.
+
+        Nothing is read when a token was removed: it has no row any more.
+
+        :param tokens: (list of str) The tokens which changed
+        :raises: IOError: The dictionary cannot be read
+
+        """
+        _rows = list()
+        if self.__record.get_task() == TASK_REMOVE_TOKEN:
+            for _token in tokens:
+                _rows.append((_token, "", list()))
+            self.__record.show("rows", _rows)
+            return
+
+        _dictionary = self.__model.read_dictionary()
+        for _token in tokens:
+            if (_token in _dictionary) is False:
+                _rows.append((_token, "", list()))
+        _after = ""
+        for _token in _dictionary:
+            if _token in tokens:
+                _rows.append((_token, _after, swappTailorphonController.__get_token_rows(_dictionary, _token)))
+            _after = _token
+        self.__record.show("rows", _rows)
+
+    # -----------------------------------------------------------------------
+
+    def __show_ignored(self, ignored: list) -> None:
+        """Put in the record the pronunciations of a new token which were ignored, if any.
+
+        :param ignored: (list of str) An empty string, or the pronunciation given again
+
+        """
+        _texts = list()
+        for _pronunciation in ignored:
+            _text = MSG_IGNORED_EMPTY
+            if len(_pronunciation) > 0:
+                _text = MSG_IGNORED_TWICE.format(_pronunciation)
+            if (_text in _texts) is False:
+                _texts.append(_text)
+        if len(_texts) > 0:
+            self.__record.show("info", " ".join(_texts))
+
+    # -----------------------------------------------------------------------
+
+    def __change(self, operation, given: tuple):
+        """Change the dictionary, and put in the record why it is not changed, if so.
+
+        :param operation: (callable) The operation of the model
+        :param given: (tuple) What this operation is given
+        :return: What the operation returns, None when it is refused or when it fails
+
+        """
+        try:
+            return operation(*given)
+        except sppasKeyError:
+            self.__record.show("error", MSG_NO_TOKEN.format(self.__record.get_token()))
+        except swappRefusedModification as e:
+            self.__record.show("error", str(e))
+        except IndexRangeException:
+            self.__record.show("error", MSG_NOT_IN_HISTORY)
+        except Exception as e:
+            logging.error("The dictionary could not be changed: {}".format(e))
+            self.__record.show("error", MSG_NOT_WRITTEN)
+
+        return None
 
     # -----------------------------------------------------------------------
 
@@ -614,24 +841,32 @@ class swappTailorphonController:
     # -----------------------------------------------------------------------
 
     def __show_dictionary(self) -> None:
-        """Put in the record the dictionary of the session, and the state of its file.
-
-        The name of the file is shown with its path when the server is the
-        local one, and alone otherwise.
-
-        """
+        """Put in the record the dictionary of the session, and the state of its file."""
         try:
             _dictionary = self.__model.read_dictionary()
-            _filename, _saved, _language, _code = self.__model.read_state()
+            self.__show_state()
         except Exception as e:
             logging.error("The dictionary of the session could not be read: {}".format(e))
             self.__record.show("error", MSG_NOT_READ)
             self.__record.set_open(False)
             return
 
+        self.__record.show("pronunciations", swappTailorphonController.__get_pronunciations(_dictionary))
+
+    # -----------------------------------------------------------------------
+
+    def __show_state(self) -> None:
+        """Put in the record the name of the file of the dictionary, and whether it is saved.
+
+        The name of the file is shown with its path when the server is the
+        local one, and alone otherwise.
+
+        :raises: IOError: The state of the dictionary cannot be read
+
+        """
+        _filename, _saved, _language, _code = self.__model.read_state()
         if swapp_settings.served_locally is False:
             _filename = os.path.basename(_filename)
-        self.__record.show("pronunciations", swappTailorphonController.__get_pronunciations(_dictionary))
         self.__record.show("filename", _filename)
         self.__record.show("saved", _saved)
 
@@ -647,7 +882,23 @@ class swappTailorphonController:
         """
         _pronunciations = list()
         for _token in dictionary:
-            for _pronunciation in dictionary.get(_token).split(separators.variants):
-                _pronunciations.append((_token, _pronunciation))
+            _pronunciations.extend(swappTailorphonController.__get_token_rows(dictionary, _token))
 
         return _pronunciations
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_token_rows(dictionary: sppasDictPron, token: str) -> list:
+        """Return the rows of a token of a dictionary.
+
+        :param dictionary: (sppasDictPron) The dictionary
+        :param token: (str) One of its tokens
+        :return: (list of tuple) The token and one of its pronunciations each
+
+        """
+        _rows = list()
+        for _pronunciation in dictionary.get(token).split(separators.variants):
+            _rows.append((token, _pronunciation))
+
+        return _rows

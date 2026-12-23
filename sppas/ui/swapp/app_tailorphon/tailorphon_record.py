@@ -114,8 +114,26 @@ TASKS_WITH_FORM = {
     TASK_DISTRIBUTION: "distribution_form",
     TASK_ORTHOGRAPHIC_NEIGHBORS: "orthographic_neighbors_form",
     TASK_PRONUNCIATION_NEIGHBORS: "pronunciation_neighbors_form",
+    TASK_ADD_TOKEN: "add_token_form",
+    TASK_REMOVE_TOKEN: "remove_token_form",
+    TASK_ADD_PRONUNCIATION: "add_pronunciation_form",
+    TASK_CHANGE_PRONUNCIATION: "change_pronunciation_form",
+    TASK_REMOVE_PRONUNCIATION: "remove_pronunciation_form",
+    TASK_RESTORE: "restore_form",
     TASK_SUSPICIOUS: "suspicious_pronunciations_form"
 }
+
+# The tasks of the actions whose form is asked for again, once the user wrote in it: with one more
+# pronunciation to write, or with the pronunciations of the token. Each one with the task which asks for it.
+TASKS_WITH_NEXT_FORM = {
+    TASK_ADD_TOKEN: "add_token_next_form",
+    TASK_CHANGE_PRONUNCIATION: "change_pronunciation_next_form",
+    TASK_REMOVE_PRONUNCIATION: "remove_pronunciation_next_form"
+}
+
+# The tasks of the actions which change tokens or pronunciations, and are answered with the rows of these tokens.
+TASKS_CHANGING_TOKENS = (TASK_ADD_TOKEN, TASK_REMOVE_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION,
+                         TASK_REMOVE_PRONUNCIATION, TASK_RESTORE)
 
 # The fields of the page: whether a dictionary is open, the folder of the session, the language of
 # the dictionary to open, and the one of the dictionary to import.
@@ -130,8 +148,14 @@ FIELD_ANSWER = "tailorphon_answer"
 FIELD_ASKING_TASK = "tailorphon_asking_task"
 FIELD_CARRIED_LANGUAGE = "tailorphon_carried_language"
 
-# The fields of the form of an action: a token, the n and the unit of a distribution, and the thresholds.
+# The fields of the form of an action: a token, one of its pronunciations or the one to add, the new
+# pronunciation, the pronunciations of a new token, whose number ends the name of their field, the rank of a
+# removed token, the n and the unit of a distribution, and the thresholds.
 FIELD_TOKEN = "tailorphon_token"
+FIELD_PRONUNCIATION = "tailorphon_pronunciation"
+FIELD_NEW_PRONUNCIATION = "tailorphon_new_pronunciation"
+FIELD_PRONUNCIATIONS = "tailorphon_pronunciations_{:d}"
+FIELD_RANK = "tailorphon_rank"
 FIELD_N = "tailorphon_n"
 FIELD_UNIT = "tailorphon_unit"
 FIELD_THRESHOLDS = {
@@ -170,6 +194,10 @@ class swappTailorphonRecord:
         self.__answer = ""
         self.__language = ""
         self.__token = ""
+        self.__pronunciation = ""
+        self.__new_pronunciation = ""
+        self.__pronunciations = list()
+        self.__rank = ""
         self.__n = ""
         self.__unit = ""
         self.__thresholds = dict()
@@ -213,6 +241,13 @@ class swappTailorphonRecord:
         self.__language = swappTailorphonRecord.__get_entry(data, _field)
 
         self.__token = swappTailorphonRecord.__get_entry(data, FIELD_TOKEN)
+        self.__pronunciation = swappTailorphonRecord.__get_entry(data, FIELD_PRONUNCIATION)
+        self.__new_pronunciation = swappTailorphonRecord.__get_entry(data, FIELD_NEW_PRONUNCIATION)
+        self.__pronunciations = list()
+        while FIELD_PRONUNCIATIONS.format(len(self.__pronunciations) + 1) in data:
+            _name = FIELD_PRONUNCIATIONS.format(len(self.__pronunciations) + 1)
+            self.__pronunciations.append(swappTailorphonRecord.__get_entry(data, _name))
+        self.__rank = swappTailorphonRecord.__get_entry(data, FIELD_RANK)
         self.__n = swappTailorphonRecord.__get_entry(data, FIELD_N)
         self.__unit = swappTailorphonRecord.__get_entry(data, FIELD_UNIT)
         self.__thresholds = dict()
@@ -315,6 +350,33 @@ class swappTailorphonRecord:
     def get_token(self) -> str:
         """Return the token the task carries, empty if none (str)."""
         return self.__token
+
+    # -----------------------------------------------------------------------
+
+    def get_pronunciation(self) -> str:
+        """Return the pronunciation the task carries, empty if none (str)."""
+        return self.__pronunciation
+
+    # -----------------------------------------------------------------------
+
+    def get_new_pronunciation(self) -> str:
+        """Return the new pronunciation the task carries, empty if none (str)."""
+        return self.__new_pronunciation
+
+    # -----------------------------------------------------------------------
+
+    def get_pronunciations(self) -> list:
+        """Return the pronunciations of the new token the task carries (list of str)."""
+        return self.__pronunciations
+
+    # -----------------------------------------------------------------------
+
+    def get_rank(self) -> int:
+        """Return the rank of the token to restore, 0 if the task carries no integer (int)."""
+        try:
+            return int(self.__rank)
+        except ValueError:
+            return 0
 
     # -----------------------------------------------------------------------
 

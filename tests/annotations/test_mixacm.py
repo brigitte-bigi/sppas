@@ -43,6 +43,7 @@
 import unittest
 import os.path
 import shutil
+import tempfile
 
 from sppas.core.config import paths
 from sppas.src.annotations.Align.models.acm.acmodel import sppasAcModel
@@ -92,6 +93,35 @@ class TestModelMixer(unittest.TestCase):
         self.assertTrue(os.path.exists(outputdir))
         model = sppasACMRW(outputdir).read()
         shutil.rmtree(outputdir)
+
+    @staticmethod
+    def createModel(phones):
+        """Return a model with one HMM for each phone: its name in the table, and the one of its HMM."""
+        acmodel = sppasAcModel()
+        for name, hmm_name in phones:
+            hmm = sppasHMM()
+            hmm.create_proto(25)
+            hmm.set_name(name)
+            acmodel.append_hmm(hmm)
+            acmodel.get_repllist().add(name, hmm_name)
+        return acmodel
+
+    def testMixConflicts(self):
+        """Each phone of the text whose name is another phone for the speaker is renamed, and only them."""
+        text = self.createModel((("y", "j"), ("a", "a"), ("e", "E"), ("t", "t")))
+        speaker = self.createModel((("y", "y"), ("j", "j"), ("e", "e"), ("E", "E"), ("t", "t"), ("u", "u")))
+        modelmixer = sppasModelMixer()
+        modelmixer.set_models(text, speaker)
+        with tempfile.TemporaryDirectory() as folder:
+            modelmixer.mix(os.path.join(folder, "models-test"), gamma=1.)
+            model = sppasACMRW(os.path.join(folder, "models-test")).read()
+
+        names = sorted(hmm.get_name() for hmm in model.get_hmms())
+        self.assertEqual(["E", "a", "e", "j", "t", "u", "y"], names)
+        repllist = model.get_repllist()
+        self.assertEqual("j", repllist.get("j"))
+        self.assertEqual("E", repllist.get("E"))
+        self.assertEqual("t", repllist.get("t"))
 
     def testMixData(self):
         modelmixer = sppasModelMixer()

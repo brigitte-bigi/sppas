@@ -43,6 +43,7 @@
 
 """
 
+import html
 import json
 import os
 import shutil
@@ -82,7 +83,9 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_view import INTERVAL_DISTANT_MS
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import INTERVAL_LOCAL_MS
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import swappTailorphonView
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NO_REFERENCE
+from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NOT_IN_HISTORY
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NOT_READ
+from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NOT_WRITTEN
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_REPLACE
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_WRONG_N
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_WRONG_THRESHOLDS
@@ -99,7 +102,10 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_consultation import UNIT_SYLLABLE_
 from sppas.ui.swapp.app_tailorphon.tailorphon_consultation import swappModelConsultation
 from sppas.ui.swapp.app_tailorphon.tailorphon_modification import swappModelModification
 from sppas.ui.swapp.app_tailorphon.tailorphon_modification import HISTORY_SIZE
+from sppas.ui.swapp.app_tailorphon.tailorphon_modification import MSG_EMPTY_PRONUNCIATION
+from sppas.ui.swapp.app_tailorphon.tailorphon_modification import MSG_EMPTY_TOKEN
 from sppas.ui.swapp.app_tailorphon.tailorphon_modification import swappHistory
+from sppas.ui.swapp.app_tailorphon.tailorphon_modification import swappRefusedModification
 from sppas.ui.swapp.app_tailorphon.tailorphon_verification import swappModelVerification
 from sppas.ui.swapp.app_tailorphon.tailorphon_suggestion import swappModelSuggestion
 from sppas.ui.swapp.app_tailorphon.tailorphon_rules import swappModelRules
@@ -127,6 +133,8 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CRITERIA
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CONFIRMATION_DIALOG
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_ACTION_BAR
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_ACTION_FORM
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_DICTIONARY
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_FOOTER
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_RESULT_DIALOG
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_IMPORT_PANEL
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_OPEN_PANEL
@@ -153,18 +161,29 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_TAILOR
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_TAILOR_FILE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import DOMAINS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_N
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_NEW_PRONUNCIATION
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_PRONUNCIATION
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_PRONUNCIATIONS
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_RANK
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_THRESHOLDS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_TOKEN
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_UNIT
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_ADD_PRONUNCIATION
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_ADD_TOKEN
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_CHANGE_PRONUNCIATION
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_DISTRIBUTION
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_HOMOPHONES
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_LOOK_UP
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_MINIMAL_PAIRS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_ORTHOGRAPHIC_NEIGHBORS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_PRONUNCIATION_NEIGHBORS
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_REMOVE_PRONUNCIATION
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_REMOVE_TOKEN
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_RESTORE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_SUSPICIOUS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_SYLLABIFY
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASKS_WITH_FORM
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASKS_WITH_NEXT_FORM
 
 from tests.swapp.page_requests import main_of
 from tests.swapp.page_requests import swappPageFields
@@ -356,6 +375,50 @@ class TestTailorphonModel(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_the_history(self):
+        """It is written with the dictionary, both or neither, and it goes with the dictionary it belongs to."""
+        folder = swappModelFolder("")
+        folder.make()
+        dictionary = sppasDictPron()
+        dictionary.add_pron("bol", "b-O-l")
+        dictionary.add_pron("été", "e-t-e")
+        folder.write_dictionary(dictionary, "/a/fra.dict", True, "fra", "")
+        self.assertEqual(list(), folder.read_history())
+
+        history = swappHistory()
+        history.put("été", ["e-t-e", "E-t-e"])
+        dictionary.remove("été")
+        folder.write_removal(dictionary, history)
+        self.assertEqual([("été", ["e-t-e", "E-t-e"])], folder.read_history())
+        self.assertEqual(["bol"], list(folder.read_dictionary()))
+        self.assertEqual(("/a/fra.dict", False, "fra", ""), folder.read_state())
+
+        # One of the two cannot be written: the other one is the one which was.
+        put = swappDepositSpace.put
+        history.put("bol", ["b-O-l"])
+        dictionary.remove("bol")
+        for refused in ("history.json", "dictionary.dict", "dictionary.json"):
+            def refuses(space, where, what, content, overwrite=False):
+                if what == refused:
+                    return False, "refused"
+                return put(space, where, what, content, overwrite)
+
+            with mock.patch.object(swappDepositSpace, "put", refuses):
+                with self.assertRaises(IOError):
+                    folder.write_removal(dictionary, history)
+            self.assertEqual([("été", ["e-t-e", "E-t-e"])], folder.read_history())
+            self.assertEqual(["bol"], list(folder.read_dictionary()))
+
+        # A dictionary can lose its last token.
+        folder.write_removal(dictionary, history)
+        self.assertEqual(0, len(folder.read_dictionary()))
+        self.assertEqual(2, len(folder.read_history()))
+
+        folder.clear()
+        self.assertEqual(list(), folder.read_history())
+
+    # -----------------------------------------------------------------------
+
     def test_a_search_writes_nothing(self):
         """The files of the folder are the same ones, and the next request reads the same dictionary."""
         folder = swappModelFolder("")
@@ -381,11 +444,9 @@ class TestTailorphonModel(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_what_is_not_written_yet_in_the_folder_of_the_session(self):
-        """Neither the history, nor the rules."""
+        """The rules."""
         folder = swappModelFolder("")
         operations = (
-            (folder.read_history, ()),
-            (folder.write_removal, (None, None)),
             (folder.read_rules, ()),
             (folder.write_rules, (None,))
         )
@@ -399,7 +460,7 @@ class TestTailorphonModel(unittest.TestCase):
         """The treatments of the functional domains which are not written yet."""
         creation = swappModelCreation()
         consultation = swappModelConsultation(None)
-        modification = swappModelModification()
+        modification = swappModelModification(None)
         verification = swappModelVerification(None)
         suggestion = swappModelSuggestion()
         rules = swappModelRules()
@@ -412,14 +473,8 @@ class TestTailorphonModel(unittest.TestCase):
             (consultation.export_distribution, (None,)),
             (consultation.rewrite, (None,)),
             (consultation.export_table, (None,)),
-            (modification.add_token, ("token", None)),
-            (modification.remove_token, ("token",)),
             (modification.remove_tokens, (None,)),
-            (modification.add_pronunciation, ("token", None)),
-            (modification.change_pronunciation, ("token", None, None)),
-            (modification.remove_pronunciation, ("token", None)),
             (modification.remove_pronunciations, (None,)),
-            (modification.restore, ("token",)),
             (verification.get_words_without_pronunciation, ()),
             (suggestion.suggest, ("token",)),
             (suggestion.add_token, ("token", None)),
@@ -473,14 +528,8 @@ class TestTailorphonModel(unittest.TestCase):
             (model.export_distribution, (None,)),
             (model.rewrite, (None,)),
             (model.export_table, (None,)),
-            (model.add_token, ("token", None)),
-            (model.remove_token, ("token",)),
             (model.remove_tokens, (None,)),
-            (model.add_pronunciation, ("token", None)),
-            (model.change_pronunciation, ("token", None, None)),
-            (model.remove_pronunciation, ("token", None)),
             (model.remove_pronunciations, (None,)),
-            (model.restore, ("token",)),
             (model.get_words_without_pronunciation, ()),
             (model.suggest, ("token",)),
             (model.add_token_with_kept_pronunciations, ("token", None)),
@@ -595,7 +644,7 @@ class TestTailorphonConsultation(unittest.TestCase):
         folder = FolderInMemory(self.FILLERS + (("ver", "v-E-R"), ("vers", "v-E-R-s"), ("verre", "v-E-R"),
                                                 ("vers", "v-E-R"), ("os", "O-s"), ("eau", "o"), ("os", "o")))
         homophones = swappModelConsultation(folder).get_homophones()
-        self.assertEqual([("v-E-R", "ver"), ("v-E-R", "vers"), ("v-E-R", "verre"), ("o", "os"), ("o", "eau")],
+        self.assertEqual([("o", "eau"), ("o", "os"), ("v-E-R", "ver"), ("v-E-R", "verre"), ("v-E-R", "vers")],
                          homophones)
 
         # The dictionary does not change.
@@ -611,7 +660,7 @@ class TestTailorphonConsultation(unittest.TestCase):
 
         folder = FolderInMemory((("les", "l-e"), ("les", "l-E"), ("l", "l"), ("lait", "l-E"), ("chat", "S-a"),
                                  ("achat", "a-S-a"), ("a", "a")))
-        self.assertEqual([("les", "l-e", "lait", "l-E"), ("l", "l", "a", "a")],
+        self.assertEqual([("a", "a", "l", "l"), ("lait", "l-E", "les", "l-e")],
                          swappModelConsultation(folder).get_minimal_pairs())
 
         # A phoneme of several characters is one phoneme.
@@ -696,7 +745,7 @@ class TestTailorphonSyllables(unittest.TestCase):
         """The ones of the file, and no vowel makes no syllable."""
         folder = FolderInMemory((("patrie", "p-a-t-R-i"), ("partie", "p-a-R-t-i"), ("pst", "p-s-t")))
         rows = swappModelConsultation(folder).syllabify("fra")
-        self.assertEqual(["p-a.t-R-i", "p-a-R.t-i", ""], [row[2] for row in rows])
+        self.assertEqual(["p-a-R.t-i", "p-a.t-R-i", ""], [row[2] for row in rows])
 
     # -----------------------------------------------------------------------
 
@@ -792,9 +841,9 @@ class TestTailorphonVerification(unittest.TestCase):
                                  ("y", "i-g-R-E-k"), ("abcde", "a-b-c-d-e-f-g"), ("fghij", "a-b-c-d-e-f-g-h-i")))
         expected = [
             ("eaux", "o", 1, 4, FEWER),
+            ("fghij", "a-b-c-d-e-f-g-h-i", 9, 5, MORE),
             ("ok", "o-k-e", 3, 2, MORE),
-            ("y", "i-g-R-E-k", 5, 1, FAR_MORE),
-            ("fghij", "a-b-c-d-e-f-g-h-i", 9, 5, MORE)
+            ("y", "i-g-R-E-k", 5, 1, FAR_MORE)
         ]
         verification = swappModelVerification(folder)
         self.assertEqual(expected, verification.get_suspicious_pronunciations(DEFAULT_THRESHOLDS))
@@ -847,6 +896,181 @@ class TestTailorphonFacade(unittest.TestCase):
         # A pronunciation which was added since then has no syllable.
         folder.read_dictionary().add_pron("vil", "v-i")
         self.assertFalse(model.is_syllabified())
+
+# ---------------------------------------------------------------------------
+
+
+class TestTailorphonModification(unittest.TestCase):
+    """What the user adds, changes, removes and restores, in the folder of the session."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="test_tailorphon_")
+        self.temporary = mock.patch.object(tempfile, "tempdir", self.root)
+        self.temporary.start()
+        self.folder = swappModelFolder("")
+        self.folder.make()
+        dictionary = sppasDictPron()
+        for token, pronunciation in TestTailorphonConsultation.FILLERS + TestTailorphonConsultation.ENTRIES:
+            dictionary.add_pron(token, pronunciation)
+        self.folder.write_dictionary(dictionary, "/a/fra.dict", True, "fra", "")
+        self.modification = swappModelModification(self.folder)
+
+    def tearDown(self):
+        self.temporary.stop()
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+
+    def read(self) -> sppasDictPron:
+        """Return the dictionary of the file, as another request reads it, which is the one of this request too."""
+        dictionary = swappModelFolder(self.folder.make()).read_dictionary()
+        kept = self.folder.read_dictionary()
+        self.assertEqual([(token, dictionary.get(token)) for token in dictionary],
+                         [(token, kept.get(token)) for token in kept])
+
+        return dictionary
+
+    # -----------------------------------------------------------------------
+
+    def assert_unchanged(self, operation, given: tuple, error) -> None:
+        """Assert that an operation is refused, and that it writes nothing."""
+        before = list(self.read())
+        history = self.folder.read_history()
+        state = self.folder.read_state()
+        with self.assertRaises(error):
+            operation(*given)
+        self.assertEqual(before, list(self.read()))
+        self.assertEqual(history, self.folder.read_history())
+        self.assertEqual(state, self.folder.read_state())
+
+    # -----------------------------------------------------------------------
+
+    def test_add_token(self):
+        """The token with its pronunciations, whatever separates the phonemes; what is empty is ignored."""
+        self.assertEqual(["", "p-o", ""], self.modification.add_token(" Pot ", ["p-o", "", " p  O t ", "p o", " - "]))
+        self.assertEqual("p-o|p-O-t", self.read().get("pot"))
+        self.assertEqual(("/a/fra.dict", False, "fra", ""), self.folder.read_state())
+        self.assertEqual(list(), self.folder.read_history())
+
+        # A phoneme the dictionary does not have, and a token of several words.
+        self.assertEqual(list(), self.modification.add_token("pomme de terre", ["p-O-m-d-@-t-E-R"]))
+        self.assertEqual("p-O-m-d-@-t-E-R", self.read().get("pomme de terre"))
+
+        for given in (("petit", ["p-t-i"]), ("PETIT", ["p-t-i"]), ("", ["p"]), ("sou", list()), ("sou", ["", " - "]),
+                      ("sou", ["s-u|s"]), ("sou", ["s.u"]),
+                      ("s(ou", ["s-u"]), ("s[ou", ["s-u"]), ("s]ou", ["s-u"])):
+            self.assert_unchanged(self.modification.add_token, given, swappRefusedModification)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_token_is_read_again_as_it_was_written(self):
+        """What is not refused is held by the file of the dictionary as the user wrote it."""
+        for token in ("a)b", "l'été", "a-b", "a|b", "2", "a{b", "œuf", "a:b", "@home"):
+            self.modification.add_token(token, ["a-b", "b-{-@"])
+            self.assertEqual("a-b|b-{-@", self.read().get(token))
+        self.assertEqual(18, len(self.read()))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_token(self):
+        """It goes into the history with its pronunciations."""
+        self.modification.remove_token("Petit")
+        self.assertNotIn("petit", self.read())
+        self.assertEqual([("petit", ["p-@-t-i", "p-t-i"])], self.folder.read_history())
+        self.assertFalse(self.folder.read_state()[1])
+
+        self.assert_unchanged(self.modification.remove_token, ("petit",), sppasKeyError)
+        self.assert_unchanged(self.modification.remove_token, (" ",), swappRefusedModification)
+
+    # -----------------------------------------------------------------------
+
+    def test_add_pronunciation(self):
+        """To a token the dictionary contains, and which does not have it."""
+        self.modification.add_pronunciation("Vol", "v o l")
+        self.assertEqual("v-O-l|v-o-l", self.read().get("vol"))
+        self.assertFalse(self.folder.read_state()[1])
+
+        self.assert_unchanged(self.modification.add_pronunciation, ("vol", "v-O-l"), swappRefusedModification)
+        for refused in ("", "v-o.l", "v-o|l"):
+            self.assert_unchanged(self.modification.add_pronunciation, ("vol", refused), swappRefusedModification)
+        self.assert_unchanged(self.modification.add_pronunciation, ("pot", "p-o"), sppasKeyError)
+
+    # -----------------------------------------------------------------------
+
+    def test_change_pronunciation(self):
+        """The new one stands at the place of the former one, and nothing goes into the history."""
+        self.assertEqual(("petit", "p-@-t-i", "p-@-t-i-t"),
+                         self.modification.change_pronunciation("Petit", "p-@-t-i", "p @ t i t"))
+        self.assertEqual("p-@-t-i-t|p-t-i", self.read().get("petit"))
+        self.assertFalse(self.folder.read_state()[1])
+        self.assertEqual(list(), self.folder.read_history())
+
+        for given in (("petit", "p-@-t-i", "p"), ("petit", "p-t-i", "p-@-t-i-t"), ("petit", "p-t-i", "p-t-i"),
+                      ("petit", "p-t-i", ""), ("petit", "p-t-i", "p-@.t-i"), ("petit", "p-t-i", "p-@|t-i"),
+                      ("petit", "", "p")):
+            self.assert_unchanged(self.modification.change_pronunciation, given, swappRefusedModification)
+        self.assert_unchanged(self.modification.change_pronunciation, ("pot", "p-o", "p-O"), sppasKeyError)
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_pronunciation(self):
+        """The history holds the token as it was; it is removed with its last pronunciation."""
+        self.modification.remove_pronunciation("petit", "p-t-i")
+        self.assertEqual("p-@-t-i", self.read().get("petit"))
+        self.modification.remove_pronunciation("petit", "p-@-t-i")
+        self.assertNotIn("petit", self.read())
+        self.assertEqual([("petit", ["p-@-t-i", "p-t-i"]), ("petit", ["p-@-t-i"])], self.folder.read_history())
+
+        self.assert_unchanged(self.modification.remove_pronunciation, ("vol", "v-o-l"), swappRefusedModification)
+        self.assert_unchanged(self.modification.remove_pronunciation, ("vol", ""), swappRefusedModification)
+        self.assert_unchanged(self.modification.remove_pronunciation, ("petit", "p-t-i"), sppasKeyError)
+
+    # -----------------------------------------------------------------------
+
+    def test_restore(self):
+        """The token as it was, and with no other pronunciation; it is no more in the history."""
+        self.modification.remove_token("petit")
+        self.modification.remove_token("vil")
+        self.modification.add_token("petit", ["p-e-t-i"])
+        for rank in (0, 3):
+            self.assert_unchanged(self.modification.restore, (rank,), IndexRangeException)
+
+        self.assertEqual(["petit"], self.modification.restore(1))
+        self.assertEqual("p-@-t-i|p-t-i", self.read().get("petit"))
+        self.assertEqual([("vil", ["v-i-l"])], self.folder.read_history())
+        self.modification.restore(1)
+        self.assertEqual("v-i-l", self.read().get("vil"))
+        self.assertEqual(list(), self.folder.read_history())
+        self.assertFalse(self.folder.read_state()[1])
+
+    # -----------------------------------------------------------------------
+
+    def test_a_filler_is_an_entry_like_any_other_one(self):
+        """The user adds, changes, removes and restores it."""
+        for filler, pronunciation in TestTailorphonConsultation.FILLERS:
+            self.modification.add_pronunciation(filler, "a-b")
+            self.assertEqual((filler, pronunciation, "s-p"),
+                             self.modification.change_pronunciation(filler, pronunciation, "s-p"))
+            self.modification.remove_pronunciation(filler, "s-p")
+            self.assertEqual("a-b", self.read().get(filler))
+            self.modification.remove_token(filler)
+            self.assertNotIn(filler, self.read())
+
+            # The history holds it twice: with its two pronunciations, then with the last one.
+            self.modification.restore(1)
+            self.assertEqual("s-p|a-b", self.read().get(filler))
+            self.modification.remove_token(filler)
+            self.modification.add_token(filler, [pronunciation])
+            self.assertEqual(pronunciation, self.read().get(filler))
+            while len(self.folder.read_history()) > 0:
+                self.modification.restore(1)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_phonemes_of_the_dictionary(self):
+        """Each one once, and not what a filler is represented by."""
+        self.assertEqual(["@", "b", "i", "l", "O", "p", "t", "v"],
+                         swappModelConsultation(self.folder).get_dictionary_phonemes())
 
 # ---------------------------------------------------------------------------
 
@@ -959,6 +1183,24 @@ class TestTailorphonRecord(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_what_a_change_is_given(self):
+        """A token and its pronunciations, whose number ends the name of their field, or a rank."""
+        record = swappTailorphonRecord()
+        record.parse({"event_bake": TASK_ADD_TOKEN, FIELD_TOKEN: "pot", FIELD_PRONUNCIATIONS.format(1): "p-o",
+                      FIELD_PRONUNCIATIONS.format(2): "", FIELD_PRONUNCIATIONS.format(3): "p-O-t",
+                      FIELD_PRONUNCIATIONS.format(5): "p"})
+        self.assertEqual(["p-o", "", "p-O-t"], record.get_pronunciations())
+        self.assertEqual("", record.get_pronunciation())
+        self.assertEqual(0, record.get_rank())
+
+        record.parse({"event_name": TASK_CHANGE_PRONUNCIATION, FIELD_PRONUNCIATION: "p-o",
+                      FIELD_NEW_PRONUNCIATION: "p-O", FIELD_RANK: "2"})
+        self.assertEqual(list(), record.get_pronunciations())
+        self.assertEqual(("p-o", "p-O", 2),
+                         (record.get_pronunciation(), record.get_new_pronunciation(), record.get_rank()))
+
+    # -----------------------------------------------------------------------
+
     def test_the_language_is_the_one_of_the_task(self):
         """The page transmits the field of each action: the one of the task is read."""
         record = swappTailorphonRecord()
@@ -1023,7 +1265,7 @@ class TestTailorphonViewController(unittest.TestCase):
     def test_the_parts_of_the_page_are_not_written_yet(self):
         """The parts of the actions which are not written yet are not built."""
         parent = self.tree.body_main.identifier
-        for part in (swappCriterionLine, swappPronunciationField, swappColumnChooser):
+        for part in (swappCriterionLine, swappColumnChooser):
             with self.assertRaises(NotImplementedError):
                 part(parent)
         with self.assertRaises(NotImplementedError):
@@ -1084,6 +1326,49 @@ class TestTailorphonViewController(unittest.TestCase):
         self.assertEqual({FIELD_THRESHOLDS[FEWER]: "0.5", FIELD_THRESHOLDS[MORE]: "1.4",
                           FIELD_THRESHOLDS[FAR_MORE]: "1.8", "event_name": TASK_SUSPICIOUS},
                          swappPageFields(form).submitted("event_name", TASK_SUSPICIOUS))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_form_of_a_change(self):
+        """What the user wrote, one key per phoneme, and the pronunciations of the token."""
+        parent = self.tree.body_main.identifier
+        proposed = {"token": 'l"a', "pronunciation": "b-{", "new": "p", "pronunciations": ["a-b", ""],
+                    "variants": ["a", "b-{"], "phonemes": ["a", '"', "{"]}
+        form = swappActionForm(parent, TASK_ADD_TOKEN, proposed).serialize()
+        self.assertEqual({FIELD_TOKEN: 'l"a', FIELD_PRONUNCIATIONS.format(1): "a-b",
+                          FIELD_PRONUNCIATIONS.format(2): "", "event_name": TASK_ADD_TOKEN},
+                         swappPageFields(form).submitted("event_name", TASK_ADD_TOKEN))
+        self.assertEqual(2, form.count('class="wexa-key-piano"'))
+        self.assertEqual(6, form.count('class="wexa-key-piano-key"'))
+        self.assertIn('data-target="{}" data-key-sep="-"'.format(FIELD_PRONUNCIATIONS.format(2)), form)
+        self.assertIn('class="wexa-key-piano-key" value="&quot;"', form)
+        self.assertIn('type="button" data-asks="{}"'.format(TASKS_WITH_NEXT_FORM[TASK_ADD_TOKEN]), form)
+
+        form = swappActionForm(parent, TASK_ADD_PRONUNCIATION, proposed).serialize()
+        self.assertEqual({FIELD_TOKEN: 'l"a', FIELD_PRONUNCIATION: "b-{", "event_name": TASK_ADD_PRONUNCIATION},
+                         swappPageFields(form).submitted("event_name", TASK_ADD_PRONUNCIATION))
+        self.assertNotIn("data-asks", form)
+
+        form = swappActionForm(parent, TASK_CHANGE_PRONUNCIATION, proposed).serialize()
+        self.assertEqual({FIELD_TOKEN: 'l"a', FIELD_PRONUNCIATION: "b-{", FIELD_NEW_PRONUNCIATION: "p",
+                          "event_name": TASK_CHANGE_PRONUNCIATION},
+                         swappPageFields(form).submitted("event_name", TASK_CHANGE_PRONUNCIATION))
+        self.assertIn('data-asks="{}"'.format(TASKS_WITH_NEXT_FORM[TASK_CHANGE_PRONUNCIATION]), form)
+
+        form = swappActionForm(parent, TASK_REMOVE_PRONUNCIATION, proposed).serialize()
+        self.assertEqual(2, form.count("<option"))
+        self.assertNotIn("wexa-key-piano", form)
+
+        removed = [("vil", ["v-i-l"]), ("petit", ["p-@-t-i", "p-t-i"])]
+        form = swappActionForm(parent, TASK_RESTORE, {"removed": removed}).serialize()
+        self.assertEqual({FIELD_RANK: "1", "event_name": TASK_RESTORE},
+                         swappPageFields(form).submitted("event_name", TASK_RESTORE))
+        self.assertIn('<tr><th scope="row">petit</th><td>p-t-i</td><td>2</td></tr>', form)
+        self.assertIn("petit (rank 2)", form)
+
+        # There is no key while the dictionary has no phoneme.
+        field = swappPronunciationField(parent, "name", "Pronunciation", "", list()).serialize()
+        self.assertNotIn("wexa-key-piano", field)
 
     # -----------------------------------------------------------------------
 
@@ -1254,13 +1539,13 @@ class TestTailorphonViewController(unittest.TestCase):
         self.assertIn('<section id="{}" hidden>'.format(ID_CRITERIA), section.serialize())
 
         footer = swappDictionaryFooter(self.tree.body_footer.identifier)
-        self.assertEqual("<p></p>", "".join(footer.serialize().split()))
+        self.assertEqual('<pid="{}"></p>'.format(ID_FOOTER), "".join(footer.serialize().split()))
         footer.set_state("/a/<fra>.dict", True)
         self.assertIn("/a/&lt;fra&gt;.dict — what you see is saved", footer.serialize())
         footer.set_state("/a/fra.dict", False)
         self.assertIn("/a/fra.dict — what you see is not saved", footer.serialize())
         footer.set_state("", False)
-        self.assertEqual("<p></p>", "".join(footer.serialize().split()))
+        self.assertEqual('<pid="{}"></p>'.format(ID_FOOTER), "".join(footer.serialize().split()))
 
     # -----------------------------------------------------------------------
 
@@ -1435,9 +1720,9 @@ class TestTailorphonRequests(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def said(page: str) -> str:
-        """Return what the dialog of the errors holds."""
-        start = page.index(">", page.index('<dialog id="error_dialog"')) + 1
+    def said(page: str, dialog: str = "error_dialog") -> str:
+        """Return what a dialog of the page holds, the one of the errors by default."""
+        start = page.index(">", page.index('<dialog id="{}"'.format(dialog))) + 1
         return page[start:page.index("</dialog>", start)].strip()
 
     # -----------------------------------------------------------------------
@@ -1537,13 +1822,24 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual(dict(), self.send(events))
 
         page = self.open("fra")
-        with mock.patch.object(swappModelFolder, "read_dictionary", side_effect=AssertionError):
-            for task in TASKS_WITH_FORM:
+        folder = swappModelFolder(swappPageFields(page).fields_of(ID_FORM)[FIELD_DEPOSIT_FOLDER])
+        history = swappHistory()
+        history.put("vil", ["v-i-l"])
+        folder.write_removal(folder.read_dictionary(), history)
+        page = self.recipe.bake(swappPageFields(page).fields_of(ID_FORM))
+
+        # Only the one which offers the phonemes of the dictionary reads it.
+        read_dictionary = swappModelFolder.read_dictionary
+        for task in TASKS_WITH_FORM:
+            read = mock.Mock(side_effect=AssertionError)
+            if task in (TASK_ADD_TOKEN, TASK_ADD_PRONUNCIATION, TASK_CHANGE_PRONUNCIATION):
+                read = read_dictionary
+            with mock.patch.object(swappModelFolder, "read_dictionary", read):
                 answered = self.send(swappPageFields(page).submitted("event_name", TASKS_WITH_FORM[task]))
                 self.assertEqual(["form"], list(answered))
                 self.assertTrue(answered["form"].strip().startswith('<fieldset id="{}">'.format(ID_ACTION_FORM)))
-                self.assertIn('name="event_name" value="{}"'.format(task), answered["form"])
-                self.assertNotIn("<table", answered["form"])
+                self.assertIn(' value="{}"'.format(task), answered["form"])
+                self.assertNotIn(ID_DICTIONARY, answered["form"])
 
     # -----------------------------------------------------------------------
 
@@ -1552,6 +1848,8 @@ class TestTailorphonRequests(unittest.TestCase):
         page = self.open("fra")
         events = swappPageFields(page).fields_of(ID_FORM)
         for task in TASKS_WITH_FORM:
+            if task == TASK_RESTORE:
+                continue
             events["event_bake"] = task
             asked = self.recipe.bake(events)
             positions = (
@@ -1598,6 +1896,272 @@ class TestTailorphonRequests(unittest.TestCase):
 
         self.assertEqual(state, folder.read_state())
         self.assertEqual(3, self.recipe.bake(swappPageFields(page).fields_of(ID_FORM)).count('<th scope="row">'))
+
+    # -----------------------------------------------------------------------
+
+    def change(self, page: str, task: str, given: dict) -> dict:
+        """Do an action which changes the dictionary, and return what the page receives.
+
+        :param page: (str) The page which shows the dictionary
+        :param task: (str) The task of the action
+        :param given: (dict) What the user writes in its form
+
+        """
+        events = swappPageFields(page).fields_of(ID_FORM)
+        events["event_name"] = task
+        events.update(given)
+
+        return self.send(events)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def rows_of(page: str) -> list:
+        """Return the rows of the dictionary a page shows, one string each."""
+        start = page.index("<tbody>", page.index('<table id="{}">'.format(ID_DICTIONARY))) + len("<tbody>")
+        written = page[start:page.index("</tbody>", start)]
+        return [row.strip() for row in written.split("\n") if len(row.strip()) > 0]
+
+    # -----------------------------------------------------------------------
+
+    def assert_changed(self, page: str, answered: dict) -> str:
+        """Assert that the page, with the rows it receives, shows the dictionary as it is then.
+
+        :param page: (str) The page which shows the dictionary before the change
+        :param answered: (dict) What the page receives
+        :return: (str) The page the server writes for the dictionary as it is then
+
+        """
+        self.assertNotIn("error", answered)
+        rows = TestTailorphonRequests.rows_of(page)
+        for changed in answered["rows"]:
+            head = '<tr><th scope="row">{}</th>'
+            token = head.format(html.escape(changed["token"]))
+            after = head.format(html.escape(changed["after"]))
+            rows = [row for row in rows if row.startswith(token) is False]
+            place = 0
+            for i, row in enumerate(rows, 1):
+                if row.startswith(after):
+                    place = i
+            self.assertEqual(place == 0, len(changed["after"]) == 0)
+            rows[place:place] = [row for row in changed["rows"].split("\n") if len(row) > 0]
+
+        written = self.recipe.bake(swappPageFields(page).fields_of(ID_FORM))
+        self.assertEqual(TestTailorphonRequests.rows_of(written), rows)
+        self.assertIn("fra.dict — what you see is not saved", answered["footer"])
+        self.assertTrue(answered["footer"].strip().startswith('<p id="{}">'.format(ID_FOOTER)))
+        for button in (TASK_OPEN, TASK_SAVE, TASK_HOMOPHONES, TASKS_WITH_FORM[TASK_CHANGE_PRONUNCIATION]):
+            self.assertIn(button, answered["relevant"])
+
+        return written
+
+    # -----------------------------------------------------------------------
+
+    def test_the_dictionary_is_changed(self):
+        """The rows of the token are answered, and neither the page, nor the rows of the other tokens."""
+        page = self.open("fra")
+        restore = TASKS_WITH_FORM[TASK_RESTORE]
+        row = '<tr><th scope="row">{:s}</th><td>{:s}</td></tr>'
+
+        given = {FIELD_TOKEN: "Pot", FIELD_PRONUNCIATIONS.format(1): "p i"}
+        answered = self.change(page, TASK_ADD_TOKEN, given)
+        self.assertEqual(["rows", "relevant", "footer"], list(answered))
+        self.assertEqual(1, len(answered["rows"]))
+        self.assertEqual("pot", answered["rows"][0]["token"])
+        self.assertEqual(row.format("pot", "p-i"), answered["rows"][0]["rows"])
+        self.assertNotIn(restore, answered["relevant"])
+        page = self.assert_changed(page, answered)
+
+        # The keys of the form are the phonemes of the dictionary: it has one more.
+        answered = self.change(page, TASK_ADD_PRONUNCIATION, {FIELD_TOKEN: "pot", FIELD_PRONUNCIATION: "p-O"})
+        self.assertEqual(["rows", "relevant", "footer", "form"], list(answered))
+        self.assertIn('class="wexa-key-piano-key" value="O"', answered["form"])
+        self.assertEqual({FIELD_TOKEN: "pot", FIELD_PRONUNCIATION: "p-O", "event_name": TASK_ADD_PRONUNCIATION},
+                         swappPageFields(answered["form"]).submitted("event_name", TASK_ADD_PRONUNCIATION))
+        self.assertEqual(row.format("pot", "p-i") + "\n" + row.format("pot", "p-O"), answered["rows"][0]["rows"])
+        page = self.assert_changed(page, answered)
+
+        answered = self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "Petit"})
+        self.assertEqual([{"token": "petit", "after": "", "rows": ""}], answered["rows"])
+        self.assertNotIn("form", answered)
+        self.assertIn(restore, answered["relevant"])
+        page = self.assert_changed(page, answered)
+
+        # The form shows the removed tokens the history has then.
+        self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "r&b"})
+        page = self.recipe.bake(swappPageFields(page).fields_of(ID_FORM))
+        answered = self.change(page, TASK_RESTORE, {FIELD_RANK: "1"})
+        self.assertEqual(2, answered["rows"][0]["rows"].count("<tr>"))
+        self.assertEqual(1, answered["form"].count("<option"))
+        self.assertIn(restore, answered["relevant"])
+        page = self.assert_changed(page, answered)
+        answered = self.change(page, TASK_RESTORE, {FIELD_RANK: "1"})
+        self.assertEqual("r&b", answered["rows"][0]["token"])
+        self.assertEqual(0, answered["form"].count("<option"))
+        self.assertNotIn(restore, answered["relevant"])
+        self.assert_changed(page, answered)
+
+        # The dictionary of SPPAS is not written.
+        with open(os.path.join(self.dict, "fra.dict"), encoding="utf-8") as fd:
+            self.assertEqual("petit [petit] p @ t i\npetit(2) [petit] p t i\nr&b [r&b] E R\n", fd.read())
+
+    # -----------------------------------------------------------------------
+
+    def test_a_pronunciation_is_removed(self):
+        """The form proposes the pronunciations which are left; the token goes with its last one."""
+        page = self.open("fra")
+        given = {FIELD_TOKEN: "petit", FIELD_PRONUNCIATION: "p-@-t-i"}
+        answered = self.change(page, TASK_REMOVE_PRONUNCIATION, given)
+        self.assertEqual('<tr><th scope="row">petit</th><td>p-t-i</td></tr>', answered["rows"][0]["rows"])
+        self.assertEqual({FIELD_TOKEN: "petit", FIELD_PRONUNCIATION: "p-t-i", "event_name": TASK_REMOVE_PRONUNCIATION},
+                         swappPageFields(answered["form"]).submitted("event_name", TASK_REMOVE_PRONUNCIATION))
+        page = self.assert_changed(page, answered)
+
+        given[FIELD_PRONUNCIATION] = "p-t-i"
+        answered = self.change(page, TASK_REMOVE_PRONUNCIATION, given)
+        self.assertEqual([{"token": "petit", "after": "", "rows": ""}], answered["rows"])
+        self.assertNotIn("<option", answered["form"])
+        self.assert_changed(page, answered)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_pronunciation_which_is_ignored(self):
+        """The token is added, and what was ignored is said in the dialog of the information, only then."""
+        page = self.open("fra")
+        empty = "An empty pronunciation was ignored."
+        twice = 'The pronunciation "p-i" was given more than once: it was added only once.'
+        for number, (written, said) in enumerate((
+                (["p-i"], ""),
+                (["p-i", ""], empty),
+                (["p-i", "p i"], twice),
+                (["", "p-i", "p-i", "p-i", ""], empty + " " + twice))):
+            given = {FIELD_TOKEN: "pot{}".format(number)}
+            for rank, pronunciation in enumerate(written, 1):
+                given[FIELD_PRONUNCIATIONS.format(rank)] = pronunciation
+            answered = self.change(page, TASK_ADD_TOKEN, given)
+            self.assertEqual(said, answered.get("info", ""))
+            page = self.assert_changed(page, answered)
+
+        # An addition which is refused says only why it is.
+        given = {FIELD_TOKEN: "petit", FIELD_PRONUNCIATIONS.format(1): "p-i", FIELD_PRONUNCIATIONS.format(2): ""}
+        self.assertEqual(["error"], list(self.change(page, TASK_ADD_TOKEN, given)))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_filler_is_changed(self):
+        """The page takes a filler as any other entry."""
+        page = self.open("fra")
+        given = {FIELD_TOKEN: "*", FIELD_PRONUNCIATIONS.format(1): "noise"}
+        answered = self.change(page, TASK_ADD_TOKEN, given)
+        self.assertEqual('<tr><th scope="row">*</th><td>noise</td></tr>', answered["rows"][0]["rows"])
+        page = self.assert_changed(page, answered)
+
+        events = swappPageFields(page).fields_of(ID_FORM)
+        events[FIELD_TOKEN] = "*"
+        events["event_name"] = TASKS_WITH_NEXT_FORM[TASK_REMOVE_PRONUNCIATION]
+        self.assertIn('<option value="noise">', self.send(events)["form"])
+
+        self.assert_changed(page, self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "*"}))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_form_is_asked_for_again(self):
+        """With one more pronunciation to write, or with the pronunciations of the token the user wrote."""
+        page = self.show_form(self.open("fra"), TASKS_WITH_FORM[TASK_ADD_TOKEN])
+        events = swappPageFields(page).submitted("event_name", TASK_ADD_TOKEN)
+        self.assertNotIn(FIELD_PRONUNCIATIONS.format(2), events)
+        events["event_name"] = TASKS_WITH_NEXT_FORM[TASK_ADD_TOKEN]
+        events[FIELD_TOKEN] = "pot"
+        events[FIELD_PRONUNCIATIONS.format(1)] = "p-o"
+        answered = self.send(events)
+        self.assertEqual({FIELD_TOKEN: "pot", FIELD_PRONUNCIATIONS.format(1): "p-o",
+                          FIELD_PRONUNCIATIONS.format(2): "", "event_name": TASK_ADD_TOKEN},
+                         swappPageFields(answered["form"]).submitted("event_name", TASK_ADD_TOKEN))
+
+        for task in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION):
+            events["event_name"] = TASKS_WITH_NEXT_FORM[task]
+            events[FIELD_TOKEN] = "Petit"
+            answered = self.send(events)
+            self.assertEqual(["form"], list(answered))
+            self.assertIn('<option value="p-@-t-i">', answered["form"])
+            self.assertIn('<option value="p-t-i">', answered["form"])
+
+            events[FIELD_TOKEN] = "petiit"
+            answered = self.send(events)
+            self.assertEqual('The dictionary does not contain "petiit".', answered["error"])
+            self.assertNotIn("<option", answered["form"])
+
+        # The form of another action does not take what was written in this one.
+        events["event_name"] = TASKS_WITH_FORM[TASK_ADD_PRONUNCIATION]
+        self.assertNotIn("petiit", self.send(events)["form"])
+
+    # -----------------------------------------------------------------------
+
+    def test_a_pronunciation_is_changed(self):
+        """The rows of the token are answered, with the form, where the new pronunciation is the chosen one."""
+        page = self.open("fra")
+        given = {FIELD_TOKEN: "Petit", FIELD_PRONUNCIATION: "p-t-i", FIELD_NEW_PRONUNCIATION: "p t i t"}
+        answered = self.change(page, TASK_CHANGE_PRONUNCIATION, given)
+        self.assertEqual("petit", answered["rows"][0]["token"])
+        self.assertEqual(2, answered["rows"][0]["rows"].count("<tr>"))
+        self.assertIn("<td>p-t-i-t</td>", answered["rows"][0]["rows"])
+        self.assertEqual({FIELD_TOKEN: "Petit", FIELD_PRONUNCIATION: "p-t-i-t", FIELD_NEW_PRONUNCIATION: "p t i t",
+                          "event_name": TASK_CHANGE_PRONUNCIATION},
+                         swappPageFields(answered["form"]).submitted("event_name", TASK_CHANGE_PRONUNCIATION))
+        self.assertNotIn(TASKS_WITH_FORM[TASK_RESTORE], answered["relevant"])
+        page = self.assert_changed(page, answered)
+
+        self.assertEqual({"error": '"petit" does not have the pronunciation "p-t-i".'},
+                         self.change(page, TASK_CHANGE_PRONUNCIATION, given))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_dictionary_is_read_once(self):
+        """A request reads it when it needs it, and keeps it until the response; the next one reads it again."""
+        page = self.open("fra")
+        first = FIELD_PRONUNCIATIONS.format(1)
+        load = sppasDictPron.load
+        for task, given, expected in (
+                (TASK_ADD_TOKEN, {FIELD_TOKEN: "pot", first: "p-O"}, 1),
+                (TASK_ADD_PRONUNCIATION, {FIELD_TOKEN: "pot", FIELD_PRONUNCIATION: "p-o"}, 1),
+                (TASK_CHANGE_PRONUNCIATION,
+                 {FIELD_TOKEN: "pot", FIELD_PRONUNCIATION: "p-o", FIELD_NEW_PRONUNCIATION: "p-o-t"}, 1),
+                (TASK_REMOVE_PRONUNCIATION, {FIELD_TOKEN: "pot", FIELD_PRONUNCIATION: "p-O"}, 1),
+                (TASK_REMOVE_TOKEN, {FIELD_TOKEN: "pot"}, 1),
+                (TASK_RESTORE, {FIELD_RANK: "1"}, 1),
+                (TASKS_WITH_NEXT_FORM[TASK_CHANGE_PRONUNCIATION], {FIELD_TOKEN: "petit"}, 1),
+                (TASK_LOOK_UP, {FIELD_TOKEN: "petit"}, 1),
+                (TASKS_WITH_FORM[TASK_REMOVE_TOKEN], dict(), 0)):
+            with mock.patch.object(sppasDictPron, "load", autospec=True, side_effect=load) as loaded:
+                self.assertNotIn("error", self.change(page, task, given))
+            self.assertEqual(expected, loaded.call_count, task)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_change_which_is_refused_or_fails(self):
+        """Only the cause is answered: the dictionary, the page and its form stay as they were."""
+        page = self.open("fra")
+        first = FIELD_PRONUNCIATIONS.format(1)
+        for task, given, said in (
+                (TASK_ADD_TOKEN, {FIELD_TOKEN: "petit", first: "p-o"}, 'The dictionary already contains "petit".'),
+                (TASK_ADD_TOKEN, dict(), MSG_EMPTY_TOKEN),
+                (TASK_ADD_TOKEN, {FIELD_TOKEN: "pot"}, MSG_EMPTY_PRONUNCIATION),
+                (TASK_REMOVE_TOKEN, {FIELD_TOKEN: "pot"}, 'The dictionary does not contain "pot".'),
+                (TASK_REMOVE_PRONUNCIATION, {FIELD_TOKEN: "pot"}, 'The dictionary does not contain "pot".'),
+                (TASK_ADD_PRONUNCIATION, {FIELD_TOKEN: "petit", FIELD_PRONUNCIATION: "p-t-i"},
+                 '"petit" already has the pronunciation "p-t-i".')):
+            self.assertEqual({"error": said}, self.change(page, task, given))
+
+        with mock.patch.object(swappModelFolder, "write_removal", side_effect=IOError):
+            self.assertEqual({"error": MSG_NOT_WRITTEN}, self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "petit"}))
+        written = self.recipe.bake(swappPageFields(page).fields_of(ID_FORM))
+        self.assertEqual(TestTailorphonRequests.rows_of(page), TestTailorphonRequests.rows_of(written))
+        self.assertIn("fra.dict — what you see is saved", written)
+
+        # Nothing was removed: what is sent all the same is not done. Then the rank is not in the history.
+        self.assertEqual(dict(), self.change(page, TASK_RESTORE, {FIELD_RANK: "1"}))
+        self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "petit"})
+        self.assertEqual({"error": MSG_NOT_IN_HISTORY}, self.change(page, TASK_RESTORE, {FIELD_RANK: "2"}))
 
     # -----------------------------------------------------------------------
 

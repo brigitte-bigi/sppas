@@ -149,7 +149,7 @@ class TestDictPronStats(unittest.TestCase):
         stats = sppasDictPronStats(TestDictPronStats.create(
             self.FILLERS + (("ver", "v-E-R"), ("vers", "v-E-R-s"), ("verre", "v-E-R"), ("vers", "v-E-R"),
                             ("os", "O-s"), ("eau", "o"), ("os", "o"))))
-        self.assertEqual([("v-E-R", "ver"), ("v-E-R", "vers"), ("v-E-R", "verre"), ("o", "os"), ("o", "eau")],
+        self.assertEqual([("o", "eau"), ("o", "os"), ("v-E-R", "ver"), ("v-E-R", "verre"), ("v-E-R", "vers")],
                          stats.get_homophones())
 
     # -----------------------------------------------------------------------
@@ -162,7 +162,7 @@ class TestDictPronStats(unittest.TestCase):
         stats = sppasDictPronStats(TestDictPronStats.create(
             (("les", "l-e"), ("les", "l-E"), ("l", "l"), ("lait", "l-E"), ("chat", "S-a"), ("achat", "a-S-a"),
              ("a", "a"))))
-        self.assertEqual([("les", "l-e", "lait", "l-E"), ("l", "l", "a", "a")], stats.get_minimal_pairs())
+        self.assertEqual([("a", "a", "l", "l"), ("lait", "l-E", "les", "l-e")], stats.get_minimal_pairs())
 
         # A phoneme of several characters is one phoneme.
         stats = sppasDictPronStats(TestDictPronStats.create((("un", "9~"), ("on", "o~"), ("eau", "o"))))
@@ -207,9 +207,9 @@ class TestDictPronStats(unittest.TestCase):
              ("abcde", "a-b-c-d-e-f-g"), ("fghij", "a-b-c-d-e-f-g-h-i"))))
         expected = [
             ("eaux", "o", 1, 4, FEWER),
+            ("fghij", "a-b-c-d-e-f-g-h-i", 9, 5, MORE),
             ("ok", "o-k-e", 3, 2, MORE),
-            ("y", "i-g-R-E-k", 5, 1, FAR_MORE),
-            ("fghij", "a-b-c-d-e-f-g-h-i", 9, 5, MORE)
+            ("y", "i-g-R-E-k", 5, 1, FAR_MORE)
         ]
         self.assertEqual(expected, stats.get_suspicious_pronunciations(DEFAULT_THRESHOLDS))
         self.assertEqual([("y", "i-g-R-E-k", 5, 1, MORE)],

@@ -252,6 +252,23 @@ class swappModelConsultation:
 
     # -----------------------------------------------------------------------
 
+    def get_dictionary_phonemes(self) -> list:
+        """Return the phonemes of the pronunciations of the dictionary.
+
+        They are the keys the page offers to write a pronunciation.
+
+        :return: (list of str) In alphabetical order, each one once
+
+        """
+        _phonemes = set()
+        for _token, _pronunciation in self.__get_stats().get_tokens():
+            _phonemes.update(_pronunciation.split(separators.phonemes))
+        _phonemes.discard("")
+
+        return sorted(_phonemes, key=lambda _phoneme: (_phoneme.lower(), _phoneme))
+
+    # -----------------------------------------------------------------------
+
     def get_homophones(self) -> list:
         """Find the homophones: the tokens which share a pronunciation.
 

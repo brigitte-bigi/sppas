@@ -45,6 +45,7 @@ from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
+from sppas.core.config import separators
 from sppas.src.analysis.dictpronstats import FAR_MORE
 from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
@@ -66,7 +67,11 @@ from .tailorphon_record import FIELD_ANSWER
 from .tailorphon_record import FIELD_ASKING_TASK
 from .tailorphon_record import FIELD_IMPORT_LANGUAGE
 from .tailorphon_record import FIELD_N
+from .tailorphon_record import FIELD_NEW_PRONUNCIATION
 from .tailorphon_record import FIELD_OPEN_LANGUAGE
+from .tailorphon_record import FIELD_PRONUNCIATION
+from .tailorphon_record import FIELD_PRONUNCIATIONS
+from .tailorphon_record import FIELD_RANK
 from .tailorphon_record import FIELD_THRESHOLDS
 from .tailorphon_record import FIELD_TOKEN
 from .tailorphon_record import FIELD_UNIT
@@ -103,6 +108,7 @@ from .tailorphon_record import TASK_MISSING_TOKENS
 from .tailorphon_record import TASK_FAKED_SPELLINGS
 from .tailorphon_record import TASK_CHOSEN_VARIANTS
 from .tailorphon_record import TASKS_WITH_FORM
+from .tailorphon_record import TASKS_WITH_NEXT_FORM
 
 # ---------------------------------------------------------------------------
 
@@ -118,6 +124,19 @@ ID_CRITERIA = "tailorphon_criteria"
 # The actions on the dictionary, just above its table, and the form of the one the user asked for.
 ID_ACTION_BAR = "tailorphon_action_bar"
 ID_ACTION_FORM = "tailorphon_action_form"
+
+# The button of the action, in its form.
+ID_SUBMIT = "tailorphon_action_submit"
+
+# The button to write one more pronunciation of a new token.
+ID_ONE_MORE = "tailorphon_one_more"
+
+# What is added to the identifier of the field of a pronunciation, for its KeyPiano.
+ID_PIANO = "{:s}_piano"
+
+# The table which shows the dictionary, and the footer of the dictionary.
+ID_DICTIONARY = "tailorphon_dictionary_table"
+ID_FOOTER = "tailorphon_dictionary_footer"
 
 # The dialog of a result.
 ID_RESULT_DIALOG = "tailorphon_result_dialog"
@@ -226,6 +245,25 @@ MSG_THRESHOLDS = {
 }
 MSG_LOOK_UP = _("Look up")
 MSG_COMPUTE = _("Compute")
+
+# The button of each action which changes the dictionary.
+MSG_CHANGES = {
+    TASK_ADD_TOKEN: _("Add the token"),
+    TASK_REMOVE_TOKEN: _("Remove the token"),
+    TASK_ADD_PRONUNCIATION: _("Add the pronunciation"),
+    TASK_CHANGE_PRONUNCIATION: _("Change the pronunciation"),
+    TASK_REMOVE_PRONUNCIATION: _("Remove the pronunciation"),
+    TASK_RESTORE: _("Restore the token")
+}
+MSG_ONE_MORE = _("Add a pronunciation")
+MSG_NUMBERED_PRONUNCIATION = _("Pronunciation {:d}")
+MSG_NEW_PRONUNCIATION = _("New pronunciation")
+MSG_REMOVED_TOKENS = _("The removed tokens")
+MSG_RANK = _("Rank")
+MSG_REMOVED_TOKEN = _("{:s} (rank {:d})")
+MSG_PHONEMES = _("Phonemes")
+MSG_DELETE_PHONEME = _("Delete the last phoneme")
+MSG_CLEAR_PRONUNCIATION = _("Clear the pronunciation")
 MSG_FIND = _("Find")
 
 # The n of a distribution the form shows at first.
@@ -640,10 +678,15 @@ class swappActionBar(TagNode):
 class swappActionForm(TagNode):
     """The form of the action asked for in the menu or above the table.
 
-    It is shown when the action is given something: a token, n and the unit,
-    or the thresholds; then its button, which sends the task with event_name:
-    the page stays the same. Its fields belong to the form which carries the
-    record of Tailorphon.
+    It is shown when the action is given something: a token, its
+    pronunciations, the rank of a removed token, n and the unit, or the
+    thresholds; then its button, which sends the task with event_name, since
+    the action leaves the page the same. Its fields belong to the form which
+    carries the record of Tailorphon.
+
+    A part of the form with the attribute data-asks has the form asked for
+    again: the button to write one more pronunciation, and the token whose
+    pronunciations the user chooses among.
 
     """
 
@@ -653,7 +696,9 @@ class swappActionForm(TagNode):
         :param parent: (str) Identifier of the node the form is appended to
         :param task: (str) The task of the action
         :param proposed: (dict) What the action proposes: for a distribution, "units" and "relevant_units"
-            (list of str); for the suspicious pronunciations, "thresholds" (dict)
+            (list of str); for the suspicious pronunciations, "thresholds" (dict); to change the dictionary,
+            "token", "pronunciation" and "new" (str), "pronunciations", "variants" and "phonemes" (list of str),
+            and "removed" (list of tuple), the ones the action needs
         :raises: NotImplementedError: The action has no form yet
 
         """
@@ -674,12 +719,110 @@ class swappActionForm(TagNode):
             for _threshold in FIELD_THRESHOLDS:
                 self.__append_input(FIELD_THRESHOLDS[_threshold], MSG_THRESHOLDS[_threshold], "number",
                                     str(proposed["thresholds"][_threshold]))
+        elif task in MSG_CHANGES:
+            _text = MSG_CHANGES[task]
+            self.__append_change(task, proposed)
         else:
             self.__append_input(FIELD_TOKEN, MSG_TOKEN, "text", "")
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=_text,
-                                   attributes={"type": "submit", "form": ID_FORM, "name": "event_name",
-                                               "value": task}))
+                                   attributes={"id": ID_SUBMIT, "type": "submit", "form": ID_FORM,
+                                               "name": "event_name", "value": task}))
+
+    # -----------------------------------------------------------------------
+
+    def __append_change(self, task: str, proposed: dict) -> None:
+        """Append what an action which changes the dictionary is given.
+
+        :param task: (str) The task of the action
+        :param proposed: (dict) What the action proposes
+
+        """
+        if task == TASK_RESTORE:
+            self.__append_removed(proposed["removed"])
+            return
+
+        self.__append_input(FIELD_TOKEN, MSG_TOKEN, "text", proposed["token"])
+        if task in (TASK_CHANGE_PRONUNCIATION, TASK_REMOVE_PRONUNCIATION):
+            self.get_child(FIELD_TOKEN).add_attribute("data-asks", TASKS_WITH_NEXT_FORM[task])
+            self.__append_variants(proposed["variants"], proposed["pronunciation"])
+
+        if task == TASK_ADD_TOKEN:
+            self.__append_pronunciations(proposed["pronunciations"], proposed["phonemes"])
+        elif task == TASK_ADD_PRONUNCIATION:
+            self.append_child(swappPronunciationField(self.identifier, FIELD_PRONUNCIATION, MSG_PRONUNCIATION,
+                                                      proposed["pronunciation"], proposed["phonemes"]))
+        elif task == TASK_CHANGE_PRONUNCIATION:
+            self.append_child(swappPronunciationField(self.identifier, FIELD_NEW_PRONUNCIATION,
+                                                      MSG_NEW_PRONUNCIATION, proposed["new"], proposed["phonemes"]))
+
+    # -----------------------------------------------------------------------
+
+    def __append_pronunciations(self, pronunciations: list, phonemes: list) -> None:
+        """Append the pronunciations of a new token, and the button to write one more.
+
+        :param pronunciations: (list of str) What each field holds at first
+        :param phonemes: (list of str) The phonemes of the dictionary
+
+        """
+        for _i, _pronunciation in enumerate(pronunciations, 1):
+            _label = MSG_PRONUNCIATION
+            if _i > 1:
+                _label = MSG_NUMBERED_PRONUNCIATION.format(_i)
+            self.append_child(swappPronunciationField(self.identifier, FIELD_PRONUNCIATIONS.format(_i), _label,
+                                                      _pronunciation, phonemes))
+        self.append_child(HTMLNode(self.identifier, ID_ONE_MORE, "button", value=MSG_ONE_MORE,
+                                   attributes={"id": ID_ONE_MORE, "type": "button",
+                                               "data-asks": TASKS_WITH_NEXT_FORM[TASK_ADD_TOKEN]}))
+
+    # -----------------------------------------------------------------------
+
+    def __append_variants(self, variants: list, chosen: str) -> None:
+        """Append the choice of one of the pronunciations of a token.
+
+        :param variants: (list of str) The pronunciations, none while the token is not known
+        :param chosen: (str) The one the user chose, empty if none
+
+        """
+        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_PRONUNCIATION,
+                                   attributes={"for": FIELD_PRONUNCIATION}))
+        _choice = TagNode(self.identifier, FIELD_PRONUNCIATION, "select",
+                          attributes={"id": FIELD_PRONUNCIATION, "name": FIELD_PRONUNCIATION, "form": ID_FORM})
+        self.append_child(_choice)
+        for _variant in variants:
+            _option = HTMLNode(_choice.identifier, None, "option", value=html.escape(_variant),
+                               attributes={"value": html.escape(_variant, quote=True)})
+            if _variant == chosen:
+                _option.add_attribute("selected", None)
+            _choice.append_child(_option)
+
+    # -----------------------------------------------------------------------
+
+    def __append_removed(self, removed: list) -> None:
+        """Append the removed tokens of the history, and the choice of the one to restore.
+
+        The same token can be there twice: each one is named with its rank.
+
+        :param removed: (list of tuple) A token, and the list of its pronunciations before the removal, in their rank
+
+        """
+        _rows = list()
+        for _rank, (_token, _pronunciations) in enumerate(removed, 1):
+            for _pronunciation in _pronunciations:
+                _rows.append((_token, _pronunciation, str(_rank)))
+        _div = TagNode(self.identifier, None, "div", attributes={"class": "scrolled-panel"})
+        self.append_child(_div)
+        _div.append_child(swappResultTable(_div.identifier, MSG_REMOVED_TOKENS,
+                                           (MSG_TOKEN, MSG_PRONUNCIATION, MSG_RANK), _rows))
+
+        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_TOKEN, attributes={"for": FIELD_RANK}))
+        _choice = TagNode(self.identifier, FIELD_RANK, "select",
+                          attributes={"id": FIELD_RANK, "name": FIELD_RANK, "form": ID_FORM})
+        self.append_child(_choice)
+        for _rank, (_token, _pronunciations) in enumerate(removed, 1):
+            _choice.append_child(HTMLNode(_choice.identifier, None, "option",
+                                          value=html.escape(MSG_REMOVED_TOKEN.format(_token, _rank)),
+                                          attributes={"value": str(_rank)}))
 
     # -----------------------------------------------------------------------
 
@@ -695,7 +838,7 @@ class swappActionForm(TagNode):
         self.append_child(HTMLNode(self.identifier, None, "label", value=label, attributes={"for": name}))
         _input = EmptyNode(self.identifier, name, "input",
                            attributes={"id": name, "type": input_type, "name": name, "form": ID_FORM,
-                                       "value": value})
+                                       "value": html.escape(value, quote=True)})
         if input_type == "number":
             _input.add_attribute("step", "any")
         self.append_child(_input)
@@ -726,20 +869,53 @@ class swappActionForm(TagNode):
 class swappPronunciationField(TagNode):
     """A field where the user writes a pronunciation, and the KeyPiano under it.
 
-    The KeyPiano of Whakerexa has one key per phoneme of the language,
+    The KeyPiano of Whakerexa has one key per phoneme of the dictionary,
     written in X-SAMPA; a key appends its phoneme, with '-' between two
-    phonemes.
+    phonemes. There is none when the dictionary has no phoneme yet.
 
     """
 
-    def __init__(self, parent: str):
+    def __init__(self, parent: str, name: str, label: str, pronunciation: str, phonemes: list):
         """Create the field of a pronunciation.
 
         :param parent: (str) Identifier of the node the field is appended to
-        :raises: NotImplementedError
+        :param name: (str) The name of the field, which is also its identifier
+        :param label: (str) What the field is
+        :param pronunciation: (str) The pronunciation the field holds at first, empty if none
+        :param phonemes: (list of str) The phonemes of the dictionary, one per key
 
         """
-        raise NotImplementedError
+        super(swappPronunciationField, self).__init__(parent, None, "div")
+        self.append_child(HTMLNode(self.identifier, None, "label", value=label, attributes={"for": name}))
+        self.append_child(EmptyNode(self.identifier, name, "input",
+                                    attributes={"id": name, "type": "text", "name": name, "form": ID_FORM,
+                                                "value": html.escape(pronunciation, quote=True)}))
+        if len(phonemes) > 0:
+            self.__append_piano(name, phonemes)
+
+    # -----------------------------------------------------------------------
+
+    def __append_piano(self, name: str, phonemes: list) -> None:
+        """Append the KeyPiano of the field.
+
+        :param name: (str) The identifier of the field
+        :param phonemes: (list of str) The phonemes, one per key
+
+        """
+        _piano = TagNode(self.identifier, None, "div",
+                         attributes={"class": "wexa-key-piano", "id": ID_PIANO.format(name), "data-target": name,
+                                     "data-key-sep": separators.phonemes,
+                                     "data-backspace-label": MSG_DELETE_PHONEME,
+                                     "data-clear-label": MSG_CLEAR_PRONUNCIATION})
+        self.append_child(_piano)
+        _keys = TagNode(_piano.identifier, None, "div",
+                        attributes={"class": "wexa-key-piano-group", "data-mode": "free",
+                                    "role": "group", "aria-label": MSG_PHONEMES})
+        _piano.append_child(_keys)
+        for _phoneme in phonemes:
+            _keys.append_child(HTMLNode(_keys.identifier, None, "button", value=html.escape(_phoneme),
+                                        attributes={"type": "button", "class": "wexa-key-piano-key",
+                                                    "value": html.escape(_phoneme, quote=True)}))
 
 # ---------------------------------------------------------------------------
 
@@ -771,15 +947,29 @@ class swappResultTable(TagNode):
         for _column in columns:
             _names.append_child(HTMLNode(_names.identifier, None, "th", value=_column, attributes={"scope": "col"}))
 
-        # A dictionary has hundreds of thousands of rows: they are written in
-        # the body of the table, and not as one node per cell.
+        self.append_child(HTMLNode(self.identifier, None, "tbody", value=swappResultTable.write_rows(rows)))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def write_rows(rows: list) -> str:
+        """Return the rows of a table, in HTML.
+
+        A dictionary has hundreds of thousands of rows: they are written in
+        the body of the table, and not as one node per cell.
+
+        :param rows: (list of tuple) One value per column each
+        :return: (str) One row per line, empty if there is none
+
+        """
         _written = list()
         for _row in rows:
             _cells = '<th scope="row">' + html.escape(_row[0]) + "</th>"
             for _value in _row[1:]:
                 _cells += "<td>" + html.escape(_value) + "</td>"
             _written.append("<tr>" + _cells + "</tr>")
-        self.append_child(HTMLNode(self.identifier, None, "tbody", value="\n".join(_written)))
+
+        return "\n".join(_written)
 
 # ---------------------------------------------------------------------------
 
@@ -889,7 +1079,7 @@ class swappDictionaryFooter(HTMLNode):
         :param parent: (str) Identifier of the node the footer is appended to
 
         """
-        super(swappDictionaryFooter, self).__init__(parent, None, "p")
+        super(swappDictionaryFooter, self).__init__(parent, None, "p", attributes={"id": ID_FOOTER})
 
     # -----------------------------------------------------------------------
 

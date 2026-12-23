@@ -84,7 +84,7 @@ class swappTailorphonModel:
         self.__tailoring = swappModelTailoring(self.__folder)
         self.__creation = swappModelCreation()
         self.__consultation = swappModelConsultation(self.__folder)
-        self.__modification = swappModelModification()
+        self.__modification = swappModelModification(self.__folder)
         self.__verification = swappModelVerification(self.__folder)
         self.__suggestion = swappModelSuggestion()
         self.__rules = swappModelRules()
@@ -318,6 +318,12 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
+    def get_dictionary_phonemes(self) -> list:
+        """Return the phonemes of the pronunciations of the dictionary (list of str)."""
+        return self.__consultation.get_dictionary_phonemes()
+
+    # -----------------------------------------------------------------------
+
     def get_homophones(self) -> list:
         """Find the homophones.
 
@@ -387,21 +393,35 @@ class swappTailorphonModel:
     # Modification
     # -----------------------------------------------------------------------
 
-    def add_token(self, token, pronunciations) -> None:
-        """Add a token, with one or more pronunciations.
+    def read_history(self) -> list:
+        """Return the removed tokens of the history.
 
-        :param token: The token to add
-        :param pronunciations: Its pronunciations
+        :raises: IOError: They cannot be read
+        :return: (list of tuple) A token, and the list of its pronunciations before the removal, in their rank
 
         """
-        self.__modification.add_token(token, pronunciations)
+        return self.__folder.read_history()
 
     # -----------------------------------------------------------------------
 
-    def remove_token(self, token) -> None:
+    def add_token(self, token: str, pronunciations: list) -> list:
+        """Add a token, with one or more pronunciations.
+
+        :param token: (str) The token to add
+        :param pronunciations: (list of str) Its pronunciations
+        :raises: swappRefusedModification: The dictionary already contains the token, or it cannot be written
+        :return: (list of str) The pronunciations which were ignored: an empty string, or the one given again
+
+        """
+        return self.__modification.add_token(token, pronunciations)
+
+    # -----------------------------------------------------------------------
+
+    def remove_token(self, token: str) -> None:
         """Remove a token.
 
-        :param token: The token to remove
+        :param token: (str) The token to remove
+        :raises: sppasKeyError: The dictionary does not contain the token
 
         """
         self.__modification.remove_token(token)
@@ -418,34 +438,41 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def add_pronunciation(self, token, pronunciation) -> None:
+    def add_pronunciation(self, token: str, pronunciation: str) -> None:
         """Add a pronunciation to a token.
 
-        :param token: The token
-        :param pronunciation: The pronunciation to add
+        :param token: (str) The token
+        :param pronunciation: (str) The pronunciation to add
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The token already has the pronunciation, or it cannot be written
 
         """
         self.__modification.add_pronunciation(token, pronunciation)
 
     # -----------------------------------------------------------------------
 
-    def change_pronunciation(self, token, pronunciation, new) -> None:
+    def change_pronunciation(self, token: str, pronunciation: str, new: str) -> tuple:
         """Change a pronunciation of a token.
 
-        :param token: The token
-        :param pronunciation: One of its pronunciations
-        :param new: The new pronunciation
+        :param token: (str) The token
+        :param pronunciation: (str) One of its pronunciations
+        :param new: (str) The new pronunciation
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The token does not have the pronunciation, or already has the new one
+        :return: (tuple) The token, the pronunciation and the new one, as the dictionary holds them
 
         """
-        self.__modification.change_pronunciation(token, pronunciation, new)
+        return self.__modification.change_pronunciation(token, pronunciation, new)
 
     # -----------------------------------------------------------------------
 
-    def remove_pronunciation(self, token, pronunciation) -> None:
+    def remove_pronunciation(self, token: str, pronunciation: str) -> None:
         """Remove a pronunciation of a token.
 
-        :param token: The token
-        :param pronunciation: One of its pronunciations
+        :param token: (str) The token
+        :param pronunciation: (str) One of its pronunciations
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The token does not have the pronunciation
 
         """
         self.__modification.remove_pronunciation(token, pronunciation)
@@ -462,13 +489,15 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def restore(self, token) -> None:
+    def restore(self, rank: int) -> list:
         """Restore a token, among the removed tokens of the history.
 
-        :param token: The token to restore
+        :param rank: (int) The rank of the token in the history
+        :raises: IndexRangeException: No removed token is at this rank
+        :return: (list of str) The tokens which changed: the restored one
 
         """
-        self.__modification.restore(token)
+        return self.__modification.restore(rank)
 
     # -----------------------------------------------------------------------
     # Verification

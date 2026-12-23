@@ -134,8 +134,9 @@ class sppasModelMixer(object):
         # Manage both mapping table to provide conflicts.
         # Because a key in modelText can be a value in modelSpk
         # i.e. in modelText, a WRONG symbol is used!
+        # The keys are renamed in the loop, which is then on a copy of them.
         repllist = self._model_mix.get_repllist()
-        for k in repllist:
+        for k in list(repllist):
             v = repllist.get(k)
 
             for key in self._model2.get_repllist():

@@ -58,6 +58,7 @@ from .tailorphon_record import FIELD_CARRIED_LANGUAGE
 from .tailorphon_record import TASK_CREATE
 from .tailorphon_record import TASK_OPEN
 from .tailorphon_record import swappTailorphonRecord
+from .tailorphon_panels import ID_DICTIONARY
 from .tailorphon_panels import ID_FILES
 from .tailorphon_panels import ID_FORM
 from .tailorphon_panels import MSG_PRONUNCIATION
@@ -142,8 +143,10 @@ class swappTailorphonView(swappBaseView):
     # -----------------------------------------------------------------------
 
     def _populate_head_css(self, *args, **kwargs):
-        """Override. Add the sheet of Tailorphon."""
+        """Override. Add the sheet of the KeyPiano of Whakerexa, and the one of Tailorphon."""
         super()._populate_head_css(*args, **kwargs)
+        self._htree.head.link("stylesheet", swapp_settings.wexa_statics + "css/extras/keypiano.css",
+                              link_type="text/css")
         self._htree.head.link("stylesheet", swapp_settings.css + "app_tailorphon.css", link_type="text/css")
 
     # -----------------------------------------------------------------------
@@ -197,8 +200,9 @@ class swappTailorphonView(swappBaseView):
         actions on the dictionary, hidden while there is none. Then stands the
         text that says what Tailorphon does, or the progress of the loading,
         or the dictionary. What was refused or failed is said
-        in the dialog of the errors, and what is asked before something is
-        replaced, in a dialog of its own. The container of the provision of
+        in the dialog of the errors, what the user has to know of an action
+        which is done, in the one of the information, and what is asked before
+        something is replaced, in a dialog of its own. The container of the provision of
         files is placed by populate_files().
 
         :param record: (swappTailorphonRecord) What is to be shown
@@ -212,9 +216,10 @@ class swappTailorphonView(swappBaseView):
         _shown = record.get_to_be_shown()
         _main = self._htree.body_main
         self.append_alert_dialogs(_main)
-        if "error" in _shown:
-            _dialog = _main.get_child("error_dialog")
-            _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_shown["error"])))
+        for _said in ("error", "info"):
+            if _said in _shown:
+                _dialog = _main.get_child(_said + "_dialog")
+                _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_shown[_said])))
 
         _menu = swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()), _shown.get("asked", ""))
         _main.append_child(_menu)
@@ -252,8 +257,10 @@ class swappTailorphonView(swappBaseView):
         if "loading" in _shown:
             _main.append_child(swappLoadingPanel(_main.identifier, _shown["loading"], _process))
         elif "pronunciations" in _shown:
-            _main.append_child(swappResultTable(_main.identifier, MSG_PRONUNCIATIONS, (MSG_TOKEN, MSG_PRONUNCIATION),
-                                                _shown["pronunciations"]))
+            _table = swappResultTable(_main.identifier, MSG_PRONUNCIATIONS, (MSG_TOKEN, MSG_PRONUNCIATION),
+                                      _shown["pronunciations"])
+            _table.add_attribute("id", ID_DICTIONARY)
+            _main.append_child(_table)
         else:
             _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
 
@@ -294,6 +301,35 @@ class swappTailorphonView(swappBaseView):
             return swappCreateDictionaryPanel(_parent, True)
 
         return swappActionForm(_parent, _shown["asked"], _shown["proposed"])
+
+    # -----------------------------------------------------------------------
+
+    def get_rows(self, record: swappTailorphonRecord) -> list:
+        """Return the rows of the tokens which changed, alone.
+
+        :param record: (swappTailorphonRecord) What is to be shown, among it "rows"
+        :return: (list of tuple) A token, the one its rows come after, and its rows in HTML, empty if it was removed
+
+        """
+        _written = list()
+        for _token, _after, _rows in record.get_to_be_shown()["rows"]:
+            _written.append((_token, _after, swappResultTable.write_rows(_rows)))
+
+        return _written
+
+    # -----------------------------------------------------------------------
+
+    def get_footer(self, record: swappTailorphonRecord) -> HTMLNode:
+        """Return the footer of the dictionary, alone.
+
+        :param record: (swappTailorphonRecord) What is to be shown, among it "filename" and "saved"
+        :return: (HTMLNode) The footer
+
+        """
+        _shown = record.get_to_be_shown()
+        self.__footer.set_state(_shown.get("filename", ""), _shown.get("saved", False))
+
+        return self.__footer
 
     # -----------------------------------------------------------------------
 

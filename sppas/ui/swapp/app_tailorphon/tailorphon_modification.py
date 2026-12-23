@@ -40,12 +40,35 @@
 
 from __future__ import annotations
 
+from sppas.core.config import separators
 from sppas.core.coreutils import IndexRangeException
+from sppas.core.coreutils import sppasKeyError
+from sppas.src.resources import sppasDictPron
+from sppas.ui import _
+
+from .tailorphon_folder import swappModelFolder
 
 # ---------------------------------------------------------------------------
 
 # The number of removed tokens the history keeps.
 HISTORY_SIZE = 500
+
+# What the file of a dictionary cannot hold in a token: they end it, or start the number of a variant.
+NOT_IN_A_TOKEN = ("(", "[", "]")
+
+MSG_EMPTY_TOKEN = _("A token is expected.")
+MSG_WRONG_TOKEN = _("A token cannot contain \"{:s}\".")
+MSG_KNOWN_TOKEN = _("The dictionary already contains \"{:s}\".")
+MSG_EMPTY_PRONUNCIATION = _("A pronunciation is expected: a sequence of phonemes.")
+MSG_WRONG_PRONUNCIATION = _("A pronunciation cannot contain \"{:s}\".")
+MSG_KNOWN_PRONUNCIATION = _("\"{:s}\" already has the pronunciation \"{:s}\".")
+MSG_NO_PRONUNCIATION = _("\"{:s}\" does not have the pronunciation \"{:s}\".")
+
+# ---------------------------------------------------------------------------
+
+
+class swappRefusedModification(ValueError):
+    """The dictionary cannot be changed as the user asked; its text says why."""
 
 # ---------------------------------------------------------------------------
 
@@ -113,30 +136,74 @@ class swappHistory:
 class swappModelModification:
     """The domain Modification: the treatments T13 to T20.
 
-    What is removed goes into the history, and comes back from it.
+    What is removed goes into the history, and comes back from it. A filler
+    is an entry of the dictionary like any other one.
 
     """
 
-    def add_token(self, token, pronunciations) -> None:
-        """Add a token, with one or more pronunciations.
+    def __init__(self, folder: swappModelFolder):
+        """Create the domain Modification.
 
-        :param token: The token to add
-        :param pronunciations: Its pronunciations
-        :raises: NotImplementedError
+        :param folder: (swappModelFolder) The access to the folder of the session
 
         """
-        raise NotImplementedError
+        self.__folder = folder
 
     # -----------------------------------------------------------------------
 
-    def remove_token(self, token) -> None:
-        """Remove a token.
+    def add_token(self, token: str, pronunciations: list) -> list:
+        """Add a token, with one or more pronunciations.
 
-        :param token: The token to remove
-        :raises: NotImplementedError
+        A pronunciation which is empty, or which is given again, is ignored,
+        but one at least is not.
+
+        :param token: (str) The token to add
+        :param pronunciations: (list of str) Its pronunciations
+        :raises: swappRefusedModification: The dictionary already contains the token, or it cannot be written
+        :raises: IOError: The dictionary cannot be read or written
+        :return: (list of str) The pronunciations which were ignored: an empty string, or the one given again
 
         """
-        raise NotImplementedError
+        _spelling = swappModelModification.__get_spelling(token)
+        _sequences = list()
+        _ignored = list()
+        for _pronunciation in pronunciations:
+            if len(_pronunciation.replace(separators.phonemes, " ").strip()) == 0:
+                _ignored.append("")
+                continue
+            _sequence = swappModelModification.__get_sequence(_pronunciation)
+            if _sequence in _sequences:
+                _ignored.append(_sequence)
+            else:
+                _sequences.append(_sequence)
+        if len(_sequences) == 0:
+            raise swappRefusedModification(MSG_EMPTY_PRONUNCIATION)
+
+        _dictionary = self.__folder.read_dictionary()
+        if _spelling in _dictionary:
+            raise swappRefusedModification(MSG_KNOWN_TOKEN.format(_spelling))
+
+        for _sequence in _sequences:
+            _dictionary.add_pron(_spelling, _sequence)
+        self.__write(_dictionary)
+
+        return _ignored
+
+    # -----------------------------------------------------------------------
+
+    def remove_token(self, token: str) -> None:
+        """Remove a token, which goes into the history with its pronunciations.
+
+        :param token: (str) The token to remove
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: IOError: The dictionary or the history cannot be read or written
+
+        """
+        _dictionary, _variants = self.__read_with(token)
+        _history = self.__read_history()
+        _history.put(sppasDictPron.format_token(token), _variants)
+        _dictionary.remove(token)
+        self.__folder.write_removal(_dictionary, _history)
 
     # -----------------------------------------------------------------------
 
@@ -151,40 +218,63 @@ class swappModelModification:
 
     # -----------------------------------------------------------------------
 
-    def add_pronunciation(self, token, pronunciation) -> None:
+    def add_pronunciation(self, token: str, pronunciation: str) -> None:
         """Add a pronunciation to a token.
 
-        :param token: The token
-        :param pronunciation: The pronunciation to add
-        :raises: NotImplementedError
+        :param token: (str) The token
+        :param pronunciation: (str) The pronunciation to add
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The token already has the pronunciation, or it cannot be written
+        :raises: IOError: The dictionary cannot be read or written
 
         """
-        raise NotImplementedError
+        _dictionary, _variants = self.__read_with(token)
+        _dictionary.add_pron(token, swappModelModification.__get_new_sequence(token, _variants, pronunciation))
+        self.__write(_dictionary)
 
     # -----------------------------------------------------------------------
 
-    def change_pronunciation(self, token, pronunciation, new) -> None:
+    def change_pronunciation(self, token: str, pronunciation: str, new: str) -> tuple:
         """Change a pronunciation of a token.
 
-        :param token: The token
-        :param pronunciation: One of its pronunciations
-        :param new: The new pronunciation
-        :raises: NotImplementedError
+        :param token: (str) The token
+        :param pronunciation: (str) One of its pronunciations
+        :param new: (str) The new pronunciation
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The token does not have the pronunciation, or already has the new one
+        :raises: IOError: The dictionary cannot be read or written
+        :return: (tuple) The token, the pronunciation and the new one, as the dictionary holds them
 
         """
-        raise NotImplementedError
+        _dictionary, _variants = self.__read_with(token)
+        _former = swappModelModification.__get_variant(token, _variants, pronunciation)
+        _sequence = swappModelModification.__get_new_sequence(token, _variants, new)
+        _dictionary.replace_pron(token, _former, _sequence)
+        self.__write(_dictionary)
+
+        return sppasDictPron.format_token(token), _former, _sequence
 
     # -----------------------------------------------------------------------
 
-    def remove_pronunciation(self, token, pronunciation) -> None:
+    def remove_pronunciation(self, token: str, pronunciation: str) -> None:
         """Remove a pronunciation of a token.
 
-        :param token: The token
-        :param pronunciation: One of its pronunciations
-        :raises: NotImplementedError
+        The token goes into the history, with its pronunciations as they were.
+        It is removed from the dictionary when it loses its last one.
+
+        :param token: (str) The token
+        :param pronunciation: (str) One of its pronunciations
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The token does not have the pronunciation
+        :raises: IOError: The dictionary or the history cannot be read or written
 
         """
-        raise NotImplementedError
+        _dictionary, _variants = self.__read_with(token)
+        _former = swappModelModification.__get_variant(token, _variants, pronunciation)
+        _history = self.__read_history()
+        _history.put(sppasDictPron.format_token(token), _variants)
+        _dictionary.remove_pron(token, _former)
+        self.__folder.write_removal(_dictionary, _history)
 
     # -----------------------------------------------------------------------
 
@@ -199,11 +289,154 @@ class swappModelModification:
 
     # -----------------------------------------------------------------------
 
-    def restore(self, token) -> None:
-        """Restore a token, among the removed tokens of the history.
+    def restore(self, rank: int) -> list:
+        """Restore a removed token of the history, as it was before the removal.
 
-        :param token: The token to restore
-        :raises: NotImplementedError
+        Its pronunciations replace those the dictionary has for it, if any.
+
+        :param rank: (int) The rank of the token in the history; the one of the oldest is 1
+        :raises: IndexRangeException: No removed token is at this rank
+        :raises: IOError: The dictionary or the history cannot be read or written
+        :return: (list of str) The tokens which changed: the restored one
 
         """
-        raise NotImplementedError
+        _history = self.__read_history()
+        _token, _pronunciations = _history.take(rank)
+        _dictionary = self.__folder.read_dictionary()
+        if _token in _dictionary:
+            _dictionary.remove(_token)
+        for _pronunciation in _pronunciations:
+            _dictionary.add_pron(_token, _pronunciation)
+        self.__folder.write_removal(_dictionary, _history)
+
+        return [_token]
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    def __read_history(self) -> swappHistory:
+        """Return the history of the folder of the session (swappHistory)."""
+        _history = swappHistory()
+        for _token, _pronunciations in self.__folder.read_history():
+            _history.put(_token, _pronunciations)
+
+        return _history
+
+    # -----------------------------------------------------------------------
+
+    def __read_with(self, token: str) -> tuple:
+        """Return the dictionary of the page, which contains a token.
+
+        :param token: (str) The token
+        :raises: sppasKeyError: The dictionary does not contain the token
+        :raises: swappRefusedModification: The given token is empty
+        :return: (tuple) The dictionary, and the list of the pronunciations of the token
+
+        """
+        if len(sppasDictPron.format_token(token)) == 0:
+            raise swappRefusedModification(MSG_EMPTY_TOKEN)
+
+        _dictionary = self.__folder.read_dictionary()
+        if (token in _dictionary) is False:
+            raise sppasKeyError("dictionary", token)
+
+        return _dictionary, _dictionary.get(token).split(separators.variants)
+
+    # -----------------------------------------------------------------------
+
+    def __write(self, dictionary: sppasDictPron) -> None:
+        """Write the dictionary of the page, which is no more the one of its file.
+
+        :param dictionary: (sppasDictPron) The dictionary
+        :raises: IOError: The dictionary cannot be written
+
+        """
+        _filename, _saved, _language, _code = self.__folder.read_state()
+        self.__folder.write_dictionary(dictionary, _filename, False, _language, _code)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_spelling(token: str) -> str:
+        """Return a new token, as the dictionary holds it.
+
+        :param token: (str) The token, as the user wrote it
+        :raises: swappRefusedModification: It is empty, or the file of a dictionary cannot hold it
+        :return: (str)
+
+        """
+        _spelling = sppasDictPron.format_token(token)
+        if len(_spelling) == 0:
+            raise swappRefusedModification(MSG_EMPTY_TOKEN)
+        for _character in NOT_IN_A_TOKEN:
+            if _character in _spelling:
+                raise swappRefusedModification(MSG_WRONG_TOKEN.format(_character))
+
+        return _spelling
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_sequence(pronunciation: str) -> str:
+        """Return a pronunciation the user wrote, as the dictionary holds it.
+
+        The user separates the phonemes by "-" or by whitespace. A phoneme
+        contains none of the separators of SPPAS.
+
+        :param pronunciation: (str) The pronunciation, as the user wrote it
+        :raises: swappRefusedModification: It has no phoneme, or it contains what separates two syllables or
+            two pronunciations
+        :return: (str)
+
+        """
+        for _separator in (separators.syllables, separators.variants):
+            if _separator in pronunciation:
+                raise swappRefusedModification(MSG_WRONG_PRONUNCIATION.format(_separator))
+
+        _phonemes = pronunciation.replace(separators.phonemes, " ").split()
+        if len(_phonemes) == 0:
+            raise swappRefusedModification(MSG_EMPTY_PRONUNCIATION)
+
+        return separators.phonemes.join(_phonemes)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_new_sequence(token: str, variants: list, pronunciation: str) -> str:
+        """Return a pronunciation the user wrote, which the token does not have.
+
+        :param token: (str) The token
+        :param variants: (list of str) The pronunciations of the token
+        :param pronunciation: (str) The pronunciation, as the user wrote it
+        :raises: swappRefusedModification: The token has it, or it cannot be written
+        :return: (str) The pronunciation, as the dictionary holds it
+
+        """
+        _sequence = swappModelModification.__get_sequence(pronunciation)
+        if _sequence in variants:
+            raise swappRefusedModification(
+                MSG_KNOWN_PRONUNCIATION.format(sppasDictPron.format_token(token), _sequence))
+
+        return _sequence
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_variant(token: str, variants: list, pronunciation: str) -> str:
+        """Return the pronunciation of a token the user chose.
+
+        :param token: (str) The token
+        :param variants: (list of str) The pronunciations of the token
+        :param pronunciation: (str) The one the user chose
+        :raises: swappRefusedModification: The token does not have it, or none is chosen
+        :return: (str)
+
+        """
+        if len(pronunciation) == 0:
+            raise swappRefusedModification(MSG_EMPTY_PRONUNCIATION)
+        if (pronunciation in variants) is False:
+            raise swappRefusedModification(
+                MSG_NO_PRONUNCIATION.format(sppasDictPron.format_token(token), pronunciation))
+
+        return pronunciation

@@ -1631,3 +1631,81 @@ msgstr "Second token"
 
 msgid "Why"
 msgstr "Pourquoi"
+
+msgid "A token is expected."
+msgstr "Il faut donner un token."
+
+msgid "A token cannot contain \"{:s}\"."
+msgstr "Un token ne peut pas contenir « {:s} »."
+
+msgid "The dictionary already contains \"{:s}\"."
+msgstr "Le dictionnaire contient déjà « {:s} »."
+
+msgid "A pronunciation is expected: a sequence of phonemes."
+msgstr "Il faut donner une prononciation : une suite de phonèmes."
+
+msgid "A pronunciation cannot contain \"{:s}\"."
+msgstr "Une prononciation ne peut pas contenir « {:s} »."
+
+msgid "\"{:s}\" already has the pronunciation \"{:s}\"."
+msgstr "« {:s} » a déjà la prononciation « {:s} »."
+
+msgid "\"{:s}\" does not have the pronunciation \"{:s}\"."
+msgstr "« {:s} » n'a pas la prononciation « {:s} »."
+
+msgid "The dictionary could not be changed. It stays as it was."
+msgstr "Le dictionnaire n'a pas pu être modifié. Il reste comme il était."
+
+msgid "This token is no longer among the removed ones."
+msgstr "Ce token n'est plus parmi ceux qui ont été retirés."
+
+msgid "Add the token"
+msgstr "Ajouter le token"
+
+msgid "Remove the token"
+msgstr "Retirer le token"
+
+msgid "Add the pronunciation"
+msgstr "Ajouter la prononciation"
+
+msgid "Change the pronunciation"
+msgstr "Changer la prononciation"
+
+msgid "Remove the pronunciation"
+msgstr "Retirer la prononciation"
+
+msgid "Restore the token"
+msgstr "Rétablir le token"
+
+msgid "Add a pronunciation"
+msgstr "Ajouter une prononciation"
+
+msgid "Pronunciation {:d}"
+msgstr "Prononciation {:d}"
+
+msgid "New pronunciation"
+msgstr "Nouvelle prononciation"
+
+msgid "The removed tokens"
+msgstr "Les tokens retirés"
+
+msgid "Rank"
+msgstr "Rang"
+
+msgid "{:s} (rank {:d})"
+msgstr "{:s} (rang {:d})"
+
+msgid "Phonemes"
+msgstr "Phonèmes"
+
+msgid "Delete the last phoneme"
+msgstr "Effacer le dernier phonème"
+
+msgid "Clear the pronunciation"
+msgstr "Effacer la prononciation"
+
+msgid "An empty pronunciation was ignored."
+msgstr "Une prononciation vide a été ignorée."
+
+msgid "The pronunciation \"{:s}\" was given more than once: it was added only once."
+msgstr "La prononciation « {:s} » a été donnée plusieurs fois : elle n'est ajoutée qu'une fois."

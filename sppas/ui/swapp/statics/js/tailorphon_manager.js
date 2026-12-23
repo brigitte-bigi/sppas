@@ -1,5 +1,6 @@
 const wexa_statics_js = window.WEXA_JS_PATH;
 const { WexaLogger } = await import(`${wexa_statics_js}/logger.js`);
+const { KeyPiano } = await import(`${wexa_statics_js}/extras/keypiano/keypiano.js`);
 import SwappManager from './swapp_manager.js';
 import SwappProcess from './swapp_process.js';
 
@@ -50,15 +51,21 @@ import SwappProcess from './swapp_process.js';
 
 const FORM_ID = 'tailorphon_form';
 const ID_ERROR_DIALOG = 'error_dialog';
+const ID_INFO_DIALOG = 'info_dialog';
 const ID_CONFIRMATION_DIALOG = 'tailorphon_confirmation_dialog';
 const ID_RESULT_DIALOG = 'tailorphon_result_dialog';
 const ID_ACTION_BAR = 'tailorphon_action_bar';
 const ID_ACTION_FORM = 'tailorphon_action_form';
+const ID_DICTIONARY = 'tailorphon_dictionary_table';
+const ID_FOOTER = 'tailorphon_dictionary_footer';
 const ID_PROGRESS = 'progress_section';
 const PROCESS_FIELD = 'swapp_process';
 const EVENT_NAME = 'event_name';
 const DATA_DIALOG = 'dialog';
 const DATA_FORM = 'form';
+const DATA_ROWS = 'rows';
+const DATA_RELEVANT = 'relevant';
+const DATA_FOOTER = 'footer';
 
 /**
  * This class says what the server refused or asks, shows what an action found, and follows the loading of a
@@ -68,7 +75,10 @@ const DATA_FORM = 'form';
  * form, as a navigation. An action which leaves the page the same is sent
  * without reloading it: its button is named event_name, and what the server
  * answers is put in the page: the form of an action, in place of the former
- * one, or a dialog, which is opened. A second click on a button of the menu
+ * one, a dialog, which is opened, or the rows of the tokens which changed, in
+ * place of the former ones. A part of a form with the attribute data-asks has
+ * this form asked for again: what the user wrote in it is kept, and so is the
+ * focus. A second click on a button of the menu
  * hides what the first one showed, and sends nothing. A click on a functional
  * domain shows its actions, in place of the ones of another domain. What was refused, or what failed, is in the
  * dialog of the errors: it is opened when it was filled in. The dialog which
@@ -120,8 +130,8 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Listen to the actions, open the dialog of the errors if it was filled in, or the one of the question
-     * if there is one, and follow a loading which goes.
+     * Listen to the actions, open the dialog of the errors or the one of the information if it was filled in,
+     * or the one of the question if there is one, and follow a loading which goes.
      *
      * @returns {void}
      */
@@ -129,9 +139,11 @@ export default class TailorphonManager extends SwappManager {
         this.#attachDomains();
         this.#attachActions();
 
-        const errorDlg = document.getElementById(ID_ERROR_DIALOG);
-        if (errorDlg instanceof HTMLDialogElement && errorDlg.textContent.trim().length > 0) {
-            this._dialog.open(ID_ERROR_DIALOG, true);
+        for (const id of [ID_ERROR_DIALOG, ID_INFO_DIALOG]) {
+            const dialog = document.getElementById(id);
+            if (dialog instanceof HTMLDialogElement && dialog.textContent.trim().length > 0) {
+                this._dialog.open(id, true);
+            }
         }
 
         if (document.getElementById(ID_CONFIRMATION_DIALOG) !== null) {
@@ -207,11 +219,14 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Attach the listeners to the form of an action.
+     * Attach the listeners to the form of an action, and start its KeyPianos.
+     *
+     * A field which has the form asked for again does it once the user has
+     * changed its value, and a button once it is clicked.
      *
      * The key Enter, in a field, presses the first button of the form of the
      * page: it would be one of the menu. It presses the one of the action
-     * instead.
+     * instead, or it has the form asked for again when the field does it.
      *
      * @param {HTMLElement} action - The form of the action.
      * @returns {void}
@@ -220,9 +235,102 @@ export default class TailorphonManager extends SwappManager {
         action.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
                 event.preventDefault();
-                action.querySelector('button[type="submit"]').click();
+                if (event.target.dataset.asks === undefined) {
+                    action.querySelector('button[type="submit"]').click();
+                } else {
+                    this.#askAgain(event.target.dataset.asks);
+                }
             }
         });
+
+        for (const asking of action.querySelectorAll('[data-asks]')) {
+            const type = asking instanceof HTMLButtonElement ? 'click' : 'change';
+            asking.addEventListener(type, () => this.#askAgain(asking.dataset.asks));
+        }
+
+        for (const piano of action.querySelectorAll('.wexa-key-piano')) {
+            new KeyPiano(piano);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Ask for the form of an action again, with what the user wrote in it.
+     *
+     * @param {string} task - The task which asks for the form.
+     * @returns {Promise<void>}
+     */
+    async #askAgain(task) {
+        const form = document.getElementById(FORM_ID);
+        const answered = await this.#sendTask(form, task);
+        if (answered !== undefined && DATA_FORM in answered) {
+            this.#replaceForm(answered[DATA_FORM]);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Put the form of an action in place of the former one, with what the user wrote and the focus.
+     *
+     * @param {string} answered - The form, in HTML.
+     * @returns {void}
+     */
+    #replaceForm(answered) {
+        const former = document.getElementById(ID_ACTION_FORM);
+        if (former === null) {
+            return;
+        }
+
+        const shown = this.#createForm(answered);
+        for (const field of former.querySelectorAll('input[id]')) {
+            const next = shown.querySelector(`#${field.id}`);
+            if (next !== null) {
+                next.value = field.value;
+            }
+        }
+
+        const focused = former.contains(document.activeElement) ? document.activeElement.id : '';
+        former.replaceWith(shown);
+        this.#attachForm(shown);
+        if (focused.length > 0) {
+            const next = document.getElementById(focused);
+            if (next !== null) {
+                next.focus();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Send a task with the fields of the page, and return what the server answers.
+     *
+     * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
+     * @param {string} task - The task.
+     * @returns {Promise<Object|undefined>} Nothing when the server does not answer.
+     */
+    async #sendTask(form, task) {
+        const fields = Object.fromEntries(new FormData(form));
+        fields[EVENT_NAME] = task;
+
+        return this.postEvents(fields);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Create a form the server answered.
+     *
+     * @param {string} answered - The form, in HTML.
+     * @returns {HTMLElement} The form, which is not in the page yet.
+     */
+    #createForm(answered) {
+        const template = document.createElement('template');
+        template.innerHTML = answered.trim();
+
+        return template.content.firstElementChild;
     }
 
     // ------------------------------------------------------------------------
@@ -252,13 +360,13 @@ export default class TailorphonManager extends SwappManager {
         }
         event.preventDefault();
 
-        const fields = Object.fromEntries(new FormData(form));
-        fields[EVENT_NAME] = button.value;
-        const answered = await this.postEvents(fields);
+        const answered = await this.#sendTask(form, button.value);
         if (answered === undefined) {
             return;
         }
-        if (DATA_FORM in answered) {
+        if (DATA_ROWS in answered) {
+            this.#showChanged(form, answered);
+        } else if (DATA_FORM in answered) {
             this.#showForm(form, button, answered[DATA_FORM]);
         }
         if (DATA_DIALOG in answered) {
@@ -309,9 +417,7 @@ export default class TailorphonManager extends SwappManager {
      * @returns {void}
      */
     #showForm(form, button, answered) {
-        const template = document.createElement('template');
-        template.innerHTML = answered.trim();
-        const shown = template.content.firstElementChild;
+        const shown = this.#createForm(answered);
 
         this.#hideForms(form);
         const former = document.getElementById(shown.id);
@@ -342,6 +448,75 @@ export default class TailorphonManager extends SwappManager {
         }
         form.insertAdjacentHTML('afterend', answered);
         this._dialog.open(ID_RESULT_DIALOG, true);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Put the rows of the tokens which changed in place of the former ones, and nothing else.
+     *
+     * The server answers the rows of each token, none if it was removed, and
+     * the token they come after, none if they are the first ones. It answers
+     * the form too when what it proposes has changed, the actions which are
+     * relevant, and the footer.
+     *
+     * @param {HTMLFormElement} form - The form which holds the buttons of the menu.
+     * @param {Object} answered - The rows, the values of the buttons of the relevant actions, the footer, the form.
+     * @returns {void}
+     */
+    #showChanged(form, answered) {
+        const table = document.getElementById(ID_DICTIONARY);
+        if (table === null) {
+            WexaLogger.error('TailorphonManager: the table of the dictionary was not found.');
+        } else {
+            for (const changed of answered[DATA_ROWS]) {
+                this.#replaceRows(table.tBodies[0], changed);
+            }
+        }
+
+        for (const part of [form, document.getElementById(ID_ACTION_BAR)]) {
+            for (const button of part.querySelectorAll('button[type="submit"]')) {
+                button.disabled = answered[DATA_RELEVANT].includes(button.value) === false;
+            }
+        }
+
+        const footer = document.getElementById(ID_FOOTER);
+        if (footer !== null) {
+            footer.outerHTML = answered[DATA_FOOTER].trim();
+        }
+
+        if (DATA_FORM in answered) {
+            this.#replaceForm(answered[DATA_FORM]);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Put the rows of a token in place of the former ones.
+     *
+     * @param {HTMLTableSectionElement} body - The body of the table of the dictionary.
+     * @param {Object} changed - The token, the one its rows come after, and its rows in HTML.
+     * @returns {void}
+     */
+    #replaceRows(body, changed) {
+        let previous = null;
+        for (const row of Array.from(body.rows)) {
+            const token = row.cells[0].textContent;
+            if (token === changed.token) {
+                row.remove();
+            } else if (token === changed.after) {
+                previous = row;
+            }
+        }
+
+        const template = document.createElement('template');
+        template.innerHTML = changed.rows;
+        if (previous === null) {
+            body.prepend(template.content);
+        } else {
+            previous.after(template.content);
+        }
     }
 
     // ------------------------------------------------------------------------
