@@ -1709,3 +1709,33 @@ msgstr "Une prononciation vide a été ignorée."
 
 msgid "The pronunciation \"{:s}\" was given more than once: it was added only once."
 msgstr "La prononciation « {:s} » a été donnée plusieurs fois : elle n'est ajoutée qu'une fois."
+
+msgid "Choose the language of the dictionary, or give a new one."
+msgstr "Choisir la langue du dictionnaire, ou en donner une nouvelle."
+
+msgid "A new language must have a name and a code."
+msgstr "Une nouvelle langue doit avoir un nom et un code."
+
+msgid "SPPAS already provides a language with the code \"{:s}\"."
+msgstr "SPPAS fournit déjà une langue dont le code est « {:s} »."
+
+msgid "Language of the dictionary"
+msgstr "Langue du dictionnaire"
+
+msgid "A language of SPPAS"
+msgstr "Une langue de SPPAS"
+
+msgid "A new language"
+msgstr "Une nouvelle langue"
+
+msgid "Choose a language"
+msgstr "Choisir une langue"
+
+msgid "Name of the new language"
+msgstr "Nom de la nouvelle langue"
+
+msgid "Code of the new language"
+msgstr "Code de la nouvelle langue"
+
+msgid "The code of a language has at most 8 characters: letters without accent, digits and \"_\"."
+msgstr "Le code d'une langue a 8 caractères au maximum : lettres sans accent, chiffres et « _ »."

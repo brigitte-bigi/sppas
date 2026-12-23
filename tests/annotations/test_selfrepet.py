@@ -43,6 +43,14 @@ import unittest
 import os
 
 from sppas.core.config import paths
+from sppas.src.anndata import sppasInterval
+from sppas.src.anndata import sppasLabel
+from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTier
+from sppas.src.anndata.aio.aioutils import serialize_labels
+from sppas.src.resources import sppasVocabulary
 
 from sppas.src.annotations.SelfRepet.datastructs import DataRepetition
 from sppas.src.annotations.SelfRepet.datastructs import Entry
@@ -50,6 +58,8 @@ from sppas.src.annotations.SelfRepet.datastructs import DataSpeaker
 from sppas.src.annotations.SelfRepet.rules import SelfRules
 from sppas.src.annotations.SelfRepet.detectrepet import SelfRepetition
 from sppas.src.annotations.SelfRepet.sppasrepet import sppasSelfRepet
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -203,6 +213,13 @@ class TestSelfRules(unittest.TestCase):
         self.assertFalse(r.is_relevant(0, DataSpeaker(["#"])))
         self.assertFalse(r.is_relevant(0, DataSpeaker(["toto"])))
 
+        # with stop-words in a vocabulary
+        stops = sppasVocabulary()
+        stops.add("toto")
+        r = SelfRules(stops)
+        self.assertTrue(r.is_relevant(0, DataSpeaker(["word"])))
+        self.assertFalse(r.is_relevant(0, DataSpeaker(["toto"])))
+
     def test_count_relevant(self):
         # without stop-words
         r = SelfRules()
@@ -334,3 +351,55 @@ class TestsppasSelfRepet(unittest.TestCase):
             s.set_alpha(-2)
         with self.assertRaises(ValueError):
             s.set_alpha(10)
+
+# ---------------------------------------------------------------------------
+
+
+class TestSelfRepetResources(FolderTestCase):
+    """The stop-words and the replacements of the words, read from the files of a language."""
+
+    def setUp(self):
+        super(TestSelfRepetResources, self).setUp()
+        self.write("le\neuh\n", "fra.stp")
+        self.write("mangeais manger\nyeux œil\n", "fra.lem")
+        self.write("chat\n", "ita.stp")
+        self.write("yeux 2 voir\nyeux 10 œil\nchat 3 chaton\n", "ita.lem")
+        self.repet = sppasSelfRepet()
+        self.tier = sppasTier("tokens")
+        for i, token in enumerate(("le", "chat", "mangeais", "yeux", "#")):
+            self.tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))),
+                sppasLabel(sppasTag(token)))
+
+    # -----------------------------------------------------------------------
+
+    def words(self):
+        """Return the words which are compared to find the repetitions (list of str)."""
+        return [serialize_labels(ann.get_labels()) for ann in self.repet.make_word_strain(self.tier)]
+
+    # -----------------------------------------------------------------------
+
+    def stops(self):
+        """Return if each token is a stop-word; there is no answer for a silence (list of bool)."""
+        return [ann.get_best_tag().get_typed_content() for ann in self.repet.make_stop_words(self.tier)]
+
+    # -----------------------------------------------------------------------
+
+    def test_load_resources(self):
+        """The resources of a language replace the ones of the previous language."""
+        self.repet.load_resources(self.path_of("fra.vocab"), "fra")
+        self.assertEqual(["le", "chat", "manger", "œil", "#"], self.words())
+        self.assertEqual([True, False, False, False], self.stops())
+
+        self.repet.load_resources(self.path_of("ita.vocab"), "ita")
+        self.assertEqual(["le", "chaton", "mangeais", "œil", "#"], self.words())
+        self.assertEqual([False, True, False, False], self.stops())
+
+    # -----------------------------------------------------------------------
+
+    def test_load_resources_without_files(self):
+        """The lists are empty, there is no error."""
+        self.repet.load_resources(self.path_of("fra.vocab"), "fra")
+        self.repet.load_resources(self.path_of("missing.vocab"), "und")
+        self.assertEqual(["le", "chat", "mangeais", "yeux", "#"], self.words())
+        self.assertEqual([False, False, False, False], self.stops())

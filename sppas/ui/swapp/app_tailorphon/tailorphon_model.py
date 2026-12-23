@@ -190,15 +190,17 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def tailor(self, source: str, language: str, progress: swappProcessProgress) -> None:
+    def tailor(self, source: str, language: str, code: str, progress: swappProcessProgress) -> None:
         """Tailor an existing dictionary.
 
         :param source: (str) Name of the file of the dictionary, with its path
-        :param language: (str) The language the dictionary is written for, empty if it is not known
+        :param language: (str) The language the dictionary is written for: the code of one of SPPAS, or the name of
+            a new one
+        :param code: (str) The code of a new language, empty for one of SPPAS
         :param progress: (swappProcessProgress) The progress of the process of the loading
 
         """
-        self.__tailoring.tailor(source, language, progress)
+        self.__tailoring.tailor(source, language, code, progress)
 
     # -----------------------------------------------------------------------
     # Creation

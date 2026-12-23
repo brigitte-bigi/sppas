@@ -41,6 +41,7 @@
 from __future__ import annotations
 import logging
 import os
+import re
 
 from sppas.core.config import separators
 from sppas.core.coreutils import IndexRangeException
@@ -95,6 +96,10 @@ from .tailorphon_view import swappTailorphonView
 # ---------------------------------------------------------------------------
 
 MSG_NO_REFERENCE = _("SPPAS provides no dictionary for this language.")
+MSG_NO_LANGUAGE = _("Choose the language of the dictionary, or give a new one.")
+MSG_NO_NAME_OR_CODE = _("A new language must have a name and a code.")
+MSG_WRONG_CODE = _("The code of a language has at most 8 characters: letters without accent, digits and \"_\".")
+MSG_LANGUAGE_EXISTS = _("SPPAS already provides a language with the code \"{:s}\".")
 MSG_NO_FOLDER = _("The folder of the dictionary could not be created.")
 MSG_NOT_READ = _("The dictionary can no longer be read. Open it again.")
 MSG_REPLACE = _("The dictionary that is open has changes that are not saved. Do you want to replace it?")
@@ -128,6 +133,9 @@ RESULT_COLUMNS = {
 # The number of minimal pairs above which none is shown.
 MINIMAL_PAIRS_ONLINE = 300
 MINIMAL_PAIRS_LOCAL = 50000
+
+# What the code of a new language is made of: it is the name of a file.
+CODE_PATTERN = "[A-Za-z0-9_]{1,8}"
 
 # ---------------------------------------------------------------------------
 
@@ -203,7 +211,8 @@ class swappTailorphonController:
         languages SPPAS provides, and whether the user asked to import a
         dictionary, to open one or to create one, are put in the record first.
         The form to import a dictionary, or to open one, stays when what it
-        asked was refused. An action which is not relevant shows nothing.
+        asked was refused, and the one to import a dictionary has then the
+        language the user gave. An action which is not relevant shows nothing.
 
         """
         if self.__shows_loading() is False and self.__record.is_open() is True:
@@ -222,6 +231,10 @@ class swappTailorphonController:
         self.__record.show("asked", _task)
         self.__record.show("languages", self.__model.get_langlist())
         self.__record.show("importing", _task == TASK_IMPORT)
+        if self.__record.get_task() == TASK_TAILOR_FILE:
+            self.__record.show("given", {"new": self.__record.is_new_language(),
+                                         "language": self.__record.get_language(),
+                                         "code": self.__record.get_code()})
         self.__record.show("opening", _task == TASK_OPEN)
         self.__record.show("creating", _task == TASK_CREATE)
         self.__record.show("open", self.__record.is_open() is True and self.__shows_loading() is False)
@@ -718,7 +731,7 @@ class swappTailorphonController:
             return
 
         if self.__make_folder() is True:
-            self.__load(_source, self.__record.get_language())
+            self.__load(_source)
 
     # -----------------------------------------------------------------------
 
@@ -738,9 +751,11 @@ class swappTailorphonController:
     # -----------------------------------------------------------------------
 
     def __import(self) -> None:
-        """Load the file the user gave, written for the language they chose.
+        """Load the file the user gave, written for the language they gave.
 
-        A dictionary is imported only when the server is the local one.
+        A dictionary is imported only when the server is the local one, and
+        when its language is one of SPPAS, or a new one whose code is not the
+        one of a language of SPPAS.
 
         """
         if (TASK_IMPORT in self.get_relevant_actions()) is False:
@@ -753,8 +768,40 @@ class swappTailorphonController:
             self.__record.show("error", MSG_ONE_EXPECTED)
             return
 
+        _refused = self.__get_refused_language()
+        if len(_refused) > 0:
+            self.__record.show("error", _refused)
+            return
+
         if self.__make_folder() is True:
-            self.__load(_given[0], self.__record.get_language())
+            self.__load(_given[0])
+
+    # -----------------------------------------------------------------------
+
+    def __get_refused_language(self) -> str:
+        """Return why a dictionary can't be imported for the language the user gave.
+
+        Two codes which differ only by the case are the same one: their files
+        can be the same file.
+
+        :return: (str) Empty if it can
+
+        """
+        _languages = self.__model.get_langlist()
+        if self.__record.is_new_language() is False:
+            if (self.__record.get_language() in _languages) is False:
+                return MSG_NO_LANGUAGE
+            return ""
+
+        if len(self.__record.get_language()) == 0 or len(self.__record.get_code()) == 0:
+            return MSG_NO_NAME_OR_CODE
+        if re.fullmatch(CODE_PATTERN, self.__record.get_code()) is None:
+            return MSG_WRONG_CODE
+        for _language in _languages:
+            if _language.lower() == self.__record.get_code().lower():
+                return MSG_LANGUAGE_EXISTS.format(_language)
+
+        return ""
 
     # -----------------------------------------------------------------------
 
@@ -806,14 +853,14 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
-    def __load(self, source: str, language: str) -> None:
-        """Start the process which loads a dictionary in the folder of the session.
+    def __load(self, source: str) -> None:
+        """Start the process which loads a dictionary in the folder of the session, for the language of the record.
 
         :param source: (str) Name of the file of the dictionary, with its path
-        :param language: (str) The language the dictionary is written for, empty if it is not known
 
         """
-        _process = swappProcess.start(self.__model.tailor, (source, language))
+        _process = swappProcess.start(self.__model.tailor,
+                                      (source, self.__record.get_language(), self.__record.get_code()))
         self.__record.set_open(True)
         self.__record.set_process(_process.get_name())
         self.__record.show("loading", self.__model.get_loading_message(source))

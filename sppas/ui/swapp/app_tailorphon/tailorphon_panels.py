@@ -65,7 +65,10 @@ from .tailorphon_record import ANSWER_YES
 from .tailorphon_record import DOMAINS
 from .tailorphon_record import FIELD_ANSWER
 from .tailorphon_record import FIELD_ASKING_TASK
+from .tailorphon_record import FIELD_IMPORT_CHOICE
+from .tailorphon_record import FIELD_IMPORT_CODE
 from .tailorphon_record import FIELD_IMPORT_LANGUAGE
+from .tailorphon_record import FIELD_IMPORT_NAME
 from .tailorphon_record import FIELD_N
 from .tailorphon_record import FIELD_NEW_PRONUNCIATION
 from .tailorphon_record import FIELD_OPEN_LANGUAGE
@@ -75,6 +78,8 @@ from .tailorphon_record import FIELD_RANK
 from .tailorphon_record import FIELD_THRESHOLDS
 from .tailorphon_record import FIELD_TOKEN
 from .tailorphon_record import FIELD_UNIT
+from .tailorphon_record import LANGUAGE_NEW
+from .tailorphon_record import LANGUAGE_OF_SPPAS
 from .tailorphon_record import TASK_IMPORT
 from .tailorphon_record import TASK_OPEN
 from .tailorphon_record import TASK_CREATE
@@ -149,9 +154,13 @@ ID_IMPORT_PANEL = "tailorphon_import_panel"
 ID_OPEN_PANEL = "tailorphon_open_panel"
 ID_CREATE_PANEL = "tailorphon_create_panel"
 
-# The field of the action to import a dictionary, by the name the page sends
-# it under, which is also the identifier of the field.
+# The fields of the action to import a dictionary, by the name the page sends
+# them under, which is also the identifier of the field; the one of a choice is
+# followed by its value.
 ID_IMPORT_LANGUAGE = FIELD_IMPORT_LANGUAGE
+ID_IMPORT_NAME = FIELD_IMPORT_NAME
+ID_IMPORT_CODE = FIELD_IMPORT_CODE
+ID_IMPORT_CHOICE = FIELD_IMPORT_CHOICE + "_{:s}"
 
 # The field of the action to open a dictionary, by the name the page sends
 # it under, which is also the identifier of the field.
@@ -166,6 +175,12 @@ MSG_IMPORT_DICTIONARY = _("Import a dictionary")
 MSG_OPEN_DICTIONARY = _("Open a dictionary")
 MSG_CREATE_DICTIONARY = _("Create a dictionary")
 MSG_LANGUAGE = _("Language")
+MSG_LANGUAGE_OF_DICTIONARY = _("Language of the dictionary")
+MSG_LANGUAGE_OF_SPPAS = _("A language of SPPAS")
+MSG_LANGUAGE_NEW = _("A new language")
+MSG_CHOOSE_LANGUAGE = _("Choose a language")
+MSG_LANGUAGE_NAME = _("Name of the new language")
+MSG_LANGUAGE_CODE = _("Code of the new language")
 MSG_IMPORT = _("Import")
 MSG_OPEN = _("Open")
 MSG_CREATE = _("Create")
@@ -414,19 +429,24 @@ class swappConfirmationDialog(TagNode):
 class swappImportDictionaryPanel(TagNode):
     """The action to import a dictionary, a file the user gives.
 
-    The language the dictionary is written for, and the button. It stands
-    under the section of the files, where the user gives the file. Its fields
-    belong to the form which carries the record of Tailorphon. It is hidden
-    until the user asks for it with the menu.
+    The language the dictionary is written for, and the button. The language
+    is one of SPPAS, none being chosen beforehand, or a new one, with its name
+    and its code: the user says which with a toggle group of Whakerexa, and
+    the fields of the other are disabled. It stands under the section of the
+    files, where the user gives the file. Its fields belong to the form which
+    carries the record of Tailorphon. It is hidden until the user asks for it
+    with the menu.
 
     """
 
-    def __init__(self, parent: str, languages: list, shown: bool):
+    def __init__(self, parent: str, languages: list, shown: bool, given: dict):
         """Create the action to import a dictionary.
 
         :param parent: (str) Identifier of the node the panel is appended to
         :param languages: (list of str) The languages SPPAS provides a dictionary for
         :param shown: (bool) The user asked for it with the menu
+        :param given: (dict) What the user gave: "new", True for a new language, "language", the one of SPPAS or the
+            name of the new one, and "code", the one of the new one. Empty if nothing was given
 
         """
         super(swappImportDictionaryPanel, self).__init__(parent, ID_IMPORT_PANEL, "fieldset",
@@ -435,18 +455,92 @@ class swappImportDictionaryPanel(TagNode):
             self.add_attribute("hidden", None)
         self.append_child(HTMLNode(self.identifier, None, "legend", value=MSG_IMPORT_DICTIONARY))
 
-        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_LANGUAGE,
-                                   attributes={"for": ID_IMPORT_LANGUAGE}))
-        _language = TagNode(self.identifier, ID_IMPORT_LANGUAGE, "select",
-                            attributes={"id": ID_IMPORT_LANGUAGE, "name": ID_IMPORT_LANGUAGE, "form": ID_FORM})
-        self.append_child(_language)
-        for _code in languages:
-            _language.append_child(HTMLNode(_language.identifier, None, "option", value=_code,
-                                            attributes={"value": _code}))
+        _new = given.get("new", False)
+        _language = given.get("language", "")
+        self.__append_choice(_new)
+        if _new is True:
+            self.__append_languages(languages, "", True)
+            self.__append_field(ID_IMPORT_NAME, MSG_LANGUAGE_NAME, _language, False)
+            self.__append_field(ID_IMPORT_CODE, MSG_LANGUAGE_CODE, given.get("code", ""), False)
+        else:
+            self.__append_languages(languages, _language, False)
+            self.__append_field(ID_IMPORT_NAME, MSG_LANGUAGE_NAME, "", True)
+            self.__append_field(ID_IMPORT_CODE, MSG_LANGUAGE_CODE, "", True)
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_IMPORT,
                                    attributes={"type": "submit", "form": ID_FORM, "name": "event_bake",
                                                "value": TASK_TAILOR_FILE}))
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    def __append_choice(self, new: bool) -> None:
+        """Append the choice between a language of SPPAS and a new one.
+
+        :param new: (bool) The choice is a new one
+
+        """
+        _group = TagNode(self.identifier, None, "section",
+                         attributes={"class": "toggle-group", "role": "radiogroup",
+                                     "aria-label": MSG_LANGUAGE_OF_DICTIONARY})
+        self.append_child(_group)
+
+        for _value, _text, _checked in ((LANGUAGE_OF_SPPAS, MSG_LANGUAGE_OF_SPPAS, new is False),
+                                        (LANGUAGE_NEW, MSG_LANGUAGE_NEW, new is True)):
+            _identifier = ID_IMPORT_CHOICE.format(_value)
+            _label = TagNode(_group.identifier, None, "label", attributes={"class": "menuitem", "for": _identifier})
+            _group.append_child(_label)
+            _attributes = {"type": "radio", "id": _identifier, "name": FIELD_IMPORT_CHOICE, "form": ID_FORM,
+                           "value": _value}
+            if _checked is True:
+                _attributes["checked"] = None
+            _label.append_child(EmptyNode(_label.identifier, None, "input", attributes=_attributes))
+            _label.append_child(HTMLNode(_label.identifier, None, "span", value=_text))
+
+    # -----------------------------------------------------------------------
+
+    def __append_languages(self, languages: list, chosen: str, disabled: bool) -> None:
+        """Append the languages of SPPAS, after the text which asks to choose one.
+
+        :param languages: (list of str) The languages SPPAS provides a dictionary for
+        :param chosen: (str) The one which is chosen, empty if none
+        :param disabled: (bool) The choice is a new language
+
+        """
+        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_LANGUAGE,
+                                   attributes={"for": ID_IMPORT_LANGUAGE}))
+        _select = TagNode(self.identifier, ID_IMPORT_LANGUAGE, "select",
+                          attributes={"id": ID_IMPORT_LANGUAGE, "name": ID_IMPORT_LANGUAGE, "form": ID_FORM})
+        if disabled is True:
+            _select.add_attribute("disabled", None)
+        self.append_child(_select)
+
+        _select.append_child(HTMLNode(_select.identifier, None, "option", value=MSG_CHOOSE_LANGUAGE,
+                                      attributes={"value": ""}))
+        for _code in languages:
+            _attributes = {"value": _code}
+            if _code == chosen:
+                _attributes["selected"] = None
+            _select.append_child(HTMLNode(_select.identifier, None, "option", value=_code, attributes=_attributes))
+
+    # -----------------------------------------------------------------------
+
+    def __append_field(self, identifier: str, text: str, value: str, disabled: bool) -> None:
+        """Append a field of the new language, after its label.
+
+        :param identifier: (str) The identifier of the field, which is also its name
+        :param text: (str) The text of its label
+        :param value: (str) What the user wrote in it
+        :param disabled: (bool) The choice is a language of SPPAS
+
+        """
+        self.append_child(HTMLNode(self.identifier, None, "label", value=text, attributes={"for": identifier}))
+        _attributes = {"type": "text", "id": identifier, "name": identifier, "form": ID_FORM,
+                       "value": html.escape(value, quote=True)}
+        if disabled is True:
+            _attributes["disabled"] = None
+        self.append_child(EmptyNode(self.identifier, None, "input", attributes=_attributes))
 
 # ---------------------------------------------------------------------------
 

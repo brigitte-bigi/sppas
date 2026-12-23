@@ -213,7 +213,8 @@
 				</li>
 				<li>The user is asked to confirm before losing something: deleting tiers or a
 				controlled vocabulary, losing links of the hierarchy, closing a file with unsaved
-				changes, or saving a file in a format that cannot hold all it contains.</li>
+				changes, saving a file in a format that cannot hold all it contains, or replacing a
+				file that other software modified since it was opened.</li>
 			</ul>
 
 			<h5>Seeing what the files contain</h5>
@@ -522,6 +523,8 @@
 			<li>[910] The user is asked to confirm before saving a file in a format that cannot hold
 			all it contains: they are told what would be lost, and advised of the format in which
 			nothing would be, which they can choose instead.</li>
+			<li>[911] The user is asked to confirm before saving replaces a file that other software
+			modified since it was opened.</li>
 			</ul>
 
 		</section>
@@ -575,8 +578,8 @@
 			[908], [909].</li>
 			<li><b>Description of the files</b> — [701] to [709]; [901], [904] to [906],
 			[909].</li>
-			<li><b>Creation and saving</b> — [801] to [803]; [901], [905], [909],
-			[910].</li>
+			<li><b>Creation and saving</b> — [801] to [803]; [901], [905], [909]
+			to [911].</li>
 			</ul>
 
 			<h5>Flows</h5>
@@ -611,7 +614,8 @@
 			<li><b>F8. A1 &rarr; Creation and saving</b> — the name of the file to create [801]; the
 			file to save [802], or the request to save them all [803]; yes or no, before a file is
 			saved in a format that cannot hold all it contains, or the choice of the format in which
-			nothing would be lost [910].</li>
+			nothing would be lost [910]; yes or no, before a file that other software modified is
+			replaced [911].</li>
 			<li><b>F9. A2 &rarr; Opening</b> — what each file contains [101], or why it could not be
 			opened [902].</li>
 			<li><b>F10. A3 &rarr; Filtering</b> — what the user can set [401], [402]; the filtered
@@ -621,7 +625,8 @@
 			<li><b>F12. A2 &rarr; Description of the files</b> — the controlled vocabulary created from
 			the labels of a tier [702]; why two tiers cannot be linked [904].</li>
 			<li><b>F13. A2 &rarr; Creation and saving</b> — what a file would lose in its format, and
-			the format in which nothing would be lost [910]; why a file could not be written
+			the format in which nothing would be lost [910]; whether other software modified a file
+			since it was opened [911]; why a file could not be written
 			[909].</li>
 			</ul>
 
@@ -667,7 +672,8 @@
 			question asked before deleting a vocabulary [906].</li>
 			<li><b>F29. Creation and saving &rarr; A1</b> — the created file [801]; the saved files
 			[802], [803]; the question asked before saving a file that would lose something, with what
-			would be lost and the format in which nothing would be [910].</li>
+			would be lost and the format in which nothing would be [910]; the question asked before
+			replacing a file that other software modified [911].</li>
 			<li><b>F30. Opening, Filtering, Statistics, Preparation of the tiers, Description of the
 			files, Creation and saving &rarr; A1</b> — the progress of an operation on several files
 			[901].</li>
@@ -817,6 +823,7 @@
 			it.</li>
 			<li>What could not be done, and why [909].</li>
 			<li>What a file would lose in its format [910]: A2 says it.</li>
+			<li>Whether other software modified a file since it was opened [911]: A2 says it.</li>
 			</ul>
 
 			<h5>What is not modeled, and why</h5>
@@ -898,8 +905,8 @@
 
 			<p>
 				<b>A question changes nothing.</b> When a treatment asks the user to confirm
-				[906] to [908], [910], it does nothing until they answer yes; when they answer
-				no, everything stays as it was.
+				[906] to [908], [910], [911], it does nothing until they answer yes; when they
+				answer no, everything stays as it was.
 			</p>
 
 			<p>
@@ -1626,12 +1633,14 @@
 			<li><strong>Purpose</strong>: save one modified file [802], or all of them
 			[803].</li>
 			<li><strong>Inputs</strong>: the file to save, or the request to save them all;
-			yes, no, or the choice of .xra, for each file that would lose something (F8); what
-			each file would lose in its format (F13).</li>
+			yes, no, or the choice of .xra, for each file that would lose something (F8); yes
+			or no, for each file that other software modified (F8); what each file would lose
+			in its format, and whether other software modified it (F13).</li>
 			<li><strong>Outputs</strong>: OPENED FILE (name), when the user chose .xra.</li>
 			<li><strong>Preconditions</strong>: the file contains unsaved changes (D18); when
 			its format cannot hold all it contains, the user has answered yes to the question,
-			or has chosen .xra [910].</li>
+			or has chosen .xra [910]; when other software modified the file since it was
+			opened, the user has answered yes to the question [911].</li>
 			<li><strong>Postconditions</strong>: the saved files contain no unsaved
 			changes.</li>
 			<li><strong>Rules</strong>:
@@ -1643,21 +1652,156 @@
 				<li>when the user chooses .xra, the file is written as .xra, and the annotated
 				file they had opened stays as it was; the opened file is now the .xra one, so
 				that the question is not asked again;</li>
-				<li>the files that lose nothing are saved without a question; when the user
-				answers no for a file, this file is not written, and keeps its unsaved
-				changes;</li>
+				<li>when other software modified the file since it was opened, the question
+				says that these modifications would be lost [911];</li>
+				<li>the other files are saved without a question; when the user answers no for
+				a file, this file is not written, and keeps its unsaved changes;</li>
 				<li>a file that could not be written keeps its unsaved changes, and does not
 				prevent the others from being saved.</li>
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F29, the question, for each file that would lose
-			something [910]; F21; F30 [901]; F29; F31 [905]; F29, what could not be done, and
-			why [909].</li>
+			something [910], or that other software modified [911]; F21; F30 [901]; F29; F31
+			[905]; F29, what could not be done, and why [909].</li>
 			</ul>
 
 		</section>
 
 		<!-- ------------------------------------------------------- -->
+
+	</section>
+
+</section>
+
+
+<!-- ====================== ORGANIZATIONAL LEVEL ================== -->
+
+<section class="ssection">
+<h2>Organizational level</h2>
+
+<!-- =============================================================== -->
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.5 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Organizational model of data</h3>
+
+		<p>
+		Who is in charge of each class, which procedures write it, and where it is held.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">In charge</th><th scope="col">Written by</th><th scope="col">Where it is held</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>OPENED FILE</td><td>the user</td><td>written (T01, T31); updated (T32); deleted (T02)</td><td>the deposit folder (RO1)</td></tr>
+			<tr><td>METADATA OF A FILE</td><td>the user</td><td>written (T01); written, updated, deleted (T20); deleted with their file (T02)</td><td>the deposit folder (RO1)</td></tr>
+			<tr><td>TIER</td><td>the user</td><td>written (T01, T08, T09, T13 to T15); updated (T05 to T07, T12, T16, T21, T26 to T30); deleted (T02, T15, T17)</td><td>the deposit folder (RO1)</td></tr>
+			<tr><td>METADATA OF A TIER</td><td>the user</td><td>written (T01, T13 to T15); written, updated, deleted (T18); deleted with their tier (T02, T15, T17)</td><td>the deposit folder (RO1)</td></tr>
+			<tr><td>CONTROLLED VOCABULARY</td><td>the user</td><td>written (T01, T14, T15, T21, T26); updated (T22); deleted (T02, T28)</td><td>the deposit folder (RO1)</td></tr>
+			<tr><td>TAG, in a controlled vocabulary (R7)</td><td>the user</td><td>written (T01, T14, T15, T21, T23, T26); updated (T25); deleted (T02, T24, T28)</td><td>the deposit folder (RO1)</td></tr>
+			<tr><td>ANNOTATION, LOCALIZATION, POINT IN TIME, LABEL</td><td>the user</td><td>written (T01, T08, T09, T13 to T15); the radius of the points, updated (T19); deleted with their tier (T02, T15, T17)</td><td>the deposit folder (RO1)</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		The annotated files themselves are not classes. Locally, they are on the machine of the
+		user, and they stay where they are; online, the user sends them (RO2).
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.6 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Organizational model of treatments</h3>
+
+		<p>
+		One procedure per treatment, with the same number. The user triggers all of them. They are
+		the same locally and online, so there is only one table (RO4).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">PF</th><th scope="col">What it does</th><th scope="col">Triggered by</th><th scope="col">In charge</th><th scope="col">Where</th><th scope="col">When</th><th scope="col">Nature</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1 (T01)</td><td>Open annotated files</td><td>E1</td><td>the user</td><td>the server; online, the files come from the machine of the user (RO2)</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF2 (T02)</td><td>Close the files</td><td>E2</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF3 (T03)</td><td>See what an opened file contains</td><td>E3</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF4 (T04)</td><td>See the annotations of the chosen tiers</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF5 (T05)</td><td>Choose a tier</td><td>E5</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF6 (T06)</td><td>Choose the tiers whose name matches a pattern</td><td>E6</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF7 (T07)</td><td>Choose no tier at all</td><td>E7</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF8 (T08)</td><td>Filter the annotations on their own properties</td><td>E8</td><td>the user</td><td>the server; A3 filters</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF9 (T09)</td><td>Filter the annotations on their time relation with another tier</td><td>E9</td><td>the user</td><td>the server; A3 filters</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF10 (T10)</td><td>Obtain the statistics</td><td>E10</td><td>the user</td><td>the server; A4 computes</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF11 (T11)</td><td>Save the statistics</td><td>E11</td><td>the user</td><td>the server; online, then the machine of the user, who downloads them (RO3)</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF12 (T12)</td><td>Rename the tiers</td><td>E12</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF13 (T13)</td><td>Copy the tiers in their file</td><td>E13</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF14 (T14)</td><td>Copy the tiers to other files</td><td>E14</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF15 (T15)</td><td>Move the tiers to other files</td><td>E15</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational, for the question; then automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF16 (T16)</td><td>Move the tiers up or down</td><td>E16</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF17 (T17)</td><td>Delete the tiers</td><td>E17</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational, for the question; then automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF18 (T18)</td><td>Modify the metadata of the tiers</td><td>E18</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF19 (T19)</td><td>Set the radius</td><td>E19</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational, for the question; then automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF20 (T20)</td><td>Modify the metadata of a file</td><td>E20</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF21 (T21)</td><td>Create a controlled vocabulary</td><td>E21</td><td>the user</td><td>the server; A2 creates it from the labels of a tier</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF22 (T22)</td><td>Modify the description of a controlled vocabulary</td><td>E22</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF23 (T23)</td><td>Add a tag to the controlled vocabularies of the tiers</td><td>E23</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF24 (T24)</td><td>Remove a tag from the controlled vocabularies of the tiers</td><td>E24</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF25 (T25)</td><td>Modify the description of a tag</td><td>E25</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF26 (T26)</td><td>Associate a controlled vocabulary with the tiers</td><td>E26</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF27 (T27)</td><td>Dissociate the tiers from their controlled vocabulary</td><td>E27</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
+			<tr><td>PF28 (T28)</td><td>Delete a controlled vocabulary</td><td>E28</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF29 (T29)</td><td>Link a tier to its parent</td><td>E29</td><td>the user</td><td>the server; A2 says whether the tiers can be linked</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF30 (T30)</td><td>Remove the link between a tier and its parent</td><td>E30</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF31 (T31)</td><td>Create an annotated file</td><td>E31</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF32 (T32)</td><td>Save the files</td><td>E32</td><td>the user</td><td>the server; online, then the machine of the user, who downloads the files (RO3)</td><td>whenever the user asks</td><td>conversational, for the question; then automated: a long process, followed by its progress [901]</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.7 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Rules of organization</h3>
+
+		<ul>
+		<li><b>RO1</b> — The opened files are held on the server, with their unsaved changes, in a
+		deposit folder that belongs to this user only. The procedures change them there; only PF32
+		writes the annotated files.</li>
+		<li><b>RO2</b> — The annotated files are given through the files service. Locally, the user
+		chooses them on their machine, whatever their size. Online, the user sends them: the page
+		says beforehand which size is accepted, and a file that is refused is among those that could
+		not be opened [902].</li>
+		<li><b>RO3</b> — Locally, saving a file replaces the annotated file, where it is; when other
+		software modified this file since it was opened, the user is asked to confirm first [911]. A
+		file that is not on the machine yet is written in the folder and under the name the user
+		chooses: a created file [801], a file saved as .xra [910], the statistics [503]. A file that
+		is already there under this name is not replaced unless the user confirms. Online, saving is
+		a download: the annotated file on the machine of the user is not changed. Files saved
+		together [803] are one download. The statistics are downloaded too [503].</li>
+		<li><b>RO4</b> — Locally and online, the procedures and the needs are the same, except
+		[911], which is needed only locally. Three things differ: how the files are given (RO2), how
+		they are saved (RO3), and how long they stay (RO5).</li>
+		<li><b>RO5</b> — Locally, the opened files stay until the user closes them. Online, they
+		stay on the server for a limited time after the last request. The page says until when,
+		warns the user before the end, and lets them keep the files longer. After the end, the
+		opened files and their unsaved changes are lost, and the user is told so.</li>
+		<li><b>RO6</b> — During a long process, the page shows its progress [901], and nothing else
+		can be started.</li>
+		<li><b>RO7</b> — Every rule is applied on the server, where A2, A3 and A4 are too. The page
+		shows what the server answers, and computes nothing.</li>
+		</ul>
 
 	</section>
 

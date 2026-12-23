@@ -231,6 +231,20 @@ class TestNgramsModel(unittest.TestCase):
         self.assertEqual(ngramcounter.get_count(START_SENT_SYMBOL+' a'), 3)
         self.assertEqual(ngramcounter.get_count('b ' + END_SENT_SYMBOL), 3)
 
+    def testVocab(self):
+        vocab_file = os.path.join(TEMP, "words.vocab")
+        with open(vocab_file, "w") as fd:
+            fd.write("a\nb\nc\n")
+        model = sppasNgramsModel(2)
+        model.set_vocab(vocab_file)
+        model.count(self.corpusfile)
+        ngramcounter = model._ngramcounts[0]
+        self.assertEqual(ngramcounter.get_count('a'), 15)
+        self.assertEqual(ngramcounter.get_count('d'), 0)
+        self.assertEqual(ngramcounter.get_count(symbols.unk), 3)
+        ngramcounter = model._ngramcounts[1]
+        self.assertEqual(ngramcounter.get_count(symbols.unk + ' c'), 2)
+
     def testShave(self):
         model = sppasNgramsModel(2)
         model.count(self.corpusfile)

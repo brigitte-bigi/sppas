@@ -42,11 +42,13 @@
 import unittest
 
 from sppas.src.resources.resourcesexc import FileIOError
+from sppas.src.resources.resourcesexc import FileUnicodeError
 from sppas.src.resources.resourcesexc import FileFormatError
 from sppas.src.resources.resourcesexc import NgramRangeError
 from sppas.src.resources.resourcesexc import GapRangeError
 from sppas.src.resources.resourcesexc import ScoreRangeError
 from sppas.src.resources.resourcesexc import DumpExtensionError
+from sppas.src.resources.resourcesexc import PositiveValueError
 
 # ---------------------------------------------------------------------------
 
@@ -90,3 +92,29 @@ class TestExceptions(unittest.TestCase):
         except Exception as e:
             self.assertTrue(isinstance(e, ScoreRangeError))
             self.assertTrue("5024" in str(e))
+
+    def test_what_is_said(self):
+        """The number of the error and what is given are in the text, and the type is the expected one."""
+        for exception, error_type, said in (
+                (FileUnicodeError("été.dict"), UnicodeDecodeError, ("5005", "été.dict")),
+                (FileUnicodeError(filename="été.dict"), UnicodeDecodeError, ("5005", "été.dict")),
+                (FileIOError("été.dict"), Exception, ("5010", "été.dict")),
+                (FileFormatError("12", "a line"), ValueError, ("5015", "12", "a line")),
+                (NgramRangeError(8, "9"), ValueError, ("5020", "8", "9")),
+                (GapRangeError(4, "7"), ValueError, ("5022", "4", "7")),
+                (ScoreRangeError("3"), ValueError, ("5024", "3.0")),
+                (DumpExtensionError(".doc"), ValueError, ("5030", ".doc")),
+                (PositiveValueError(count=-2), ValueError, ("5040", "-2"))):
+            self.assertIsInstance(exception, error_type)
+            for text in said:
+                self.assertIn(text, str(exception))
+            self.assertNotIn("{", str(exception))
+
+    def test_a_number_is_expected(self):
+        """The errors on a number, or on the number of a line, are given one."""
+        for error_type, given in ((FileFormatError, ("a", "line")), (NgramRangeError, (8, "a")),
+                                  (NgramRangeError, ("a", 8)), (GapRangeError, (4, "a")),
+                                  (GapRangeError, ("a", 4)), (ScoreRangeError, ("a",))):
+            with self.assertRaises(ValueError) as raised:
+                error_type(*given)
+            self.assertIs(ValueError, type(raised.exception))

@@ -82,11 +82,15 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_record import swappTailorphonRecor
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import INTERVAL_DISTANT_MS
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import INTERVAL_LOCAL_MS
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import swappTailorphonView
+from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_LANGUAGE_EXISTS
+from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NO_LANGUAGE
+from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NO_NAME_OR_CODE
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NO_REFERENCE
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NOT_IN_HISTORY
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NOT_READ
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_NOT_WRITTEN
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_REPLACE
+from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_WRONG_CODE
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_WRONG_N
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import MSG_WRONG_THRESHOLDS
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import swappTailorphonController
@@ -149,7 +153,13 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_OPEN_LANGUAGE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_IMPORT_LANGUAGE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_ANSWER
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_ASKING_TASK
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_CARRIED_CODE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_CARRIED_LANGUAGE
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_IMPORT_CHOICE
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_IMPORT_CODE
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_IMPORT_NAME
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import LANGUAGE_NEW
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import LANGUAGE_OF_SPPAS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import ANSWER_NO
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import ANSWER_YES
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_IMPORT
@@ -1213,6 +1223,44 @@ class TestTailorphonRecord(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_a_new_language(self):
+        """Its name and its code are read when it is the choice, and the language of SPPAS otherwise."""
+        record = swappTailorphonRecord()
+        transmitted = {FIELD_IMPORT_CHOICE: LANGUAGE_NEW, FIELD_IMPORT_LANGUAGE: "fra", FIELD_IMPORT_NAME: " Gallo ",
+                       FIELD_IMPORT_CODE: " gal ", "event_bake": TASK_TAILOR_FILE}
+        record.parse(transmitted)
+        self.assertEqual((True, "Gallo", "gal"), (record.is_new_language(), record.get_language(), record.get_code()))
+
+        transmitted[FIELD_IMPORT_CHOICE] = LANGUAGE_OF_SPPAS
+        record.parse(transmitted)
+        self.assertEqual((False, "fra", ""), (record.is_new_language(), record.get_language(), record.get_code()))
+
+        # It is the choice of the action to import a dictionary only.
+        transmitted[FIELD_IMPORT_CHOICE] = LANGUAGE_NEW
+        transmitted[FIELD_OPEN_LANGUAGE] = "eng"
+        transmitted["event_bake"] = TASK_TAILOR
+        record.parse(transmitted)
+        self.assertEqual((False, "eng", ""), (record.is_new_language(), record.get_language(), record.get_code()))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_question_carries_a_new_language(self):
+        """Its name and its code are given again with the answer, even if one of them is missing."""
+        for name, code in (("Gallo", "gal"), ("fra", ""), ("", "")):
+            record = swappTailorphonRecord()
+            record.parse({FIELD_IMPORT_CHOICE: LANGUAGE_NEW, FIELD_IMPORT_NAME: name, FIELD_IMPORT_CODE: code,
+                          "event_bake": TASK_TAILOR_FILE})
+            record.show("question", "Is it replaced?")
+            carried = record.serialize()
+            self.assertEqual({FIELD_ASKING_TASK: TASK_TAILOR_FILE, FIELD_CARRIED_LANGUAGE: name,
+                              FIELD_CARRIED_CODE: code}, carried)
+            carried[FIELD_ANSWER] = ANSWER_YES
+            record = swappTailorphonRecord()
+            record.parse(carried)
+            self.assertEqual((True, name, code), (record.is_new_language(), record.get_language(), record.get_code()))
+
+    # -----------------------------------------------------------------------
+
     def test_the_answer_to_a_question(self):
         """The task which asked it is asked again, with what it carried; without an answer, it is not."""
         record = swappTailorphonRecord()
@@ -1476,20 +1524,46 @@ class TestTailorphonViewController(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_the_action_to_import_a_dictionary(self):
-        """The languages given, and the button; every field belongs to the form."""
-        panel = swappImportDictionaryPanel(self.tree.body_main.identifier, ["eng", "fra"], True).serialize()
+        """The choice, the languages, none being chosen, the name, the code and the button; all belong to the form."""
+        parent = self.tree.body_main.identifier
+        panel = swappImportDictionaryPanel(parent, ["eng", "fra"], True, dict()).serialize()
         self.assertTrue(panel.strip().startswith('<fieldset id="{}">'.format(ID_IMPORT_PANEL)))
         self.assertIn("Import a dictionary", panel)
-        self.assertIn('<label for="{}">'.format(ID_IMPORT_LANGUAGE), panel)
+        self.assertIn('class="toggle-group" role="radiogroup" aria-label=', panel)
+        self.assertEqual(2, panel.count('type="radio"'))
+        for identifier in (ID_IMPORT_LANGUAGE, FIELD_IMPORT_NAME, FIELD_IMPORT_CODE):
+            self.assertIn('<label for="{}">'.format(identifier), panel)
         self.assertIn('<select id="{0}" name="{0}" form="{1}">'.format(ID_IMPORT_LANGUAGE, ID_FORM), panel)
+        self.assertIn('<option value="">', panel)
         self.assertIn('<option value="eng">', panel)
         self.assertIn('<option value="fra">', panel)
+        self.assertNotIn("selected", panel)
         self.assertIn('<button type="submit" form="{}" name="event_bake" value="{}">'.format(ID_FORM,
                                                                                             TASK_TAILOR_FILE), panel)
 
+        # What does not belong to the choice is disabled, and is not sent.
+        self.assertEqual({FIELD_IMPORT_CHOICE: LANGUAGE_OF_SPPAS, FIELD_IMPORT_LANGUAGE: ""},
+                         swappPageFields(panel).fields_of(ID_FORM))
+
         # Hidden until the user asks for it with the menu.
-        panel = swappImportDictionaryPanel(self.tree.body_main.identifier, list(), False).serialize()
+        panel = swappImportDictionaryPanel(parent, list(), False, dict()).serialize()
         self.assertTrue(panel.strip().startswith('<fieldset id="{}" hidden>'.format(ID_IMPORT_PANEL)))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_action_to_import_a_dictionary_with_what_was_given(self):
+        """The language of SPPAS is chosen, or the name and the code of the new one are written."""
+        parent = self.tree.body_main.identifier
+        given = {"new": False, "language": "fra", "code": ""}
+        panel = swappImportDictionaryPanel(parent, ["eng", "fra"], True, given).serialize()
+        self.assertIn('<option value="fra" selected>', panel)
+        self.assertEqual(1, panel.count("selected"))
+
+        given = {"new": True, "language": 'G"<allo', "code": "FRA"}
+        panel = swappImportDictionaryPanel(parent, ["eng", "fra"], True, given).serialize()
+        self.assertNotIn("selected", panel)
+        self.assertEqual({FIELD_IMPORT_CHOICE: LANGUAGE_NEW, FIELD_IMPORT_NAME: 'G"<allo', FIELD_IMPORT_CODE: "FRA"},
+                         swappPageFields(panel).fields_of(ID_FORM))
 
     # -----------------------------------------------------------------------
 
@@ -1703,6 +1777,22 @@ class TestTailorphonRequests(unittest.TestCase):
         events[FIELD_IMPORT_LANGUAGE] = language
 
         return self.recipe.bake(events)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def give_new_language(events: dict, name: str, code: str) -> None:
+        """Write a new language in the fields of the action to import a dictionary, as TailorphonManager has them sent.
+
+        :param events: (dict) What the form sends, which is changed
+        :param name: (str) The name of the language
+        :param code: (str) The code of the language
+
+        """
+        events[FIELD_IMPORT_CHOICE] = LANGUAGE_NEW
+        events.pop(FIELD_IMPORT_LANGUAGE, None)
+        events[FIELD_IMPORT_NAME] = name
+        events[FIELD_IMPORT_CODE] = code
 
     # -----------------------------------------------------------------------
 
@@ -2183,6 +2273,7 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertIn("2 minimal pairs were found.", answered["dialog"])
             self.assertNotIn("<table", answered["dialog"])
         with mock.patch.object(swapp_settings, "served_locally", False), mock.patch(limit.format("ONLINE"), 1):
+            shutil.copytree(self.space, swappDepositSettings().space)
             self.assertNotIn("<table", self.ask(page, TASK_MINIMAL_PAIRS, dict())["dialog"])
 
     # -----------------------------------------------------------------------
@@ -2220,7 +2311,7 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertIn("fra.dict — what you see is saved", page)
             self.assertNotIn(self.dict, page)
             fields = swappPageFields(page).fields_of(ID_FORM)
-            self.assertEqual([fields[FIELD_DEPOSIT_FOLDER]], os.listdir(self.space))
+            self.assertEqual([fields[FIELD_DEPOSIT_FOLDER]], os.listdir(swappDepositSettings().space))
 
             # The provision of files was given the same one, and transmits it too.
             self.assertEqual(fields[FIELD_DEPOSIT_FOLDER], swappPageFields(page).hidden()["deposit_folder"])
@@ -2288,7 +2379,7 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn('<fieldset id="{}">'.format(ID_IMPORT_PANEL), page)
         self.assertNotIn('id="progress_section"', page)
         events = swappPageFields(page).submitted("event_bake", TASK_TAILOR_FILE)
-        self.assertIn(events[FIELD_IMPORT_LANGUAGE], ("eng", "fra"))
+        self.assertEqual("", events[FIELD_IMPORT_LANGUAGE])
         events[FIELD_IMPORT_LANGUAGE] = "fra"
         page = self.recipe.bake(events)
         self.assertEqual(1, self.asked)
@@ -2325,6 +2416,96 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn(MSG_ONE_EXPECTED, TestTailorphonRequests.said(page))
         self.assertIn('<fieldset id="{}">'.format(ID_IMPORT_PANEL), page)
         self.assertIn('<th scope="row">small</th>', page)
+
+    # -----------------------------------------------------------------------
+
+    def test_import_for_a_new_language(self):
+        """Its name and its code are written with the dictionary, and stay when it is changed."""
+        self.chosen = self.imported
+        page = self.press(self.recipe.bake(dict()), TASK_IMPORT)
+        events = swappPageFields(page).submitted("event_bake", TASK_TAILOR_FILE)
+        TestTailorphonRequests.give_new_language(events, "Gallo", "gal")
+        page = self.loaded(self.recipe.bake(events))
+        self.assertEqual("", TestTailorphonRequests.said(page))
+        self.assertIn('<th scope="row">chat</th>', page)
+        folder = swappModelFolder(swappPageFields(page).fields_of(ID_FORM)[FIELD_DEPOSIT_FOLDER])
+        self.assertEqual((self.imported, True, "Gallo", "gal"), folder.read_state())
+
+        # The code can have uppercase letters, digits and underscores, and 8 characters.
+        events = swappPageFields(self.press(page, TASK_IMPORT)).submitted("event_bake", TASK_TAILOR_FILE)
+        TestTailorphonRequests.give_new_language(events, "Gallo de l'est", "Gal_2026")
+        page = self.loaded(self.recipe.bake(events))
+        self.assertEqual("", TestTailorphonRequests.said(page))
+        self.assertEqual((self.imported, True, "Gallo de l'est", "Gal_2026"), folder.read_state())
+        events = swappPageFields(self.press(page, TASK_IMPORT)).submitted("event_bake", TASK_TAILOR_FILE)
+        TestTailorphonRequests.give_new_language(events, "Gallo", "gal")
+        page = self.loaded(self.recipe.bake(events))
+
+        self.ask(page, TASK_ADD_TOKEN, {FIELD_TOKEN: "vil", FIELD_PRONUNCIATIONS.format(1): "v i l"})
+        self.assertEqual((self.imported, False, "Gallo", "gal"), folder.read_state())
+
+        # Nothing is left of it in the form, the next time it is asked for.
+        fields = swappPageFields(self.press(page, TASK_IMPORT)).submitted("event_bake", TASK_TAILOR_FILE)
+        self.assertEqual((LANGUAGE_OF_SPPAS, ""), (fields[FIELD_IMPORT_CHOICE], fields[FIELD_IMPORT_LANGUAGE]))
+        self.assertNotIn(FIELD_IMPORT_NAME, fields)
+
+    # -----------------------------------------------------------------------
+
+    def test_import_without_a_language(self):
+        """It is refused, nothing is written, and the form stays."""
+        self.chosen = self.imported
+        page = self.press(self.recipe.bake(dict()), TASK_IMPORT)
+        for language in ("", "xxx"):
+            events = swappPageFields(page).submitted("event_bake", TASK_TAILOR_FILE)
+            events[FIELD_IMPORT_LANGUAGE] = language
+            page = self.recipe.bake(events)
+            self.assertIn(MSG_NO_LANGUAGE, TestTailorphonRequests.said(page))
+            self.assertIn('<fieldset id="{}">'.format(ID_IMPORT_PANEL), page)
+            self.assertNotIn('id="progress_section"', page)
+        folder = swappModelFolder(swappPageFields(page).fields_of(ID_FORM)[FIELD_DEPOSIT_FOLDER])
+        self.assertFalse(folder.has_dictionary())
+
+    # -----------------------------------------------------------------------
+
+    def test_import_for_a_new_language_which_is_refused(self):
+        """A name and a code are required; the code is well written, and is not the one of a language of SPPAS."""
+        self.chosen = self.imported
+        page = self.press(self.recipe.bake(dict()), TASK_IMPORT)
+        for name, code, expected in (("", "gal", MSG_NO_NAME_OR_CODE), ("fra", "", MSG_NO_NAME_OR_CODE),
+                                     ("Gallo", "  ", MSG_NO_NAME_OR_CODE),
+                                     ("Gallo", "../gal", MSG_WRONG_CODE), ("Gallo", "gal-bzh", MSG_WRONG_CODE),
+                                     ("Gallo", "gal bzh", MSG_WRONG_CODE), ("Gallo", "gàl", MSG_WRONG_CODE),
+                                     ("Gallo", "gal.", MSG_WRONG_CODE), ("Gallo", "gal\u0663", MSG_WRONG_CODE),
+                                     ("Gallo", "gal_20261", MSG_WRONG_CODE),
+                                     ("Gallo", "fra", MSG_LANGUAGE_EXISTS.format("fra")),
+                                     ("Gallo", " FRA ", MSG_LANGUAGE_EXISTS.format("fra"))):
+            events = swappPageFields(page).submitted("event_bake", TASK_TAILOR_FILE)
+            TestTailorphonRequests.give_new_language(events, name, code)
+            page = self.recipe.bake(events)
+            self.assertIn(html.escape(expected), TestTailorphonRequests.said(page))
+            self.assertNotIn('id="progress_section"', page)
+
+            # What the user wrote stays in the form.
+            fields = swappPageFields(page).submitted("event_bake", TASK_TAILOR_FILE)
+            self.assertEqual((LANGUAGE_NEW, name, code.strip()),
+                             (fields[FIELD_IMPORT_CHOICE], fields[FIELD_IMPORT_NAME], fields[FIELD_IMPORT_CODE]))
+        folder = swappModelFolder(swappPageFields(page).fields_of(ID_FORM)[FIELD_DEPOSIT_FOLDER])
+        self.assertFalse(folder.has_dictionary())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_question_carries_a_new_language(self):
+        """The dictionary which replaces the one which is not saved is written for it."""
+        self.chosen = self.imported
+        page, folder = self.changed()
+        events = swappPageFields(self.press(page, TASK_IMPORT)).submitted("event_bake", TASK_TAILOR_FILE)
+        TestTailorphonRequests.give_new_language(events, "Gallo", "gal")
+        asked = self.recipe.bake(events)
+        self.assertIn(MSG_REPLACE, asked)
+        self.assertEqual("fra", folder.read_state()[2])
+        page = self.loaded(self.recipe.bake(swappPageFields(asked).submitted(FIELD_ANSWER, ANSWER_YES)))
+        self.assertEqual("", TestTailorphonRequests.said(page))
+        self.assertEqual((self.imported, True, "Gallo", "gal"), folder.read_state())
 
     # -----------------------------------------------------------------------
 
@@ -2429,10 +2610,10 @@ class TestTailorphonRequests(unittest.TestCase):
 
     def test_no_deposit_folder_is_left(self):
         """It is said, and nothing is loaded."""
-        for _i in range(swappDepositSettings().max_folders):
-            self.assertGreater(len(swappDepositSpace().ask_for_deposit_folder()[0]), 0)
         self.chosen = self.imported
-        page = self.press(self.recipe.bake(dict()), TASK_IMPORT)
+        page = self.recipe.bake(dict())
+        with mock.patch.object(swappDepositSpace, "ask_for_deposit_folder", return_value=("", 60.)):
+            page = self.press(page, TASK_IMPORT)
         self.assertIn(MSG_NO_DEPOSIT_FOLDER, TestTailorphonRequests.said(page))
         self.assertNotIn('id="progress_section"', page)
         self.assertEqual(0, self.asked)

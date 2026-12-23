@@ -54,6 +54,7 @@ from ..swapp_base.swapp_process import PROCESS_FIELD
 from ..swapp_base.swapp_view import swappBaseView
 
 from .tailorphon_record import FIELD_ASKING_TASK
+from .tailorphon_record import FIELD_CARRIED_CODE
 from .tailorphon_record import FIELD_CARRIED_LANGUAGE
 from .tailorphon_record import TASK_CREATE
 from .tailorphon_record import TASK_OPEN
@@ -228,7 +229,10 @@ class swappTailorphonView(swappBaseView):
         _process = _carried.pop(PROCESS_FIELD, "")
         # What the task which asks a question carried stands with the question.
         _asking = _carried.pop(FIELD_ASKING_TASK, "")
-        _language = _carried.pop(FIELD_CARRIED_LANGUAGE, "")
+        _with_question = dict()
+        for _name in (FIELD_CARRIED_LANGUAGE, FIELD_CARRIED_CODE):
+            if _name in _carried:
+                _with_question[_name] = _carried.pop(_name)
         for _name in _carried:
             _menu.append_child(EmptyNode(_menu.identifier, None, "input",
                                          attributes={"type": "hidden", "name": _name,
@@ -236,7 +240,7 @@ class swappTailorphonView(swappBaseView):
 
         if "question" in _shown:
             _main.append_child(swappConfirmationDialog(_main.identifier, _shown["question"], _asking,
-                                                       {FIELD_CARRIED_LANGUAGE: _language}))
+                                                       _with_question))
 
         self.__files = TagNode(_main.identifier, ID_FILES, "section", attributes={"id": ID_FILES})
         if _shown.get("importing", False) is False:
@@ -244,7 +248,8 @@ class swappTailorphonView(swappBaseView):
         _main.append_child(self.__files)
 
         _main.append_child(swappImportDictionaryPanel(_main.identifier, _shown.get("languages", list()),
-                                                      _shown.get("importing", False)))
+                                                      _shown.get("importing", False),
+                                                      _shown.get("given", dict())))
         _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
                                                     _shown.get("opening", False)))
         _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))

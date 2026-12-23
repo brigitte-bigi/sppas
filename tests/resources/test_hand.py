@@ -41,11 +41,17 @@
 
 import os
 import unittest
+from unittest import mock
 
 from sppas.core.coreutils import NegativeValueError
 from sppas.core.coreutils import IndexRangeException
+from sppas.core.coreutils import sppasEnableFeatureError
+from sppas.core.coreutils import sppasIOError
 
+from sppas.src.resources.hand import NB_SHAPES
 from sppas.src.resources.hand import sppasHandResource
+
+from tests.resources.folder_case import FolderTestCase
 
 # ----------------------------------------------------------------------------
 
@@ -201,3 +207,170 @@ class TestHandResource(unittest.TestCase):
         self.__handResource.clear_hands_resources()
         self.__handResource.automatic_loading()
         self.assertEqual(2, len(self.__handResource))
+
+# ----------------------------------------------------------------------------
+
+
+class TestHandFiles(FolderTestCase):
+    """The hands sets sppasHandResource loads, in a temporary folder of resources."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch("sppas.src.resources.hand.paths", mock.Mock(resources=self.folder))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.mkdir(self.path_of("cuedspeech"))
+        self.hands = sppasHandResource()
+
+    # ----------------------------------------------------------------------------
+
+    def path_of_hand(self, name):
+        """Return the name of a file of a hands set, with its path."""
+        return self.path_of(os.path.join("cuedspeech", name))
+
+    # ----------------------------------------------------------------------------
+
+    def create(self, prefix, postfix="-hands", image=".png", sights=".xra"):
+        """Create the files of a hands set; return the names of its images, and the ones of its sights."""
+        images = list()
+        annotations = list()
+        for i in range(NB_SHAPES):
+            images.append(self.path_of_hand("{:s}_{:d}{:s}".format(prefix, i, image)))
+            annotations.append(self.path_of_hand("{:s}_{:d}{:s}{:s}".format(prefix, i, postfix, sights)))
+        for filename in images + annotations:
+            self.write("", filename)
+
+        return images, annotations
+
+    # ----------------------------------------------------------------------------
+
+    def test_load(self):
+        """Each shape has its image and its sights, in the order of the shapes."""
+        images, sights = self.create("one")
+        other_images, other_sights = self.create("two", "-sights", ".jpg", ".csv")
+        self.hands.load_hand_set("one")
+        self.hands.load_hand_set("two", "-sights")
+        self.assertEqual(["one", "two"], self.hands.get_hand_sets_identifiers())
+        self.assertEqual(2, len(self.hands))
+        self.assertEqual(images, self.hands.get_hand_images("one"))
+        self.assertEqual(sights, self.hands.get_hands_sights("one"))
+        for i in range(NB_SHAPES):
+            self.assertEqual(images[i], self.hands.get_shape("one", i))
+            self.assertEqual(sights[i], self.hands.get_sights("one", i))
+            self.assertEqual(other_images[i], self.hands.get_shape("two", i))
+            self.assertEqual(other_sights[i], self.hands.get_sights("two", i))
+
+        # Loaded again, the set is there once.
+        self.hands.load_hand_set("one")
+        self.assertEqual(2, len(self.hands))
+
+    # ----------------------------------------------------------------------------
+
+    def test_the_preferred_files(self):
+        """A PNG image is preferred to a JPEG one, and an XRA file to a CSV one."""
+        self.create("one", "-hands", ".jpg", ".csv")
+        images, sights = self.create("one")
+        self.hands.load_hand_set("one")
+        self.assertEqual(images, self.hands.get_hand_images("one"))
+        self.assertEqual(sights, self.hands.get_hands_sights("one"))
+
+    # ----------------------------------------------------------------------------
+
+    def test_a_missing_file(self):
+        """The hands set is not loaded, and the other ones are still there."""
+        self.create("one")
+        self.hands.load_hand_set("one")
+        images, sights = self.create("two")
+        for filename, said in ((images[8], "image"), (sights[0], "annotation")):
+            os.remove(filename)
+            with self.assertRaises(sppasIOError) as raised:
+                self.hands.load_hand_set("two")
+            self.assertIn("Missing " + said + " file two_", str(raised.exception))
+            self.assertEqual(["one"], self.hands.get_hand_sets_identifiers())
+            self.write("", filename)
+        self.hands.load_hand_set("two")
+
+        with self.assertRaises(sppasIOError):
+            self.hands.load_hand_set("one", "-sights")
+
+    # ----------------------------------------------------------------------------
+
+    def test_an_index_which_is_not_a_shape(self):
+        """It is refused, whether the hands set is loaded or not."""
+        self.create("one")
+        self.hands.load_hand_set("one")
+        for getter in (self.hands.get_shape, self.hands.get_sights):
+            for identifier in ("one", "missing"):
+                with self.assertRaises(NegativeValueError) as raised:
+                    getter(identifier, -1)
+                self.assertIn("-1", str(raised.exception))
+                with self.assertRaises(IndexRangeException) as raised:
+                    getter(identifier, NB_SHAPES + 1)
+                self.assertIn(str(NB_SHAPES + 1), str(raised.exception))
+            self.assertIsNone(getter("missing", 0))
+
+    # ----------------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_the_index_after_the_last_shape(self):
+        """It is refused like the next ones."""
+        self.create("one")
+        self.hands.load_hand_set("one")
+        for getter in (self.hands.get_shape, self.hands.get_sights):
+            with self.assertRaises(IndexRangeException):
+                getter("one", NB_SHAPES)
+
+    # ----------------------------------------------------------------------------
+
+    def test_automatic_loading(self):
+        """The complete hands sets are loaded; the other ones are logged, and the other files are ignored."""
+        self.create("one")
+        self.create("two", "-sights")
+        os.remove(self.create("three")[0][4])
+        for name in ("README.txt", "one.png", "four_9.png", "f5_0.png", "_0.png", "six_0"):
+            self.write("", self.path_of_hand(name))
+        names = sorted(os.listdir(self.path_of("cuedspeech")))
+        with mock.patch("os.listdir", return_value=names):
+            with self.assertLogs(level="WARNING") as logs:
+                self.hands.automatic_loading()
+        self.assertEqual(["one", "two"], sorted(self.hands.get_hand_sets_identifiers()))
+        self.assertIn("three", "".join(logs.output))
+
+        self.hands.clear_hands_resources()
+        self.assertEqual(0, len(self.hands))
+        self.assertIsNone(self.hands.get_hand_images("one"))
+        self.assertIsNone(self.hands.get_hands_sights("one"))
+
+    # ----------------------------------------------------------------------------
+
+    def test_a_set_which_is_loaded(self):
+        """The automatic loading does not load it again."""
+        self.create("one", "-sights")
+        images, sights = self.create("one")
+        self.hands.load_hand_set("one", "-sights")
+        loaded = self.hands.get_hands_sights("one")
+        self.hands.automatic_loading()
+        self.assertEqual(loaded, self.hands.get_hands_sights("one"))
+        self.assertNotEqual(sights, loaded)
+
+    # ----------------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_complete_set_is_not_logged(self):
+        """Whatever the order in which the system gives the files."""
+        self.create("one")
+        names = sorted(os.listdir(self.path_of("cuedspeech")), reverse=True)
+        with mock.patch("os.listdir", return_value=names):
+            with mock.patch("logging.warning") as logged:
+                self.hands.automatic_loading()
+        self.assertEqual(["one"], self.hands.get_hand_sets_identifiers())
+        self.assertEqual(0, logged.call_count)
+
+    # ----------------------------------------------------------------------------
+
+    def test_a_missing_folder(self):
+        """The feature is not enabled."""
+        os.rmdir(self.path_of("cuedspeech"))
+        with self.assertRaises(sppasEnableFeatureError) as raised:
+            self.hands.automatic_loading()
+        self.assertIn("cuedspeech", str(raised.exception))

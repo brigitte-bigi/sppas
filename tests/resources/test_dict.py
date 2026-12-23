@@ -47,6 +47,7 @@ import warnings
 from unittest import mock
 
 from sppas.core.config import paths
+from sppas.core.config import symbols
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
@@ -58,8 +59,11 @@ from sppas.src.resources.mapping import sppasMapping
 from sppas.src.resources.resourcesexc import FileFormatError
 from sppas.src.resources.resourcesexc import FileIOError
 from sppas.src.resources.resourcesexc import FileUnicodeError
+from sppas.src.resources.resourcesexc import PositiveValueError
 from sppas.src.resources.unigram import sppasUnigram
 from sppas.src.resources.wordstrain import sppasWordStrain
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -513,6 +517,87 @@ class TestDictPronFiles(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_what_an_unknown_token_gets(self):
+        """The one which is given, the default one, or the stamp the dictionary contains."""
+        d = sppasDictPron()
+        self.assertEqual("", d.get_filename())
+        self.assertEqual(symbols.unk, d.get("夾"))
+        self.assertEqual("?", d.get("夾", "?"))
+        self.assertFalse(d.is_pron_of("夾", "k-6-p"))
+        self.assertEqual(("sil", "sil"), (d.get_unkstamp(), d.get_pron("夾")))
+        d.add_pron(symbols.unk, "d u")
+        self.assertEqual((symbols.unk, symbols.unk), (d.get_unkstamp(), d.get_pron("夾")))
+
+    # -----------------------------------------------------------------------
+
+    def test_what_the_errors_say(self):
+        """The token, the pronunciation or the file which is refused is named."""
+        d = sppasDictPron()
+        d.add_pron("a", "b")
+        for operation, given, said in (
+                (d.remove, ("夾",), ("夾", "dictionary")),
+                (d.remove_pron, ("夾", "b"), ("夾", "dictionary")),
+                (d.remove_pron, ("a", "k-6"), ("k-6", "'a'")),
+                (d.replace_pron, ("a", "k-6", "c"), ("k-6", "'a'")),
+                (d.replace_pron, ("a", "b", " b "), (" b ", "pronunciation"))):
+            with self.assertRaises((sppasKeyError, sppasValueError)) as raised:
+                operation(*given)
+            for text in said:
+                self.assertIn(text, str(raised.exception))
+
+        for name, content, error in (("latin.dict", "é [] e\n".encode("latin-1"), FileUnicodeError),
+                                     ("one.dict", "<?xml version='1.0'?>", FileFormatError)):
+            with self.assertRaises(error) as raised:
+                sppasDictPron(self.write(content, name), nodump=True)
+            if error is FileFormatError:
+                self.assertEqual(str(FileFormatError(1, content)), str(raised.exception))
+            else:
+                self.assertIn(name, str(raised.exception))
+        with self.assertRaises(FileIOError) as raised:
+            sppasDictPron(os.path.join(self.folder, "missing.dict"), nodump=True)
+        self.assertIn("missing.dict", str(raised.exception))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_first_brackets_are_the_columns(self):
+        """The other ones belong to the pronunciation, and so for the number of a variant."""
+        filename = self.write("a [b] c [d] e\nf(2)(3) [] g\nh [] i\nh(2) [] j\n")
+        self.assertEqual(({"a": "c-[d]-e", "f": "g", "h": "i|j"}, []), self.read(filename))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_default_values_of_a_save(self):
+        """The number of a variant is written, and so is the token between the brackets."""
+        d = sppasDictPron()
+        d.add_pron("a", "b")
+        d.add_pron("a", "c")
+        filename = os.path.join(self.folder, "saved.dict")
+        self.assertTrue(d.save_as_ascii(filename))
+        with open(filename, "rb") as fd:
+            self.assertEqual(b"a [a] b\na(2) [a] c\n", fd.read())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_name_of_a_file_which_has_a_dump(self):
+        """It is the one of the file, even if it is the dump which is read."""
+        filename = self.write("a [] b\n")
+        sppasDictPron(filename)
+        os.utime(filename, (0, 0))
+        with mock.patch.object(sppasDictPron, "load", side_effect=AssertionError):
+            self.assertEqual(filename, sppasDictPron(filename).get_filename())
+
+    # -----------------------------------------------------------------------
+
+    def test_map_phones_which_contain_a_default_delimiter(self):
+        """Only "-" and "|" separate the phonemes to map."""
+        table = sppasMapping()
+        table.add("aa", "a+")
+        d = sppasDictPron()
+        d.add_pron("a", "a+ b")
+        self.assertEqual("aa-b", d.map_phones(table).get("a"))
+
+    # -----------------------------------------------------------------------
+
     def test_the_errors_of_the_resources(self):
         """The Bengali line has no token, and the Cantonese one has no pronunciation."""
         for name, number in (("dict_ben.txt", 10), ("dict_yue.txt", 3)):
@@ -583,6 +668,121 @@ class TestUnigram(unittest.TestCase):
         self.assertEqual(gram.get_count('a'), 5)
         with self.assertRaises(ValueError):
             gram.add('b', 0)
+
+    # -----------------------------------------------------------------------
+
+    def test_counts(self):
+        """The tokens are case-sensitive, and their counts are summed."""
+        gram = sppasUnigram()
+        self.assertEqual(0, gram.get_sum())
+        for token, count in (("b", 2), ("B", 3), ("b", "4"), ("é  è", 1)):
+            gram.add(token, count)
+        self.assertEqual(10, gram.get_sum())
+        self.assertEqual(["b", "B", "é è"], list(gram.get_tokens()))
+        self.assertEqual([6, 3, 1], [gram.get_count(token) for token in gram.get_tokens()])
+        self.assertEqual(6, gram.get_count(" b\n"))
+        self.assertEqual(0, gram.get_count("a"))
+        self.assertTrue(" é è" in gram)
+        self.assertFalse("a" in gram)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_count_is_positive(self):
+        """Otherwise, nothing changes."""
+        gram = sppasUnigram()
+        gram.add("a", 2)
+        for count in (0, -1):
+            with self.assertRaises(PositiveValueError) as raised:
+                gram.add("a", count)
+            self.assertIn(str(count), str(raised.exception))
+        with self.assertRaises(ValueError):
+            gram.add("a", "b")
+        self.assertEqual((2, 2, 1), (gram.get_count("a"), gram.get_sum(), len(gram)))
+
+# ---------------------------------------------------------------------------
+
+
+class TestUnigramFiles(FolderTestCase):
+    """The files sppasUnigram reads and writes."""
+
+    def test_load(self):
+        """The columns are the token and its count; a line without a count is ignored."""
+        filename = self.write("\ufeffb 2\r\n\n  夾\t 3  x\nalone\nb 1\nB\u30004")
+        gram = sppasUnigram(filename)
+        self.assertEqual([("b", 3), ("夾", 3), ("B", 4)],
+                         [(token, gram.get_count(token)) for token in gram.get_tokens()])
+        self.assertEqual(10, gram.get_sum())
+        self.assertEqual(["test.txt"], os.listdir(self.folder))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_line_with_an_error(self):
+        """It is ignored, and the other lines are read."""
+        gram = sppasUnigram(self.write("a 1\nb x\nc 0\nd 2\n"))
+        self.assertEqual(["a", "d"], list(gram.get_tokens()))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_an_encoding_error(self):
+        """It is the error of the package."""
+        with self.assertRaises(FileUnicodeError):
+            sppasUnigram(self.write("é 1\n".encode("latin-1")))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_missing_file(self):
+        """It is the error of the package."""
+        with self.assertRaises(FileIOError):
+            sppasUnigram(self.path_of("missing.txt"))
+
+    # -----------------------------------------------------------------------
+
+    def test_saved_then_read_again(self):
+        """The tokens are sorted, and their counts are the same ones."""
+        gram = sppasUnigram()
+        for token, count in (("夾", 3), ("été", 12), ("b", 1), ("B", 2)):
+            gram.add(token, count)
+        self.assertTrue(gram.save_as_ascii(self.path_of("saved.txt")))
+        self.assertEqual("B 2\nb 1\nété 12\n夾 3\n", self.read("saved.txt"))
+        self.assertEqual(18, sppasUnigram(self.path_of("saved.txt")).get_sum())
+        with self.assertLogs(level="INFO") as logs:
+            self.assertFalse(gram.save_as_ascii(os.path.join(self.folder, "missing", "saved.txt")))
+        self.assertIn("saved.txt", logs.output[0])
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_save_which_fails(self):
+        """The file is still the one it was."""
+        filename = self.write("a 1\n")
+        gram = sppasUnigram()
+        gram.add("\ud800")
+        self.assertFalse(gram.save_as_ascii(filename))
+        self.assertEqual("a 1\n", self.read("test.txt"))
+
+    # -----------------------------------------------------------------------
+
+    def test_dump(self):
+        """It has the tokens and the counts of the file, and it is read in place of it."""
+        filename = self.write("b 2\na 3\n")
+        sppasUnigram(filename, nodump=False)
+        self.make_older(filename)
+        with mock.patch.object(sppasUnigram, "load_from_ascii", side_effect=AssertionError):
+            gram = sppasUnigram(filename, nodump=False)
+        self.assertEqual([("b", 2), ("a", 3)], [(token, gram.get_count(token)) for token in gram.get_tokens()])
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_the_sum_of_a_dump(self):
+        """It is the one of the file."""
+        filename = self.write("b 2\na 3\n")
+        self.assertEqual(5, sppasUnigram(filename, nodump=False).get_sum())
+        self.make_older(filename)
+        self.assertEqual(5, sppasUnigram(filename, nodump=False).get_sum())
 
 # ---------------------------------------------------------------------------
 
@@ -688,6 +888,208 @@ class TestDictRepl(unittest.TestCase):
         self.assertTrue(d.replace_reversed("v1"), "key1")
         self.assertTrue(d.replace_reversed("v2"), "key1|key2")
         self.assertEqual(d.replace_reversed("v0"), "")
+
+    # -----------------------------------------------------------------------
+
+    def test_format(self):
+        """The whitespace is cleaned in the keys and the values, and the case is kept."""
+        d = sppasDictRepl()
+        d.add(" \ufeffa \t b\n", "\r\n V  1 ")
+        self.assertEqual(["a b"], list(d))
+        self.assertEqual("V 1", d.get("  a   b "))
+        self.assertEqual("V 1", d.replace("a b"))
+        self.assertEqual("", d.get("A b"))
+        self.assertTrue(d.is_value(" V  1"))
+        self.assertFalse(d.is_value("v 1"))
+        self.assertFalse(d.is_unk(" a b "))
+        self.assertTrue(d.is_unk("A b"))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_value_is_a_whole_one(self):
+        """Neither a part of a value, nor several ones."""
+        d = sppasDictRepl()
+        for value in ("un", "deux", "trois"):
+            d.add("key", value)
+        for value in ("un", "deux", "trois"):
+            self.assertTrue(d.is_value(value))
+            self.assertTrue(d.is_value_of("key", value))
+        for value in ("u", "eux", "un|deux", ""):
+            self.assertFalse(d.is_value(value))
+            self.assertFalse(d.is_value_of("key", value))
+        self.assertFalse(d.is_value_of("missing", "un"))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_missing_key_has_no_value(self):
+        """Not even an empty one."""
+        self.assertFalse(sppasDictRepl().is_value_of("missing", ""))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_add_a_value_again(self):
+        """The key keeps all its values, each one once."""
+        d = sppasDictRepl()
+        for value in ("v1", "v2", "v1"):
+            d.add("key", value)
+        self.assertEqual("v1|v2", d.get("key"))
+
+    # -----------------------------------------------------------------------
+
+    def test_pop(self):
+        """Only a key is removed, and a missing one changes nothing."""
+        d = sppasDictRepl()
+        d.add("key1", "v1")
+        d.add("v1", "v2")
+        d.pop("v2")
+        self.assertEqual(["key1", "v1"], list(d))
+        d.pop(" v1 ")
+        self.assertEqual(["key1"], list(d))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_a_key_or_a_value(self):
+        """Each entry whose key, or one of whose values, is the given one is removed."""
+        d = sppasDictRepl()
+        for key, value in (("a", "x"), ("b", "a"), ("c", "y"), ("c", "a"), ("d", "z"), ("e", "aa")):
+            d.add(key, value)
+        d.remove("missing")
+        self.assertEqual(["a", "b", "c", "d", "e"], list(d))
+        d.remove(" a ")
+        self.assertEqual(["d", "e"], list(d))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_keys_of_a_value(self):
+        """All of them, in the order of the dictionary."""
+        d = sppasDictRepl()
+        for key, value in (("key1", "v1"), ("key1", "v2"), ("key2", "v2"), ("key3", "v22")):
+            d.add(key, value)
+        self.assertEqual("key1", d.replace_reversed("v1"))
+        self.assertEqual("key1|key2", d.replace_reversed(" v2 "))
+
+    # -----------------------------------------------------------------------
+
+    def test_overloads(self):
+        """The dictionary is read like the one of python."""
+        d = sppasDictRepl()
+        d.add("b", "2")
+        d.add("1", "3")
+        self.assertEqual(2, len(d))
+        self.assertEqual(["b", "1"], list(d))
+        self.assertEqual("2", d[" b "])
+        self.assertEqual("3", d[1])
+        with self.assertRaises(KeyError):
+            d["missing"]
+        self.assertEqual("{'b': '2', '1': '3'}", str(d))
+
+# ---------------------------------------------------------------------------
+
+
+class TestDictReplFiles(FolderTestCase):
+    """The files sppasDictRepl reads and writes."""
+
+    def test_load(self):
+        """The first column is the key, and each other one is a value; the other lines are ignored."""
+        filename = self.write("\ufeff1 un\r\n\r\n  2\tdeux   two \nalone\n1 one\n%\u3000percent\nkm km/h")
+        d = sppasDictRepl(filename, nodump=True)
+        self.assertEqual(filename, d.get_filename())
+        self.assertEqual([("1", "un|one"), ("2", "deux|two"), ("%", "percent"), ("km", "km/h")],
+                         [(key, d.get(key)) for key in d])
+        self.assertEqual(["test.txt"], os.listdir(self.folder))
+
+        self.assertEqual("", sppasDictRepl().get_filename())
+        self.assertTrue(sppasDictRepl(self.write(""), nodump=True).is_empty())
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_line_which_is_there_twice(self):
+        """Its values are added only once."""
+        d = sppasDictRepl(self.write("2 deux two\n2 deux two\n"), nodump=True)
+        self.assertEqual("deux|two", d.get("2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_load_adds_to_the_dictionary(self):
+        """The entries which are there are kept, and the file is the last one."""
+        d = sppasDictRepl(self.write("a 1\n", "one.repl"), nodump=True)
+        second = self.write("a 2\nb 3\n", "two.repl")
+        d.load_from_ascii(second)
+        self.assertEqual([("a", "1|2"), ("b", "3")], [(key, d.get(key)) for key in d])
+        self.assertEqual(second, d.get_filename())
+
+    # -----------------------------------------------------------------------
+
+    def test_an_encoding_error(self):
+        """The file is not in UTF-8, at its beginning or far from it."""
+        for content in ("é e\n".encode("latin-1"), b"ab a\n" * 5000 + "é e\n".encode("latin-1")):
+            with self.assertRaises(FileUnicodeError) as raised:
+                sppasDictRepl(self.write(content), nodump=True)
+            self.assertIn("test.txt", str(raised.exception))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_missing_file(self):
+        """It is the error of the package."""
+        with self.assertRaises(FileIOError):
+            sppasDictRepl(self.path_of("missing.repl"), nodump=True)
+
+    # -----------------------------------------------------------------------
+
+    def test_saved_then_read_again(self):
+        """The keys are sorted, with one line for each value, in several writing systems."""
+        d = sppasDictRepl()
+        for key, value in (("夾", "k"), ("été", "e"), ("كتب", "b"), ("গল্‌ফ", "g"), ("été", "E")):
+            d.add(key, value)
+        self.assertTrue(d.save_as_ascii(self.path_of("saved.repl")))
+        self.assertEqual("été e\nété E\nكتب b\nগল্‌ফ g\n夾 k\n", self.read("saved.repl"))
+        again = sppasDictRepl(self.path_of("saved.repl"), nodump=True)
+        self.assertEqual({key: d.get(key) for key in d}, {key: again.get(key) for key in again})
+
+    # -----------------------------------------------------------------------
+
+    def test_a_file_which_is_not_written(self):
+        """The error is logged."""
+        with self.assertLogs(level="INFO") as logs:
+            self.assertFalse(sppasDictRepl().save_as_ascii(os.path.join(self.folder, "missing", "saved.repl")))
+        self.assertIn("saved.repl", logs.output[0])
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_save_which_fails(self):
+        """The file is still the one it was."""
+        filename = self.write("a 1\n")
+        d = sppasDictRepl()
+        d.add("b", "\ud800")
+        self.assertFalse(d.save_as_ascii(filename))
+        self.assertEqual("a 1\n", self.read("test.txt"))
+
+    # -----------------------------------------------------------------------
+
+    def test_dump(self):
+        """It has the same entries as the file, and it is read in place of it when it is newer."""
+        filename = self.write("b 1 2\na 3\n", "test.repl")
+        first = sppasDictRepl(filename)
+        self.assertEqual(["test.dump", "test.repl"], sorted(os.listdir(self.folder)))
+        self.make_older(filename)
+        with mock.patch.object(sppasDictRepl, "load_from_ascii", side_effect=AssertionError):
+            second = sppasDictRepl(filename)
+        self.assertEqual("{'b': '1|2', 'a': '3'}", str(second))
+        self.assertEqual(str(first), str(second))
+        self.assertEqual(filename, second.get_filename())
+
+        # The dump is not used if it is not wanted, nor if the file is newer.
+        sppasDumpFile(filename).save_as_dump({"a": "dump"})
+        self.make_older(filename)
+        self.assertEqual("3", sppasDictRepl(filename, nodump=True).get("a"))
+        self.assertEqual("dump", sppasDictRepl(filename).get("a"))
+        self.make_older(self.path_of("test.dump"))
+        self.assertEqual("3", sppasDictRepl(self.write("a 3\n", "test.repl")).get("a"))
 
 # ---------------------------------------------------------------------------
 
@@ -809,6 +1211,120 @@ class TestMapping(unittest.TestCase):
         self.assertEqual("septante|soixante-dix;septante|soixante-dix",
                          d.map("70;70"))
 
+    # -----------------------------------------------------------------------
+
+    def test_options(self):
+        """Their default values, and the ones which are given."""
+        d = sppasMapping()
+        self.assertFalse(d.get_reverse())
+        self.assertEqual("", d.get_miss_symbol())
+        d.set_reverse(True)
+        self.assertTrue(d.get_reverse())
+        d.set_miss_symbol(0)
+        self.assertEqual("0", d.get_miss_symbol())
+
+    # -----------------------------------------------------------------------
+
+    def test_an_empty_table_changes_nothing(self):
+        """Even if the missing entries are not kept."""
+        d = sppasMapping()
+        d.set_keep_miss(False)
+        d.set_miss_symbol("?")
+        self.assertEqual("a", d.map_entry("a"))
+        self.assertEqual("a.b", d.map("a.b"))
+        self.assertEqual("ab", d.map("ab", delimiters=()))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def create():
+        """Return a table where "ab" is not "a" then "b", and where two keys have the same value."""
+        d = sppasMapping()
+        for key, value in (("a", "A"), ("b", "B"), ("ab", "C"), ("e", "E"), ("é", "E")):
+            d.add(key, value)
+        d.set_miss_symbol("?")
+        return d
+
+    # -----------------------------------------------------------------------
+
+    def test_missing_entries(self):
+        """They are kept, or replaced by the symbol, in both directions."""
+        d = TestMapping.create()
+        self.assertEqual("A.x.B", d.map("a.x.b"))
+        d.set_keep_miss(False)
+        self.assertEqual("A.?.B", d.map("a.x.b"))
+        self.assertEqual("?", d.map_entry("A"))
+        d.set_reverse(True)
+        self.assertEqual("a.?.e|é", d.map("A.a.E"))
+        self.assertEqual("?", d.map_entry("a"))
+
+    # -----------------------------------------------------------------------
+
+    def test_delimiters(self):
+        """They are kept, without the whitespace after them, and each default one is a delimiter."""
+        d = TestMapping.create()
+        for delimiter in (";", ",", "\n", " ", ".", "|", "+", "-"):
+            self.assertEqual("A" + delimiter + "B", d.map("a" + delimiter + "b"))
+        self.assertEqual("A,B", d.map("a,   b"))
+        self.assertEqual("a_b", d.map("a_b"))
+        self.assertEqual("A_b.a", d.map("a_b.a", delimiters=("_",)))
+        self.assertEqual("A/./B", d.map("a.b", separator="/"))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_nothing_is_missing_beside_a_delimiter(self):
+        """There is no entry before the first delimiter, after the last one, or between two of them."""
+        d = TestMapping.create()
+        d.set_keep_miss(False)
+        self.assertEqual(".A..B.", d.map(".a..b."))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_longest_matching(self):
+        """Without delimiters, the longest key is mapped; the options are the same ones after."""
+        d = TestMapping.create()
+        for keep_miss, expected in ((True, ("A", "C", "AC", "Cx", "xC", "CA", "xyA", "")),
+                                    (False, ("A", "C", "AC", "C?", "?C", "CA", "??A", ""))):
+            d.set_keep_miss(keep_miss)
+            for text, mapped in zip(("a", "ab", "aab", "abx", "xab", "aba", "xya", ""), expected):
+                self.assertEqual(mapped, d.map(text, delimiters=()))
+            self.assertEqual("?", d.get_miss_symbol())
+        self.assertEqual("?_C_A", d.map("xaba", delimiters=(), separator="_"))
+        d.set_reverse(True)
+        self.assertEqual("aaba", d.map("ACA", delimiters=()))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_any_value_can_be_mapped(self):
+        """The longest matching has no reserved value."""
+        d = sppasMapping()
+        d.add("xy", "UNKNOWN")
+        self.assertEqual("UNKNOWN", d.map("xy", delimiters=()))
+
+# ---------------------------------------------------------------------------
+
+
+class TestMappingFiles(FolderTestCase):
+    """The files sppasMapping reads."""
+
+    def test_load(self):
+        """The table is the one of the file; the missing entries are kept, and there is no dump."""
+        filename = self.write("sil #\nsp +\noe 9\noe 2\n", "monophones.repl")
+        table = sppasMapping(filename)
+        self.assertEqual(filename, table.get_filename())
+        self.assertEqual("#", table.map_entry("sil"))
+        self.assertEqual("a-9|2-+", table.map("a-oe-sp"))
+        table.set_reverse(True)
+        self.assertEqual("a.oe.sil", table.map("a.2.#"))
+        self.assertEqual(["monophones.repl"], os.listdir(self.folder))
+
+        # A dump which is there is not read.
+        sppasDumpFile(filename).save_as_dump({"sil": "dump"})
+        self.make_older(filename)
+        self.assertEqual("#", sppasMapping(filename).map_entry("sil"))
+
 # ---------------------------------------------------------------------------
 
 
@@ -827,3 +1343,108 @@ class TestWordStrain(unittest.TestCase):
         self.assertEqual(5, len(dict1))
         self.assertEqual("il", dict1.get("tu"))
         self.assertEqual("lui", dict1.get("te"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestWordStrainFiles(FolderTestCase):
+    """The files sppasWordStrain reads."""
+
+    @staticmethod
+    def entries_of(strain):
+        """Return the entries (dict)."""
+        return {key: strain.get(key) for key in strain}
+
+    # -----------------------------------------------------------------------
+
+    def test_two_columns(self):
+        """The word and what replaces it."""
+        filename = self.write("Tu il\ntu elle\ntu il\n\nalone\n")
+        strain = sppasWordStrain(filename)
+        self.assertEqual(["Tu", "tu"], list(strain))
+        self.assertEqual("il", strain.get("Tu"))
+        self.assertEqual(filename, strain.get_filename())
+        self.assertEqual(["test.txt"], os.listdir(self.folder))
+
+    # -----------------------------------------------------------------------
+
+    def test_three_columns(self):
+        """The most frequent replacement is kept, or the first one, and the words are in lower case."""
+        strain = sppasWordStrain(self.write(
+            "Tu 319 taire\r\n\ntu\t7048   il\ntu 20 elle\nalone\nte 9 lui\nTE 9 le\nles 10 le la\n"))
+        self.assertEqual({"tu": "il", "te": "lui", "les": "le|la"},
+                         TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_the_mark_of_the_encoding(self):
+        """It is not a part of the first word."""
+        strain = sppasWordStrain(self.write("\ufefftu 319 taire\ntu 7048 il\n"))
+        self.assertEqual({"tu": "il"}, TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_the_name_of_a_file_with_three_columns(self):
+        """It is given, like the one of a file with two columns."""
+        filename = self.write("tu 319 taire\n")
+        self.assertEqual(filename, sppasWordStrain(filename).get_filename())
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_file_which_starts_with_an_empty_line(self):
+        """Its columns are the ones of its lines which are not empty."""
+        strain = sppasWordStrain(self.write("\ntu 319 taire\n"))
+        self.assertEqual({"tu": "taire"}, TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_word_without_replacement(self):
+        """It is ignored: it is not replaced by an empty string."""
+        strain = sppasWordStrain(self.write("tu 319 taire\nte 10\n"))
+        self.assertEqual({"tu": "taire"}, TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_line_with_an_error(self):
+        """It is ignored, and the other lines are read."""
+        strain = sppasWordStrain(self.write("tu 319 taire\nte x lui\nle 10 la\n"))
+        self.assertEqual({"tu": "taire", "le": "la"}, TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_load_replaces_the_substitutions(self):
+        """The ones which are there are not kept."""
+        strain = sppasWordStrain(self.write("tu 319 taire\nte 10 lui\n"))
+        strain.load(self.write("tu 1 il\n"))
+        self.assertEqual({"tu": "il"}, TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    def test_load_nothing(self):
+        """The substitutions which are there are kept."""
+        strain = sppasWordStrain(self.write("tu 319 taire\n"))
+        strain.load(None)
+        self.assertEqual({"tu": "taire"}, TestWordStrainFiles.entries_of(strain))
+
+    # -----------------------------------------------------------------------
+
+    def test_an_encoding_error(self):
+        """The file is not in UTF-8, at its beginning or far from it."""
+        for content in ("é 1 e\n".encode("latin-1"), b"ab 1 a\n" * 5000 + "é 1 e\n".encode("latin-1")):
+            with self.assertRaises(FileUnicodeError) as raised:
+                sppasWordStrain(self.write(content))
+            self.assertIn("test.txt", str(raised.exception))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.expectedFailure
+    def test_a_missing_file(self):
+        """It is the error of the package."""
+        with self.assertRaises(FileIOError):
+            sppasWordStrain(self.path_of("missing.txt"))

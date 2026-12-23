@@ -128,7 +128,7 @@ class swappModelTailoring:
 
     # -----------------------------------------------------------------------
 
-    def tailor(self, source: str, language: str, progress: swappProcessProgress) -> None:
+    def tailor(self, source: str, language: str, code: str, progress: swappProcessProgress) -> None:
         """Tailor an existing dictionary.
 
         The dictionary is read, and never written. When it cannot be loaded,
@@ -137,7 +137,9 @@ class swappModelTailoring:
         open, whose syllables go with it.
 
         :param source: (str) Name of the file of the dictionary, with its path
-        :param language: (str) The language the dictionary is written for, empty if it is not known
+        :param language: (str) The language the dictionary is written for: the code of one of SPPAS, or the name of
+            a new one
+        :param code: (str) The code of a new language, empty for one of SPPAS
         :param progress: (swappProcessProgress) The progress of the process of the loading
 
         """
@@ -145,7 +147,7 @@ class swappModelTailoring:
         try:
             _dictionary = sppasDictPron(source)
             progress.update(READ_PERCENT)
-            self.__folder.write_dictionary(_dictionary, source, True, language, "")
+            self.__folder.write_dictionary(_dictionary, source, True, language, code)
             self.__folder.clear()
         except Exception as e:
             logging.error("The dictionary {} could not be loaded: {}".format(source, e))

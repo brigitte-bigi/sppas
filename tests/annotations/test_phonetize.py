@@ -61,6 +61,8 @@ from sppas.src.annotations.Phon.dagphon import sppasDAGPhonetizer
 from sppas.src.annotations.Phon.phonunk import sppasPhonUnk
 from sppas.src.annotations.Phon.sppasphon import sppasPhon
 
+from tests.resources.folder_case import FolderTestCase
+
 # ---------------------------------------------------------------------------
 
 SIL = list(symbols.phone.keys())[list(symbols.phone.values()).index("silence")]
@@ -526,3 +528,41 @@ class TestPhonAlternatives(unittest.TestCase):
         self.assertEqual(
             [], [k for k in annotation.get_meta_keys() if k.startswith("phon-")])
         self.assertEqual(None, annotation.get_labels()[0].get_key())
+
+# ---------------------------------------------------------------------------
+
+
+class TestPhonResources(FolderTestCase):
+    """Test the phonetization with a dictionary and a mapping table of a folder."""
+
+    def setUp(self):
+        super(TestPhonResources, self).setUp()
+        self.dict_filename = self.write(
+            "chat [] S a\nle [] l @\npetit [] p t i\npetit(2) [] p t i t\n", "fra.dict")
+        self.map_filename = self.write("S s\n@ _\nt-i tS-i\n", "fra-ita.map")
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def pronunciations(phonetizer):
+        """Return the sorted pronunciations of each token of "le petit chat" (list of list)."""
+        tier = sppasTier("Tokens")
+        tier.create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+            [sppasLabel(sppasTag(token)) for token in ("le", "petit", "chat")])
+        labels = phonetizer.convert(tier)[0].get_labels()
+
+        return [sorted(tag.get_content() for tag, score in label) for label in labels]
+
+    # -----------------------------------------------------------------------
+
+    def test_load_resources(self):
+        """... The mapped pronunciations are added, and only if there is a mapping table."""
+        phonetizer = sppasPhon()
+        phonetizer.load_resources(self.dict_filename, self.map_filename, "fra")
+        self.assertEqual([["l", "l-@"], ["p-t-i", "p-t-i-t", "p-tS-i", "p-tS-i-t"], ["S-a", "s-a"]],
+                         TestPhonResources.pronunciations(phonetizer))
+
+        phonetizer.load_resources(self.dict_filename, lang="fra")
+        self.assertEqual([["l-@"], ["p-t-i", "p-t-i-t"], ["S-a"]],
+                         TestPhonResources.pronunciations(phonetizer))

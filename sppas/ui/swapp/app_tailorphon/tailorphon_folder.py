@@ -168,8 +168,8 @@ class swappModelFolder:
         :param dictionary: (sppasDictPron) The dictionary
         :param filename: (str) The file it was read from or saved in, with its path
         :param saved: (bool) True if the dictionary is the one of that file
-        :param language: (str) The language it is written for, empty if it is not known
-        :param code: (str) The code the user gave it when they created it, empty otherwise
+        :param language: (str) The language it is written for: the code of one of SPPAS, or the name of a new one
+        :param code: (str) The code of a new language, empty for one of SPPAS
         :raises: IOError: The dictionary cannot be written
 
         """

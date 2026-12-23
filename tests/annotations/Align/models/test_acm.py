@@ -49,13 +49,19 @@ from sppas.core.config import paths
 from sppas.src.utils.compare import sppasCompare
 from sppas.src.utils.fileutils import sppasFileUtils
 from sppas.core.config import sppasLogSetup
+from sppas.src.resources import sppasMapping
+from sppas.src.resources import sppasVocabulary
 
+from sppas.src.annotations.Align.models.acm.acmodel import sppasAcModel
 from sppas.src.annotations.Align.models.acm.acmodelhtkio import sppasHtkIO
+from sppas.src.annotations.Align.models.acm.hmm import sppasHMM
 from sppas.src.annotations.Align.models.acm.htktrain import sppasHTKModelTrainer
 from sppas.src.annotations.Align.models.acm.htktrain import sppasDataTrainer
 from sppas.src.annotations.Align.models.acm.htktrain import sppasPhoneSet
 from sppas.src.annotations.Align.models.acm.htktrain import sppasTrainingCorpus
 from sppas.src.annotations.Align.models.acm.htktrain import sppasHTKModelInitializer
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -375,3 +381,69 @@ class TestsppasAcModel(unittest.TestCase):
                     self.assertEqual(pdf['covariance']['variance']['dim'], 25)
                     self.assertEqual(len(pdf['covariance']['variance']['vector']), 25)
                     self.assertEqual(type(pdf['gconst']), float)
+
+# ---------------------------------------------------------------------------
+
+
+class TestAcmResources(FolderTestCase):
+    """The phonemes, the dictionary and the mapping table of an acoustic model."""
+
+    def test_phoneset(self):
+        """The case of a phoneme is kept, in the file too."""
+        phones = sppasPhoneSet()
+        phones.add_from_dict(self.write("chat [] S a\nça [] s a\n", "fra.dict"))
+        self.assertTrue(phones.is_in("S"))
+        self.assertTrue(phones.is_in("s"))
+        self.assertFalse(phones.is_in("A"))
+
+        phones.save(self.path_of("monophones"))
+        saved = sppasPhoneSet(self.path_of("monophones"))
+        self.assertEqual(sorted(phones.get_list()), sorted(saved.get_list()))
+
+    # -----------------------------------------------------------------------
+
+    def test_fix_resources(self):
+        """The vocabulary, the dictionary and the monophones are created from the given files."""
+        corpus = sppasTrainingCorpus(lang="fra")
+        self.addCleanup(corpus.datatrainer.delete)
+        corpus.fix_resources(
+            dict_file=self.write("neuf [] n 9 f\ndeux [] d 2\ndeux(2) [] d 9\nChat [] S a\n", "fra.dict"),
+            mapping_file=self.write("oe 9\neu 2\n", "monophones.repl"))
+
+        self.assertEqual("oe", corpus.phonemap.map_entry("9"))
+        self.assertEqual(SIL_PHON, corpus.phonemap.map_entry(SIL_ORTHO))
+        self.assertEqual(["chat", "deux", "neuf"], sorted(sppasVocabulary(corpus.vocabfile, nodump=True)))
+        with open(corpus.dictfile, encoding="utf-8") as fd:
+            self.assertEqual("chat [chat] S a\ndeux [deux] d eu\ndeux(2) [deux] d oe\nneuf [neuf] n oe f\n",
+                             fd.read())
+        saved = sppasPhoneSet(corpus.phonesfile)
+        for phone in ("S", "a", "d", "eu", "f", "n", "oe", SIL_PHON):
+            self.assertTrue(saved.is_in(phone))
+        for phone in ("2", "9", ""):
+            self.assertFalse(saved.is_in(phone))
+
+    # -----------------------------------------------------------------------
+
+    def test_replace_phones(self):
+        """The phonemes of the monophones, biphones and triphones are mapped, then they are mapped back."""
+        table = sppasMapping()
+        table.add("oe", "9")
+        table.add("eu", "2")
+        model = sppasAcModel()
+        model.set_repllist(table)
+        names = ["oe", "b-oe+t", "eu+t", "b-oe", "sil", "sp"]
+        for name in names:
+            hmm = sppasHMM(name)
+            hmm.create_proto(25)
+            hmm.set_name(name)
+            model.append_hmm(hmm)
+        model.get_tiedlist().add_observed("b-oe+t")
+        model.get_tiedlist().add_tied("d-eu+t", "b-oe+t")
+
+        for reverse, expected, observed, tied in (
+                (False, ["9", "b-9+t", "2+t", "b-9", "sil", "sp"], ["b-9+t"], {"d-2+t": "b-9+t"}),
+                (True, names, ["b-oe+t"], {"d-eu+t": "b-oe+t"})):
+            model.replace_phones(reverse=reverse)
+            self.assertEqual(expected, [hmm.get_name() for hmm in model.get_hmms()])
+            self.assertEqual(observed, model.get_tiedlist().observed)
+            self.assertEqual(tied, model.get_tiedlist().tied)

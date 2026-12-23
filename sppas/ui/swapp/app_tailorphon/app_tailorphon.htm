@@ -2079,7 +2079,7 @@
 			<tr><td>C31</td><td>Locally and online, the procedures are the same and do the same thing.</td><td>RO4</td></tr>
 			<tr><td>C32</td><td>Every rule is decided on the server; the page computes nothing the model knows.</td><td>RO6</td></tr>
 			<tr><td>C33</td><td>A pronunciation is perceived as a sequence of phonemes, whatever means the user reads it with. Contrast, legibility, keyboard operation, and consistent terminology between the interface and the concepts it handles are conditions for the tool to work at all.</td><td>Accessibility, Problem statement and objectives</td></tr>
-			<tr><td>C34</td><td>Changing a pronunciation replaces nothing else on the page: the focus stays where the user put it.</td><td>Accessibility</td></tr>
+			<tr><td>C34</td><td>Adding, changing, removing or restoring tokens and pronunciations replaces nothing else on the page: the focus stays where the user put it.</td><td>Accessibility</td></tr>
 			<tr><td>C35</td><td>Nothing is replaced without the user knowing it: only once the user has answered yes, another dictionary takes the place of the one that is open, when this one has changes that are not saved; a dictionary of SPPAS is replaced, when the user saves it; a lexicon of SPPAS is replaced, when it bears the name of the one to write.</td><td>T01, T02, T30, T32</td></tr>
 			<tr><td>C36</td><td>When more minimal pairs are found than a limit, 300 online and 50,000 locally for example, none is shown: the user is told how many were found, and can save them all.</td><td>[312], [320], T08, T10, RO4</td></tr>
 			<tr><td>C37</td><td>A result that is not a dictionary is shown with the summary of what the user asked for, and can be saved; the dictionary stays as it was.</td><td>D38, [319], [320], T03 to T05, T07 to T12, T21, T22, T27, T29</td></tr>
@@ -2318,14 +2318,14 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the Modification group</td><td>the page, which shows the token added, with its pronunciations</td><td>Add a token, with one or more pronunciations</td><td>PF13</td><td>[401], C4</td></tr>
-			<tr><td>the Modification group</td><td>the page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18</td></tr>
-			<tr><td>the Modification group</td><td>the page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], C11, C14, C18</td></tr>
-			<tr><td>the Modification group</td><td>the page, which shows the token with the pronunciation added</td><td>Add a pronunciation to a token</td><td>PF16</td><td>[404], C17</td></tr>
+			<tr><td>the Modification group</td><td>the same page, which shows the token added, with its pronunciations</td><td>Add a token, with one or more pronunciations</td><td>PF13</td><td>[401], C4, C34</td></tr>
+			<tr><td>the Modification group</td><td>the same page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the same page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], C11, C14, C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the same page, which shows the token with the pronunciation added</td><td>Add a pronunciation to a token</td><td>PF16</td><td>[404], C17, C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, where nothing else is replaced, and the focus stays where the user put it</td><td>Change a pronunciation of a token</td><td>PF17</td><td>[405], C34</td></tr>
-			<tr><td>the Modification group</td><td>the page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18</td></tr>
-			<tr><td>the Modification group</td><td>the page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], C6, C11, C14, C18</td></tr>
-			<tr><td>the Modification group</td><td>the page, which shows the token restored, with its pronunciations</td><td>Restore a token, among the removed tokens of the history</td><td>PF20</td><td>[408], C18</td></tr>
+			<tr><td>the Modification group</td><td>the same page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the same page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], C6, C11, C14, C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the same page, which shows the token restored, with its pronunciations</td><td>Restore a token, among the removed tokens of the history</td><td>PF20</td><td>[408], C18, C34</td></tr>
 		</tbody>
 		</table>
 
@@ -2349,7 +2349,7 @@
 		</thead>
 		<tbody>
 			<tr><td>the Suggestion group</td><td>the page, which shows the pronunciations suggested for the token</td><td>Obtain suggested pronunciations for a token the dictionary does not contain</td><td>PF23</td><td>[601], C19</td></tr>
-			<tr><td>the page, which shows the suggested pronunciations</td><td>the page, which shows the token added, with its pronunciations</td><td>Add the token, with the suggested pronunciations the user keeps, or with their own</td><td>PF24</td><td>[602], C3, C16</td></tr>
+			<tr><td>the page, which shows the suggested pronunciations</td><td>the same page, which shows the token added, with its pronunciations</td><td>Add the token, with the suggested pronunciations the user keeps, or with their own</td><td>PF24</td><td>[602], C3, C16, C34</td></tr>
 		</tbody>
 		</table>
 
@@ -2361,7 +2361,7 @@
 		</thead>
 		<tbody>
 			<tr><td>the Phonological rules group</td><td>the same page</td><td>Write a phonological rule</td><td>PF25</td><td>[701], C20</td></tr>
-			<tr><td>the Phonological rules group</td><td>the page, which shows the tokens with the pronunciations added</td><td>Add to the tokens the pronunciations the rules produce</td><td>PF26</td><td>[702], C16, C20</td></tr>
+			<tr><td>the Phonological rules group</td><td>the same page, which shows the tokens with the pronunciations added</td><td>Add to the tokens the pronunciations the rules produce</td><td>PF26</td><td>[702], C16, C20, C34</td></tr>
 		</tbody>
 		</table>
 
@@ -2373,7 +2373,7 @@
 		</thead>
 		<tbody>
 			<tr><td>the Corpus group</td><td>the dialog of the result, which shows the tokens of the corpus that are not in the dictionary, with their number of occurrences</td><td>Find the tokens of a corpus that are not in the dictionary</td><td>PF27</td><td>[801], [319], C37</td></tr>
-			<tr><td>the Corpus group</td><td>the page, which shows the faked spellings of the corpus with their number of occurrences, then the tokens added</td><td>Add, as tokens, the faked spellings that occur often in a corpus, chosen by the user</td><td>PF28</td><td>[802], C3, C22</td></tr>
+			<tr><td>the Corpus group</td><td>the same page, which shows the faked spellings of the corpus with their number of occurrences, then the tokens added</td><td>Add, as tokens, the faked spellings that occur often in a corpus, chosen by the user</td><td>PF28</td><td>[802], C3, C22, C34</td></tr>
 			<tr><td>the Corpus group</td><td>the dialog of the result, which shows, for each token of the corpus, the variants the alignment chose, and how many times each was chosen</td><td>Find the variants the alignment chose</td><td>PF29</td><td>[803], [319], C37</td></tr>
 		</tbody>
 		</table>
@@ -2529,7 +2529,7 @@
 			<tr><td>DICTIONARY</td><td>The dictionary being worked on: a file of the folder of the session, in the HTK-ASCII format that <code>sppasDictPron</code> reads and writes; the name of its file, the language it is written for, the code of this language, and whether it is saved or not, stand in another file of that folder. The reference dictionary of a language: <code>resources/dict/&lt;code&gt;.dict</code>, read when it is opened and, locally, replaced when it is saved. Locally, the file of a created dictionary: <code>resources/dict/&lt;code&gt;.dict</code>, under the code of its language, written when it is saved</td><td>The file</td><td>The name of its file [1002]</td></tr>
 			<tr><td>ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td>The same file. The fillers and their representations are those of <code>sppasSymbolSettings</code>, in <code>sppas.core.config.settings</code> [202]</td><td>The file</td><td>The tokens and their pronunciations, each one a sequence of phonemes</td></tr>
 			<tr><td>SYLLABLE</td><td>A file of the folder of the session, with the language whose rules were applied</td><td>The file</td><td>The syllables of the pronunciations</td></tr>
-			<tr><td>PHONEME</td><td><code>resources/dict/sampa-ipa.txt</code>, outside the sppas package, which <code>sppasDictPron.load_sampa_ipa()</code> reads, gives the X-SAMPA and IPA representations. <code>resources/phonemes.csv</code> gives their X-SAMPA, IPA and Praat representations and their phonetic features. Both are outside the sppas package, and may be missing: sppas can be used outside SPPAS (F26)</td><td>Its own</td><td>The phonemes, in X-SAMPA, in IPA, in Praat code, or by a phonetic feature</td></tr>
+			<tr><td>PHONEME</td><td><code>resources/phonemes.csv</code> gives their X-SAMPA, IPA and Praat representations and their phonetic features. It is outside the sppas package, and may be missing: sppas can be used outside SPPAS (F26)</td><td>Its own</td><td>The phonemes, in X-SAMPA, in IPA, in Praat code, or by a phonetic feature</td></tr>
 			<tr><td>PHONOLOGICAL RULE</td><td>A file of the folder of the session</td><td>The file</td><td>The rules of the dictionary</td></tr>
 			<tr><td>REMOVED TOKEN, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>A file of the folder of the session, which holds the history within its size, 500 tokens (D15)</td><td>The file</td><td>The removed tokens, as they were before the removal</td></tr>
 		</tbody>
@@ -2596,7 +2596,7 @@
 		</thead>
 		<tbody>
 			<tr><td>PF1</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; for a new language, verify that no language of SPPAS has its code (C10); read the reference dictionary of the language (RO3), or the imported file, which the provision of files hands (RO2); write it in the folder of the session, with the name of its file, its language and the code of this language, in place of the dictionary that was open, whose syllables, history and rules are taken out of it (C8); follow the progress of the process; show the dictionary, and the name of its file [1001], [1002]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
-			<tr><td>PF2</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; read what the dictionary is created from: the files the provision of files hands, the reference dictionaries, the fillers of <code>sppasSymbolSettings</code>, for [206], the phonemes of <code>sampa-ipa.txt</code>, and, for [210], the result, found again as PF3, PF4, PF11, PF12 or PF21 did; verify that no language of SPPAS has the code of the new one (C10); build the dictionary; write it in the folder of the session, with its language and the code of this language, in place of the dictionary that was open, whose syllables, history and rules are taken out of it (C8); follow the progress of the process; show the dictionary, and that it is not saved [1001], [1003]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
+			<tr><td>PF2</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; read what the dictionary is created from: the files the provision of files hands, the reference dictionaries, the fillers of <code>sppasSymbolSettings</code>, for [206], the phonemes of <code>resources/phonemes.csv</code>, and, for [210], the result, found again as PF3, PF4, PF11, PF12 or PF21 did; verify that no language of SPPAS has the code of the new one (C10); build the dictionary; write it in the folder of the session, with its language and the code of this language, in place of the dictionary that was open, whose syllables, history and rules are taken out of it (C8); follow the progress of the process; show the dictionary, and that it is not saved [1001], [1003]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
 			<tr><td>PF3</td><td>Read the dictionary; find the token; show it with its pronunciations, or that it is not there, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF4</td><td>Read the dictionary, its syllables for a criterion on syllables, and the phonemes for a criterion on a representation or a phonetic feature; find the tokens that meet the criteria; show them with their pronunciations, or that there is none, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF5</td><td>Find the extracted tokens again, as PF4 did; write them in a dictionary, in the file whose path and name the user gives; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
@@ -2606,23 +2606,23 @@
 			<tr><td>PF9</td><td>Read the dictionary; find the homophones; show them, with the pronunciation they share, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF11, PF12</td><td>Read the dictionary; find the orthographic or pronunciation neighbors of the token; show them with their pronunciations, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF10</td><td>Read the dictionary; find the minimal pairs; show them with their pronunciations in the dialog of the result (C37), or, when there are more of them than the limit of the server which serves the page, show how many were found, in place of the table (C36)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF13</td><td>Read the dictionary; verify that it does not contain the spelling (C4); add the token with its pronunciations; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF14, PF15</td><td>Read the dictionary and the history; for PF14, verify that the dictionary contains the token (C17); remove the token, or each token that meets the criteria, with its pronunciations; put each one in the history, within its size; write the dictionary and the history</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
-			<tr><td>PF16</td><td>Read the dictionary; verify that it contains the token, without this pronunciation (C17); add the pronunciation to the token; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF13</td><td>Read the dictionary; verify that it does not contain the spelling (C4); add the token with its pronunciations; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF14, PF15</td><td>Read the dictionary and the history; for PF14, verify that the dictionary contains the token (C17); remove the token, or each token that meets the criteria, with its pronunciations; put each one in the history, within its size; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF16</td><td>Read the dictionary; verify that it contains the token, without this pronunciation (C17); add the pronunciation to the token; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF17</td><td>Read the dictionary; verify that it contains the token with this pronunciation, and without the new one (C17); replace the pronunciation; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF18, PF19</td><td>Read the dictionary and the history; for PF18, verify that the dictionary contains the token with this pronunciation (C17); remove the pronunciation, or each pronunciation that meets the criteria; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
-			<tr><td>PF20</td><td>Read the history and the dictionary; put back the token the user chose, named by its rank in the history, as it was before the removal, in place of the one the dictionary has now, if any (C4, C18); take it out of the history; write the dictionary and the history</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF18, PF19</td><td>Read the dictionary and the history; for PF18, verify that the dictionary contains the token with this pronunciation (C17); remove the pronunciation, or each pronunciation that meets the criteria; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF20</td><td>Read the history and the dictionary; put back the token the user chose, named by its rank in the history, as it was before the removal, in place of the one the dictionary has now, if any (C4, C18); take it out of the history; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
 			<tr><td>PF21</td><td>Read the dictionary; compare the number of phonemes of each pronunciation with the number of characters of its token, by the thresholds; show the suspicious pronunciations, and why (C21), in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF22</td><td>Read the lexicon of the language of the dictionary with <code>sppasVocabulary</code>, and the dictionary; show the words that are not the spelling of any entry in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF23</td><td>Read the dictionary; verify that it does not contain the token (C19); ask <code>sppasPhonUnk</code> for its pronunciations; show them</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF24</td><td>Read the dictionary; add the token with the pronunciations the user keeps, or with their own; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF24</td><td>Read the dictionary; add the token with the pronunciations the user keeps, or with their own; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF25</td><td>Write the rule in the folder of the session</td><td>The rules: written whole, or not written</td></tr>
-			<tr><td>PF26</td><td>Read the rules and the dictionary; produce the pronunciations; add them to their tokens; write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF26</td><td>Read the rules and the dictionary; produce the pronunciations; add them to their tokens; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF27</td><td>Read the corpus the provision of files hands, and the dictionary; count the tokens of the corpus that are not the spelling of any entry; show them, with their number of occurrences, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF28</td><td>Read the corpus; count the faked spellings; show them; add those the user chooses, with their pronunciations (C22); write the dictionary</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF28</td><td>Read the corpus; count the faked spellings; show them; add those the user chooses, with their pronunciations (C22); write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF29</td><td>Read the corpus and its alignment; count, for each token, the variants chosen; show them in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF30</td><td>Locally, when the file is the one of a dictionary of SPPAS, verify that the user answered yes, or ask (C35); write the dictionary in the file being edited with <code>sppasDictPron.save_as_ascii()</code>; give it back to the provision of files; show the name of its file, and that what the user sees is saved [1002], [1003]</td><td>The file given back: written whole, or not written</td></tr>
-			<tr><td>PF31</td><td>Write the dictionary in the HTK-ASCII format, in the file whose path and name the user gives; in IPA, read the phonemes of <code>sampa-ipa.txt</code> and write each phoneme with its IPA representation; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF31</td><td>Write the dictionary in the HTK-ASCII format, in the file whose path and name the user gives; in IPA, read the phonemes of <code>resources/phonemes.csv</code> and write each phoneme with its IPA representation; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
 			<tr><td>PF32</td><td>Locally, when a lexicon bears this name already, verify that the user answered yes, or ask (C35); write the spellings of the tokens with <code>sppasVocabulary.save()</code>; give the lexicon back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
 			<tr><td>PF33</td><td>Read the dictionary and the phonemes; write each pronunciation phoneme by phoneme in each representation and by each phonetic feature asked for, with its separators; show them</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF34</td><td>Write the pronunciations again, as PF33 did, with the rows and the columns the page shows, as CSV, in the file whose path and name the user gives; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
@@ -2752,8 +2752,19 @@
 		the page</b> (C34, C37). Its task is the value of <code>event_name</code>: the response
 		sends back data, as it does for the progress of a process. They are the actions which
 		show a result in its dialog (PF3, PF4, PF7, PF9 to PF12, PF21, PF22, PF27, PF29), those which give a file
-		back (PF5, PF8, PF30, PF31, PF32, PF34), changing a pronunciation (PF17), and writing a
+		back (PF5, PF8, PF30, PF31, PF32, PF34), those which change tokens or pronunciations
+		(PF13 to PF20, PF24, PF26, PF28), and writing a
 		rule (PF25). The table, which has all the rows of the dictionary, is not sent again.
+		</p>
+
+		<p>
+		<b>An action which changes tokens or pronunciations is answered with the rows of these
+		tokens</b> (C34). For each token which was added, changed, removed or restored, the
+		response sends back its rows, as the dictionary has them now, and the token they come
+		after; a token which was removed has no row. The page puts these rows in place of the
+		former ones, and leaves all the others. The rows have the columns the table shows (PF6,
+		PF33). The form stays as the user left it; it is sent back too when what it proposes has
+		changed, as the removed tokens of PF20 have.
 		</p>
 
 		<p>
@@ -2915,7 +2926,7 @@
 			<tr><td>none</td><td>DICTIONARY, ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td colspan="2"><code>sppasDictPron</code> holds them</td></tr>
 			<tr><td>none</td><td>SYLLABLE</td><td colspan="2">The syllables of a pronunciation, as <code>Syllabifier.annotate()</code> gives them: a list of the indexes of the first and of the last phoneme of each syllable</td></tr>
 			<tr><td>none</td><td>LANGUAGE</td><td colspan="2">The files <code>resources/dict/&lt;code&gt;.dict</code></td></tr>
-			<tr><td>none</td><td>PHONEME</td><td colspan="2"><code>sampa-ipa.txt</code>, which <code>sppasDictPron.load_sampa_ipa()</code> reads, and <code>resources/phonemes.csv</code>; both may be missing (F26)</td></tr>
+			<tr><td>none</td><td>PHONEME</td><td colspan="2"><code>resources/phonemes.csv</code>, which may be missing (F26)</td></tr>
 		</tbody>
 		</table>
 
@@ -2967,6 +2978,13 @@
 		<code>export()</code> and <code>create_lexicon()</code>, gives the name of this file, with
 		its path: the provision of files shows nothing of what it is given back, and the page has
 		to (C27).
+		</p>
+
+		<p>
+		<code>remove_tokens()</code>, <code>remove_pronunciations()</code>,
+		<code>restore()</code>, <code>apply_rules()</code> and
+		<code>add_faked_spellings()</code> give the tokens they changed, which the controller
+		does not know: their rows are what is sent back (3.15).
 		</p>
 
 		<p>
@@ -3146,7 +3164,7 @@
 			<tr><th scope="col">Class</th><th scope="col">Operations</th><th scope="col">What it is given</th><th scope="col">What it shows</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container), get_dialog(record), get_form(record)</td><td>The record</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
+			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container), get_dialog(record), get_form(record), get_rows(record), get_footer(record)</td><td>The record</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
 			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The actions that are relevant, and the one the user asked for</td><td>The menu: Import, Open, Create, Save and Export. The action to import a dictionary, which shows the section of the service of the files, where the user gives it (RO2), and which is disabled online (RO4); the action to open a dictionary, which shows the form to know which one; the action to create a dictionary, which shows the form to know what it is created from; the action to save the dictionary; and the action to export it, which shows the form to know what to export, the dictionary or the lexicon, and how. An action that is not relevant is disabled (3.11)</td></tr>
 			<tr><td>ActionBar</td><td>&mdash;</td><td>The actions that are relevant, and the domain of the one the user asked for</td><td>The action bar, just above the table: one button for each of its functional domains, and the actions of the domain the user clicked, which are hidden until then. The action bar is hidden until a dictionary is open. An action that is not relevant is disabled (3.11)</td></tr>
 			<tr><td>ImportDictionaryPanel</td><td>&mdash;</td><td>The languages, and whether the user asked for it</td><td>The action to import a dictionary: the language the dictionary is written for, one of those SPPAS provides, none being chosen beforehand, or the name and the code of a new one (C10); and the button "Import", under the section of the service of the files, where the user gives the file of the dictionary (RO2) (PF1). It is hidden until the user asks for it with the menu</td></tr>
@@ -3177,8 +3195,9 @@
 		A class of the view is given what it shows when it is made, but the footer: it is a fixed
 		part of the page, and <code>set_state()</code> gives it at each request.
 		<code>get_dialog()</code> gives the dialog the record says to show, alone, for an action
-		which leaves the page the same, and <code>get_form()</code> the form the user asked for,
-		alone (3.15).
+		which leaves the page the same; <code>get_form()</code>, the form the user asked for;
+		<code>get_rows()</code>, the rows of the tokens which changed; and
+		<code>get_footer()</code>, the footer: each one alone (3.15).
 		</p>
 
 		<p>
@@ -3231,7 +3250,7 @@
 		<h4>In yUML</h4>
 
 <pre>
-[TailorphonView|populate_tree_content();populate_files();get_dialog();get_form()]++1-1&gt;[TailorphonMenu]
+[TailorphonView|populate_tree_content();populate_files();get_dialog();get_form();get_rows();get_footer()]++1-1&gt;[TailorphonMenu]
 [TailorphonView]++1-1&gt;[ActionBar]
 [TailorphonView]++1-1&gt;[ImportDictionaryPanel]
 [TailorphonView]++1-1&gt;[OpenDictionaryPanel]
@@ -3286,7 +3305,9 @@
 		and which the response sends back alone (3.15): the dialog, which
 		<code>get_dialog()</code> of the view gives; the form the user asked for, which
 		<code>get_form()</code> of the view gives; the actions that are relevant; whether what
-		the user sees is saved; and, for PF17, the new pronunciation.
+		the user sees is saved, which <code>get_footer()</code> of the view gives; and the rows of
+		the tokens which changed, which <code>get_rows()</code> of the view gives, with the token
+		they come after (C34).
 		</p>
 
 		<p>
@@ -3328,21 +3349,21 @@
 			<tr><td>PF9</td><td>&mdash;</td><td>get_homophones()</td><td>Alone: ResultDialog</td></tr>
 			<tr><td>PF10</td><td>&mdash;</td><td>get_minimal_pairs()</td><td>Alone: ResultDialog, with the minimal pairs, or how many were found (C36)</td></tr>
 			<tr><td>PF11, PF12</td><td>get_token()</td><td>get_orthographic_neighbors(token), or get_pronunciation_neighbors(token)</td><td>Alone: ResultDialog</td></tr>
-			<tr><td>PF13</td><td>get_token(), get_pronunciations()</td><td>Before: get_dictionary_phonemes(). Then: add_token(token, pronunciations)</td><td>ActionForm, with PronunciationField; then ResultTable</td></tr>
-			<tr><td>PF14</td><td>get_token()</td><td>remove_token(token)</td><td>ResultTable</td></tr>
-			<tr><td>PF15, PF19</td><td>get_criteria()</td><td>Before: as PF4. Then: remove_tokens(criteria), or remove_pronunciations(criteria)</td><td>CriteriaSection; then ResultTable</td></tr>
-			<tr><td>PF16</td><td>get_token(), get_pronunciation()</td><td>Before: get_dictionary_phonemes(). Then: add_pronunciation(token, pronunciation)</td><td>ActionForm, with PronunciationField; then ResultTable</td></tr>
-			<tr><td>PF17</td><td>get_token(), get_pronunciation(), get_new_pronunciation()</td><td>Before: get_dictionary_phonemes(). Then: change_pronunciation(token, pronunciation, new)</td><td>ActionForm, with PronunciationField; then, alone, the new pronunciation</td></tr>
-			<tr><td>PF18</td><td>get_token(), get_pronunciation()</td><td>remove_pronunciation(token, pronunciation)</td><td>ResultTable</td></tr>
-			<tr><td>PF20</td><td>get_rank()</td><td>Before: read_history(). Then: restore(rank)</td><td>ActionForm; then ResultTable</td></tr>
+			<tr><td>PF13</td><td>get_token(), get_pronunciations()</td><td>Before: get_dictionary_phonemes(). Then: add_token(token, pronunciations); read_dictionary(), for the rows</td><td>ActionForm, with PronunciationField; then, alone, the rows of the token</td></tr>
+			<tr><td>PF14</td><td>get_token()</td><td>remove_token(token)</td><td>Alone: that the token has no row any more</td></tr>
+			<tr><td>PF15, PF19</td><td>get_criteria()</td><td>Before: as PF4. Then: remove_tokens(criteria), or remove_pronunciations(criteria); read_dictionary(), for the rows of PF19</td><td>CriteriaSection; then, alone, the rows of these tokens</td></tr>
+			<tr><td>PF16</td><td>get_token(), get_pronunciation()</td><td>Before: get_dictionary_phonemes(). Then: add_pronunciation(token, pronunciation); read_dictionary(), for the rows</td><td>ActionForm, with PronunciationField; then, alone, the rows of the token</td></tr>
+			<tr><td>PF17</td><td>get_token(), get_pronunciation(), get_new_pronunciation()</td><td>Before: get_dictionary_phonemes(). Then: change_pronunciation(token, pronunciation, new); read_dictionary(), for the rows</td><td>ActionForm, with PronunciationField; then, alone, the rows of the token</td></tr>
+			<tr><td>PF18</td><td>get_token(), get_pronunciation()</td><td>remove_pronunciation(token, pronunciation); read_dictionary(), for the rows</td><td>Alone: the rows of the token</td></tr>
+			<tr><td>PF20</td><td>get_rank()</td><td>Before: read_history(). Then: restore(rank); read_dictionary(), for the rows; read_history(), for the form</td><td>ActionForm; then, alone, the rows of the token, and ActionForm</td></tr>
 			<tr><td>PF21</td><td>get_thresholds()</td><td>Before: get_default_thresholds(). Then: get_suspicious_pronunciations(thresholds)</td><td>ActionForm; then, alone, ResultDialog, with why each one is suspicious</td></tr>
 			<tr><td>PF22</td><td>&mdash;</td><td>get_words_without_pronunciation()</td><td>Alone: ResultDialog</td></tr>
 			<tr><td>PF23</td><td>get_token()</td><td>suggest(token), get_dictionary_phonemes()</td><td>ActionForm, with the token, the suggested pronunciations and PronunciationField</td></tr>
-			<tr><td>PF24</td><td>get_token(), get_pronunciations()</td><td>add_token_with_kept_pronunciations(token, pronunciations)</td><td>ResultTable</td></tr>
+			<tr><td>PF24</td><td>get_token(), get_pronunciations()</td><td>add_token_with_kept_pronunciations(token, pronunciations); read_dictionary(), for the rows</td><td>Alone: the rows of the token</td></tr>
 			<tr><td>PF25</td><td>get_rule()</td><td>write_rule(rule)</td><td>ActionForm; then, alone, the actions that are relevant: PF26 is now one of them</td></tr>
-			<tr><td>PF26</td><td>&mdash;</td><td>apply_rules()</td><td>ResultTable</td></tr>
+			<tr><td>PF26</td><td>&mdash;</td><td>apply_rules(); read_dictionary(), for the rows</td><td>Alone: the rows of these tokens</td></tr>
 			<tr><td>PF27</td><td>&mdash;</td><td>files_for_app(), get_missing_tokens(corpus)</td><td>Alone: ResultDialog</td></tr>
-			<tr><td>PF28</td><td>get_spellings()</td><td>Before: files_for_app(), get_faked_spellings(corpus). Then: files_for_app(), add_faked_spellings(corpus, chosen)</td><td>ActionForm, with the faked spellings and their number of occurrences; then ResultTable</td></tr>
+			<tr><td>PF28</td><td>get_spellings()</td><td>Before: files_for_app(), get_faked_spellings(corpus). Then: files_for_app(), add_faked_spellings(corpus, chosen); read_dictionary(), for the rows</td><td>ActionForm, with the faked spellings and their number of occurrences; then, alone, the rows of these tokens</td></tr>
 			<tr><td>PF29</td><td>&mdash;</td><td>files_for_app(), get_chosen_variants(corpus)</td><td>Alone: ResultDialog</td></tr>
 			<tr><td>PF30</td><td>get_answer()</td><td>read_state(), and get_langlist() with get_langresource(language), which say whether the file is the one of a dictionary of SPPAS, whatever the language of the dictionary, since an imported file can be one of them (C35); save(), get_address(filename)</td><td>Alone: ConfirmationDialog; or the dialog of the information, and that what the user sees is saved</td></tr>
 			<tr><td>PF31</td><td>get_exported(), get_path(), get_name(), get_encoding()</td><td>Before: get_phonemes() (C11). Then: export(path, name, encoding), get_address(filename)</td><td>ActionForm; then, alone, the dialog of the information</td></tr>
@@ -3512,13 +3533,13 @@
 			<code>|</code>.</li>
 			<li><code>sppasDictPron</code>: replace a pronunciation of a token by another [405]
 			(T17).</li>
-			<li><code>sppasBaseCompare</code>: compare a string, and compare a number, without a
-			<code>sppasTag</code>, and match a value against the functions of a criterion in the
-			comparator itself, as WhakerKit does [209], [302], [305], [403], [407], [804] (T02,
-			T04, T15, T19). The tokens and the pronunciations of a dictionary are strings, and the
-			frequency of a pronunciation is a number: <code>sppasTagCompare</code> compares a
-			<code>sppasTag</code> only, and the match is written in each class that holds the data,
-			<code>sppasLabel</code> and <code>sppasLocation</code>.</li>
+			<li>The package <code>sppas.src.filters</code>: compare a string, and compare a number,
+			without a <code>sppasTag</code>, and match a value against the functions of a criterion
+			in the comparator itself [209], [302], [305], [403], [407], [804] (T02, T04, T15, T19).
+			The tokens and the pronunciations of a dictionary are strings, and the frequency of a
+			pronunciation is a number: <code>sppasStringComparator</code> and
+			<code>sppasNumericComparator</code> do it, with <code>match()</code>, which they inherit
+			from <code>sppasBaseComparator</code>.</li>
 			<li>A grapheme-to-phoneme converter, if the phonological rules are kept: sppas
 			implements none, and the content of a phonological rule waits for it [701], [702]
 			(the open question of the phonological rule).</li>

@@ -142,11 +142,22 @@ FIELD_DEPOSIT_FOLDER = "tailorphon_deposit_folder"
 FIELD_OPEN_LANGUAGE = "tailorphon_open_language"
 FIELD_IMPORT_LANGUAGE = "tailorphon_import_language"
 
-# The fields of the dialog which asks a question: the answer, the task which asks it, and the language
-# this task carried.
+# The other fields of the action to import a dictionary: whether its language is one of SPPAS or a new one, and
+# the name and the code of a new one.
+FIELD_IMPORT_CHOICE = "tailorphon_import_choice"
+FIELD_IMPORT_NAME = "tailorphon_import_name"
+FIELD_IMPORT_CODE = "tailorphon_import_code"
+
+# What the field of the choice holds.
+LANGUAGE_OF_SPPAS = "sppas"
+LANGUAGE_NEW = "new"
+
+# The fields of the dialog which asks a question: the answer, the task which asks it, the language this task
+# carried, and the code of this language when it is a new one.
 FIELD_ANSWER = "tailorphon_answer"
 FIELD_ASKING_TASK = "tailorphon_asking_task"
 FIELD_CARRIED_LANGUAGE = "tailorphon_carried_language"
+FIELD_CARRIED_CODE = "tailorphon_carried_code"
 
 # The fields of the form of an action: a token, one of its pronunciations or the one to add, the new
 # pronunciation, the pronunciations of a new token, whose number ends the name of their field, the rank of a
@@ -192,7 +203,9 @@ class swappTailorphonRecord:
         self.__deposit_folder = ""
         self.__task = ""
         self.__answer = ""
+        self.__new_language = False
         self.__language = ""
+        self.__code = ""
         self.__token = ""
         self.__pronunciation = ""
         self.__new_pronunciation = ""
@@ -228,17 +241,16 @@ class swappTailorphonRecord:
         self.__answer = swappTailorphonRecord.__get_entry(data, FIELD_ANSWER)
         if self.__answer in (ANSWER_YES, ANSWER_NO):
             self.__task = swappTailorphonRecord.__get_entry(data, FIELD_ASKING_TASK)
+            self.__new_language = FIELD_CARRIED_CODE in data
             self.__language = swappTailorphonRecord.__get_entry(data, FIELD_CARRIED_LANGUAGE)
+            self.__code = swappTailorphonRecord.__get_entry(data, FIELD_CARRIED_CODE)
             return
 
         self.__answer = ""
         self.__task = swappTailorphonRecord.__get_entry(data, "event_bake")
         if len(self.__task) == 0:
             self.__task = swappTailorphonRecord.__get_entry(data, "event_name")
-        _field = FIELD_OPEN_LANGUAGE
-        if self.__task == TASK_TAILOR_FILE:
-            _field = FIELD_IMPORT_LANGUAGE
-        self.__language = swappTailorphonRecord.__get_entry(data, _field)
+        self.__parse_language(data)
 
         self.__token = swappTailorphonRecord.__get_entry(data, FIELD_TOKEN)
         self.__pronunciation = swappTailorphonRecord.__get_entry(data, FIELD_PRONUNCIATION)
@@ -275,6 +287,8 @@ class swappTailorphonRecord:
         if "question" in self.__to_be_shown:
             _data[FIELD_ASKING_TASK] = self.__task
             _data[FIELD_CARRIED_LANGUAGE] = self.__language
+            if self.__new_language is True:
+                _data[FIELD_CARRIED_CODE] = self.__code
 
         return _data
 
@@ -342,8 +356,24 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def get_language(self) -> str:
-        """Return the language the task carries, empty if none (str)."""
+        """Return the language the task carries.
+
+        :return: (str) The code of a language of SPPAS, or the name of a new one, empty if none
+
+        """
         return self.__language
+
+    # -----------------------------------------------------------------------
+
+    def get_code(self) -> str:
+        """Return the code of the new language the task carries, empty if none (str)."""
+        return self.__code
+
+    # -----------------------------------------------------------------------
+
+    def is_new_language(self) -> bool:
+        """Return True if the language the task carries is a new one, even if its name or its code is missing."""
+        return self.__new_language
 
     # -----------------------------------------------------------------------
 
@@ -428,6 +458,27 @@ class swappTailorphonRecord:
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    def __parse_language(self, data: dict) -> None:
+        """Fill in the language the task carries: one of SPPAS, or a new one with its code.
+
+        The spaces around the name and the code of a new one are left out.
+
+        :param data: (dict) What a page sent
+
+        """
+        self.__new_language = False
+        self.__code = ""
+        if self.__task != TASK_TAILOR_FILE:
+            self.__language = swappTailorphonRecord.__get_entry(data, FIELD_OPEN_LANGUAGE)
+        elif swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_CHOICE) == LANGUAGE_NEW:
+            self.__new_language = True
+            self.__language = swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_NAME).strip()
+            self.__code = swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_CODE).strip()
+        else:
+            self.__language = swappTailorphonRecord.__get_entry(data, FIELD_IMPORT_LANGUAGE)
+
     # -----------------------------------------------------------------------
 
     @staticmethod

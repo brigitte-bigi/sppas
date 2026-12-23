@@ -42,6 +42,7 @@
 import unittest
 import os
 import shutil
+from unittest import mock
 
 from sppas.core.config import paths
 
@@ -69,6 +70,8 @@ from sppas.src.annotations.TextNorm.splitter import sppasSimpleSplitter
 from sppas.src.annotations.TextNorm.tiernorm import TierNormalizer
 from sppas.src.annotations.TextNorm.cutparser import ParseCut
 from sppas.src.annotations.TextNorm.sppastextnorm import sppasTextNorm
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -736,3 +739,80 @@ class TestTextNormOptions(unittest.TestCase):
         tn.set_tiername("translation")
         tier = tn.get_inputs([input_file])
         self.assertEqual(tier.get_name(), "translation")
+
+# ---------------------------------------------------------------------------
+
+
+class TestTextNormResources(FolderTestCase):
+    """Test the normalization with the vocabularies and the dictionaries of a folder."""
+
+    NUMBERS = {
+        "0": "zéro", "1": "un", "2": "deux", "3": "trois", "4": "quatre", "5": "cinq", "6": "six", "7": "sept",
+        "8": "huit", "9": "neuf", "10": "dix", "11": "onze", "12": "douze", "13": "treize", "14": "quatorze",
+        "15": "quinze", "16": "seize", "17": "dix-sept", "18": "dix-huit", "19": "dix-neuf", "20": "vingt",
+        "30": "trente", "40": "quarante", "50": "cinquante", "60": "soixante", "70": "soixante-dix",
+        "80": "quatre-vingt", "90": "quatre-vingt-dix", "100": "cent", "1000": "mille", "1000000": "million",
+        "1000000000": "milliard"
+    }
+
+    def setUp(self):
+        super(TestTextNormResources, self).setUp()
+        for name in ("vocab", "repl", "num"):
+            os.mkdir(self.path_of(name))
+        self.write("l'\nassiette\naujourd'hui\nau_fur_et_à_mesure\npomme_de_terre\n",
+                   os.path.join("vocab", "fra.vocab"))
+        self.write("!\n,\n", os.path.join("vocab", "Punctuations.txt"))
+        self.write("% pourcents\n€ euros\n", os.path.join("repl", "fra.repl"))
+        numbers = "".join("{:s} {:s}\n".format(number, text) for number, text in self.NUMBERS.items())
+        self.write(numbers, os.path.join("num", "fra_num.repl"))
+
+    # -----------------------------------------------------------------------
+
+    def normalize(self, vocab, text):
+        """Return the tokens of the text: the faked ones, the standard ones and the custom ones.
+
+        :param vocab: (str) Name of a file of the folder "vocab"
+        :param text: (str) A transcription in French
+        :return: (list) Three strings
+
+        """
+        tier = sppasTier("transcription")
+        tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+                               sppasLabel(sppasTag(text)))
+        normalizer = sppasTextNorm()
+        normalizer.set_faked(True)
+        normalizer.set_std(True)
+        normalizer.set_custom(True)
+        with mock.patch("sppas.src.annotations.TextNorm.sppastextnorm.paths", mock.Mock(resources=self.folder)):
+            normalizer.load_resources(self.path_of(os.path.join("vocab", vocab)), lang="fra")
+
+        return [serialize_labels(tier[0].get_labels(), separator=" ") for tier in normalizer.convert(tier)]
+
+    # -----------------------------------------------------------------------
+
+    def test_vocabulary(self):
+        """... The words of the vocabulary are the tokens, whatever the case of the transcription."""
+        # The second time, the vocabulary is the one of its dump.
+        for i in range(2):
+            faked, std, custom = self.normalize(
+                "fra.vocab", "L'assiette, une Pomme de terre AUJOURD'HUI au fur et à mesure d'ici !")
+            self.assertEqual("l' assiette une pomme_de_terre aujourd'hui au_fur_et_à_mesure d ' ici", faked)
+            self.assertEqual(faked, std)
+            self.assertEqual(
+                "L' assiette , une Pomme_de_terre AUJOURD'HUI au_fur_et_à_mesure d ' ici !", custom)
+
+    # -----------------------------------------------------------------------
+
+    def test_replacements_and_numbers(self):
+        """... The symbols and the numbers are replaced by the words of the dictionaries."""
+        faked, std, custom = self.normalize("fra.vocab", "12 % de 123 € ou 5€ le 21")
+        self.assertEqual("douze pourcents de cent_vingt_trois euros ou cinq euros le vingt-et-un", faked)
+        self.assertEqual(faked, std)
+        self.assertEqual("12 % de 123 € ou 5 € le 21", custom)
+
+    # -----------------------------------------------------------------------
+
+    def test_without_vocabulary(self):
+        """... Without its vocabulary, the transcription is split and it is normalized."""
+        faked, std, custom = self.normalize("missing.vocab", "une Pomme de terre, 12 % !")
+        self.assertEqual("une pomme de terre douze pourcents", faked)

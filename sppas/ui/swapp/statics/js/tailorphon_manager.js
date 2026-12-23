@@ -59,6 +59,12 @@ const ID_ACTION_FORM = 'tailorphon_action_form';
 const ID_DICTIONARY = 'tailorphon_dictionary_table';
 const ID_FOOTER = 'tailorphon_dictionary_footer';
 const ID_PROGRESS = 'progress_section';
+const ID_IMPORT_PANEL = 'tailorphon_import_panel';
+const ID_IMPORT_SPPAS = 'tailorphon_import_choice_sppas';
+const ID_IMPORT_NEW = 'tailorphon_import_choice_new';
+const ID_IMPORT_LANGUAGE = 'tailorphon_import_language';
+const ID_IMPORT_NAME = 'tailorphon_import_name';
+const ID_IMPORT_CODE = 'tailorphon_import_code';
 const PROCESS_FIELD = 'swapp_process';
 const EVENT_NAME = 'event_name';
 const DATA_DIALOG = 'dialog';
@@ -80,7 +86,8 @@ const DATA_FOOTER = 'footer';
  * this form asked for again: what the user wrote in it is kept, and so is the
  * focus. A second click on a button of the menu
  * hides what the first one showed, and sends nothing. A click on a functional
- * domain shows its actions, in place of the ones of another domain. What was refused, or what failed, is in the
+ * domain shows its actions, in place of the ones of another domain. In the action to import a dictionary, the
+ * fields of the language which is not the one of the choice are disabled. What was refused, or what failed, is in the
  * dialog of the errors: it is opened when it was filled in. The dialog which
  * asks a question is opened when the server wrote it: its buttons send the
  * answer, and closing it answers nothing, so nothing is replaced. While a
@@ -138,6 +145,7 @@ export default class TailorphonManager extends SwappManager {
     #start() {
         this.#attachDomains();
         this.#attachActions();
+        this.#attachImport();
 
         for (const id of [ID_ERROR_DIALOG, ID_INFO_DIALOG]) {
             const dialog = document.getElementById(id);
@@ -214,6 +222,44 @@ export default class TailorphonManager extends SwappManager {
         if (action !== null) {
             this.#attachForm(action);
         }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Attach the listeners to the action to import a dictionary.
+     *
+     * The browser can put back the choice of the user when the page is
+     * loaded again: the fields follow it at once.
+     *
+     * @returns {void}
+     */
+    #attachImport() {
+        const panel = document.getElementById(ID_IMPORT_PANEL);
+        if (panel === null) {
+            WexaLogger.error('TailorphonManager: the action to import a dictionary was not found.');
+            return;
+        }
+        this.#attachForm(panel);
+
+        for (const id of [ID_IMPORT_SPPAS, ID_IMPORT_NEW]) {
+            document.getElementById(id).addEventListener('change', () => this.#updateImport());
+        }
+        this.#updateImport();
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Enable the fields of the language which is the choice, one of SPPAS or a new one, and disable the others.
+     *
+     * @returns {void}
+     */
+    #updateImport() {
+        const isNew = document.getElementById(ID_IMPORT_NEW).checked;
+        document.getElementById(ID_IMPORT_LANGUAGE).disabled = isNew === true;
+        document.getElementById(ID_IMPORT_NAME).disabled = isNew === false;
+        document.getElementById(ID_IMPORT_CODE).disabled = isNew === false;
     }
 
     // ------------------------------------------------------------------------
