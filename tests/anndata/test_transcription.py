@@ -151,6 +151,144 @@ class TestTranscription(unittest.TestCase):
         self.assertTrue(trs.get_ctrl_vocab_from_name("N'importe_quoi").contains(sppasTag('Hello')))
         self.assertEqual(trs.get_ctrl_vocab_from_name("N'importe_quoi"), voc2)
 
+    def test_ctrlvocab_append_copied_tier(self):
+        """A tier copied into another transcription comes with its vocabulary."""
+        source, tier = TestTranscription.__create_with_vocab("source", "a")
+        target = sppasTranscription("target")
+
+        target.append(tier.copy())
+        self.assertEqual(len(target.get_ctrl_vocab_list()), 1)
+        self.assertIs(target[0].get_ctrl_vocab(), target.get_ctrl_vocab_from_name("V"))
+
+        # The vocabulary is shared: a tag is added only once.
+        target.get_ctrl_vocab_from_name("V").add(sppasTag("new"))
+        self.assertTrue(source.get_ctrl_vocab_from_name("V").contains(sppasTag("new")))
+        self.assertIs(tier.get_ctrl_vocab(), source.get_ctrl_vocab_from_name("V"))
+
+    def test_ctrlvocab_changed_before_append(self):
+        """A tag added between the copy and the append is in the vocabulary."""
+        trs, tier = TestTranscription.__create_with_vocab("trs", "a")
+        duplicated = tier.copy()
+        duplicated.gen_id()
+        tier.get_ctrl_vocab().add(sppasTag("new"))
+
+        trs.append(duplicated)
+        self.assertEqual(len(trs.get_ctrl_vocab_list()), 1)
+        self.assertIs(trs[1].get_ctrl_vocab(), tier.get_ctrl_vocab())
+
+    def test_ctrlvocab_append_same_content(self):
+        """A vocabulary with the same name, tags and descriptions is shared."""
+        source, tier = TestTranscription.__create_with_vocab("source", "a")
+        target, other = TestTranscription.__create_with_vocab("target", "a")
+
+        target.append(tier.copy())
+        self.assertEqual(len(target.get_ctrl_vocab_list()), 1)
+        self.assertIs(target[1].get_ctrl_vocab(), other.get_ctrl_vocab())
+
+        # In the same transcription too.
+        duplicated = tier.copy()
+        duplicated.gen_id()
+        source.append(duplicated)
+        self.assertEqual(len(source.get_ctrl_vocab_list()), 1)
+        self.assertIs(source[1].get_ctrl_vocab(), tier.get_ctrl_vocab())
+
+    def test_ctrlvocab_append_same_name(self):
+        """A different vocabulary with the same name is renamed with a digit."""
+        target, tier_a = TestTranscription.__create_with_vocab("target", "a")
+        source_b, tier_b = TestTranscription.__create_with_vocab("source_b", "b")
+        source_c, tier_c = TestTranscription.__create_with_vocab("source_c", "c")
+        tier_b.get_ctrl_vocab().set_description("About b")
+        tier_b.get_ctrl_vocab().set_tag_description(sppasTag("b"), "The tag b")
+        tier_b.get_ctrl_vocab().set_meta("language", "fra")
+
+        target.append(tier_b.copy())
+        target.append(tier_c.copy())
+        duplicated = tier_b.copy()
+        duplicated.gen_id()
+        target.append(duplicated)
+
+        names = [vocab.get_name() for vocab in target.get_ctrl_vocab_list()]
+        self.assertEqual(names, ["V", "V(2)", "V(3)"])
+        self.assertEqual([tier.get_ctrl_vocab().get_name() for tier in target], ["V", "V(2)", "V(3)", "V(2)"])
+        for tier in target:
+            self.assertIs(tier.get_ctrl_vocab(), target.get_ctrl_vocab_from_name(tier.get_ctrl_vocab().get_name()))
+
+        # Nothing is lost in the renamed vocabulary, which has its own identifier.
+        renamed = target.get_ctrl_vocab_from_name("V(2)")
+        self.assertEqual(renamed.get_description(), "About b")
+        self.assertEqual(renamed.get_tag_description(sppasTag("b")), "The tag b")
+        self.assertEqual(renamed.get_meta("language"), "fra")
+        self.assertNotEqual(renamed.get_id(), tier_b.get_ctrl_vocab().get_id())
+
+        # The transcription the tier comes from is not modified.
+        self.assertEqual([vocab.get_name() for vocab in source_b.get_ctrl_vocab_list()], ["V"])
+        self.assertIs(tier_b.get_ctrl_vocab(), source_b.get_ctrl_vocab_from_name("V"))
+        self.assertTrue(target.get_ctrl_vocab_from_name("V").contains(sppasTag("a")))
+        self.assertFalse(target.get_ctrl_vocab_from_name("V").contains(sppasTag("b")))
+
+    def test_ctrlvocab_set_same_name(self):
+        """A vocabulary set to a tier of the transcription is renamed too."""
+        target, tier = TestTranscription.__create_with_vocab("target", "a")
+        added = target.create_tier("added")
+        vocab = sppasCtrlVocab("V")
+        vocab.add(sppasTag("b"))
+
+        added.set_ctrl_vocab(vocab)
+        self.assertEqual([v.get_name() for v in target.get_ctrl_vocab_list()], ["V", "V(2)"])
+        self.assertEqual(added.get_ctrl_vocab().get_name(), "V(2)")
+        self.assertEqual(tier.get_ctrl_vocab().get_name(), "V")
+
+    def test_ctrlvocab_append_missing_tags(self):
+        """A vocabulary in which tags of the tier are missing is accepted."""
+        target, tier_a = TestTranscription.__create_with_vocab("target", "a")
+        source, tier_b = TestTranscription.__create_with_vocab("source", "b")
+        tier_b.get_ctrl_vocab().remove(sppasTag("b"))
+        tier_b.get_ctrl_vocab().add(sppasTag("c"))
+
+        target.append(tier_b.copy())
+        self.assertEqual(target[1].get_ctrl_vocab().get_name(), "V(2)")
+        self.assertEqual(len(target[1]), 1)
+
+    def test_ctrlvocab_add_same_name(self):
+        """Adding directly a vocabulary with an already existing name is an error."""
+        target, tier = TestTranscription.__create_with_vocab("target", "a")
+        with self.assertRaises(TrsAddError):
+            target.add_ctrl_vocab(sppasCtrlVocab("V"))
+
+    def test_ctrlvocab_create_from_tier(self):
+        """A vocabulary created from the labels of a tier is in the transcription."""
+        trs, tier = TestTranscription.__create_with_vocab("trs", "a")
+        tier.create_ctrl_vocab("New")
+        self.assertEqual([vocab.get_name() for vocab in trs.get_ctrl_vocab_list()], ["V", "New"])
+        self.assertIs(tier.get_ctrl_vocab(), trs.get_ctrl_vocab_from_name("New"))
+        self.assertTrue(tier.get_ctrl_vocab().contains(sppasTag("a")))
+
+        # The name is already the one of a different vocabulary.
+        other = trs.create_tier("other")
+        other.create_annotation(sppasLocation(sppasInterval(sppasPoint(1), sppasPoint(3))),
+                                sppasLabel(sppasTag("b")))
+        other.create_ctrl_vocab("New")
+        self.assertEqual(other.get_ctrl_vocab().get_name(), "New(2)")
+        self.assertIs(other.get_ctrl_vocab(), trs.get_ctrl_vocab_from_name("New(2)"))
+        self.assertFalse(tier.get_ctrl_vocab().contains(sppasTag("b")))
+
+    @staticmethod
+    def __create_with_vocab(name, content):
+        """Return a transcription and its tier, with the vocabulary "V".
+
+        :param name: (str) Name of the transcription, and of its tier
+        :param content: (str) The tag of the annotation, and of the vocabulary
+        :return: (sppasTranscription, sppasTier)
+
+        """
+        vocab = sppasCtrlVocab("V")
+        vocab.add(sppasTag(content))
+        trs = sppasTranscription(name)
+        tier = trs.create_tier(name, ctrl_vocab=vocab)
+        tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(1), sppasPoint(3))),
+                               sppasLabel(sppasTag(content)))
+        return trs, tier
+
     def test_media(self):
         m1 = sppasMedia('filename.wav')
         self.trs.add_media(m1)

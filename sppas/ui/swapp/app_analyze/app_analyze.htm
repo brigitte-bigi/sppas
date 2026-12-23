@@ -146,6 +146,8 @@
 						its tags, and how many of its annotations have a filled label;</li>
 						<li>its controlled vocabularies: for each one, its name, its description, its
 						tags with their descriptions, and the tiers that use it;</li>
+						<li>for each tier that uses a controlled vocabulary: its tags that are missing
+						from it;</li>
 						<li>the hierarchy of its tiers: the parent of each tier, if it has one, and the
 						type of their link;</li>
 						<li>its metadata, and those of each tier.</li>
@@ -182,9 +184,10 @@
 				<li>The user can modify the metadata of a file.</li>
 				<li>The user can manage the controlled vocabularies of a file:
 					<ul>
-						<li>create one, empty or from the labels of a tier;</li>
+						<li>create one, empty or from the labels of a tier, which then uses it;</li>
 						<li>modify its description;</li>
-						<li>add a tag, remove one, or modify the description of a tag;</li>
+						<li>add a tag, remove one, or modify the description of a tag, at once in the
+						vocabularies of all the chosen tiers;</li>
 						<li>associate it with the chosen tiers, or dissociate it from them;</li>
 						<li>delete it.</li>
 					</ul>
@@ -203,13 +206,14 @@
 						<li>the files that could not be opened, and why;</li>
 						<li>the number of tiers an operation created, and the files in which it could
 						not be done;</li>
-						<li>why a controlled vocabulary cannot be associated with a tier, or why two
-						tiers cannot be linked;</li>
+						<li>why two tiers cannot be linked;</li>
+						<li>whatever they asked for, what could not be done, and why;</li>
 						<li>the files that contain changes not yet saved.</li>
 					</ul>
 				</li>
 				<li>The user is asked to confirm before losing something: deleting tiers or a
-				controlled vocabulary, or closing a file with unsaved changes.</li>
+				controlled vocabulary, losing links of the hierarchy, closing a file with unsaved
+				changes, or saving a file in a format that cannot hold all it contains.</li>
 			</ul>
 
 			<h5>Seeing what the files contain</h5>
@@ -356,7 +360,8 @@
 
 			<dt>D11. Controlled vocabulary</dt>
 			<dd>In anndata, a named set of tags of the same type, with a description of the set and
-			of each tag. A tier that uses it accepts no other tag.</dd>
+			of each tag. It says which tags a tier that uses it accepts; a tag already in the tier
+			may be missing from it.</dd>
 
 			<dt>D12. Hierarchy</dt>
 			<dd>In anndata, the links between the tiers of a file. A tier has at most one parent, may
@@ -434,6 +439,8 @@
 			<li>[205] The user can see the hierarchy of the tiers of each opened file: the parent of
 			each tier, if it has one, and the type of their link.</li>
 			<li>[206] The user can see the annotations of the chosen tiers.</li>
+			<li>[207] The user can see which tags of a tier are missing from the controlled
+			vocabulary it uses.</li>
 			</ul>
 
 			<h5>[300] Choosing the tiers</h5>
@@ -477,10 +484,12 @@
 			<ul class="req">
 			<li>[701] The user can modify the metadata of a file.</li>
 			<li>[702] The user can create a controlled vocabulary in a file, empty or from the labels
-			of a tier.</li>
+			of a tier, which then uses it.</li>
 			<li>[703] The user can modify the description of a controlled vocabulary.</li>
-			<li>[704] The user can add a tag to a controlled vocabulary, or remove one.</li>
-			<li>[705] The user can modify the description of a tag.</li>
+			<li>[704] The user can add a tag, at once, to the controlled vocabularies of all the
+			chosen tiers, or remove one from them.</li>
+			<li>[705] The user can modify the description of a tag, at once, in the controlled
+			vocabularies of all the chosen tiers.</li>
 			<li>[706] The user can associate a controlled vocabulary with the chosen tiers, or
 			dissociate it from them.</li>
 			<li>[707] The user can delete a controlled vocabulary.</li>
@@ -502,12 +511,17 @@
 			<li>[902] The user is told which files could not be opened, and why.</li>
 			<li>[903] The user is told how many tiers an operation created, and in which files it
 			could not be done.</li>
-			<li>[904] The user is told why a controlled vocabulary cannot be associated with a tier,
-			or why two tiers cannot be linked.</li>
+			<li>[904] The user is told why two tiers cannot be linked.</li>
 			<li>[905] The user sees which files contain unsaved changes.</li>
 			<li>[906] The user is asked to confirm before deleting tiers or a controlled
 			vocabulary.</li>
 			<li>[907] The user is asked to confirm before closing a file with unsaved changes.</li>
+			<li>[908] The user is asked to confirm before moving tiers, deleting them or setting their
+			radius makes links of the hierarchy disappear, and is told which ones.</li>
+			<li>[909] The user is told what could not be done, and why, whatever they asked for.</li>
+			<li>[910] The user is asked to confirm before saving a file in a format that cannot hold
+			all it contains: they are told what would be lost, and advised of the format in which
+			nothing would be, which they can choose instead.</li>
 			</ul>
 
 		</section>
@@ -541,8 +555,8 @@
 			<ul>
 			<li><b>A1. The user</b> — a researcher who works on an annotated corpus.</li>
 			<li><b>A2. sppas</b> — it reads and writes the annotated files. It creates a controlled
-			vocabulary from the labels of a tier, and says whether a vocabulary can be associated with
-			a tier and whether two tiers can be linked. How it does so is outside this document.</li>
+			vocabulary from the labels of a tier, and says whether two tiers can be linked. How it does
+			so is outside this document.</li>
 			<li><b>A3. The filters service</b> — it says what the user can set in a filter, and gives
 			the filtered tiers. It has its own design document.</li>
 			<li><b>A4. The stats service</b> — it says what the user can set in the statistics, and
@@ -552,14 +566,17 @@
 			<h5>Functional domains</h5>
 
 			<ul>
-			<li><b>Opening</b> — [101] to [103]; [901], [902], [907].</li>
-			<li><b>Viewing</b> — [201] to [206].</li>
-			<li><b>Choice of the tiers</b> — [301] to [303].</li>
-			<li><b>Filtering</b> — [401] to [403]; [901], [903], [905].</li>
-			<li><b>Statistics</b> — [501] to [503]; [901].</li>
-			<li><b>Preparation of the tiers</b> — [601] to [608]; [901], [903], [905], [906].</li>
-			<li><b>Description of the files</b> — [701] to [709]; [901], [904] to [906].</li>
-			<li><b>Creation and saving</b> — [801] to [803]; [901], [905].</li>
+			<li><b>Opening</b> — [101] to [103]; [901], [902], [907], [909].</li>
+			<li><b>Viewing</b> — [201] to [207]; [909].</li>
+			<li><b>Choice of the tiers</b> — [301] to [303]; [909].</li>
+			<li><b>Filtering</b> — [401] to [403]; [901], [903], [905], [909].</li>
+			<li><b>Statistics</b> — [501] to [503]; [901], [909].</li>
+			<li><b>Preparation of the tiers</b> — [601] to [608]; [901], [903], [905], [906],
+			[908], [909].</li>
+			<li><b>Description of the files</b> — [701] to [709]; [901], [904] to [906],
+			[909].</li>
+			<li><b>Creation and saving</b> — [801] to [803]; [901], [905], [909],
+			[910].</li>
 			</ul>
 
 			<h5>Flows</h5>
@@ -570,8 +587,8 @@
 			[102], or the request to close them all [103]; yes or no, when a file to close contains
 			unsaved changes [907].</li>
 			<li><b>F2. A1 &rarr; Viewing</b> — what the user wants to see: the tiers [201], [202], the
-			metadata [203], the controlled vocabularies [204], the hierarchy [205], or the annotations
-			of the chosen tiers [206].</li>
+			metadata [203], the controlled vocabularies [204], the hierarchy [205], the annotations of
+			the chosen tiers [206], or the tags missing from a controlled vocabulary [207].</li>
 			<li><b>F3. A1 &rarr; Choice of the tiers</b> — a tier [301]; a pattern [302]; the request
 			to choose no tier at all [303].</li>
 			<li><b>F4. A1 &rarr; Filtering</b> — the request to filter, on the properties of the
@@ -582,15 +599,19 @@
 			<li><b>F6. A1 &rarr; Preparation of the tiers</b> — the new name [601]; the request to copy
 			the tiers in their file [602]; the files to copy them to [603] or to move them to [604];
 			the request to move them up or down [605] or to delete them [606]; yes or no, before they
-			are deleted [906]; the metadata [607]; the radius [608].</li>
+			are deleted [906] or links of the hierarchy disappear [908]; the metadata [607]; the
+			radius [608].</li>
 			<li><b>F7. A1 &rarr; Description of the files</b> — the metadata of a file [701]; the name
 			of a new controlled vocabulary, and the tier it is created from, if any [702]; its
-			description [703]; a tag to add or remove [704], and its description [705]; the vocabulary
+			description [703]; a tag to add to the vocabularies of the chosen tiers, or
+			to remove from them [704], and its description [705]; the vocabulary
 			to associate or dissociate [706], or to delete [707]; yes or no, before it is deleted
 			[906]; a parent, a child and the type of their link [708]; the child whose link is removed
 			[709].</li>
 			<li><b>F8. A1 &rarr; Creation and saving</b> — the name of the file to create [801]; the
-			file to save [802], or the request to save them all [803].</li>
+			file to save [802], or the request to save them all [803]; yes or no, before a file is
+			saved in a format that cannot hold all it contains, or the choice of the format in which
+			nothing would be lost [910].</li>
 			<li><b>F9. A2 &rarr; Opening</b> — what each file contains [101], or why it could not be
 			opened [902].</li>
 			<li><b>F10. A3 &rarr; Filtering</b> — what the user can set [401], [402]; the filtered
@@ -598,53 +619,1040 @@
 			<li><b>F11. A4 &rarr; Statistics</b> — what the user can set; the statistics [501],
 			[502].</li>
 			<li><b>F12. A2 &rarr; Description of the files</b> — the controlled vocabulary created from
-			the labels of a tier [702]; why a vocabulary cannot be associated with a tier, or why two
-			tiers cannot be linked [904].</li>
+			the labels of a tier [702]; why two tiers cannot be linked [904].</li>
+			<li><b>F13. A2 &rarr; Creation and saving</b> — what a file would lose in its format, and
+			the format in which nothing would be lost [910]; why a file could not be written
+			[909].</li>
 			</ul>
 
 			<p>Between the domains:</p>
 			<ul>
-			<li><b>F13. Opening, Creation and saving &rarr; the other domains</b> — the opened files
+			<li><b>F14. Opening, Creation and saving &rarr; the other domains</b> — the opened files
 			[101], including the created ones [801].</li>
-			<li><b>F14. Choice of the tiers &rarr; Viewing, Filtering, Statistics, Preparation of the
+			<li><b>F15. Choice of the tiers &rarr; Viewing, Filtering, Statistics, Preparation of the
 			tiers, Description of the files</b> — the chosen tiers [301] to [303].</li>
-			<li><b>F15. Filtering, Preparation of the tiers, Description of the files &rarr; the other
+			<li><b>F16. Filtering, Preparation of the tiers, Description of the files &rarr; the other
 			domains</b> — the modified files [403], [601] to [608], [701] to [709].</li>
 			</ul>
 
-			<p>From the domains to the actors:</p>
+			<p>
+				From the domains to the actors. Each flow to the user, from F22 to F29, also carries
+				what could not be done, and why [909]:
+			</p>
 			<ul>
-			<li><b>F16. Opening &rarr; A2</b> — the files to read [101].</li>
-			<li><b>F17. Filtering &rarr; A3</b> — the chosen tiers, and what the user set [401], [402];
+			<li><b>F17. Opening &rarr; A2</b> — the files to read [101].</li>
+			<li><b>F18. Filtering &rarr; A3</b> — the chosen tiers, and what the user set [401], [402];
 			the other tiers of their files [402].</li>
-			<li><b>F18. Statistics &rarr; A4</b> — the chosen tiers, and what the user set [501],
+			<li><b>F19. Statistics &rarr; A4</b> — the chosen tiers, and what the user set [501],
 			[502].</li>
-			<li><b>F19. Description of the files &rarr; A2</b> — the tier whose labels make a vocabulary
-			[702]; the vocabulary and the tiers to associate [706]; the two tiers to link [708].</li>
-			<li><b>F20. Creation and saving &rarr; A2</b> — the files to write [802], [803].</li>
-			<li><b>F21. Opening &rarr; A1</b> — the files that could not be opened, and why [902]; the
+			<li><b>F20. Description of the files &rarr; A2</b> — the tier whose labels make a vocabulary
+			[702]; the two tiers to link [708].</li>
+			<li><b>F21. Creation and saving &rarr; A2</b> — the files to write [802], [803].</li>
+			<li><b>F22. Opening &rarr; A1</b> — the files that could not be opened, and why [902]; the
 			question asked before closing a file with unsaved changes [907].</li>
-			<li><b>F22. Viewing &rarr; A1</b> — the tiers of each file [201], [202], the metadata [203],
-			the controlled vocabularies [204], the hierarchy [205], and the annotations of the chosen
-			tiers [206].</li>
-			<li><b>F23. Choice of the tiers &rarr; A1</b> — the chosen tiers [301] to [303].</li>
-			<li><b>F24. Filtering &rarr; A1</b> — what the user can set [401], [402]; the filtered tiers
+			<li><b>F23. Viewing &rarr; A1</b> — the tiers of each file [201], [202], the metadata [203],
+			the controlled vocabularies [204], the hierarchy [205], the annotations of the chosen tiers
+			[206], and the tags missing from a controlled vocabulary [207].</li>
+			<li><b>F24. Choice of the tiers &rarr; A1</b> — the chosen tiers [301] to [303].</li>
+			<li><b>F25. Filtering &rarr; A1</b> — what the user can set [401], [402]; the filtered tiers
 			[403]; how many were created, and in which files it could not be done [903].</li>
-			<li><b>F25. Statistics &rarr; A1</b> — what the user can set, and the statistics [501],
+			<li><b>F26. Statistics &rarr; A1</b> — what the user can set, and the statistics [501],
 			[502]; the saved statistics [503].</li>
-			<li><b>F26. Preparation of the tiers &rarr; A1</b> — the modified tiers [601] to [608]; how
+			<li><b>F27. Preparation of the tiers &rarr; A1</b> — the modified tiers [601] to [608]; how
 			many were created, and in which files it could not be done [903]; the question asked before
-			deleting tiers [906].</li>
-			<li><b>F27. Description of the files &rarr; A1</b> — the modified metadata [701], controlled
-			vocabularies [702] to [707] and hierarchy [708], [709]; why it could not be done [904]; the
+			deleting tiers [906], or before links of the hierarchy disappear, with these links
+			[908].</li>
+			<li><b>F28. Description of the files &rarr; A1</b> — the modified metadata [701], controlled
+			vocabularies [702] to [707] and hierarchy [708], [709]; why two tiers cannot be linked [904]; the
 			question asked before deleting a vocabulary [906].</li>
-			<li><b>F28. Creation and saving &rarr; A1</b> — the created file [801]; the saved files
-			[802], [803].</li>
-			<li><b>F29. Opening, Filtering, Statistics, Preparation of the tiers, Description of the
+			<li><b>F29. Creation and saving &rarr; A1</b> — the created file [801]; the saved files
+			[802], [803]; the question asked before saving a file that would lose something, with what
+			would be lost and the format in which nothing would be [910].</li>
+			<li><b>F30. Opening, Filtering, Statistics, Preparation of the tiers, Description of the
 			files, Creation and saving &rarr; A1</b> — the progress of an operation on several files
 			[901].</li>
-			<li><b>F30. Filtering, Preparation of the tiers, Description of the files, Creation and
+			<li><b>F31. Filtering, Preparation of the tiers, Description of the files, Creation and
 			saving &rarr; A1</b> — the files that contain unsaved changes [905].</li>
+			</ul>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Conceptual model of data</h4>
+
+			<p>
+				Ten classes, and twelve relations between them.
+			</p>
+
+			<h5>The classes of entities</h5>
+
+			<table>
+			<thead>
+				<tr><th scope="col">Class</th><th scope="col">Properties</th><th scope="col">What it is</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>OPENED FILE</td><td># file, name</td><td>An annotated file the user is working on (D2, D15) [101], [801]</td></tr>
+				<tr><td>METADATA OF A FILE</td><td># file, # name, value</td><td>A pair of a name and a value that describes a file (D10) [203], [701]</td></tr>
+				<tr><td>TIER</td><td># tier, name, rank, chosen</td><td>A tier (D3), at its rank in its file [201], [605]; the user has chosen it or not (D16) [301] to [303]</td></tr>
+				<tr><td>METADATA OF A TIER</td><td># tier, # name, value</td><td>A pair of a name and a value that describes a tier (D10) [203], [607]</td></tr>
+				<tr><td>CONTROLLED VOCABULARY</td><td># file, # name, description</td><td>A controlled vocabulary (D11) [204], [702], [703]</td></tr>
+				<tr><td>TAG</td><td># type, # content</td><td>A value: a text, an integer, a decimal number, true or false, or a point or a rectangle in an image (D9)</td></tr>
+				<tr><td>ANNOTATION</td><td># annotation</td><td>An annotation of a tier (D4) [206]</td></tr>
+				<tr><td>LOCALIZATION</td><td># localization, type, score</td><td>A place of an annotation in time: a point, an interval or disjoint intervals (D5) [206]</td></tr>
+				<tr><td>POINT IN TIME</td><td># localization, # rank, time, radius</td><td>A point in time of a localization, at its rank, with its radius (D5, D6) [608]</td></tr>
+				<tr><td>LABEL</td><td># annotation, # rank</td><td>A label of an annotation, at its rank (D8) [206]</td></tr>
+			</tbody>
+			</table>
+
+			<h5>The relations</h5>
+
+			<table>
+			<thead>
+				<tr><th scope="col">No.</th><th scope="col">Verb</th><th scope="col">Leg 1</th><th scope="col">Leg 2</th><th scope="col">Properties</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>R1</td><td>belongs to</td><td>TIER (1,1)</td><td>OPENED FILE (0,n)</td><td></td></tr>
+				<tr><td>R2</td><td>describes</td><td>METADATA OF A FILE (1,1)</td><td>OPENED FILE (0,n)</td><td></td></tr>
+				<tr><td>R3</td><td>describes</td><td>METADATA OF A TIER (1,1)</td><td>TIER (0,n)</td><td></td></tr>
+				<tr><td>R4</td><td>is the child of</td><td>TIER (0,1)</td><td>TIER (0,n)</td><td>type of the link</td></tr>
+				<tr><td>R5</td><td>belongs to</td><td>CONTROLLED VOCABULARY (1,1)</td><td>OPENED FILE (0,n)</td><td></td></tr>
+				<tr><td>R6</td><td>uses</td><td>TIER (0,1)</td><td>CONTROLLED VOCABULARY (0,n)</td><td></td></tr>
+				<tr><td>R7</td><td>contains</td><td>CONTROLLED VOCABULARY (0,n)</td><td>TAG (0,n)</td><td>description</td></tr>
+				<tr><td>R8</td><td>belongs to</td><td>ANNOTATION (1,1)</td><td>TIER (0,n)</td><td></td></tr>
+				<tr><td>R9</td><td>places in time</td><td>LOCALIZATION (1,1)</td><td>ANNOTATION (1,n)</td><td></td></tr>
+				<tr><td>R10</td><td>belongs to</td><td>POINT IN TIME (1,1)</td><td>LOCALIZATION (1,n)</td><td></td></tr>
+				<tr><td>R11</td><td>belongs to</td><td>LABEL (1,1)</td><td>ANNOTATION (0,n)</td><td></td></tr>
+				<tr><td>R12</td><td>has as a possible value</td><td>LABEL (1,n)</td><td>TAG (0,n)</td><td>score</td></tr>
+			</tbody>
+			</table>
+
+			<p>
+				<b>R1, R2, R3, R5, R8, R9, R10 and R11 are aggregations.</b> A tier, a controlled
+				vocabulary and the metadata of a file exist only within their file; the metadata of a
+				tier and an annotation only within their tier; a localization and a label only within
+				their annotation; a point in time only within its localization.
+			</p>
+
+			<p>
+				<b>R1, R5 and R8 read (0,n) on the side of the file and of the tier</b>: a file the
+				user has just created has no tier and no controlled vocabulary [801], and a filter may
+				keep no annotation at all [403].
+			</p>
+
+			<p>
+				<b>The name of a tier does not identify it</b>: the same name is found in many files,
+				which is what lets the user choose tiers with a pattern [302].
+			</p>
+
+			<p>
+				<b>R4 is the hierarchy</b> (D12) [205], [708]. The type of the link is a time
+				association (D13) or a time alignment (D14). A tier is never its own ancestor.
+			</p>
+
+			<p>
+				<b>A tier and its parent belong to the same file</b> (R1, R4). Copied or moved together
+				to another file, they are linked there too [603], [604]. A tier copied alone has no
+				link, and the original keeps its own. A tier moved alone, or deleted, loses its links; a
+				tier whose boundaries no longer match those of its parent or of a child, once its radius
+				is set, loses this link [908].
+			</p>
+
+			<p>
+				<b>R6: a tier uses a controlled vocabulary of its own file</b> (D11) [706]. A
+				vocabulary created from the labels of a tier is used by this tier [702]. A vocabulary
+				can also be associated while it is empty, and filled afterwards [704]: until then, tags
+				of the tier are missing from it [207].
+			</p>
+
+			<p>
+				<b>A tag is a value, and nothing more.</b> Its description belongs to the controlled
+				vocabulary that contains it (R7) [705], and its score to the label it is a possible
+				value of (R12). The same tag can therefore be described differently in two
+				vocabularies. The tags of a vocabulary are all of the same type (D11), and so are those
+				of a tier (D3).
+			</p>
+
+			<p>
+				<b>R7 reads (0,n) on the side of the vocabulary</b>: the user can create an empty one
+				[702].
+			</p>
+
+			<p>
+				<b>R9 and R12 hold the alternatives</b>: an annotation has at least one localization
+				(D4, D5), and a label at least one tag (D8). The score says which one is the best.
+			</p>
+
+			<p>
+				<b>The type of a localization says what its points are</b> (R10): a point has one; an
+				interval has two, its beginning and its end; disjoint intervals have two for each
+				interval. All the localizations of a tier are of the same type (D3).
+			</p>
+
+			<p>
+				<b>A filtered tier is a tier</b> (D20): once created, nothing distinguishes it from the
+				others. The user can choose it, measure it, or filter it again.
+			</p>
+
+			<h5>Computed, and never held</h5>
+
+			<ul>
+			<li>For each tier: its number of annotations, the type of its localizations, where it
+			begins and ends, the type of its tags, and how many of its annotations have a filled label
+			[202].</li>
+			<li>The order of the annotations of a tier: that of their localizations (D3).</li>
+			<li>The best localization of an annotation and the best tag of a label: those with the
+			highest score (D5, D9).</li>
+			<li>The duration of a localization (D7).</li>
+			<li>The tiers that use a controlled vocabulary [204], and the children of a tier (D12):
+			R6 and R4 read from their other side.</li>
+			<li>The tags of a tier that are missing from the controlled vocabulary it uses
+			[207].</li>
+			<li>The statistics (D21): A4 gives them [501], [502].</li>
+			<li>Whether a file contains unsaved changes (D18) [905], [907].</li>
+			<li>The progress of an operation [901], how many tiers it created, and in which files it
+			could not be done [903].</li>
+			<li>Why a file could not be opened [902], or two tiers cannot be linked [904]: A2 says
+			it.</li>
+			<li>What could not be done, and why [909].</li>
+			<li>What a file would lose in its format [910]: A2 says it.</li>
+			</ul>
+
+			<h5>What is not modeled, and why</h5>
+
+			<ul>
+			<li>The corpus (D1): Analyze knows only the files the user has opened.</li>
+			<li>The pattern (D17): it comes with a request (F3).</li>
+			<li>The filter (D19), and what the user sets in it or in the statistics: they come with a
+			request (F4, F5), and the services A3 and A4 define them.</li>
+			<li>What else an annotated file may contain, such as the recording it refers to: no need
+			shows it or modifies it.</li>
+			</ul>
+
+		</section>
+
+		<!-- ------------------------------------------------------- -->
+
+		<section>
+		<h4>Conceptual model of treatments</h4>
+
+			<p>
+				Thirty-two treatments. Each one states which event triggers it, what it does,
+				and under which condition each of its results is emitted.
+			</p>
+
+			<h5>The events</h5>
+
+			<table>
+			<thead>
+				<tr><th scope="col">No.</th><th scope="col">Event</th><th scope="col">Kind</th><th scope="col">Comes from</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>E1</td><td>The user asks to open annotated files</td><td>external</td><td>F1</td></tr>
+				<tr><td>E2</td><td>The user asks to close a file, or all of them</td><td>external</td><td>F1</td></tr>
+				<tr><td>E3</td><td>The user asks to see what an opened file contains</td><td>external</td><td>F2</td></tr>
+				<tr><td>E4</td><td>The user asks to see the annotations of the chosen tiers</td><td>external</td><td>F2</td></tr>
+				<tr><td>E5</td><td>The user chooses a tier, or no longer chooses it</td><td>external</td><td>F3</td></tr>
+				<tr><td>E6</td><td>The user chooses the tiers whose name matches a pattern</td><td>external</td><td>F3</td></tr>
+				<tr><td>E7</td><td>The user asks to go back to no chosen tier</td><td>external</td><td>F3</td></tr>
+				<tr><td>E8</td><td>The user asks to filter the chosen tiers on the properties of their annotations</td><td>external</td><td>F4</td></tr>
+				<tr><td>E9</td><td>The user asks to filter the chosen tiers on their time relation with another tier</td><td>external</td><td>F4</td></tr>
+				<tr><td>E10</td><td>The user asks for the statistics of the chosen tiers</td><td>external</td><td>F5</td></tr>
+				<tr><td>E11</td><td>The user asks to save the statistics</td><td>external</td><td>F5</td></tr>
+				<tr><td>E12</td><td>The user renames the chosen tiers</td><td>external</td><td>F6</td></tr>
+				<tr><td>E13</td><td>The user copies the chosen tiers in their file</td><td>external</td><td>F6</td></tr>
+				<tr><td>E14</td><td>The user copies the chosen tiers to other opened files</td><td>external</td><td>F6</td></tr>
+				<tr><td>E15</td><td>The user moves the chosen tiers to other opened files</td><td>external</td><td>F6</td></tr>
+				<tr><td>E16</td><td>The user moves the chosen tiers up or down</td><td>external</td><td>F6</td></tr>
+				<tr><td>E17</td><td>The user deletes the chosen tiers</td><td>external</td><td>F6</td></tr>
+				<tr><td>E18</td><td>The user modifies the metadata of the chosen tiers</td><td>external</td><td>F6</td></tr>
+				<tr><td>E19</td><td>The user sets the radius of the localizations of the chosen tiers</td><td>external</td><td>F6</td></tr>
+				<tr><td>E20</td><td>The user modifies the metadata of a file</td><td>external</td><td>F7</td></tr>
+				<tr><td>E21</td><td>The user creates a controlled vocabulary</td><td>external</td><td>F7</td></tr>
+				<tr><td>E22</td><td>The user modifies the description of a controlled vocabulary</td><td>external</td><td>F7</td></tr>
+				<tr><td>E23</td><td>The user adds a tag to the controlled vocabularies of the chosen tiers</td><td>external</td><td>F7</td></tr>
+				<tr><td>E24</td><td>The user removes a tag from the controlled vocabularies of the chosen tiers</td><td>external</td><td>F7</td></tr>
+				<tr><td>E25</td><td>The user modifies the description of a tag in the controlled vocabularies of the chosen tiers</td><td>external</td><td>F7</td></tr>
+				<tr><td>E26</td><td>The user associates a controlled vocabulary with the chosen tiers</td><td>external</td><td>F7</td></tr>
+				<tr><td>E27</td><td>The user dissociates the chosen tiers from their controlled vocabulary</td><td>external</td><td>F7</td></tr>
+				<tr><td>E28</td><td>The user deletes a controlled vocabulary</td><td>external</td><td>F7</td></tr>
+				<tr><td>E29</td><td>The user links a tier to its parent</td><td>external</td><td>F7</td></tr>
+				<tr><td>E30</td><td>The user removes the link between a tier and its parent</td><td>external</td><td>F7</td></tr>
+				<tr><td>E31</td><td>The user creates an annotated file</td><td>external</td><td>F8</td></tr>
+				<tr><td>E32</td><td>The user asks to save a file, or all of them</td><td>external</td><td>F8</td></tr>
+			</tbody>
+			</table>
+
+			<p>
+				<b>What the user asks for is done in all the chosen tiers</b>, in all the
+				opened files (D16). The treatments that work on several files emit their
+				progress, with F30 [901].
+			</p>
+
+			<p>
+				<b>The treatments change the opened files, and only T32 writes the annotated
+				files.</b> Each treatment that changes a file emits F31: this file contains
+				unsaved changes [905].
+			</p>
+
+			<p>
+				<b>A question changes nothing.</b> When a treatment asks the user to confirm
+				[906] to [908], [910], it does nothing until they answer yes; when they answer
+				no, everything stays as it was.
+			</p>
+
+			<p>
+				<b>A treatment that cannot be done says why</b> [909].
+			</p>
+
+			<ul>
+			<li>When a precondition is not met, the treatment does nothing, and the user is
+			told which one. Only a question that waits for its answer is not an error.</li>
+			<li>When it fails for one tier or one file, this tier or this file stays exactly as
+			it was; it is done for the others, and the user is told for which ones it failed,
+			and why [903].</li>
+			<li>When A2, A3 or A4 cannot answer, the treatment changes nothing, and the user is
+			told the reason they give.</li>
+			</ul>
+
+			<p>
+				<b>In a file, a name designates only one tier</b>, because the user designates
+				a tier by its name to filter another one [402]. When a tier is created, copied,
+				moved or renamed with a name that its file already has, a number is added to
+				this name, as A2 does.
+			</p>
+
+			<p>
+				<b>In a file, a name designates only one controlled vocabulary</b> (R5). When a
+				tier brings its vocabulary to another file, and this file has none of this
+				name, the vocabulary is added to it. When the file has the same one, with the
+				same tags and the same descriptions, the tier uses it. When it has a different
+				one of the same name, the vocabulary is added with a number after its name, as
+				for a tier.
+			</p>
+
+			<p>
+				<b>A tier that a treatment creates takes the last rank of its file, and it is
+				not chosen</b>: the choice belongs to the user (D16).
+			</p>
+
+			<h5>T01 — Open annotated files</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E1.</li>
+			<li><strong>Purpose</strong>: open several annotated files of the corpus
+			[101].</li>
+			<li><strong>Inputs</strong>: the files to open (F1); what each one contains
+			(F9).</li>
+			<li><strong>Outputs</strong>: OPENED FILE, and all that belongs to it (R1 to
+			R12).</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: the other treatments work on these files
+			(F14).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>a file that is already opened stays as it is, with its unsaved
+				changes;</li>
+				<li>a file that cannot be opened does not prevent the others from being opened
+				[902];</li>
+				<li>no tier is chosen in a file that has just been opened (D16).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F17; F30, the progress [901]; F14; F22, the files
+			that could not be opened, and why [902]; F22, what could not be done, and why
+			[909].</li>
+			</ul>
+
+			<h5>T02 — Close the files</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E2.</li>
+			<li><strong>Purpose</strong>: close one opened file [102], or all of them
+			[103].</li>
+			<li><strong>Inputs</strong>: the file to close, or the request to close them all;
+			yes or no, for each file with unsaved changes (F1).</li>
+			<li><strong>Outputs</strong>: OPENED FILE is removed, and all that belongs to it
+			(R1 to R12).</li>
+			<li><strong>Preconditions</strong>: for a file that contains unsaved changes, the
+			user has answered yes to the question [907].</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the annotated file itself is not touched: only the changes not yet saved
+				are lost;</li>
+				<li>when the user answers no for a file, this file stays opened, and the others
+				are closed.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F22, the question, for each file with unsaved
+			changes [907]; F14, the files that remain opened; F22, what could not be done, and
+			why [909].</li>
+			</ul>
+
+			<h5>T03 — See what an opened file contains</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E3.</li>
+			<li><strong>Purpose</strong>: see the tiers of a file and what describes them
+			[201], [202], its metadata and those of its tiers [203], its controlled
+			vocabularies [204], its hierarchy [205], and the tags missing from a vocabulary
+			[207].</li>
+			<li><strong>Inputs</strong>: what the user wants to see (F2).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: the file is opened (T01, T31).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tiers are in the order of their ranks [201];</li>
+				<li>what describes a tier [202] is computed each time, and so are the tags
+				missing from the vocabulary it uses [207]: they are always those of the file as
+				it is now.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F23; F23, what could not be done, and why
+			[909].</li>
+			</ul>
+
+			<h5>T04 — See the annotations of the chosen tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E4.</li>
+			<li><strong>Purpose</strong>: see the annotations of the chosen tiers [206].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the annotations of a tier are in the order of their localizations
+				(D3);</li>
+				<li>each one is shown with its localizations, its labels, and their
+				alternatives with their scores (R9, R12).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F23; F23, what could not be done, and why
+			[909].</li>
+			</ul>
+
+			<h5>T05 — Choose a tier</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E5.</li>
+			<li><strong>Purpose</strong>: choose tiers one by one [301].</li>
+			<li><strong>Inputs</strong>: a tier of an opened file (F3).</li>
+			<li><strong>Outputs</strong>: TIER (chosen).</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: the other treatments apply to the chosen tiers
+			(F15).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the choice of the other tiers stays the same.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F15; F24.</li>
+			</ul>
+
+			<h5>T06 — Choose the tiers whose name matches a pattern</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E6.</li>
+			<li><strong>Purpose</strong>: choose tiers by name, in all the opened files
+			[302].</li>
+			<li><strong>Inputs</strong>: a pattern (F3, D17).</li>
+			<li><strong>Outputs</strong>: TIER (chosen).</li>
+			<li><strong>Preconditions</strong>: the pattern is a regular expression (D17).</li>
+			<li><strong>Postconditions</strong>: the other treatments apply to the chosen tiers
+			(F15).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tiers whose name matches the pattern are chosen, and the others no
+				longer are.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F15; F24; F24, what could not be done, and why
+			[909].</li>
+			</ul>
+
+			<h5>T07 — Choose no tier at all</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E7.</li>
+			<li><strong>Purpose</strong>: go back to no chosen tier at all [303].</li>
+			<li><strong>Inputs</strong>: none.</li>
+			<li><strong>Outputs</strong>: TIER (chosen).</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: no tier is chosen (F15).</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F15; F24.</li>
+			</ul>
+
+			<h5>T08 — Filter the annotations on their own properties</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E8.</li>
+			<li><strong>Purpose</strong>: filter the annotations of the chosen tiers on their
+			own properties [401].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); what the user can set (F10),
+			and what they set (F4); the name of the filtered tier (F4); the filtered tiers
+			(F10).</li>
+			<li><strong>Outputs</strong>: TIER, ANNOTATION, LOCALIZATION, POINT IN TIME,
+			LABEL.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the user has set
+			the filter, among what A3 says they can set; the name of the filtered tier is not
+			empty.</li>
+			<li><strong>Postconditions</strong>: the filtered tiers are tiers like the others
+			(F16).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>for each chosen tier, one filtered tier is created in the same file [403];
+				the chosen tier stays the same;</li>
+				<li>Analyze passes on what the user set, without interpreting it: A3 filters
+				(F18);</li>
+				<li>when the filter keeps no annotation, the filtered tier is created, and it
+				is empty (R8).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F25, what the user can set; F18; F30 [901]; F16;
+			F25, the filtered tiers, how many were created, and in which files it could not be
+			done [903]; F31 [905]; F25, what could not be done, and why [909].</li>
+			</ul>
+
+			<h5>T09 — Filter the annotations on their time relation with another tier</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E9.</li>
+			<li><strong>Purpose</strong>: filter the annotations of the chosen tiers on their
+			time relation with those of another tier of the same file [402].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); what the user can set (F10),
+			and what they set, with the name of the other tier (F4); the name of the filtered
+			tier (F4); the filtered tiers (F10).</li>
+			<li><strong>Outputs</strong>: TIER, ANNOTATION, LOCALIZATION, POINT IN TIME,
+			LABEL.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the user has set
+			the filter, among what A3 says they can set; the name of the filtered tier is not
+			empty.</li>
+			<li><strong>Postconditions</strong>: the filtered tiers are tiers like the others
+			(F16).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the rules of T08 apply;</li>
+				<li>the other tier is designated by its name, and found in the file of each
+				chosen tier;</li>
+				<li>in a file that has no tier of this name, nothing is created, and the user
+				is told so [903];</li>
+				<li>a tier is not compared with itself.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F25, what the user can set; F18; F30 [901]; F16;
+			F25, the filtered tiers, how many were created, and in which files it could not be
+			done [903]; F31 [905]; F25, what could not be done, and why [909].</li>
+			</ul>
+
+			<h5>T10 — Obtain the statistics</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E10.</li>
+			<li><strong>Purpose</strong>: obtain the statistics of all the chosen tiers
+			together [501], or tier by tier [502].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); what the user can set (F11),
+			and what they set, all together or tier by tier (F5); the statistics (F11).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the user has set
+			the statistics, among what A4 says they can set.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>Analyze passes on what the user set, without interpreting it: A4 computes
+				the statistics (F19);</li>
+				<li>a chosen tier with no filled label gives no statistics, and the user is
+				told so;</li>
+				<li>tier by tier, the statistics of each tier are given with the name of the
+				tier and the one of its file, so that they can be compared [502].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F26, what the user can set; F19; F30 [901]; F26, the
+			statistics; F26, what could not be done, and why [909].</li>
+			</ul>
+
+			<h5>T11 — Save the statistics</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E11.</li>
+			<li><strong>Purpose</strong>: save the statistics [503].</li>
+			<li><strong>Inputs</strong>: the statistics emitted by T10; the request to save
+			them (F5).</li>
+			<li><strong>Outputs</strong>: none.</li>
+			<li><strong>Preconditions</strong>: T10 has run, and its statistics are shown.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>what is saved is what is shown: all together or tier by tier;</li>
+				<li>when they could not be saved, they stay shown.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F26, the saved statistics; F26, what could not be
+			done, and why [909].</li>
+			</ul>
+
+			<h5>T12 — Rename the tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E12.</li>
+			<li><strong>Purpose</strong>: rename the chosen tiers [601].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); the new name (F6).</li>
+			<li><strong>Outputs</strong>: TIER (name).</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the new name is
+			not empty.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>all the chosen tiers receive the same name, so that the same tier has the
+				same name in all the files;</li>
+				<li>when several tiers of one file are chosen, the rule on the names applies: a
+				number is added.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F27; F31 [905]; F27, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T13 — Copy the tiers in their file</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E13.</li>
+			<li><strong>Purpose</strong>: copy the chosen tiers in their file [602].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15).</li>
+			<li><strong>Outputs</strong>: TIER, METADATA OF A TIER, ANNOTATION, LOCALIZATION,
+			POINT IN TIME, LABEL.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the copy has the annotations and the metadata of the original, and uses the
+				same controlled vocabulary (R6);</li>
+				<li>a parent and its child copied together are linked, and so are the
+				originals; a tier copied alone has no link (R4).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F27, with how many tiers were
+			created [903]; F31 [905]; F27, what could not be done, and why [909].</li>
+			</ul>
+
+			<h5>T14 — Copy the tiers to other files</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E14.</li>
+			<li><strong>Purpose</strong>: copy the chosen tiers to other opened files [603], or
+			to a file they have created [801].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); the files to copy them to
+			(F6).</li>
+			<li><strong>Outputs</strong>: TIER, METADATA OF A TIER, ANNOTATION, LOCALIZATION,
+			POINT IN TIME, LABEL, CONTROLLED VOCABULARY.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; at least one
+			opened file is given.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the rules of T13 apply;</li>
+				<li>each chosen tier is copied to each file given, except its own;</li>
+				<li>the controlled vocabulary that a tier uses goes with it (R6): the rule on
+				the vocabularies applies.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F27, with how many tiers were
+			created, and in which files it could not be done [903]; F31 [905]; F27, what could
+			not be done, and why [909].</li>
+			</ul>
+
+			<h5>T15 — Move the tiers to other files</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E15.</li>
+			<li><strong>Purpose</strong>: move the chosen tiers to other opened files [604], or
+			to a file they have created [801].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); the files to move them to
+			(F6); yes or no (F6).</li>
+			<li><strong>Outputs</strong>: TIER, METADATA OF A TIER, ANNOTATION, LOCALIZATION,
+			POINT IN TIME, LABEL, CONTROLLED VOCABULARY.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; at least one
+			opened file is given; when links of the hierarchy would disappear, the user has
+			answered yes to the question [908].</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the rules of T14 apply;</li>
+				<li>a tier is removed from its file only once it is in all the files given:
+				nothing is lost when it could not be added to one of them [903];</li>
+				<li>a parent and its child moved together stay linked; the other links
+				disappear (R4);</li>
+				<li>the controlled vocabulary stays in the original file too (R5).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F27, the question, with the links that would
+			disappear [908]; F30 [901]; F16; F27, with how many tiers were created, and in
+			which files it could not be done [903]; F31 [905]; F27, what could not be done, and
+			why [909].</li>
+			</ul>
+
+			<h5>T16 — Move the tiers up or down</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E16.</li>
+			<li><strong>Purpose</strong>: move the chosen tiers up or down in their file
+			[605].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); up or down (F6).</li>
+			<li><strong>Outputs</strong>: TIER (rank).</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>each chosen tier moves by one rank;</li>
+				<li>the first tier of a file does not move up, and the last one does not move
+				down;</li>
+				<li>the chosen tiers of a file keep their order among themselves.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F16; F27; F31 [905]; F27, what could not be done,
+			and why [909].</li>
+			</ul>
+
+			<h5>T17 — Delete the tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E17.</li>
+			<li><strong>Purpose</strong>: delete the chosen tiers [606].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); yes or no (F6).</li>
+			<li><strong>Outputs</strong>: TIER is removed, and all that belongs to it (R3, R4,
+			R8 to R12).</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the user has
+			answered yes to the question [906].</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the links of a deleted tier with its parent and its children disappear: the
+				question names them [908];</li>
+				<li>the controlled vocabulary that it used stays in the file (R5).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F27, the question, with the tiers [906] and the
+			links that would disappear [908]; F30 [901]; F16; F27; F31 [905]; F27, what could
+			not be done, and why [909].</li>
+			</ul>
+
+			<h5>T18 — Modify the metadata of the tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E18.</li>
+			<li><strong>Purpose</strong>: modify the metadata of the chosen tiers [607].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); the pairs of a name and a
+			value to add, change or remove (F6).</li>
+			<li><strong>Outputs</strong>: METADATA OF A TIER.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the name of each
+			pair is not empty.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>each pair is added, changed or removed in all the chosen tiers;</li>
+				<li>the other metadata of these tiers stay the same.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F27; F31 [905]; F27, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T19 — Set the radius</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E19.</li>
+			<li><strong>Purpose</strong>: set the radius of the localizations of the chosen
+			tiers [608].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); the radius (F6).</li>
+			<li><strong>Outputs</strong>: POINT IN TIME (radius).</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the radius is not
+			negative; when links of the hierarchy would disappear, the user has answered yes to
+			the question [908].</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the radius is set to all the points of all the localizations of the tier
+				(R9, R10);</li>
+				<li>the radius is at most half the duration of an interval (D6): otherwise, the
+				tier stays the same [903];</li>
+				<li>two boundaries that were equal may no longer be so with a smaller radius
+				(D6): a link whose boundaries no longer match disappears (D13, D14).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F27, the question, with the links that would
+			disappear [908]; F30 [901]; F16; F27, with the files in which it could not be done
+			[903]; F31 [905]; F27, what could not be done, and why [909].</li>
+			</ul>
+
+			<h5>T20 — Modify the metadata of a file</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E20.</li>
+			<li><strong>Purpose</strong>: modify the metadata of a file [701].</li>
+			<li><strong>Inputs</strong>: a file; the pairs of a name and a value to add, change
+			or remove (F7).</li>
+			<li><strong>Outputs</strong>: METADATA OF A FILE.</li>
+			<li><strong>Preconditions</strong>: the name of each pair is not empty.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the other metadata of the file stay the same.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F16; F28; F31 [905]; F28, what could not be done,
+			and why [909].</li>
+			</ul>
+
+			<h5>T21 — Create a controlled vocabulary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E21.</li>
+			<li><strong>Purpose</strong>: create a controlled vocabulary in a file, empty or
+			from the labels of a tier [702].</li>
+			<li><strong>Inputs</strong>: a file; the name of the vocabulary; the tier it is
+			created from, if any (F7); the vocabulary created from its labels (F12).</li>
+			<li><strong>Outputs</strong>: CONTROLLED VOCABULARY, TAG, R7; TIER (R6), when it is
+			created from a tier.</li>
+			<li><strong>Preconditions</strong>: the name is not empty; the file has no
+			vocabulary of this name (R5).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>an empty vocabulary contains no tag, and no tier uses it;</li>
+				<li>a vocabulary created from a tier contains all the tags of its labels,
+				alternatives included, each one once, with no description; the tier uses it, in
+				place of the one it used, which stays in the file (R5, R6).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F20, the tier; F16; F28; F31 [905]; F28, what could
+			not be done, and why [909].</li>
+			</ul>
+
+			<h5>T22 — Modify the description of a controlled vocabulary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E22.</li>
+			<li><strong>Purpose</strong>: modify the description of a controlled vocabulary
+			[703].</li>
+			<li><strong>Inputs</strong>: a controlled vocabulary; its description (F7).</li>
+			<li><strong>Outputs</strong>: CONTROLLED VOCABULARY (description).</li>
+			<li><strong>Preconditions</strong>: none.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>: none.</li>
+			<li><strong>Emission</strong>: F16; F28; F31 [905]; F28, what could not be done,
+			and why [909].</li>
+			</ul>
+
+			<h5>T23 — Add a tag to the controlled vocabularies of the tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E23.</li>
+			<li><strong>Purpose</strong>: add a tag, at once, to the controlled vocabularies of
+			all the chosen tiers [704].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); a tag, its type, and its
+			description, if any (F7).</li>
+			<li><strong>Outputs</strong>: TAG, R7.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; at least one of
+			the chosen tiers uses a controlled vocabulary (R6).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tag is added to the vocabulary of each chosen tier, in all the opened
+				files; a vocabulary that several of them use receives it once;</li>
+				<li>a vocabulary that already contains the tag stays as it is;</li>
+				<li>the first tag sets the type of a vocabulary; a vocabulary whose tags are of
+				another type stays as it is (D11), and so does a chosen tier that uses no
+				vocabulary: the user is told so [909];</li>
+				<li>a tag that was missing for the tiers that use these vocabularies no longer
+				is [207].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F28; F31 [905]; F28, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T24 — Remove a tag from the controlled vocabularies of the tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E24.</li>
+			<li><strong>Purpose</strong>: remove a tag, at once, from the controlled
+			vocabularies of all the chosen tiers [704].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); a tag (F7).</li>
+			<li><strong>Outputs</strong>: R7.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the vocabulary of
+			at least one of them contains the tag (R6, R7).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tag is removed from the vocabulary of each chosen tier, in all the
+				opened files; a vocabulary that does not contain it stays as it is;</li>
+				<li>the labels of the tiers that use these vocabularies stay the same: when
+				they have this tag, it is now missing from the vocabulary [207].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F28; F31 [905]; F28, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T25 — Modify the description of a tag</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E25.</li>
+			<li><strong>Purpose</strong>: modify the description of a tag, at once, in the
+			controlled vocabularies of all the chosen tiers [705].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); a tag; the description
+			(F7).</li>
+			<li><strong>Outputs</strong>: R7 (description).</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen; the vocabulary of
+			at least one of them contains the tag (R6, R7).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the description is changed in the vocabulary of each chosen tier, in all
+				the opened files; a vocabulary that does not contain the tag stays as it
+				is.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F28; F31 [905]; F28, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T26 — Associate a controlled vocabulary with the tiers</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E26.</li>
+			<li><strong>Purpose</strong>: associate a controlled vocabulary with the chosen
+			tiers [706].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); a controlled vocabulary
+			(F7).</li>
+			<li><strong>Outputs</strong>: TIER (R6), CONTROLLED VOCABULARY.</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>each chosen tier uses this vocabulary, in place of the one it used, which
+				stays in the file (R5, R6);</li>
+				<li>in the other files that have chosen tiers, the vocabulary is added (R6):
+				the rule on the vocabularies applies;</li>
+				<li>the vocabulary may be empty, or lack tags of the tier [207].</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F28; F31 [905]; F28, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T27 — Dissociate the tiers from their controlled vocabulary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E27.</li>
+			<li><strong>Purpose</strong>: dissociate a controlled vocabulary from the chosen
+			tiers [706].</li>
+			<li><strong>Inputs</strong>: the chosen tiers (F15); a controlled vocabulary
+			(F7).</li>
+			<li><strong>Outputs</strong>: TIER (R6).</li>
+			<li><strong>Preconditions</strong>: at least one tier is chosen.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the chosen tiers that use this vocabulary no longer use any;</li>
+				<li>the vocabulary stays in the file, and the labels stay the same (R5).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F30 [901]; F16; F28; F31 [905]; F28, what could not
+			be done, and why [909].</li>
+			</ul>
+
+			<h5>T28 — Delete a controlled vocabulary</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E28.</li>
+			<li><strong>Purpose</strong>: delete a controlled vocabulary [707].</li>
+			<li><strong>Inputs</strong>: a controlled vocabulary; yes or no (F7).</li>
+			<li><strong>Outputs</strong>: CONTROLLED VOCABULARY is removed, with R7; TIER
+			(R6).</li>
+			<li><strong>Preconditions</strong>: the user has answered yes to the question
+			[906].</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the tiers that used it no longer use any; their labels stay the same.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F28, the question, with the tiers that use the
+			vocabulary [906]; F16; F28; F31 [905]; F28, what could not be done, and why
+			[909].</li>
+			</ul>
+
+			<h5>T29 — Link a tier to its parent</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E29.</li>
+			<li><strong>Purpose</strong>: link a tier to its parent, by a time association or a
+			time alignment [708].</li>
+			<li><strong>Inputs</strong>: a parent, a child, and the type of their link (F7);
+			why they cannot be linked, if so (F12).</li>
+			<li><strong>Outputs</strong>: TIER (R4).</li>
+			<li><strong>Preconditions</strong>: the two tiers are in the same file; the child
+			has no parent, and is not an ancestor of the parent (D12); their boundaries match,
+			as the type of the link requires (D13, D14).</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>A2 says whether the two tiers can be linked (F20).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F20; F16; F28; F31 [905]; when a precondition is not
+			met, F28, why they cannot be linked [904]; F28, what could not be done, and why
+			[909].</li>
+			</ul>
+
+			<h5>T30 — Remove the link between a tier and its parent</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E30.</li>
+			<li><strong>Purpose</strong>: remove the link between a tier and its parent
+			[709].</li>
+			<li><strong>Inputs</strong>: the child (F7).</li>
+			<li><strong>Outputs</strong>: TIER (R4).</li>
+			<li><strong>Preconditions</strong>: the tier has a parent.</li>
+			<li><strong>Postconditions</strong>: none.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the two tiers stay the same.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F16; F28; F31 [905]; F28, what could not be done,
+			and why [909].</li>
+			</ul>
+
+			<h5>T31 — Create an annotated file</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E31.</li>
+			<li><strong>Purpose</strong>: create an annotated file, and copy or move tiers to
+			it [801].</li>
+			<li><strong>Inputs</strong>: the name of the file (F8).</li>
+			<li><strong>Outputs</strong>: OPENED FILE.</li>
+			<li><strong>Preconditions</strong>: the name is not empty; no opened file has this
+			name.</li>
+			<li><strong>Postconditions</strong>: the user can copy tiers to it (T14) or move
+			them (T15) (F14).</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>the file has no tier (R1);</li>
+				<li>it contains unsaved changes until T32 has written it (D18).</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F14; F29; F31 [905]; F29, what could not be done,
+			and why [909].</li>
+			</ul>
+
+			<h5>T32 — Save the files</h5>
+			<ul class="mct">
+			<li><strong>Event</strong>: E32.</li>
+			<li><strong>Purpose</strong>: save one modified file [802], or all of them
+			[803].</li>
+			<li><strong>Inputs</strong>: the file to save, or the request to save them all;
+			yes, no, or the choice of .xra, for each file that would lose something (F8); what
+			each file would lose in its format (F13).</li>
+			<li><strong>Outputs</strong>: OPENED FILE (name), when the user chose .xra.</li>
+			<li><strong>Preconditions</strong>: the file contains unsaved changes (D18); when
+			its format cannot hold all it contains, the user has answered yes to the question,
+			or has chosen .xra [910].</li>
+			<li><strong>Postconditions</strong>: the saved files contain no unsaved
+			changes.</li>
+			<li><strong>Rules</strong>:
+				<ul>
+				<li>only the files that contain unsaved changes are written;</li>
+				<li>the question says what would be lost, for example the hierarchy, and
+				advises the user that nothing would be lost by saving the file as .xra
+				[910];</li>
+				<li>when the user chooses .xra, the file is written as .xra, and the annotated
+				file they had opened stays as it was; the opened file is now the .xra one, so
+				that the question is not asked again;</li>
+				<li>the files that lose nothing are saved without a question; when the user
+				answers no for a file, this file is not written, and keeps its unsaved
+				changes;</li>
+				<li>a file that could not be written keeps its unsaved changes, and does not
+				prevent the others from being saved.</li>
+				</ul>
+			</li>
+			<li><strong>Emission</strong>: F29, the question, for each file that would lose
+			something [910]; F21; F30 [901]; F29; F31 [905]; F29, what could not be done, and
+			why [909].</li>
 			</ul>
 
 		</section>

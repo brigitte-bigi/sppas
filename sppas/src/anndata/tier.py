@@ -157,27 +157,24 @@ class sppasTier(sppasMetaData):
     def set_ctrl_vocab(self, ctrl_vocab=None):
         """Set a controlled vocabulary to this tier.
 
+        Some tags of the annotations can be missing from the vocabulary: it
+        can be empty, and the tags added later.
+
+        If the tier has a parent, the vocabulary is added to it. It can be
+        replaced by the one the parent already has, or by a renamed copy: see
+        sppasTranscription.add_tier_ctrl_vocab().
+
         :param ctrl_vocab: (sppasCtrlVocab or None)
-        :raises: AnnDataTypeError, CtrlVocabContainsError
+        :raises: AnnDataTypeError
 
         """
         if ctrl_vocab is not None:
             if isinstance(ctrl_vocab, sppasCtrlVocab) is False:
                 raise AnnDataTypeError(ctrl_vocab, "sppasCtrlVocab")
 
-            # Check all annotation tags to validate the
-            # ctrl_vocab before assignment
-            for annotation in self.__ann:
-                for label in annotation.get_labels():
-                    annotation.validate_label(label)
-
-            if self.__parent is not None:
-                try:
-                    self.__parent.add_ctrl_vocab(ctrl_vocab)
-                except TrsAddError:
-                    pass
-
         self.__ctrl_vocab = ctrl_vocab
+        if self.__parent is not None:
+            self.__parent.add_tier_ctrl_vocab(self)
 
     # -----------------------------------------------------------------------
 
@@ -218,16 +215,14 @@ class sppasTier(sppasMetaData):
                     pass
 
             # add the controlled vocabulary to the parent
-            if self.__ctrl_vocab is not None:
-                try:
-                    self.__parent.add_ctrl_vocab(self.__ctrl_vocab)
-                except TrsAddError:
-                    pass
+            self.__parent.add_tier_ctrl_vocab(self)
 
     # -----------------------------------------------------------------------
 
     def copy(self):
         """Return a deep copy of the tier.
+
+        The controlled vocabulary is not copied: it is shared by both tiers.
 
         :return: (sppasTier) including the 'id'.
 
@@ -236,11 +231,16 @@ class sppasTier(sppasMetaData):
         my_parent = self.get_parent()
         self.set_parent(None)
         new_tier.set_parent(None)
-        new_tier.set_ctrl_vocab(self.__ctrl_vocab)  # set a copy ???
+        # some tags of the annotations can be missing from the vocabulary:
+        # it is assigned after they are copied
+        my_ctrl_vocab = self.__ctrl_vocab
+        self.__ctrl_vocab = None
         new_tier.set_media(self.__media)            # set a copy ???
         for a in self.__ann:
             new_ann = a.copy()
             new_tier.add(new_ann)
+        self.__ctrl_vocab = my_ctrl_vocab
+        new_tier.set_ctrl_vocab(my_ctrl_vocab)
         # metadata
         for key in self.get_meta_keys():
             new_tier.set_meta(key, self.get_meta(key))
@@ -1296,6 +1296,8 @@ class sppasTier(sppasMetaData):
         Create (or re-create) the controlled vocabulary from the list of
         already existing annotation labels.
         The current controlled vocabulary is deleted.
+        If the tier has a parent, the vocabulary is added to it: see
+        set_ctrl_vocab().
 
         :param name: (str) Name of the controlled vocabulary. \
         The name of the tier is used by default.
@@ -1303,13 +1305,15 @@ class sppasTier(sppasMetaData):
         """
         if name is None:
             name = self.__name
-        self.__ctrl_vocab = sppasCtrlVocab(name)
+        ctrl_vocab = sppasCtrlVocab(name)
 
         for ann in self.__ann:
             for label in ann.get_labels():
                 if label.is_tagged():
                     for tag, score in label:
-                        self.__ctrl_vocab.add(tag)
+                        ctrl_vocab.add(tag)
+
+        self.set_ctrl_vocab(ctrl_vocab)
 
     # -----------------------------------------------------------------------
 

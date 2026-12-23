@@ -1024,6 +1024,51 @@ class TestTier(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_copy_ctrl_vocab(self):
+        """The controlled vocabulary is shared by a tier and its copy."""
+        vocab = sppasCtrlVocab("V")
+        vocab.add(sppasTag("a"), "The tag a")
+        tier = sppasTier("tier", ctrl_vocab=vocab)
+        tier.create_annotation(sppasLocation(sppasPoint(1)), sppasLabel(sppasTag("a")))
+
+        tier_copy = tier.copy()
+        self.assertIs(tier_copy.get_ctrl_vocab(), vocab)
+        tier_copy.get_ctrl_vocab().add(sppasTag("b"))
+        self.assertTrue(tier.get_ctrl_vocab().contains(sppasTag("b")))
+
+        # A tier without vocabulary
+        self.assertIsNone(sppasTier("tier").copy().get_ctrl_vocab())
+
+    # -----------------------------------------------------------------------
+
+    def test_ctrl_vocab_missing_tags(self):
+        """Tags of the tier can be missing from its vocabulary, and added later."""
+        tier = sppasTier("tier")
+        tier.create_annotation(sppasLocation(sppasPoint(1)), sppasLabel(sppasTag("a")))
+        empty = sppasCtrlVocab("empty")
+        tier.set_ctrl_vocab(empty)
+
+        # The tier can be copied.
+        tier_copy = tier.copy()
+        self.assertEqual(len(tier_copy), 1)
+        self.assertEqual(tier_copy.get_ctrl_vocab(), empty)
+        self.assertIs(tier.get_ctrl_vocab(), empty)
+
+        # The vocabulary can be replaced, and dissociated.
+        vocab = sppasCtrlVocab("V")
+        vocab.add(sppasTag("a"))
+        tier.set_ctrl_vocab(vocab)
+        self.assertIs(tier.get_ctrl_vocab(), vocab)
+        tier.set_ctrl_vocab(None)
+        self.assertIsNone(tier.get_ctrl_vocab())
+
+        # A label with a missing tag still can't be added.
+        tier.set_ctrl_vocab(empty)
+        with self.assertRaises(CtrlVocabContainsError):
+            tier.create_annotation(sppasLocation(sppasPoint(2)), sppasLabel(sppasTag("b")))
+
+    # -----------------------------------------------------------------------
+
     def test_get_ann_index(self):
         tier1 = sppasTier("t1")
         loc1 = [sppasInterval(sppasPoint(0.), sppasPoint(0.5)),

@@ -564,6 +564,8 @@ class TestAnnotateIsAProcess(unittest.TestCase):
 
     def test_nothing_else_starts_while_it_goes(self):
         """Let's go, Reset and another batch start nothing while a run goes, and it is said."""
+        # The run must last longer than the three requests, even if the computer is busy.
+        ManagerForTests.seconds = 2.
         main = self.perform()
         for task in ("annotate_perform", "annotate_reset", "annotate_steps"):
             with self.subTest(task=task):

@@ -310,6 +310,93 @@ class sppasTranscription(sppasMetaData):
 
     # ------------------------------------------------------------------------
 
+    def add_tier_ctrl_vocab(self, tier):
+        """Add the controlled vocabulary of a tier in the list of ctrl vocab.
+
+        Two controlled vocabularies of a transcription can't have the same
+        name. If a vocabulary with the same name, the same description and
+        the same tags is already in the list, it is assigned to the tier.
+        If the name is the one of a different vocabulary, a copy with a digit
+        appended to its name is added, and assigned to the tier: "name(2)",
+        "name(3)", etc.
+
+        :param tier: (sppasTier) A tier with this transcription as parent.
+        :raises: AnnDataTypeError
+
+        """
+        if isinstance(tier, sppasTier) is False:
+            raise AnnDataTypeError(tier, "sppasTier")
+
+        ctrl_vocab = tier.get_ctrl_vocab()
+        if ctrl_vocab is None:
+            return
+        for c in self._ctrlvocab:
+            if c is ctrl_vocab:
+                return
+
+        name = ctrl_vocab.get_name()
+        i = 2
+        existing = self.get_ctrl_vocab_from_name(name)
+        while existing is not None:
+            if sppasTranscription.__same_ctrl_vocab(existing, ctrl_vocab) is True:
+                tier.set_ctrl_vocab(existing)
+                return
+            name = "{:s}({:d})".format(ctrl_vocab.get_name(), i)
+            i += 1
+            existing = self.get_ctrl_vocab_from_name(name)
+
+        if name != ctrl_vocab.get_name():
+            ctrl_vocab = sppasTranscription.__renamed_ctrl_vocab(ctrl_vocab, name)
+        self.add_ctrl_vocab(ctrl_vocab)
+        tier.set_ctrl_vocab(ctrl_vocab)
+
+    # ------------------------------------------------------------------------
+
+    @staticmethod
+    def __same_ctrl_vocab(ctrl_vocab1, ctrl_vocab2):
+        """Return True if the descriptions and the tags are the same.
+
+        Neither the names nor the metadata are compared.
+
+        :param ctrl_vocab1: (sppasCtrlVocab)
+        :param ctrl_vocab2: (sppasCtrlVocab)
+        :returns: (bool)
+
+        """
+        if len(ctrl_vocab1) != len(ctrl_vocab2):
+            return False
+        if ctrl_vocab1.get_description() != ctrl_vocab2.get_description():
+            return False
+        for tag in ctrl_vocab1:
+            if ctrl_vocab2.contains(tag) is False:
+                return False
+            if ctrl_vocab1.get_tag_description(tag) != ctrl_vocab2.get_tag_description(tag):
+                return False
+        return True
+
+    # ------------------------------------------------------------------------
+
+    @staticmethod
+    def __renamed_ctrl_vocab(ctrl_vocab, name):
+        """Return a copy of a controlled vocabulary with another name.
+
+        All the metadata are copied, except the 'id'.
+
+        :param ctrl_vocab: (sppasCtrlVocab) The vocabulary to copy
+        :param name: (str) The name of the copy
+        :returns: (sppasCtrlVocab)
+
+        """
+        renamed = sppasCtrlVocab(name, ctrl_vocab.get_description())
+        for tag in ctrl_vocab:
+            renamed.add(tag, ctrl_vocab.get_tag_description(tag))
+        for key in ctrl_vocab.get_meta_keys():
+            if key != "id":
+                renamed.set_meta(key, ctrl_vocab.get_meta(key))
+        return renamed
+
+    # ------------------------------------------------------------------------
+
     def remove_ctrl_vocab(self, old_ctrl_vocab):
         """Remove a controlled vocabulary of the list of ctrl vocab.
 
@@ -644,6 +731,10 @@ class sppasTranscription(sppasMetaData):
     def append(self, tier):
         """Append a new tier.
 
+        The media and the controlled vocabulary of the tier are added too:
+        see add_tier_ctrl_vocab() if the name of the vocabulary is already
+        the one of another vocabulary.
+
         :param tier: (sppasTier) the tier to append
 
         """
@@ -651,11 +742,6 @@ class sppasTranscription(sppasMetaData):
             raise TrsAddError(tier.get_name(), self._name)
 
         self.rename_tier(tier)
-        if tier.get_ctrl_vocab() is not None:
-            try:
-                self.add_ctrl_vocab(tier.get_ctrl_vocab())
-            except TrsAddError:
-                pass
         if tier.get_media() is not None:
             try:
                 self.add_media(tier.get_media())
