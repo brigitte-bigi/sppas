@@ -199,7 +199,8 @@
 				<li>The user can find homophones: tokens that share a pronunciation.</li>
 				<li>The user can find minimal pairs: tokens whose pronunciations differ by a single
 				phoneme. When there are more of them than a limit, they are not shown: the user sees
-				how many were found, and can save them.</li>
+				how many were found, and can save them, unless, online, the file would be too
+				large.</li>
 				<li>The user sees what is not a dictionary, the distributions, the homophones, the
 				minimal pairs, the words of the lexicon that have no pronunciation, the tokens of a
 				corpus that are not in the dictionary and the variants the alignment chose, with a
@@ -229,7 +230,8 @@
 				<li>Online, saving and exporting the dictionary are both a download.</li>
 				<li>The user is informed of the state of what they see:
 					<ul>
-						<li>a progress bar shows the loading of a dictionary;</li>
+						<li>a progress bar shows every long process: the loading of a dictionary, its
+						syllabification, a search among all its tokens or in a corpus;</li>
 						<li>the name of the file of the displayed dictionary is shown: online, its
 						name only; locally, its path and its name;</li>
 						<li>when criteria or other changes have been applied, the user is told that
@@ -472,7 +474,8 @@
 			<dd>Two tokens such that at least one pronunciation of the first differs by a single
 			phoneme from a pronunciation of the second: one phoneme is replaced by another, without
 			changing the position of the other phonemes, as a letter is for an orthographic neighbor
-			(D29).</dd>
+			(D29). Two tokens are one minimal pair, and only one, whatever the number of their
+			pronunciations that differ so.</dd>
 
 			<dt>D29. Orthographic neighbor</dt>
 			<dd>A token that can be formed from another token by changing a single letter,
@@ -563,8 +566,10 @@
 			<li>[310] The user can export these distributions to CSV.</li>
 			<li>[311] The user can find homophones: tokens that share a pronunciation.</li>
 			<li>[312] The user can find minimal pairs: tokens whose pronunciations differ by a
-			single phoneme. When there are more of them than a limit, they are not shown: the user
-			sees how many were found, and can save them [320].</li>
+			single phoneme. Each pair is shown once, with all the pronunciations of the two tokens
+			that differ so. When there are more pairs than a limit, they are not shown: the user
+			sees how many were found, and can save them [320], unless, online, the file would be too
+			large.</li>
 			<li>[313] The user can look up the pronunciations of all the orthographic neighbors
 			of a token.</li>
 			<li>[314] The user can look up the pronunciations of all the pronunciation neighbors
@@ -648,7 +653,9 @@
 
 			<h5>[1000] Being informed of the state</h5>
 			<ul class="req">
-			<li>[1001] A progress bar shows the loading of a dictionary.</li>
+			<li>[1001] A progress bar shows every long process: the loading of a dictionary, its
+			syllabification, and every other treatment which goes through all its tokens or reads
+			a corpus.</li>
 			<li>[1002] The name of the file of the displayed dictionary is shown: online, its
 			name only; locally, its path and its name.</li>
 			<li>[1003] When criteria or other changes have been applied, the user is told that
@@ -808,9 +815,9 @@
 			<li><b>F23. Saving and exporting &rarr; A1</b> — the saved dictionary [901]; the exported dictionary [903]; online, both downloaded [905]; the lexicon [904]; the warning that a lexicon bears its name already, or that the dictionary to save is one of A2.</li>
 			<li><b>F24. Suggestion, Corpus &rarr; A2</b> — the token that has no pronunciation
 			[601]; the faked spelling to add [802].</li>
-			<li><b>F27. Tailoring, Creation, Consultation, Modification, Suggestion, Phonological
+			<li><b>F27. Tailoring, Creation, Consultation, Modification, Verification, Suggestion, Phonological
 			rules, Corpus, Saving and exporting &rarr; A1</b> — the state of what the user sees:
-			the progress of the loading of a dictionary [1001]; the name of the file of the
+			the progress of a long process [1001]; the name of the file of the
 			displayed dictionary: online, its name only; locally, its path and its name [1002];
 			that what the user sees is not saved [1003].</li>
 			<li><b>F28. Consultation, Saving and exporting &rarr; A2</b> — the saved dictionary [901], [905]; the dictionary the extracted tokens are exported to
@@ -958,7 +965,7 @@
 			<li>The pronunciations written in a representation or by a phonetic feature
 			[315].</li>
 			<li>The words of the lexicon that have no pronunciation [503].</li>
-			<li>The progress of the loading of a dictionary [1001].</li>
+			<li>The progress of a long process [1001].</li>
 			<li>Whether what the user sees is saved: it is not when it results from criteria, or
 			when the dictionary has changed since its file was read or saved [1003].</li>
 			<li>What [801] to [803] find in a corpus.</li>
@@ -1209,7 +1216,7 @@
 				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the extracted tokens, or that none was found, with the summary of
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the extracted tokens, or that none was found, with the summary of
 			what the user asked for (D38); for a
 			criterion on a representation or a phonetic feature, only when A2 provides the phonemes
 			(F26); otherwise, F17 with a refusal.</li>
@@ -1248,7 +1255,7 @@
 				syllabified.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F15, the pronunciations; then SYLLABLE and F17, the
+			<li><strong>Emission</strong>: F15, the pronunciations; F27, the progress [1001]; then SYLLABLE and F17, the
 			syllabified dictionary.</li>
 			</ul>
 
@@ -1268,7 +1275,7 @@
 				dictionary (D25, D26).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the distribution, with the summary of what the user
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the distribution, with the summary of what the user
 			asked for (D38).</li>
 			</ul>
 
@@ -1281,15 +1288,18 @@
 			the path and the name of the file (F3).</li>
 			<li><strong>Outputs</strong>: none.</li>
 			<li><strong>Preconditions</strong>: one of these treatments has run, and its result is
-			shown.</li>
+			shown; online, when only the number of the minimal pairs is shown, the file which has them
+			all is not too large (C36).</li>
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>the CSV has the rows and the columns of the result, all the minimal pairs included
-				when only their number is shown (T10).</li>
+				<li>the CSV has the rows and the columns of the result;</li>
+				<li>when only the number of the minimal pairs is shown (T10), they are found again, and
+				the CSV has them all.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the result as CSV; F28, the CSV file.</li>
+			<li><strong>Emission</strong>: F27, the progress [1001], when the minimal pairs are found
+			again; then F17, the result as CSV; F28, the CSV file.</li>
 			</ul>
 
 			<h5>T09 — Find the homophones</h5>
@@ -1305,7 +1315,7 @@
 				<li>the tokens that share a pronunciation (D27).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the homophones, with the summary of what the user asked
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the homophones, with the summary of what the user asked
 			for (D38).</li>
 			</ul>
 
@@ -1319,12 +1329,16 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>D28;</li>
-				<li>when more minimal pairs are found than a limit, 300 online and 50,000 locally for
-				example, none is shown: the user is told how many were found, and can save them (T08).</li>
+				<li>D28: a pair is given once, with, for each of its two tokens, all the pronunciations
+				that differ by a single phoneme from one of the other token, each one once, in the order
+				of the dictionary;</li>
+				<li>when more minimal pairs are found than a limit, 100 online and 1,000 locally for
+				example, they are only counted: none is kept, none is shown, and the user is told how
+				many were found. They can save them all (T08), unless, online, the file would be too
+				large (C36).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the minimal pairs, when there are no more of them than
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the minimal pairs, when there are no more of them than
 			the limit, or how many were found, with the summary of what the user asked for (D38).</li>
 			</ul>
 
@@ -1343,7 +1357,7 @@
 				substitution of a single letter (D29).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the orthographic neighbors, with their
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the orthographic neighbors, with their
 			pronunciations, and the summary of what the user asked for (D38).</li>
 			</ul>
 
@@ -1362,7 +1376,7 @@
 				D30).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the pronunciation neighbors, with their
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the pronunciation neighbors, with their
 			pronunciations, and the summary of what the user asked for (D38).</li>
 			</ul>
 
@@ -1427,7 +1441,7 @@
 				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003]; for a criterion on
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F14, F18; F27, that what the user sees is not saved [1003]; for a criterion on
 			a representation or a phonetic feature, only when A2 provides the phonemes (F26);
 			otherwise, F18 with a refusal.</li>
 			</ul>
@@ -1515,7 +1529,7 @@
 				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003]; for a criterion on
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F14, F18; F27, that what the user sees is not saved [1003]; for a criterion on
 			a representation or a phonetic feature, only when A2 provides the phonemes (F26);
 			otherwise, F18 with a refusal.</li>
 			</ul>
@@ -1559,7 +1573,7 @@
 				1.4 times as many and, at a second level, more than 1.8 times as many [502].</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F19, the suspicious pronunciations, with the summary of what
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F19, the suspicious pronunciations, with the summary of what
 			the user asked for (D38).</li>
 			</ul>
 
@@ -1579,7 +1593,7 @@
 				dictionary.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F19, the words, with the summary of what the user asked
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F19, the words, with the summary of what the user asked
 			for (D38).</li>
 			</ul>
 
@@ -1646,7 +1660,7 @@
 				same token (D33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F14, F21; F27, that what the user sees is not saved [1003].</li>
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F14, F21; F27, that what the user sees is not saved [1003].</li>
 			</ul>
 
 			<h5>T27 — Find the tokens of a corpus that are not in the dictionary</h5>
@@ -1664,7 +1678,7 @@
 				number of occurrences.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F22, the tokens, with the summary of what the user asked
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F22, the tokens, with the summary of what the user asked
 			for (D38); F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
@@ -1688,8 +1702,8 @@
 				the pronunciation A2 produces for it (F24, F25).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F22, the faked spellings with their number of
-			occurrences; then F14 and F22, the added tokens, and F27, that what the user sees is not saved [1003]; F29, the frequency of the pronunciations [804].</li>
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F22, the faked spellings with their number of
+			occurrences; then, once the user has chosen them, F27, the progress [1001], F14 and F22, the added tokens, and F27, that what the user sees is not saved [1003]; F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
 			<h5>T29 — Find the variants the alignment chose</h5>
@@ -1705,7 +1719,7 @@
 				<li>for each token, each variant chosen, and how many times it was chosen.</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F22, the variants, with the summary of what the user asked
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F22, the variants, with the summary of what the user asked
 			for (D38); F29, the frequency of the pronunciations [804].</li>
 			</ul>
 
@@ -1753,7 +1767,7 @@
 				<li>in IPA, each phoneme is written with its IPA representation (PHONEME).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F23 and F28, the exported dictionary; in IPA, only
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F23 and F28, the exported dictionary; in IPA, only
 			when A2 provides the phonemes (F26), otherwise F23 with a refusal.</li>
 			</ul>
 
@@ -1794,7 +1808,7 @@
 				between two syllables (C1).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the pronunciations so written, when A2 provides
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the pronunciations so written, when A2 provides
 			the phonemes (F26); otherwise, F17 with a refusal.</li>
 			</ul>
 
@@ -1813,7 +1827,7 @@
 				<li>the CSV has the rows and the columns the page shows (T33).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F17, the table as CSV; F28, the CSV file.</li>
+			<li><strong>Emission</strong>: F27, the progress [1001]; then F17, the table as CSV; F28, the CSV file.</li>
 			</ul>
 
 		</section>
@@ -1886,43 +1900,48 @@
 			<tr><td>PF1 (T01)</td><td>Tailors an existing dictionary</td><td>E1</td><td>the user, among the languages of A2, or, locally, with the file they import and the language it is written for</td><td>the server, which reads the reference dictionary in A2, or the imported file, which the provision of files hands (RO2)</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF2 (T02)</td><td>Creates a dictionary</td><td>E2</td><td>the user</td><td>the server; A2, for the languages, the reference dictionaries, the fillers and the phonemes</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF3 (T03)</td><td>Looks up a token</td><td>E3</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF4 (T04)</td><td>Extracts the tokens that meet criteria</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF4 (T04)</td><td>Extracts the tokens that meet criteria</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF5 (T05)</td><td>Exports the extracted tokens</td><td>E5</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF6 (T06)</td><td>Syllabifies the dictionary</td><td>E6</td><td>the user</td><td>the server; A2 syllabifies</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF7 (T07)</td><td>Computes a distribution</td><td>E7</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF8 (T08)</td><td>Saves a result that is not a dictionary</td><td>E8</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF9 (T09)</td><td>Finds the homophones</td><td>E9</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF10 (T10)</td><td>Finds the minimal pairs</td><td>E10</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF11 (T11)</td><td>Finds the orthographic neighbors of a token</td><td>E11</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF12 (T12)</td><td>Finds the pronunciation neighbors of a token</td><td>E12</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF6 (T06)</td><td>Syllabifies the dictionary</td><td>E6</td><td>the user</td><td>the server; A2 syllabifies</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF7 (T07)</td><td>Computes a distribution</td><td>E7</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF8 (T08)</td><td>Saves a result that is not a dictionary</td><td>E8</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational; for minimal pairs that were only counted, automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF9 (T09)</td><td>Finds the homophones</td><td>E9</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF10 (T10)</td><td>Finds the minimal pairs</td><td>E10</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF11 (T11)</td><td>Finds the orthographic neighbors of a token</td><td>E11</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF12 (T12)</td><td>Finds the pronunciation neighbors of a token</td><td>E12</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF13 (T13)</td><td>Adds a token</td><td>E13</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF14 (T14)</td><td>Removes a token</td><td>E14</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF15 (T15)</td><td>Removes the tokens that meet criteria</td><td>E15</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF15 (T15)</td><td>Removes the tokens that meet criteria</td><td>E15</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF16 (T16)</td><td>Adds a pronunciation to a token</td><td>E16</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF17 (T17)</td><td>Changes a pronunciation</td><td>E17</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF18 (T18)</td><td>Removes a pronunciation</td><td>E18</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF19 (T19)</td><td>Removes the pronunciations that meet criteria</td><td>E19</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF19 (T19)</td><td>Removes the pronunciations that meet criteria</td><td>E19</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF20 (T20)</td><td>Restores a token</td><td>E20</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF21 (T21)</td><td>Finds the suspicious pronunciations</td><td>E21</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF22 (T22)</td><td>Finds the words of the lexicon that have no pronunciation</td><td>E22</td><td>the user</td><td>the server; A2 provides the lexicon</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF21 (T21)</td><td>Finds the suspicious pronunciations</td><td>E21</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF22 (T22)</td><td>Finds the words of the lexicon that have no pronunciation</td><td>E22</td><td>the user</td><td>the server; A2 provides the lexicon</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF23 (T23)</td><td>Suggests pronunciations</td><td>E23</td><td>the user</td><td>the server; A2 produces them</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF24 (T24)</td><td>Adds the token with the pronunciations the user keeps</td><td>E24</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF25 (T25)</td><td>Writes a phonological rule</td><td>E25</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF26 (T26)</td><td>Adds the pronunciations produced by the rules</td><td>E26</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF27 (T27)</td><td>Finds the tokens of a corpus that are not in the dictionary</td><td>E27</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF28 (T28)</td><td>Adds the faked spellings that occur often</td><td>E28</td><td>the user</td><td>the server; A2 produces their pronunciations</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF29 (T29)</td><td>Finds the variants the alignment chose</td><td>E29</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF26 (T26)</td><td>Adds the pronunciations produced by the rules</td><td>E26</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF27 (T27)</td><td>Finds the tokens of a corpus that are not in the dictionary</td><td>E27</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF28 (T28)</td><td>Adds the faked spellings that occur often</td><td>E28</td><td>the user</td><td>the server; A2 produces their pronunciations</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF29 (T29)</td><td>Finds the variants the alignment chose</td><td>E29</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF30 (T30)</td><td>Saves the dictionary</td><td>E30</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF31 (T31)</td><td>Exports the dictionary</td><td>E31</td><td>the user, then the provision of files of A2</td><td>the server, where A2 provides the phonemes; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF31 (T31)</td><td>Exports the dictionary</td><td>E31</td><td>the user, then the provision of files of A2</td><td>the server, where A2 provides the phonemes; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 			<tr><td>PF32 (T32)</td><td>Creates the lexicon</td><td>E32</td><td>the user, then the provision of files of A2</td><td>the server, and locally the lexicons of A2; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF33 (T33)</td><td>Shows the pronunciations in a representation or by a phonetic feature</td><td>E33</td><td>the user</td><td>the server, where A2 provides the phonemes</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF34 (T34)</td><td>Exports the pronunciations written in the representations and by the phonetic features</td><td>E34</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF33 (T33)</td><td>Shows the pronunciations in a representation or by a phonetic feature</td><td>E33</td><td>the user</td><td>the server, where A2 provides the phonemes</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
+			<tr><td>PF34 (T34)</td><td>Exports the pronunciations written in the representations and by the phonetic features</td><td>E34</td><td>the user, then the provision of files of A2</td><td>the server; online, then the machine of the user, when the user downloads it</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [1001]</td></tr>
 		</tbody>
 		</table>
 
 		<p>
-		<b>PF1 and PF2 load a dictionary, and they are long processes.</b> While the dictionary
-		is loading, the page shows its progress, and nothing else of Tailorphon answers [1001].
+		<b>What loads a dictionary, goes through all its tokens or reads a corpus is a long
+		process.</b> They are PF1, PF2, PF4, PF6, PF7, PF9 to PF12, PF15, PF19, PF21, PF22, PF26 to PF29, PF31, PF33 and PF34, and PF8 when it saves minimal pairs that were only counted, which it finds again (C36). How long they last
+		depends on the size of the dictionary or of the corpus, which is the user's. While a long
+		process goes, its progress is shown in a modal dialog, over the page, and nothing else of
+		Tailorphon answers [1001].
+		The other procedures bear on one token, or write in a file what is already found: they
+		are answered at once.
 		RO5
 		</p>
 
@@ -2006,10 +2025,12 @@
 		the lexicon is written where the lexicons of A2 stand [904].</li>
 		<li><b>RO4</b> — Locally and online are one organization. What differs is where the
 		files the user gives come from, which the provision of files settles (RO2), the name of
-		the file shown [1002], the limit beyond which the minimal pairs are not shown [312], and that, online, saving and exporting the dictionary are a download [905], and a
+		the file shown [1002], the limit beyond which the minimal pairs are not shown [312], the size a file can have, and that, online, saving and exporting the dictionary are a download [905], and a
 		dictionary cannot be imported [102].</li>
-		<li><b>RO5</b> — Loading a dictionary is a long process of swapp: while it goes, the
-		page shows its progress, and nothing else of Tailorphon answers [1001].</li>
+		<li><b>RO5</b> — Loading a dictionary, going through all its tokens and reading a corpus
+		are long processes of swapp: while one goes, its progress is shown in the modal dialog
+		which is the same for every app of swapp, over the page, and nothing else of Tailorphon
+		answers [1001].</li>
 		<li><b>RO6</b> — Every rule is decided on the server. The page shows what the server
 		wrote, and computes nothing the model knows.</li>
 		</ul>
@@ -2073,7 +2094,7 @@
 			<tr><td>C25</td><td>The dictionary being worked on, its history and its phonological rules are written on the server, in the folder of the session, a deposit folder which Tailorphon asks the deposit of SPPAS for, and gives to the provision of files.</td><td>RO1</td></tr>
 			<tr><td>C26</td><td>The files the user gives reach Tailorphon through the provision of files of SPPAS. Those the user sends stand in the same folder of the session; those the user chooses on their machine, locally, stay where they are.</td><td>RO2</td></tr>
 			<tr><td>C27</td><td>Locally, the dictionary is saved in the file being edited, or exported in the file whose path and name the user gives, and so are the extracted tokens, a result and the table of the pronunciations written in the representations and by the phonetic features; the file of a created dictionary stands among the dictionaries of SPPAS, under the code of its language, and the lexicon where the lexicons of SPPAS stand. Online, all are downloads. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32, T34</td></tr>
-			<tr><td>C28</td><td>Loading a dictionary is a long process: while it goes, the page shows its progress, and nothing else of Tailorphon answers.</td><td>[1001], RO5, PF1, PF2</td></tr>
+			<tr><td>C28</td><td>Loading a dictionary, going through all its tokens and reading a corpus are long processes: while one goes, its progress is shown in a modal dialog, over the page, which stays as it was, and nothing else of Tailorphon answers. Once it has ended, the page shows what the process gave, and the dialog is closed; when the process worked on the open dictionary, the rest of the page is as it was, and the focus is back where the user put it.</td><td>[1001], RO5, PF1, PF2, PF4, PF6, PF7, PF9 to PF12, PF15, PF19, PF21, PF22, PF26 to PF29, PF31, PF33 and PF34, and PF8 for minimal pairs that were only counted</td></tr>
 			<tr><td>C29</td><td>The name of the file of the displayed dictionary is shown: online, its name only; locally, its path and its name.</td><td>[1002], RO4</td></tr>
 			<tr><td>C30</td><td>When what the user sees results from criteria, or when the dictionary has changed since its file was read or saved, the user is told that what they see is not saved.</td><td>[1003], F27</td></tr>
 			<tr><td>C31</td><td>Locally and online, the procedures are the same and do the same thing.</td><td>RO4</td></tr>
@@ -2081,7 +2102,7 @@
 			<tr><td>C33</td><td>A pronunciation is perceived as a sequence of phonemes, whatever means the user reads it with. Contrast, legibility, keyboard operation, and consistent terminology between the interface and the concepts it handles are conditions for the tool to work at all.</td><td>Accessibility, Problem statement and objectives</td></tr>
 			<tr><td>C34</td><td>Adding, changing, removing or restoring tokens and pronunciations replaces nothing else on the page: the focus stays where the user put it.</td><td>Accessibility</td></tr>
 			<tr><td>C35</td><td>Nothing is replaced without the user knowing it: only once the user has answered yes, another dictionary takes the place of the one that is open, when this one has changes that are not saved; a dictionary of SPPAS is replaced, when the user saves it; a lexicon of SPPAS is replaced, when it bears the name of the one to write.</td><td>T01, T02, T30, T32</td></tr>
-			<tr><td>C36</td><td>When more minimal pairs are found than a limit, 300 online and 50,000 locally for example, none is shown: the user is told how many were found, and can save them all.</td><td>[312], [320], T08, T10, RO4</td></tr>
+			<tr><td>C36</td><td>A minimal pair is one row, with the two tokens and, for each one, all its pronunciations that differ by a single phoneme from one of the other token. When more minimal pairs are found than a limit, 100 online and 1,000 locally for example, they are only counted: none is kept, none is shown, and the user is told how many were found. They can save them all, in one CSV file. Online, when this file would be larger than what the deposit of SPPAS accepts for a file, it cannot be saved: the button "Save" is disabled, and the dialog of the result says why. The size of this file is known when the pairs are counted. Locally, the size of a file has no limit.</td><td>D28, [312], [320], T08, T10, RO4</td></tr>
 			<tr><td>C37</td><td>A result that is not a dictionary is shown with the summary of what the user asked for, and can be saved; the dictionary stays as it was.</td><td>D38, [319], [320], T03 to T05, T07 to T12, T21, T22, T27, T29</td></tr>
 		</tbody>
 		</table>
@@ -2196,8 +2217,8 @@
 		pairs, the orthographic neighbors and the pronunciation neighbors, the suspicious
 		pronunciations, the suggested pronunciations until they are kept, the tokens that meet
 		criteria, the pronunciations written in a representation or by a phonetic feature, the words of the lexicon that have no pronunciation, what [801] to [803] find
-		in a corpus, the frequency of the pronunciations, the progress of the loading of a
-		dictionary, and whether what the user sees is saved.
+		in a corpus, the frequency of the pronunciations, the progress of a
+		long process, and whether what the user sees is saved.
 		</p>
 
 	</section>
@@ -2264,8 +2285,8 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the action to import a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary imported</td><td>Locally, import a dictionary, a file anywhere on the disk, and tailor it</td><td>PF1</td><td>[102], [1001], [1002], RO2, RO4</td></tr>
-			<tr><td>the action to open a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary of the language</td><td>Tailor the dictionary of a language</td><td>PF1</td><td>[101], [1001], [1002]</td></tr>
+			<tr><td>the action to import a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary imported</td><td>Locally, import a dictionary, a file anywhere on the disk, and tailor it</td><td>PF1</td><td>[102], [1001], [1002], RO2, RO4</td></tr>
+			<tr><td>the action to open a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary of the language</td><td>Tailor the dictionary of a language</td><td>PF1</td><td>[101], [1001], [1002]</td></tr>
 		</tbody>
 		</table>
 
@@ -2276,16 +2297,16 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create an empty dictionary</td><td>PF2</td><td>[201], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary containing only the fillers</td><td>PF2</td><td>[202], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from the dictionary of a language</td><td>PF2</td><td>[203], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging two languages</td><td>PF2</td><td>[204], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by merging several dictionaries</td><td>PF2</td><td>[205], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary by importing a dictionary in IPA</td><td>PF2</td><td>[206], [1001], C11</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary from a phonetized corpus</td><td>PF2</td><td>[207], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the words of a lexicon and their pronunciations from a dictionary</td><td>PF2</td><td>[208], [1001]</td></tr>
-			<tr><td>the action to create a dictionary</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [316], [1001], C11, C14</td></tr>
-			<tr><td>the dialog of the result, which shows a token looked up, the extracted tokens, the neighbors of a token or the suspicious pronunciations</td><td>the page, which shows the progress of the loading, then the dictionary created</td><td>Create a new dictionary with what the dialog shows</td><td>PF2</td><td>[210], [1001], C8, C10, C35</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create an empty dictionary</td><td>PF2</td><td>[201], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary containing only the fillers</td><td>PF2</td><td>[202], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary from the dictionary of a language</td><td>PF2</td><td>[203], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary by merging two languages</td><td>PF2</td><td>[204], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary by merging several dictionaries</td><td>PF2</td><td>[205], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary by importing a dictionary in IPA</td><td>PF2</td><td>[206], [1001], C11</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary from a phonetized corpus</td><td>PF2</td><td>[207], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary with the words of a lexicon and their pronunciations from a dictionary</td><td>PF2</td><td>[208], [1001]</td></tr>
+			<tr><td>the action to create a dictionary</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a dictionary with the tokens of a dictionary that have at least one pronunciation meeting criteria</td><td>PF2</td><td>[209], [804], [316], [1001], C11, C14</td></tr>
+			<tr><td>the dialog of the result, which shows a token looked up, the extracted tokens, the neighbors of a token or the suspicious pronunciations</td><td>the progress of the loading, in its dialog, then the page, which shows the dictionary created</td><td>Create a new dictionary with what the dialog shows</td><td>PF2</td><td>[210], [1001], C8, C10, C35</td></tr>
 		</tbody>
 		</table>
 
@@ -2297,17 +2318,17 @@
 		</thead>
 		<tbody>
 			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the token with its pronunciations, or that the dictionary does not contain it</td><td>Look up a token</td><td>PF3</td><td>[301], [319], C2, C37</td></tr>
-			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the extracted tokens</td><td>Extract the tokens that have at least one pronunciation meeting criteria: on its phonemes, on the representations or the phonetic features of its phonemes, on its syllables, or on its frequency in the corpus</td><td>PF4</td><td>[302], [305], [804], [316], [319], C11, C13, C14, C37</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the extracted tokens</td><td>Extract the tokens that have at least one pronunciation meeting criteria: on its phonemes, on the representations or the phonetic features of its phonemes, on its syllables, or on its frequency in the corpus</td><td>PF4</td><td>[302], [305], [804], [316], [319], [1001], C11, C13, C14, C37</td></tr>
 			<tr><td>the dialog of the result, which shows the extracted tokens</td><td>the same dialog</td><td>Export the extracted tokens to a dictionary, in the file whose path and name the user gives, or download it, online</td><td>PF5</td><td>[303], C16, C27, C37</td></tr>
-			<tr><td>the Consultation group</td><td>the page, which shows the pronunciations with their syllables</td><td>Syllabify the dictionary, with the rules of the language the user chooses</td><td>PF6</td><td>[304], C12</td></tr>
-			<tr><td>the Consultation group</td><td>the page, which shows the pronunciations written in the representations and by the phonetic features chosen</td><td>See the pronunciations in IPA, in Praat code, or by a phonetic feature</td><td>PF33</td><td>[315], C11</td></tr>
-			<tr><td>the page, which shows the pronunciations written in the representations and by the phonetic features</td><td>the same page</td><td>Export the table to CSV, with the same rows and the same columns, in the file whose path and name the user gives, or download it, online</td><td>PF34</td><td>[317], C16, C27</td></tr>
-			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the distribution</td><td>Compute the distribution of the n-grams of phonemes, of syllables, of syllable classes or of syllable structures</td><td>PF7</td><td>[306] to [309], [319], C13, C37</td></tr>
-			<tr><td>the dialog of the result, whatever the group its action comes from</td><td>the same dialog</td><td>Save the result as CSV, in the file whose path and name the user gives, or download it, online</td><td>PF8</td><td>[310], [320], C16, C27, C37</td></tr>
-			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the homophones</td><td>Find the homophones</td><td>PF9</td><td>[311], [319], C37</td></tr>
-			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the minimal pairs, or how many were found, when there are too many of them to be shown</td><td>Find the minimal pairs</td><td>PF10</td><td>[312], [319], C36, C37</td></tr>
-			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the orthographic neighbors of the token, with their pronunciations</td><td>Look up the orthographic neighbors of a token</td><td>PF11</td><td>[313], [319], C37</td></tr>
-			<tr><td>the Consultation group</td><td>the dialog of the result, which shows the pronunciation neighbors of the token, with their pronunciations</td><td>Look up the pronunciation neighbors of a token</td><td>PF12</td><td>[314], [319], C17, C37</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the syllabification, in its dialog, then the same page, which shows the pronunciations with their syllables</td><td>Syllabify the dictionary, with the rules of the language the user chooses</td><td>PF6</td><td>[304], [1001], C12</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the writing, in its dialog, then the same page, which shows the pronunciations written in the representations and by the phonetic features chosen</td><td>See the pronunciations in IPA, in Praat code, or by a phonetic feature</td><td>PF33</td><td>[315], [1001], C11</td></tr>
+			<tr><td>the page, which shows the pronunciations written in the representations and by the phonetic features</td><td>the progress of the export, in its dialog, then the same page</td><td>Export the table to CSV, with the same rows and the same columns, in the file whose path and name the user gives, or download it, online</td><td>PF34</td><td>[317], [1001], C16, C27</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the computation, in its dialog, then the dialog of the result, which shows the distribution</td><td>Compute the distribution of the n-grams of phonemes, of syllables, of syllable classes or of syllable structures</td><td>PF7</td><td>[306] to [309], [319], [1001], C13, C37</td></tr>
+			<tr><td>the dialog of the result, whatever the group its action comes from</td><td>the same dialog; before it, the progress of the export, in its dialog, for minimal pairs that were only counted</td><td>Save the result as CSV, in the file whose path and name the user gives, or download it, online</td><td>PF8</td><td>[310], [320], [1001], C16, C27, C36, C37</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the homophones</td><td>Find the homophones</td><td>PF9</td><td>[311], [319], [1001], C37</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the minimal pairs, or how many were found, when there are too many of them to be shown</td><td>Find the minimal pairs</td><td>PF10</td><td>[312], [319], [1001], C36, C37</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the orthographic neighbors of the token, with their pronunciations</td><td>Look up the orthographic neighbors of a token</td><td>PF11</td><td>[313], [319], [1001], C37</td></tr>
+			<tr><td>the Consultation group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the pronunciation neighbors of the token, with their pronunciations</td><td>Look up the pronunciation neighbors of a token</td><td>PF12</td><td>[314], [319], [1001], C17, C37</td></tr>
 		</tbody>
 		</table>
 
@@ -2320,11 +2341,11 @@
 		<tbody>
 			<tr><td>the Modification group</td><td>the same page, which shows the token added, with its pronunciations</td><td>Add a token, with one or more pronunciations</td><td>PF13</td><td>[401], C4, C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18, C34</td></tr>
-			<tr><td>the Modification group</td><td>the same page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], C11, C14, C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the progress of the removal, in its dialog, then the same page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], [1001], C11, C14, C18, C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, which shows the token with the pronunciation added</td><td>Add a pronunciation to a token</td><td>PF16</td><td>[404], C17, C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, where nothing else is replaced, and the focus stays where the user put it</td><td>Change a pronunciation of a token</td><td>PF17</td><td>[405], C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18, C34</td></tr>
-			<tr><td>the Modification group</td><td>the same page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], C6, C11, C14, C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the progress of the removal, in its dialog, then the same page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], [1001], C6, C11, C14, C18, C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, which shows the token restored, with its pronunciations</td><td>Restore a token, among the removed tokens of the history</td><td>PF20</td><td>[408], C18, C34</td></tr>
 		</tbody>
 		</table>
@@ -2336,8 +2357,8 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the Verification group</td><td>the dialog of the result, which shows the suspicious pronunciations, and why each one is</td><td>Find the suspicious pronunciations, according to the thresholds</td><td>PF21</td><td>[501], [502], [504], [319], C21, C37</td></tr>
-			<tr><td>the Verification group</td><td>the dialog of the result, which shows the words of the lexicon that have no pronunciation</td><td>Find the words of the lexicon that have no pronunciation</td><td>PF22</td><td>[503], [319], C37</td></tr>
+			<tr><td>the Verification group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the suspicious pronunciations, and why each one is</td><td>Find the suspicious pronunciations, according to the thresholds</td><td>PF21</td><td>[501], [502], [504], [319], [1001], C21, C37</td></tr>
+			<tr><td>the Verification group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the words of the lexicon that have no pronunciation</td><td>Find the words of the lexicon that have no pronunciation</td><td>PF22</td><td>[503], [319], [1001], C37</td></tr>
 		</tbody>
 		</table>
 
@@ -2361,7 +2382,7 @@
 		</thead>
 		<tbody>
 			<tr><td>the Phonological rules group</td><td>the same page</td><td>Write a phonological rule</td><td>PF25</td><td>[701], C20</td></tr>
-			<tr><td>the Phonological rules group</td><td>the same page, which shows the tokens with the pronunciations added</td><td>Add to the tokens the pronunciations the rules produce</td><td>PF26</td><td>[702], C16, C20, C34</td></tr>
+			<tr><td>the Phonological rules group</td><td>the progress of the addition, in its dialog, then the same page, which shows the tokens with the pronunciations added</td><td>Add to the tokens the pronunciations the rules produce</td><td>PF26</td><td>[702], [1001], C16, C20, C34</td></tr>
 		</tbody>
 		</table>
 
@@ -2372,9 +2393,9 @@
 			<tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Action of the user</th><th scope="col">Procedure</th><th scope="col">Requirements</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>the Corpus group</td><td>the dialog of the result, which shows the tokens of the corpus that are not in the dictionary, with their number of occurrences</td><td>Find the tokens of a corpus that are not in the dictionary</td><td>PF27</td><td>[801], [319], C37</td></tr>
-			<tr><td>the Corpus group</td><td>the same page, which shows the faked spellings of the corpus with their number of occurrences, then the tokens added</td><td>Add, as tokens, the faked spellings that occur often in a corpus, chosen by the user</td><td>PF28</td><td>[802], C3, C22, C34</td></tr>
-			<tr><td>the Corpus group</td><td>the dialog of the result, which shows, for each token of the corpus, the variants the alignment chose, and how many times each was chosen</td><td>Find the variants the alignment chose</td><td>PF29</td><td>[803], [319], C37</td></tr>
+			<tr><td>the Corpus group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows the tokens of the corpus that are not in the dictionary, with their number of occurrences</td><td>Find the tokens of a corpus that are not in the dictionary</td><td>PF27</td><td>[801], [319], [1001], C37</td></tr>
+			<tr><td>the Corpus group</td><td>the progress of the search, in its dialog, then the same page, which shows the faked spellings of the corpus with their number of occurrences; then the progress of the addition, and the tokens added</td><td>Add, as tokens, the faked spellings that occur often in a corpus, chosen by the user</td><td>PF28</td><td>[802], [1001], C3, C22, C34</td></tr>
+			<tr><td>the Corpus group</td><td>the progress of the search, in its dialog, then the dialog of the result, which shows, for each token of the corpus, the variants the alignment chose, and how many times each was chosen</td><td>Find the variants the alignment chose</td><td>PF29</td><td>[803], [319], [1001], C37</td></tr>
 		</tbody>
 		</table>
 
@@ -2386,7 +2407,7 @@
 		</thead>
 		<tbody>
 			<tr><td>the action to save the dictionary</td><td>the page, which shows the name of the file, and that what the user sees is saved</td><td>Save the dictionary in the file being edited, after a warning when it is a dictionary of SPPAS, or download it, online</td><td>PF30</td><td>[901], [905], [1002], [1003], C8, C27, C35</td></tr>
-			<tr><td>the action to export the dictionary</td><td>the same page</td><td>Export the dictionary in the file whose path and name the user gives, with its phonemes in X-SAMPA or in IPA, or download it, online</td><td>PF31</td><td>[903], [905], C11, C27</td></tr>
+			<tr><td>the action to export the dictionary</td><td>the progress of the export, in its dialog, then the same page</td><td>Export the dictionary in the file whose path and name the user gives, with its phonemes in X-SAMPA or in IPA, or download it, online</td><td>PF31</td><td>[903], [905], [1001], C11, C27</td></tr>
 			<tr><td>the action to export the dictionary</td><td>the same page</td><td>Create the lexicon, after a warning when a lexicon bears its name already</td><td>PF32</td><td>[904], C23, C27, C35</td></tr>
 		</tbody>
 		</table>
@@ -2396,7 +2417,8 @@
 		<p>
 		At first, the page shows the actions to import, to open and to create a dictionary, and a text
 		that says what Tailorphon does. When a dictionary is imported, opened or created (PF1, PF2), the progress of the loading
-		takes the place of this text, and the dictionary then takes the place of the progress.
+		is shown in a modal dialog, over the page, and the dictionary then takes the place of this
+		text, or of the dictionary which was open.
 		The action bar is shown with the dictionary. Until then, it is hidden: its actions have
 		no dictionary to act on (C8).
 		</p>
@@ -2428,9 +2450,17 @@
 
 		<p>
 		The table of the page shows the dictionary, and nothing else: it has all its rows, one per
-		pronunciation. The table of a result has all its rows too. When more minimal pairs are found than the
+		pronunciation. The table of a result has all its rows too. A minimal pair is one row:
+		the first token, its pronunciations that differ by a single phoneme from one of the second
+		token, the second token, and its own; several pronunciations are separated by
+		<code>|</code>, as in the dictionary. "des" and "les", which are both pronounced in two
+		ways, are one row: <code>des</code>, <code>d-e|d-E</code>, <code>les</code>,
+		<code>l-e|l-E</code>. When more minimal pairs are found than the
 		limit, none is shown: the dialog of the result says how many were found, in place of the
-		table, and its button "Save" writes them all (C36). Every
+		table, and its button "Save" writes them all, with its progress (C36). Online, when the
+		file would be too large, this button is disabled, and the dialog says why. To see some of
+		these pairs, the user extracts tokens, creates a new dictionary with them, and finds the
+		minimal pairs in it (PF4, PF2, PF10). Every
 		action works on the dictionary of the page (C8): once a dictionary has been created with
 		the extracted tokens, for example, the homophones are sought among them only, and saving
 		writes them only.
@@ -2443,8 +2473,14 @@
 		</p>
 
 		<p>
-		While a dictionary is loading, the page shows only its progress, and nothing else of
-		Tailorphon answers (RO5, C28).
+		While a long process goes, its progress is shown in a modal dialog, over the page, and
+		nothing else of Tailorphon answers (RO5, C28). It is the dialog of the long processes of
+		swapp, the same for every app: it says what is done, with the progress bar, nothing in it
+		closes it, and Escape does not either. The page stays as it was behind it, with the table,
+		the form and what the user wrote in it. Once the process has ended, the page shows what
+		it gave: the new dictionary, the dialog of the result, the rows of the tokens which
+		changed, the new columns of the table, or the dialog of the information. The dialog of the
+		progress is then closed, and the focus is back where the user put it (C34).
 		</p>
 
 		<p>
@@ -2538,9 +2574,25 @@
 		<p>
 		<b>Nothing of a dictionary stands in the page, or in a process of the server, between two
 		requests.</b> Each request reads in the folder of the session what its treatment needs, and
-		writes there what it changed (RO1). What is computed (3.10) is computed by the request
-		that asks for it, and sent to the page. An export of what an action found computes it
-		again: the page transmits what that action was given (PF8, PF34).
+		writes there what it changed (RO1). What is computed (3.10) is computed when an action
+		asks for it, and sent to the page.
+		</p>
+
+		<p>
+		<b>What an action found stands in a file of the folder of the session.</b> A long process
+		lasts longer than the request which started it (RO5): what it found, the tokens it
+		changed or the name of the file it wrote is written there, and the page asks for it once
+		the process has ended. What a token looked up gives (PF3) is written there too. This file
+		is not a table: it holds the last result only, with the procedure which found it and what
+		it was given; the next one takes its place, and it goes with the dictionary (C8). What
+		saves a result or creates a dictionary with it (PF5, PF8, PF2 for [210]) reads it there,
+		and searches nothing again. Minimal pairs that are more than the limit are the exception:
+		this file has only how many they are, and the size of the CSV file which would have them
+		all; PF8 finds them again, and writes them in the CSV file one after the other, without
+		holding them (C36). The page transmits the procedure whose result it shows, and
+		what it was given: the result which is read is that one, and no other (C16). The table of
+		PF33 is written again by its export (PF34), from the representations and the phonetic
+		features the page transmits.
 		</p>
 
 		<p>
@@ -2579,9 +2631,11 @@
 		<b>One request is one unit.</b> Every request reads in the folder of the session what its
 		treatment needs, runs the one treatment it was asked for, writes what it changed, and
 		sends back what is to be shown. Nothing is begun in one request and finished in another,
-		except PF1 and PF2: each one is a process of swapp, <code>swappProcess</code>, started by
-		one request; the requests which follow ask where it stands, which is read in the file of
-		the process, and the last one shows the dictionary (RO5).
+		except the long processes (RO5): each one is a process of swapp, <code>swappProcess</code>,
+		started by one request; the requests which follow ask where it stands, which is read in
+		the file of the process, and the last one shows what the process wrote in the folder of
+		the session (3.12). The preconditions are verified before the process is started: a
+		refusal starts none.
 		</p>
 
 		<p>
@@ -2595,37 +2649,37 @@
 			<tr><th scope="col">PF</th><th scope="col">The tasks, in order</th><th scope="col">What cannot be half done</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>PF1</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; for a new language, verify that no language of SPPAS has its code (C10); read the reference dictionary of the language (RO3), or the imported file, which the provision of files hands (RO2); write it in the folder of the session, with the name of its file, its language and the code of this language, in place of the dictionary that was open, whose syllables, history and rules are taken out of it (C8); follow the progress of the process; show the dictionary, and the name of its file [1001], [1002]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
-			<tr><td>PF2</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; read what the dictionary is created from: the files the provision of files hands, the reference dictionaries, the fillers of <code>sppasSymbolSettings</code>, for [206], the phonemes of <code>resources/phonemes.csv</code>, and, for [210], the result, found again as PF3, PF4, PF11, PF12 or PF21 did; verify that no language of SPPAS has the code of the new one (C10); build the dictionary; write it in the folder of the session, with its language and the code of this language, in place of the dictionary that was open, whose syllables, history and rules are taken out of it (C8); follow the progress of the process; show the dictionary, and that it is not saved [1001], [1003]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
-			<tr><td>PF3</td><td>Read the dictionary; find the token; show it with its pronunciations, or that it is not there, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF4</td><td>Read the dictionary, its syllables for a criterion on syllables, and the phonemes for a criterion on a representation or a phonetic feature; find the tokens that meet the criteria; show them with their pronunciations, or that there is none, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF5</td><td>Find the extracted tokens again, as PF4 did; write them in a dictionary, in the file whose path and name the user gives; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
-			<tr><td>PF6</td><td>Read the dictionary; syllabify each pronunciation with <code>Syllabifier</code> and the rules of the language the user chose; write the syllables, with this language, in the folder of the session; show them</td><td>The syllables: written for the whole dictionary, or not written</td></tr>
-			<tr><td>PF7</td><td>Read the dictionary, and its syllables, with the language whose rules were applied, for a unit other than the phoneme; count the n-grams; show the distribution in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF8</td><td>Find the result again, as PF3, PF7, PF9 to PF12, PF21, PF22, PF27 or PF29 did; write it as CSV, in the file whose path and name the user gives; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
-			<tr><td>PF9</td><td>Read the dictionary; find the homophones; show them, with the pronunciation they share, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF11, PF12</td><td>Read the dictionary; find the orthographic or pronunciation neighbors of the token; show them with their pronunciations, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF10</td><td>Read the dictionary; find the minimal pairs; show them with their pronunciations in the dialog of the result (C37), or, when there are more of them than the limit of the server which serves the page, show how many were found, in place of the table (C36)</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF1</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; for a new language, verify that no language of SPPAS has its code (C10); read the reference dictionary of the language (RO3), or the imported file, which the provision of files hands (RO2); write it in the folder of the session, with the name of its file, its language and the code of this language, in place of the dictionary that was open, whose syllables, history, rules and last result are taken out of it (C8); follow the progress of the process; show the dictionary, and the name of its file [1001], [1002]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
+			<tr><td>PF2</td><td>When the dictionary that is open has changes that are not saved, verify that the user answered yes, or ask (C35); ask the deposit API for the folder of the session, when there is none yet, and give it to the provision of files; read what the dictionary is created from: the files the provision of files hands, the reference dictionaries, the fillers of <code>sppasSymbolSettings</code>, for [206], the phonemes of <code>resources/phonemes.csv</code>, and, for [210], the result of PF3, PF4, PF11, PF12 or PF21, in the folder of the session; verify that no language of SPPAS has the code of the new one (C10); build the dictionary; write it in the folder of the session, with its language and the code of this language, in place of the dictionary that was open, whose syllables, history, rules and last result are taken out of it (C8); follow the progress of the process; show the dictionary, and that it is not saved [1001], [1003]</td><td>The dictionary of the session: written whole, or not written. A refusal writes nothing</td></tr>
+			<tr><td>PF3</td><td>Read the dictionary; find the token; write the result in the folder of the session; show it with its pronunciations, or that it is not there, in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF4</td><td>Read the dictionary, its syllables for a criterion on syllables, and the phonemes for a criterion on a representation or a phonetic feature; find the tokens that meet the criteria; write the result in the folder of the session; follow the progress of the process; show them with their pronunciations, or that there is none, in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF5</td><td>Read the extracted tokens, which PF4 wrote in the folder of the session; write them in a dictionary, in the file whose path and name the user gives; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF6</td><td>Read the dictionary; syllabify each pronunciation with <code>Syllabifier</code> and the rules of the language the user chose; write the syllables, with this language, in the folder of the session; follow the progress of the process; show them</td><td>The syllables: written for the whole dictionary, or not written</td></tr>
+			<tr><td>PF7</td><td>Read the dictionary, and its syllables, with the language whose rules were applied, for a unit other than the phoneme; count the n-grams; write the result in the folder of the session; follow the progress of the process; show the distribution in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF8</td><td>Read the result, which PF3, PF7, PF9 to PF12, PF21, PF22, PF27 or PF29 wrote in the folder of the session; write it as CSV, in the file whose path and name the user gives; give it back to the provision of files. When the result is only the number of the minimal pairs, verify that the size of the file is accepted (C36); in a process, find them again, write each one in the CSV file as soon as it is found, and write the name of this file as the result; follow the progress of the process; give the file back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF9</td><td>Read the dictionary; find the homophones; write the result in the folder of the session; follow the progress of the process; show them, with the pronunciation they share, in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF11, PF12</td><td>Read the dictionary; find the orthographic or pronunciation neighbors of the token; write the result in the folder of the session; follow the progress of the process; show them with their pronunciations, in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF10</td><td>Read the dictionary; count the minimal pairs; when there are no more of them than the limit of the server which serves the page, find them, and write them as the result in the folder of the session; when there are more, write as the result how many they are, and the size of the CSV file which would have them all; follow the progress of the process; show them with their pronunciations in the dialog of the result (C37), or show how many were found, in place of the table, and whether they can be saved (C36)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF13</td><td>Read the dictionary; verify that it does not contain the spelling (C4); add the token with its pronunciations; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF14, PF15</td><td>Read the dictionary and the history; for PF14, verify that the dictionary contains the token (C17); remove the token, or each token that meets the criteria, with its pronunciations; put each one in the history, within its size; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF14, PF15</td><td>Read the dictionary and the history; for PF14, verify that the dictionary contains the token (C17); remove the token, or each token that meets the criteria, with its pronunciations; put each one in the history, within its size; write the dictionary and the history; for PF15, write the tokens removed as the result, and follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
 			<tr><td>PF16</td><td>Read the dictionary; verify that it contains the token, without this pronunciation (C17); add the pronunciation to the token; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF17</td><td>Read the dictionary; verify that it contains the token with this pronunciation, and without the new one (C17); replace the pronunciation; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF18, PF19</td><td>Read the dictionary and the history; for PF18, verify that the dictionary contains the token with this pronunciation (C17); remove the pronunciation, or each pronunciation that meets the criteria; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF18, PF19</td><td>Read the dictionary and the history; for PF18, verify that the dictionary contains the token with this pronunciation (C17); remove the pronunciation, or each pronunciation that meets the criteria; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history; for PF19, write the tokens which changed as the result, and follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
 			<tr><td>PF20</td><td>Read the history and the dictionary; put back the token the user chose, named by its rank in the history, as it was before the removal, in place of the one the dictionary has now, if any (C4, C18); take it out of the history; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
-			<tr><td>PF21</td><td>Read the dictionary; compare the number of phonemes of each pronunciation with the number of characters of its token, by the thresholds; show the suspicious pronunciations, and why (C21), in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF22</td><td>Read the lexicon of the language of the dictionary with <code>sppasVocabulary</code>, and the dictionary; show the words that are not the spelling of any entry in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF21</td><td>Read the dictionary; compare the number of phonemes of each pronunciation with the number of characters of its token, by the thresholds; write the result in the folder of the session; follow the progress of the process; show the suspicious pronunciations, and why (C21), in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF22</td><td>Read the lexicon of the language of the dictionary with <code>sppasVocabulary</code>, and the dictionary; find the words that are not the spelling of any entry; write the result in the folder of the session; follow the progress of the process; show them in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF23</td><td>Read the dictionary; verify that it does not contain the token (C19); ask <code>sppasPhonUnk</code> for its pronunciations; show them</td><td>Nothing: nothing is written</td></tr>
 			<tr><td>PF24</td><td>Read the dictionary; add the token with the pronunciations the user keeps, or with their own; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF25</td><td>Write the rule in the folder of the session</td><td>The rules: written whole, or not written</td></tr>
-			<tr><td>PF26</td><td>Read the rules and the dictionary; produce the pronunciations; add them to their tokens; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF27</td><td>Read the corpus the provision of files hands, and the dictionary; count the tokens of the corpus that are not the spelling of any entry; show them, with their number of occurrences, in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF28</td><td>Read the corpus; count the faked spellings; show them; add those the user chooses, with their pronunciations (C22); write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF29</td><td>Read the corpus and its alignment; count, for each token, the variants chosen; show them in the dialog of the result (C37)</td><td>Nothing: nothing is written</td></tr>
+			<tr><td>PF26</td><td>Read the rules and the dictionary; produce the pronunciations; add them to their tokens; write the dictionary; write the tokens which changed as the result; follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF27</td><td>Read the corpus the provision of files hands, and the dictionary; count the tokens of the corpus that are not the spelling of any entry; write the result in the folder of the session; follow the progress of the process; show them, with their number of occurrences, in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF28</td><td>In a first process, read the corpus, count the faked spellings, and write the result in the folder of the session; follow the progress of the process; show them. In a second one, add those the user chooses, with their pronunciations (C22); write the dictionary; write the tokens added as the result; follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
+			<tr><td>PF29</td><td>Read the corpus and its alignment; count, for each token, the variants chosen; write the result in the folder of the session; follow the progress of the process; show them in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF30</td><td>Locally, when the file is the one of a dictionary of SPPAS, verify that the user answered yes, or ask (C35); write the dictionary in the file being edited with <code>sppasDictPron.save_as_ascii()</code>; give it back to the provision of files; show the name of its file, and that what the user sees is saved [1002], [1003]</td><td>The file given back: written whole, or not written</td></tr>
-			<tr><td>PF31</td><td>Write the dictionary in the HTK-ASCII format, in the file whose path and name the user gives; in IPA, read the phonemes of <code>resources/phonemes.csv</code> and write each phoneme with its IPA representation; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF31</td><td>Write the dictionary in the HTK-ASCII format, in the file whose path and name the user gives; in IPA, read the phonemes of <code>resources/phonemes.csv</code> and write each phoneme with its IPA representation; write the name of this file as the result; follow the progress of the process; give the file back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
 			<tr><td>PF32</td><td>Locally, when a lexicon bears this name already, verify that the user answered yes, or ask (C35); write the spellings of the tokens with <code>sppasVocabulary.save()</code>; give the lexicon back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
-			<tr><td>PF33</td><td>Read the dictionary and the phonemes; write each pronunciation phoneme by phoneme in each representation and by each phonetic feature asked for, with its separators; show them</td><td>Nothing: nothing is written</td></tr>
-			<tr><td>PF34</td><td>Write the pronunciations again, as PF33 did, with the rows and the columns the page shows, as CSV, in the file whose path and name the user gives; give it back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
+			<tr><td>PF33</td><td>Read the dictionary and the phonemes; write each pronunciation phoneme by phoneme in each representation and by each phonetic feature asked for, with its separators; write them as the result; follow the progress of the process; show them</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
+			<tr><td>PF34</td><td>Write the pronunciations again, as PF33 did, with the rows and the columns the page shows, as CSV, in the file whose path and name the user gives; write the name of this file as the result; follow the progress of the process; give the file back to the provision of files</td><td>The file given back: written whole, or not written</td></tr>
 		</tbody>
 		</table>
 
@@ -2664,7 +2718,7 @@
 			<tr><td>tailorphon_record</td><td>Rebuilds what the page transmits: the action asked for, what it carries, and the folder of the session</td><td>The beginning of every procedure</td></tr>
 			<tr><td>tailorphon_controller</td><td>Identifies the action, checks its preconditions, and calls the model</td><td>Every procedure</td></tr>
 			<tr><td>tailorphon_model</td><td>The model the controller calls</td><td>Every procedure</td></tr>
-			<tr><td>tailorphon_folder</td><td>Asks the deposit API for the folder of the session; reads and writes its files: the dictionary, its syllables, its history and its rules</td><td>What every procedure reads or writes there</td></tr>
+			<tr><td>tailorphon_folder</td><td>Asks the deposit API for the folder of the session; reads and writes its files: the dictionary, its syllables, its history, its rules and the last result</td><td>What every procedure reads or writes there</td></tr>
 			<tr><td>tailorphon_provision</td><td>Gives the folder of the session to the provision of files, reads the files it hands, and gives back what Tailorphon produces</td><td>PF1, PF2, PF5, PF8, PF27 to PF32, PF34</td></tr>
 			<tr><td>tailorphon_filters</td><td>Applies the criteria to the pronunciations of a dictionary, as the filters of sppas do</td><td>PF2, PF4, PF15, PF19</td></tr>
 			<tr><td>tailorphon_tailoring</td><td>The domain Tailoring</td><td>PF1</td></tr>
@@ -2677,7 +2731,7 @@
 			<tr><td>tailorphon_corpus</td><td>The domain Corpus</td><td>PF27 to PF29</td></tr>
 			<tr><td>tailorphon_saving</td><td>The domain Saving and exporting</td><td>PF30 to PF32</td></tr>
 			<tr><td>tailorphon_view, tailorphon_panels</td><td>Render the state, collect the decisions, trigger the events</td><td>The view of every procedure</td></tr>
-			<tr><td>tailorphon_manager.js, in <code>statics/js</code></td><td>The script of the page: opens the dialog the server wrote, follows the progress of the loading, and sends the actions which leave the page the same</td><td>The page of every procedure</td></tr>
+			<tr><td>tailorphon_manager.js, in <code>statics/js</code></td><td>The script of the page: opens the dialog the server wrote, follows the progress of a long process, and sends the actions which leave the page the same</td><td>The page of every procedure</td></tr>
 		</tbody>
 		</table>
 
@@ -2741,9 +2795,9 @@
 
 		<p>
 		<b>The task to run is carried by the request, as an event.</b> Its name is the value of
-		<code>event_bake</code>, and there is one task per procedure (3.6). Where the loading of
-		a dictionary stands is asked by <code>event_name=swapp_progress</code>, which the base
-		recipe answers, as for any process of swapp (PF1, PF2). Every field of this application
+		<code>event_bake</code>, and there is one task per procedure (3.6). Where a long
+		process stands is asked by <code>event_name=swapp_progress</code>, which the base
+		recipe answers, as for any process of swapp (RO5). Every field of this application
 		is named after it, with the prefix <code>tailorphon_</code>.
 		</p>
 
@@ -2765,6 +2819,20 @@
 		former ones, and leaves all the others. The rows have the columns the table shows (PF6,
 		PF33). The form stays as the user left it; it is sent back too when what it proposes has
 		changed, as the removed tokens of PF20 have.
+		</p>
+
+		<p>
+		<b>An action which is a long process is answered twice</b> (RO5, C28). Its task is the value
+		of <code>event_name</code>, whatever the procedure. The first answer
+		is its progress alone: the dialog which shows it, with the name of the process and, for PF1
+		and PF2, the name of the folder of the session, which the page transmits from then on.
+		The page puts this dialog in its main content, and swapp shows it. Once the process has ended, the page asks for what it gave: a
+		request which carries the name of a process which has ended starts nothing, and is
+		answered with what this process wrote in the folder of the session (3.12). It is the page,
+		for PF1 and PF2, whose dictionary is a new one; the table, for PF6 and PF33, whose columns
+		are new; the dialog of the result; the rows of the tokens which
+		changed; the form with the faked spellings (PF28); or the dialog of the information (PF31,
+		PF34, and PF8 for minimal pairs that were only counted). When the process failed, it is the dialog of the errors (3.21).
 		</p>
 
 		<p>
@@ -2797,7 +2865,7 @@
 		<ul>
 			<li><code>ModelFolder</code> is the only class which reads and writes the files of the
 			folder of the session: the dictionary, with <code>sppasDictPron</code>, its syllables,
-			its history and its rules. <code>make()</code> asks the deposit
+			its history, its rules, and the last result (3.12). <code>make()</code> asks the deposit
 			API for this folder, when there is none yet, before the section of the files is shown,
 			and before the process of PF1 or PF2 is started (RO1). <code>read_dictionary()</code>
 			gives the dictionary of the page (C8). The
@@ -2813,7 +2881,10 @@
 			<code>produced()</code> (RO2, C27).</li>
 			<li><code>ModelTailoring</code> and <code>ModelCreation</code> read a dictionary, and
 			write it in the folder of the session, in a process of swapp: they are given a
-			<code>swappProcessProgress</code>, which they set as the loading goes (RO5) [1001].</li>
+			<code>swappProcessProgress</code>, which they set as the loading goes (RO5) [1001]. So is
+			<code>syllabify()</code> of <code>ModelConsultation</code>, which sets it as the
+			pronunciations are syllabified. The other long processes are performed by the façade
+			(3.16).</li>
 			<li><code>ModelConsultation</code>, <code>ModelModification</code>,
 			<code>ModelVerification</code>, <code>ModelSuggestion</code>, <code>ModelRules</code>,
 			<code>ModelCorpus</code> and <code>ModelSaving</code> perform the treatments of their
@@ -2840,7 +2911,7 @@
 		The controller is called once per request. It rebuilds the state from what the page
 		transmits, held by one object, <code>TailorphonRecord</code>: the task, what it carries,
 		the name of the folder of the session (RO1),
-		and the name of the process while a dictionary is loading.
+		and the name of the process while a long process goes.
 		Neither the page nor the controller holds the dictionary between two requests: it stands
 		in the folder of the session (RO1). The controller identifies the task, checks its
 		preconditions, says which actions are relevant, calls the model, and prepares
@@ -2866,7 +2937,7 @@
 			<tr><td>PF5</td><td>The criteria PF4 was given; the path and the name of the file; online, the name only</td><td>PF4 has run (C16)</td></tr>
 			<tr><td>PF6</td><td>The language whose rules are applied</td><td>C8; SPPAS syllabifies this language (C12)</td></tr>
 			<tr><td>PF7</td><td>n, and the unit</td><td>C8; for a unit other than the phoneme, the dictionary is syllabified (C13)</td></tr>
-			<tr><td>PF8</td><td>The procedure which found the result, and what it was given: n and the unit, for PF7; the token, for PF3, PF11 and PF12; the thresholds, for PF21; the path and the name of the file; online, the name only</td><td>PF3, PF7, PF9 to PF12, PF21, PF22, PF27 or PF29 has run (C16)</td></tr>
+			<tr><td>PF8</td><td>The procedure which found the result, and what it was given: n and the unit, for PF7; the token, for PF3, PF11 and PF12; the thresholds, for PF21; the path and the name of the file; online, the name only</td><td>PF3, PF7, PF9 to PF12, PF21, PF22, PF27 or PF29 has run (C16); for minimal pairs that were only counted, the size of the CSV file is accepted (C36)</td></tr>
 			<tr><td>PF9, PF10</td><td>Nothing</td><td>C8</td></tr>
 			<tr><td>PF11</td><td>A token</td><td>C8</td></tr>
 			<tr><td>PF12</td><td>A token</td><td>C8; the dictionary contains the token (C17)</td></tr>
@@ -2908,12 +2979,12 @@
 			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model, and which bears the name the sub-model gives it, but one: <code>add_token(token, pronunciations)</code> is T13, delegated to <code>ModelModification</code>, and T24 is <code>add_token_with_kept_pronunciations(token, pronunciations)</code>, delegated to <code>ModelSuggestion</code>. T28 has two: <code>get_faked_spellings(corpus)</code> gives the faked spellings with their number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user chooses; the user chooses between the two, and nothing stands between two requests (RO1). The frequency of the pronunciations has none (D34). Those the controller needs besides the treatments are listed under this table</td></tr>
-			<tr><td>ModelFolder</td><td>module folder</td><td>the name of the folder of the session</td><td>make(), has_dictionary(), read_dictionary(), read_state(), write_dictionary(dictionary, filename, saved, language, code), clear(), read_syllables(), write_syllables(syllables, language), read_history(), write_removal(dictionary, history), read_rules(), write_rules(rules)</td></tr>
-			<tr><td>ModelProvision</td><td>module provision</td><td>the manager of the provision of files</td><td>set_deposit_folder(folder), ask_for_one_file(), files_for_app(), get_given_files(), produced(workspace), get_address(filename)</td></tr>
+			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model, and which bears the name the sub-model gives it, but one: <code>add_token(token, pronunciations)</code> is T13, delegated to <code>ModelModification</code>, and T24 is <code>add_token_with_kept_pronunciations(token, pronunciations)</code>, delegated to <code>ModelSuggestion</code>. T28 has two: <code>get_faked_spellings(corpus)</code> gives the faked spellings with their number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user chooses; the user chooses between the two, and nothing stands between two requests but the files of the folder of the session (RO1). The frequency of the pronunciations has none (D34). Those the controller needs besides the treatments are listed under this table, with <code>perform(task, given, progress)</code>, which performs a long process</td></tr>
+			<tr><td>ModelFolder</td><td>module folder</td><td>the name of the folder of the session</td><td>make(), has_dictionary(), read_dictionary(), read_state(), write_dictionary(dictionary, filename, saved, language, code), clear(), read_syllables(), write_syllables(syllables, language), read_history(), write_removal(dictionary, history), read_rules(), write_rules(rules), read_result(), write_result(task, given, found), accepts_size(size)</td></tr>
+			<tr><td>ModelProvision</td><td>module provision</td><td>the manager of the provision of files</td><td>set_deposit_folder(folder), ask_for_one_file(), files_for_app(), get_given_files(), produced(workspace), give_back(filename), get_address(filename)</td></tr>
 			<tr><td>ModelTailoring</td><td>module tailoring</td><td>—</td><td>get_langlist(), get_langresource(language), get_loading_message(source), tailor(source, language, code, progress)</td></tr>
 			<tr><td>ModelCreation</td><td>module creation</td><td>—</td><td>create(language, code, source, criteria, frequencies, progress)</td></tr>
-			<tr><td>ModelConsultation</td><td>module consultation</td><td>—</td><td>look_up(token), extract(criteria, frequencies), export_tokens(tokens, path, name), syllabify(language), get_distribution(n, unit), export_result(result, path, name), get_homophones(), get_minimal_pairs(), get_orthographic_neighbors(token), get_pronunciation_neighbors(token), rewrite(features), export_table(table, path, name), can_syllabify(), is_syllabified(), get_syll_langlist(), get_units(), get_phonemes(), get_dictionary_phonemes()</td></tr>
+			<tr><td>ModelConsultation</td><td>module consultation</td><td>—</td><td>look_up(token), extract(criteria, frequencies), export_tokens(tokens, path, name), syllabify(language, progress), get_syllabified(tokens), get_distribution(n, unit), export_result(result, path, name), get_homophones(), get_nb_minimal_pairs(), get_minimal_pairs(), get_minimal_pairs_size(), export_minimal_pairs(path, name), get_orthographic_neighbors(token), get_pronunciation_neighbors(token), rewrite(features), export_table(table, path, name), can_syllabify(), is_syllabified(), get_syll_langlist(), get_units(), get_phonemes(), get_dictionary_phonemes()</td></tr>
 			<tr><td>ModelModification</td><td>module modification</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria, frequencies), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria, frequencies), restore(rank)</td></tr>
 			<tr><td>ModelVerification</td><td>module verification</td><td>—</td><td>get_default_thresholds(), get_suspicious_pronunciations(thresholds), get_words_without_pronunciation()</td></tr>
 			<tr><td>ModelSuggestion</td><td>module suggestion</td><td>—</td><td>suggest(token), add_token(token, pronunciations)</td></tr>
@@ -2941,12 +3012,17 @@
 			<code>read_dictionary()</code>, which gives the dictionary of the page (C8);
 			<code>read_state()</code>, which says the name of the file, the language, the
 			code of this language, and whether the dictionary is saved [1003] (C35);
-			<code>read_rules()</code>; and <code>read_history()</code>, which gives the removed
-			tokens, among which the user chooses the one to restore;</li>
+			<code>read_rules()</code>; <code>read_history()</code>, which gives the removed
+			tokens, among which the user chooses the one to restore;
+			<code>read_result()</code>, which gives the last result, with the task which found it and
+			what it was given (3.12); and <code>accepts_size(size)</code>, which says whether the
+			deposit API accepts a file of this size (C36);</li>
 			<li>delegated to <code>ModelProvision</code>: <code>ask_for_one_file()</code>, when an
 			action needs one file only (PF1, and PF2 for [206]); <code>files_for_app()</code>,
 			which says whether a corpus has been given, and gives it;
-			<code>get_given_files()</code>, which gives the names of the files the user gave; and
+			<code>get_given_files()</code>, which gives the names of the files the user gave;
+			<code>give_back(filename)</code>, which gives back the file a long process wrote (PF31,
+			PF34, and PF8 for minimal pairs that were only counted); and
 			<code>get_address(filename)</code>, which gives the address a file given back is
 			downloaded at, online, and nothing locally (C27);</li>
 			<li>delegated to <code>ModelTailoring</code>: <code>get_langlist()</code>, which gives
@@ -2967,8 +3043,26 @@
 		</ul>
 
 		<p>
-		<code>clear()</code> takes out of the folder of the session the syllables, the history and
-		the rules: they belong to the dictionary another one takes the place of,
+		<b><code>perform()</code> is what a long process runs</b> (RO5), for PF4, PF7, PF9 to PF12, PF15, PF19, PF21, PF22, PF26 to PF29, PF31, PF33 and PF34, and for PF8 when the minimal pairs were only counted. It says in the progress what the page
+		says while the process goes, calls the operation of the task, sets the progress at each
+		step of it, and has <code>ModelFolder</code> write what this operation gives, with
+		<code>write_result()</code>: what was found, the tokens which changed, or the name of the
+		file which was written. The request which shows it reads it there: what stands in the
+		process ends with it. <code>tailor()</code>, <code>create()</code> and
+		<code>syllabify()</code> are run by a process too, without <code>perform()</code>: they
+		write themselves what they produce, the dictionary or its syllables.
+		</p>
+
+		<p>
+		A file which a long process wrote is given back to the provision of files by the request
+		which shows its name, with <code>give_back()</code>, and not by the process: the copy of
+		the files the provision works on is the one that request carries (PF31, PF34, and PF8 for
+		minimal pairs that were only counted).
+		</p>
+
+		<p>
+		<code>clear()</code> takes out of the folder of the session the syllables, the history,
+		the rules and the last result: they belong to the dictionary another one takes the place of,
 		and go with it, once the other one is written (C8, PF1, PF2).
 		</p>
 
@@ -2998,8 +3092,8 @@
 		</p>
 
 		<p>
-		<code>export_result()</code> writes as CSV the result the dialog shows (T08): the façade asks
-		the sub-model which found it for it again, and gives it to <code>export_result()</code>.
+		<code>export_result()</code> writes as CSV the result the dialog shows (T08): the façade reads
+		it in the folder of the session (3.12), and gives it to <code>export_result()</code>.
 		It does so for the extracted tokens, which it gives to <code>export_tokens()</code> (T05),
 		and for the result a dictionary is created with, which it gives to <code>create()</code> as
 		what the dictionary is created from [210].
@@ -3010,15 +3104,24 @@
 		</p>
 
 		<p>
-		<code>get_minimal_pairs()</code> gives all the minimal pairs it found. When there are more of
-		them than the limit, the controller gives their number to be shown, and not the minimal
-		pairs; <code>export_result()</code> writes them all (C36).
+		For the minimal pairs (C36), <code>perform()</code> first calls
+		<code>get_nb_minimal_pairs()</code>, which gives how many there are, and holds none. When
+		there are no more of them than the limit, which the controller gives with the task, it calls
+		<code>get_minimal_pairs()</code>, which gives them all, each one as a token, its
+		pronunciations, the other token and its pronunciations. When there are more, it calls
+		<code>get_minimal_pairs_size()</code>, which gives the size of the CSV file which would
+		have them all, in bytes, and holds none either. <code>export_minimal_pairs()</code> writes
+		them all in this file, one after the other; <code>export_result()</code> writes those
+		which were kept, as any other result.
 		</p>
 
 		<p>
 		<code>get_syll_langlist()</code> gives the languages SPPAS syllabifies, among which
 		the user chooses the one whose rules <code>syllabify()</code> applies, and
 		<code>can_syllabify()</code> says whether there is at least one (C12).
+		<code>get_syllabified()</code> gives the pronunciations of tokens with the syllables
+		<code>syllabify()</code> wrote: the rows of the table, once the process has ended, and
+		those of a token which changed, when the table shows the syllables.
 		<code>is_syllabified()</code> says whether every pronunciation has its syllables:
 		one the user added or changed since has none (C13). <code>get_units()</code> gives the
 		units of a distribution.
@@ -3064,12 +3167,12 @@
 			<tr><td>holds</td><td>TailorphonModel 1 — 1 each sub-model</td><td>A composition: the façade makes them, and nothing outside the model reaches them</td></tr>
 			<tr><td>uses</td><td>ModelFolder → <code>sppasDictPron</code>, History, PhonologicalRule</td><td>A dependency, and the only tie of this application to the files of the folder of the session</td></tr>
 			<tr><td>uses</td><td>ModelProvision → the provision of files</td><td>A dependency, and the only tie of this application to that service</td></tr>
-			<tr><td>uses</td><td>ModelFolder → <code>swappDepositSpace</code></td><td>A dependency, and the only tie of this application to the deposit API: the folder of the session is a deposit folder (RO1)</td></tr>
+			<tr><td>uses</td><td>ModelFolder → <code>swappDepositSpace</code></td><td>A dependency, and the only tie of this application to the deposit API: the folder of the session is a deposit folder (RO1), and the size a file can have there is the one this API accepts (C36)</td></tr>
 			<tr><td>uses</td><td>ModelTailoring, ModelCreation, ModelConsultation, ModelModification, ModelVerification, ModelSuggestion, ModelRules, ModelCorpus, ModelSaving → ModelFolder</td><td>A dependency: each one reads the dictionary in the folder of the session, and writes there what it changed (3.13)</td></tr>
 			<tr><td>uses</td><td>ModelTailoring, ModelCreation, ModelConsultation, ModelCorpus, ModelSaving → ModelProvision</td><td>A dependency: the files the user gives, and those given back (RO2)</td></tr>
 			<tr><td>uses</td><td>ModelCreation, ModelConsultation, ModelModification → PronunciationFilters</td><td>A dependency: the criteria of T02, T04, T15 and T19</td></tr>
 			<tr><td>derives from</td><td>PronunciationFilters → <code>sppasBaseFilters</code></td><td>An inheritance: the criteria are written as the filters of sppas</td></tr>
-			<tr><td>uses</td><td>ModelTailoring, ModelCreation → <code>swappProcessProgress</code></td><td>A dependency: the loading is a process of swapp (RO5)</td></tr>
+			<tr><td>uses</td><td>TailorphonModel, ModelTailoring, ModelCreation, ModelConsultation → <code>swappProcessProgress</code></td><td>A dependency: the long processes are those of swapp, and each one sets its progress (RO5)</td></tr>
 			<tr><td>uses</td><td>ModelTailoring, ModelConsultation → <code>sppasParam</code></td><td>A dependency: the languages SPPAS provides a dictionary for, and those it syllabifies</td></tr>
 			<tr><td>uses</td><td>ModelConsultation → <code>Syllabifier</code></td><td>A dependency: the syllables of PF6</td></tr>
 			<tr><td>uses</td><td>ModelConsultation → <code>sppasDictPronStats</code></td><td>A dependency: what is searched or counted in the dictionary, which is a token (PF3), a distribution (PF7), the homophones, the minimal pairs and the neighbors of a token (PF9 to PF12)</td></tr>
@@ -3093,11 +3196,11 @@
 		</p>
 
 <pre>
-[TailorphonModel]++1-1&gt;[ModelFolder|make();has_dictionary();read_dictionary();read_state();write_dictionary();clear();read_syllables();write_syllables();read_history();write_removal();read_rules();write_rules()]
-[TailorphonModel]++1-1&gt;[ModelProvision|set_deposit_folder();ask_for_one_file();files_for_app();get_given_files();produced();get_address()]
+[TailorphonModel]++1-1&gt;[ModelFolder|make();has_dictionary();read_dictionary();read_state();write_dictionary();clear();read_syllables();write_syllables();read_history();write_removal();read_rules();write_rules();read_result();write_result();accepts_size()]
+[TailorphonModel]++1-1&gt;[ModelProvision|set_deposit_folder();ask_for_one_file();files_for_app();get_given_files();produced();give_back();get_address()]
 [TailorphonModel]++1-1&gt;[ModelTailoring|get_langlist();get_langresource();get_loading_message();tailor()]
 [TailorphonModel]++1-1&gt;[ModelCreation|create()]
-[TailorphonModel]++1-1&gt;[ModelConsultation|look_up();extract();export_tokens();syllabify();get_distribution();export_result();get_homophones();get_minimal_pairs();get_orthographic_neighbors();get_pronunciation_neighbors();rewrite();export_table();can_syllabify();is_syllabified();get_syll_langlist();get_units();get_phonemes();get_dictionary_phonemes()]
+[TailorphonModel]++1-1&gt;[ModelConsultation|look_up();extract();export_tokens();syllabify();get_syllabified();get_distribution();export_result();get_homophones();get_nb_minimal_pairs();get_minimal_pairs();get_minimal_pairs_size();export_minimal_pairs();get_orthographic_neighbors();get_pronunciation_neighbors();rewrite();export_table();can_syllabify();is_syllabified();get_syll_langlist();get_units();get_phonemes();get_dictionary_phonemes()]
 [TailorphonModel]++1-1&gt;[ModelModification|add_token();remove_token();remove_tokens();add_pronunciation();change_pronunciation();remove_pronunciation();remove_pronunciations();restore()]
 [TailorphonModel]++1-1&gt;[ModelVerification|get_default_thresholds();get_suspicious_pronunciations();get_words_without_pronunciation()]
 [TailorphonModel]++1-1&gt;[ModelSuggestion|suggest();add_token()]
@@ -3126,7 +3229,9 @@
 [ModelConsultation]-.-&gt;[PronunciationFilters]
 [ModelModification]-.-&gt;[PronunciationFilters]
 [sppasBaseFilters]^-[PronunciationFilters]
+[TailorphonModel]-.-&gt;[swappProcessProgress]
 [ModelTailoring]-.-&gt;[swappProcessProgress]
+[ModelConsultation]-.-&gt;[swappProcessProgress]
 [ModelTailoring]-.-&gt;[sppasParam]
 [ModelConsultation]-.-&gt;[sppasParam]
 [ModelCreation]-.-&gt;[swappProcessProgress]
@@ -3155,8 +3260,8 @@
 	<h3>The classes of the view</h3>
 
 		<p>
-		The parts of the page are those of the mockup, and they bear its names: the menu, the action bar, the actions to import, to open and to create a dictionary, the progress of the loading, the criteria, the dictionary,
-		the dialog of a result, and the footer.
+		The parts of the page are those of the mockup, and they bear its names: the menu, the action bar, the actions to import, to open and to create a dictionary, the criteria, the dictionary,
+		the dialog of a result, and the footer. The dialog of the progress is the one of swapp.
 		</p>
 
 		<table>
@@ -3164,18 +3269,18 @@
 			<tr><th scope="col">Class</th><th scope="col">Operations</th><th scope="col">What it is given</th><th scope="col">What it shows</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container), get_dialog(record), get_form(record), get_rows(record), get_footer(record)</td><td>The record</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
+			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container), get_dialog(record), get_form(record), get_table(record), get_rows(record), get_footer(record), get_progress(record)</td><td>The record</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
 			<tr><td>TailorphonMenu</td><td>&mdash;</td><td>The actions that are relevant, and the one the user asked for</td><td>The menu: Import, Open, Create, Save and Export. The action to import a dictionary, which shows the section of the service of the files, where the user gives it (RO2), and which is disabled online (RO4); the action to open a dictionary, which shows the form to know which one; the action to create a dictionary, which shows the form to know what it is created from; the action to save the dictionary; and the action to export it, which shows the form to know what to export, the dictionary or the lexicon, and how. An action that is not relevant is disabled (3.11)</td></tr>
 			<tr><td>ActionBar</td><td>&mdash;</td><td>The actions that are relevant, and the domain of the one the user asked for</td><td>The action bar, just above the table: one button for each of its functional domains, and the actions of the domain the user clicked, which are hidden until then. The action bar is hidden until a dictionary is open. An action that is not relevant is disabled (3.11)</td></tr>
 			<tr><td>ImportDictionaryPanel</td><td>&mdash;</td><td>The languages, and whether the user asked for it</td><td>The action to import a dictionary: the language the dictionary is written for, one of those SPPAS provides, none being chosen beforehand, or the name and the code of a new one (C10); and the button "Import", under the section of the service of the files, where the user gives the file of the dictionary (RO2) (PF1). It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The languages, and whether the user asked for it</td><td>The action to open a dictionary: the language whose reference dictionary is opened, and the button "Open" (PF1). It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td>CreateDictionaryPanel</td><td>&mdash;</td><td>The languages, whether the phonemes are provided [206], and whether the user asked for it</td><td>The action to create a dictionary: the name and the code of the new language it is written for (C10); what it is created from, what that choice requires, and the button "Create" (PF2). It is hidden until the user asks for it with the menu</td></tr>
-			<tr><td>LoadingPanel</td><td>&mdash;</td><td>What the page says while the file is loading, and the name of the process</td><td>The progress of the loading: the progress bar, named for a screen reader by what it measures, the loading of the file it names; the name of the process, which the page follows [1001]</td></tr>
+			<tr><td><code>swappProgressDialog</code>, given by swapp</td><td>&mdash;</td><td>What the page says while the process goes, and the name of the process</td><td>The progress of a long process, in a modal dialog over the page (C28): what is done, which names the dialog; the progress bar, named for a screen reader by what it measures, the loading of the file it names, the syllabification of the dictionary, or what the user asked for; the name of the process, which the page follows [1001]</td></tr>
 			<tr><td>CriteriaSection</td><td>&mdash;</td><td>The action the criteria serve, what a criterion can bear on, the criteria the user gave, and whether the user asked for it</td><td>The section of the criteria, hidden until the user asks for it: the name of the action they serve, to create a dictionary, to extract the tokens, to remove the tokens or to remove the pronunciations; the criteria, one line each; the action to add a criterion; and the two buttons that apply them, "Apply all" and "Apply any", which give <code>logic_bool</code></td></tr>
 			<tr><td>CriterionLine</td><td>&mdash;</td><td>What a criterion can bear on, what is relevant of it, and the criterion the user gave, if any</td><td>One criterion: what it bears on, named as the column of a table, a column that is not relevant being disabled (C11, C13, C14); the function, in words, "is exactly" by default; its negation, by a switch; and the value</td></tr>
 			<tr><td>ActionForm</td><td>&mdash;</td><td>The action asked for, and what it proposes: the languages SPPAS syllabifies, the one of the dictionary first; the units; the thresholds; the removed tokens; the suggested pronunciations, with their token; the faked spellings, with their number of occurrences; the phoneme encodings; whether the user gives a path, which they do locally; the phonemes of the dictionary</td><td>The form of the action asked for in the menu or in the action bar, when the action is given something: a token, a pronunciation, the token to restore, among those of the history, the thresholds, n and the unit, the language whose rules syllabify the dictionary, the pronunciations or the faked spellings the user chooses, what is exported, the dictionary or the lexicon, and, for the dictionary, the path, the name and the phoneme encoding, the path and the name of the file of the table (PF34); then its button (F3 to F9)</td></tr>
 			<tr><td>ConfirmationDialog</td><td>&mdash;</td><td>The question, the task which asks it, and what this task carried, which is sent again with the answer (RO1)</td><td>The question asked before something is replaced, with two buttons, "yes" and "no": the open dictionary, which has changes that are not saved (PF1, PF2); a dictionary of SPPAS (PF30); a lexicon of SPPAS (PF32) (C35)</td></tr>
-			<tr><td>ResultDialog</td><td>&mdash;</td><td>The task which found the result, and what it was given, which the summary says and PF8, PF5 and PF2 send again; the names of the columns; the rows, or how many minimal pairs were found; whether the user gives a path, which they do locally; and whether a dictionary can be created with the result</td><td>What an action found, when it is not a dictionary (C37): a modal dialog of Whakerexa, named by the summary of what the user asked for, the action and what it was given; the table of the result, or, when there are too many minimal pairs to be shown, how many were found (C36); the path and the name of the file to save it in; the button "Save" (PF8, or PF5 for the extracted tokens); and, for PF3, PF4, PF11, PF12 and PF21, the name and the code of the new language the created dictionary is written for (C10), and the button "Create a new dictionary" (PF2), disabled when nothing was found [210]. Whakerexa gives it its button to close it</td></tr>
+			<tr><td>ResultDialog</td><td>&mdash;</td><td>The task which found the result, and what it was given, which the summary says and PF8, PF5 and PF2 send again; the names of the columns; the rows, or how many minimal pairs were found, and whether they can be saved; whether the user gives a path, which they do locally; and whether a dictionary can be created with the result</td><td>What an action found, when it is not a dictionary (C37): a modal dialog of Whakerexa, named by the summary of what the user asked for, the action and what it was given; the table of the result, or, when there are too many minimal pairs to be shown, how many were found (C36); the path and the name of the file to save it in; the button "Save" (PF8, or PF5 for the extracted tokens), disabled when the file of the minimal pairs would be too large, and then the dialog says why (C36); and, for PF3, PF4, PF11, PF12 and PF21, the name and the code of the new language the created dictionary is written for (C10), and the button "Create a new dictionary" (PF2), disabled when nothing was found [210]. Whakerexa gives it its button to close it</td></tr>
 			<tr><td>PronunciationField</td><td>&mdash;</td><td>The phonemes of the dictionary, one per key, and the pronunciation the field holds at first, if any</td><td>A field where the user writes a pronunciation, and under it the KeyPiano of Whakerexa: one key per phoneme of the language, written in X-SAMPA; a key appends its phoneme, with <code>-</code> between two phonemes (C1)</td></tr>
 			<tr><td>ResultTable</td><td>&mdash;</td><td>What the table shows, which names it; the names of its columns, and its rows</td><td>A table, with the rows and the columns the action gives. In the page, the dictionary, with one row per pronunciation: all its rows are in the table (C8). In the dialog, a result that is not a dictionary (C37).</td></tr>
 			<tr><td>ColumnChooser</td><td>&mdash;</td><td>The representations and the phonetic features the phonemes provide, and those the table shows</td><td>The visible columns of the table of the pronunciations written in the representations and by the phonetic features (PF33): one box per column the phonemes provide, and the button that applies them. The table is then a SortaTable of Whakerexa</td></tr>
@@ -3188,7 +3293,8 @@
 		of the provision of files is placed (RO2); the actions to import, to open and to create a
 		dictionary; the section of the criteria; the form of the action asked for; the action bar,
 		just above the table; then, at the same place, the text that says what Tailorphon does,
-		the progress of the loading, or the table, which shows the dictionary (3.11); and the footer. The dialog of a result opens over the page (C37).
+		or the table, which shows the dictionary (3.11); and the footer. The dialog of a result
+		opens over the page (C37), and so does the one of the progress of a long process (C28).
 		</p>
 
 		<p>
@@ -3196,8 +3302,10 @@
 		part of the page, and <code>set_state()</code> gives it at each request.
 		<code>get_dialog()</code> gives the dialog the record says to show, alone, for an action
 		which leaves the page the same; <code>get_form()</code>, the form the user asked for;
-		<code>get_rows()</code>, the rows of the tokens which changed; and
-		<code>get_footer()</code>, the footer: each one alone (3.15).
+		<code>get_table()</code>, the table, when its columns are new;
+		<code>get_rows()</code>, the rows of the tokens which changed;
+		<code>get_footer()</code>, the footer; and <code>get_progress()</code>, the dialog of the
+		progress of a long process: each one alone (3.15).
 		</p>
 
 		<p>
@@ -3210,15 +3318,17 @@
 		<p>
 		<code>TailorphonManager</code> is the script of the page.
 		<code>handleTailorphonManagerOnLoad()</code> opens the dialog the server wrote, follows
-		the progress of the loading [1001], sends the actions which leave the page the same, and
-		puts in the page what they changed. It decides nothing (RO6).
+		the progress of a long process, asks for what it gave once it has ended, puts it in the
+		page, and closes the dialog of the progress, which gives the focus back where the user put
+		it [1001] (C28); it sends the actions which leave the page the
+		same, and puts in the page what they changed. It decides nothing (RO6).
 		</p>
 
 		<p>
 		What is not relevant at a given moment is hidden: the action bar, until a dictionary is open; the section of the files, until an
 		action needs a file; the actions of a domain, until the user clicks the button of this domain in the action bar; the section of the criteria, until the user asks for it; and the actions to import, to open and to create a dictionary, until the user asks for them with
 		the menu. While
-		a dictionary is loading, the page shows only its progress (RO5). An action that is not
+		a long process goes, the page stays as it was, behind the dialog of its progress (RO5). An action that is not
 		relevant is disabled with the attribute <code>disabled</code>: a control which is
 		announced unavailable does nothing (3.11).
 		</p>
@@ -3237,8 +3347,8 @@
 			<tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>holds</td><td>TailorphonView 1 — 1 TailorphonMenu, 1 ActionBar, 1 ImportDictionaryPanel, 1 OpenDictionaryPanel, 1 CreateDictionaryPanel, 1 LoadingPanel, 1 CriteriaSection, 1 DictionaryFooter</td><td>A composition: a section exists inside the page it is a part of</td></tr>
-			<tr><td>holds</td><td>TailorphonView 1 — 0..1 ActionForm, 0..1 ResultTable, 0..1 ResultDialog, 0..1 ConfirmationDialog</td><td>A composition: the form of the action asked for, the table it acts on, the result that is not a dictionary, and the question asked, when there is one</td></tr>
+			<tr><td>holds</td><td>TailorphonView 1 — 1 TailorphonMenu, 1 ActionBar, 1 ImportDictionaryPanel, 1 OpenDictionaryPanel, 1 CreateDictionaryPanel, 1 CriteriaSection, 1 DictionaryFooter</td><td>A composition: a section exists inside the page it is a part of</td></tr>
+			<tr><td>holds</td><td>TailorphonView 1 — 0..1 ActionForm, 0..1 ResultTable, 0..1 ResultDialog, 0..1 ConfirmationDialog, 0..1 <code>swappProgressDialog</code></td><td>A composition: the form of the action asked for, the table it acts on, the result that is not a dictionary, the question asked, and the progress of a long process, when there is one</td></tr>
 			<tr><td>holds</td><td>ResultDialog 1 — 0..1 ResultTable</td><td>A composition: the table of the result the dialog shows, and none when it shows only how many minimal pairs were found</td></tr>
 			<tr><td>holds</td><td>CriteriaSection 1 — 1..n CriterionLine</td><td>A composition: one line per criterion, and at least one</td></tr>
 			<tr><td>holds</td><td>ActionForm 1 — 0..n PronunciationField</td><td>A composition: one per pronunciation the user writes, and none for an action that is given no pronunciation</td></tr>
@@ -3250,18 +3360,18 @@
 		<h4>In yUML</h4>
 
 <pre>
-[TailorphonView|populate_tree_content();populate_files();get_dialog();get_form();get_rows();get_footer()]++1-1&gt;[TailorphonMenu]
+[TailorphonView|populate_tree_content();populate_files();get_dialog();get_form();get_table();get_rows();get_footer();get_progress()]++1-1&gt;[TailorphonMenu]
 [TailorphonView]++1-1&gt;[ActionBar]
 [TailorphonView]++1-1&gt;[ImportDictionaryPanel]
 [TailorphonView]++1-1&gt;[OpenDictionaryPanel]
 [TailorphonView]++1-1&gt;[CreateDictionaryPanel]
-[TailorphonView]++1-1&gt;[LoadingPanel]
 [TailorphonView]++1-1&gt;[CriteriaSection]
 [TailorphonView]++1-1&gt;[DictionaryFooter|set_state()]
 [TailorphonView]++1-0..1&gt;[ActionForm]
 [TailorphonView]++1-0..1&gt;[ResultTable]
 [TailorphonView]++1-0..1&gt;[ResultDialog]
 [TailorphonView]++1-0..1&gt;[ConfirmationDialog]
+[TailorphonView]++1-0..1&gt;[swappProgressDialog]
 [ResultDialog]++1-0..1&gt;[ResultTable]
 [CriteriaSection]++1-1..*&gt;[CriterionLine]
 [ActionForm]++1-0..*&gt;[PronunciationField]
@@ -3294,7 +3404,7 @@
 		or the name of a new one, whose code <code>get_code()</code> gives (C10).
 		<code>handle()</code> is what the response calls, once per request. <code>populate_view()</code>
 		has the view build its tree. <code>is_loading()</code>
-		says whether PF1 or PF2 goes, read in the file of the process the record names (RO5).
+		says whether a long process goes, read in the file of the process the record names (RO5).
 		<code>get_relevant_actions()</code> gives the actions whose preconditions hold (3.15).
 		Before the view builds its tree, <code>populate_view()</code> puts in the record the
 		actions that are relevant, whether a dictionary is open, the languages SPPAS provides a dictionary for, and whether the user asked to import, to open or to create a dictionary, and the domain of the action the user asked for, whose actions stay shown in the action bar (3.11).
@@ -3302,10 +3412,13 @@
 
 		<p>
 		<code>get_changed()</code> gives what an action which leaves the page the same changed,
-		and which the response sends back alone (3.15): the dialog, which
+		and which the response sends back alone (3.15): the dialog of the progress, when the action is a long
+		process, which <code>get_progress()</code> of the view gives; the dialog of the result, of
+		the question, of the information or of the errors, which
 		<code>get_dialog()</code> of the view gives; the form the user asked for, which
 		<code>get_form()</code> of the view gives; the actions that are relevant; whether what
-		the user sees is saved, which <code>get_footer()</code> of the view gives; and the rows of
+		the user sees is saved, which <code>get_footer()</code> of the view gives; the table, when
+		its columns are new, which <code>get_table()</code> of the view gives; and the rows of
 		the tokens which changed, which <code>get_rows()</code> of the view gives, with the token
 		they come after (C34).
 		</p>
@@ -3328,7 +3441,11 @@
 		For each procedure: what the controller reads in the record, the operations of the façade
 		it calls, in order, and the class of the view which shows what they give. « Before » is
 		what is needed to show the form of the action, ActionForm or CriteriaSection, which is sent
-		back alone. « Alone » is what is sent back without the page (3.15). The end of every page is the one of the first row.
+		back alone. « Alone » is what is sent back without the page (3.15). The operation of a long
+		process of the open dictionary is called by <code>perform(task, given, progress)</code>, in
+		a process, but the one of PF6, which is run by the process itself:
+		<code>swappProgressDialog</code> is shown first, then what the last column says, once the process has ended, with what
+		<code>read_result()</code> gives. These procedures are PF4, PF6, PF7, PF9 to PF12, PF15, PF19, PF21, PF22, PF26 to PF29, PF31, PF33 and PF34, and PF8 when the minimal pairs were only counted (RO5). The end of every page is the one of the first row.
 		</p>
 
 		<table>
@@ -3338,16 +3455,16 @@
 		<tbody>
 			<tr><td>Every page</td><td>get_task(), is_open(), get_process(), get_shown_task()</td><td>get_langlist(), has_dictionary(), read_dictionary(), read_state(); and, for the actions that are relevant, is_syllabified(), can_syllabify(), has_lexicon(), read_rules(), read_history(), files_for_app(), get_phonemes()</td><td>The actions that are relevant: TailorphonMenu, ActionBar. The languages: the panels of the menu. The dictionary: ResultTable. The name of the file, and whether what the user sees is saved: DictionaryFooter</td></tr>
 			<tr><td>The action Import of the menu</td><td>&mdash;</td><td>ask_for_one_file()</td><td>The section of the files; ImportDictionaryPanel</td></tr>
-			<tr><td>PF1</td><td>get_language(), get_answer(); and, for a new language, get_code()</td><td>read_state() (C35); for [101], get_langresource(language); for [102], get_langlist() (C10), get_given_files(); make_folder(); tailor(source, language, code, progress), in a process; get_loading_message(source)</td><td>ConfirmationDialog, when there is a question; LoadingPanel; then the dictionary, in ResultTable</td></tr>
-			<tr><td>PF2</td><td>get_language(), get_code(), get_source(), get_criteria(), get_answer(); and, for [210], get_result_task(), get_token(), get_thresholds()</td><td>read_state() (C35); get_langlist() (C10); for [206], get_phonemes() (C11); for [210], what PF3, PF4, PF11, PF12 or PF21 asks, for the result; get_given_files(); make_folder(); create(language, code, source, criteria, progress), in a process; get_loading_message(source)</td><td>As PF1</td></tr>
+			<tr><td>PF1</td><td>get_language(), get_answer(); and, for a new language, get_code()</td><td>read_state() (C35); for [101], get_langresource(language); for [102], get_langlist() (C10), get_given_files(); make_folder(); tailor(source, language, code, progress), in a process; get_loading_message(source)</td><td>ConfirmationDialog, when there is a question; alone, <code>swappProgressDialog</code>; then the page, with the dictionary in ResultTable</td></tr>
+			<tr><td>PF2</td><td>get_language(), get_code(), get_source(), get_criteria(), get_answer(); and, for [210], get_result_task(), get_token(), get_thresholds()</td><td>read_state() (C35); get_langlist() (C10); for [206], get_phonemes() (C11); for [210], read_result(); get_given_files(); make_folder(); create(language, code, source, criteria, progress), in a process; get_loading_message(source)</td><td>As PF1</td></tr>
 			<tr><td>PF3</td><td>get_token()</td><td>look_up(token)</td><td>Alone: ResultDialog, which says so when the token is not there</td></tr>
 			<tr><td>PF4</td><td>get_criteria()</td><td>Before: is_syllabified(), files_for_app(), get_phonemes(), which say what a criterion can bear on. Then: extract(criteria)</td><td>CriteriaSection; then, alone, ResultDialog, which says so when nothing was found</td></tr>
-			<tr><td>PF5</td><td>get_result_task(), which is PF4 (C16); get_criteria(), get_path(), get_name()</td><td>extract(criteria); export_tokens(tokens, path, name), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
-			<tr><td>PF6</td><td>get_language()</td><td>Before: get_syll_langlist(), read_state(). Then: syllabify(language)</td><td>ActionForm; then ResultTable</td></tr>
+			<tr><td>PF5</td><td>get_result_task(), which is PF4 (C16); get_criteria(), get_path(), get_name()</td><td>read_result(); export_tokens(tokens, path, name), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
+			<tr><td>PF6</td><td>get_language()</td><td>Before: get_syll_langlist(), read_state(). Then: syllabify(language, progress), in a process; get_syllabified(tokens)</td><td>ActionForm; then, alone, <code>swappProgressDialog</code>, and the dictionary with its syllables, in ResultTable</td></tr>
 			<tr><td>PF7</td><td>get_n(), get_unit()</td><td>Before: get_units(), is_syllabified(). Then: get_distribution(n, unit)</td><td>ActionForm; then, alone, ResultDialog</td></tr>
-			<tr><td>PF8</td><td>get_result_task(), get_token(), get_n(), get_unit(), get_thresholds(), get_path(), get_name()</td><td>export_result(), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
+			<tr><td>PF8</td><td>get_result_task(), get_token(), get_n(), get_unit(), get_thresholds(), get_path(), get_name()</td><td>read_result(); export_result(), get_address(filename). For minimal pairs that were only counted: read_result(), accepts_size(size) (C36); export_minimal_pairs(path, name); give_back(filename), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
 			<tr><td>PF9</td><td>&mdash;</td><td>get_homophones()</td><td>Alone: ResultDialog</td></tr>
-			<tr><td>PF10</td><td>&mdash;</td><td>get_minimal_pairs()</td><td>Alone: ResultDialog, with the minimal pairs, or how many were found (C36)</td></tr>
+			<tr><td>PF10</td><td>&mdash;</td><td>get_nb_minimal_pairs(); then get_minimal_pairs(), or get_minimal_pairs_size() when there are more of them than the limit; accepts_size(size) (C36)</td><td>Alone: ResultDialog, with the minimal pairs, or how many were found, and whether they can be saved (C36)</td></tr>
 			<tr><td>PF11, PF12</td><td>get_token()</td><td>get_orthographic_neighbors(token), or get_pronunciation_neighbors(token)</td><td>Alone: ResultDialog</td></tr>
 			<tr><td>PF13</td><td>get_token(), get_pronunciations()</td><td>Before: get_dictionary_phonemes(). Then: add_token(token, pronunciations); read_dictionary(), for the rows</td><td>ActionForm, with PronunciationField; then, alone, the rows of the token</td></tr>
 			<tr><td>PF14</td><td>get_token()</td><td>remove_token(token)</td><td>Alone: that the token has no row any more</td></tr>
@@ -3366,10 +3483,10 @@
 			<tr><td>PF28</td><td>get_spellings()</td><td>Before: files_for_app(), get_faked_spellings(corpus). Then: files_for_app(), add_faked_spellings(corpus, chosen); read_dictionary(), for the rows</td><td>ActionForm, with the faked spellings and their number of occurrences; then, alone, the rows of these tokens</td></tr>
 			<tr><td>PF29</td><td>&mdash;</td><td>files_for_app(), get_chosen_variants(corpus)</td><td>Alone: ResultDialog</td></tr>
 			<tr><td>PF30</td><td>get_answer()</td><td>read_state(), and get_langlist() with get_langresource(language), which say whether the file is the one of a dictionary of SPPAS, whatever the language of the dictionary, since an imported file can be one of them (C35); save(), get_address(filename)</td><td>Alone: ConfirmationDialog; or the dialog of the information, and that what the user sees is saved</td></tr>
-			<tr><td>PF31</td><td>get_exported(), get_path(), get_name(), get_encoding()</td><td>Before: get_phonemes() (C11). Then: export(path, name, encoding), get_address(filename)</td><td>ActionForm; then, alone, the dialog of the information</td></tr>
+			<tr><td>PF31</td><td>get_exported(), get_path(), get_name(), get_encoding()</td><td>Before: get_phonemes() (C11). Then: export(path, name, encoding); give_back(filename), get_address(filename)</td><td>ActionForm; then, alone, the dialog of the information</td></tr>
 			<tr><td>PF32</td><td>get_exported(), get_answer()</td><td>has_lexicon() (C35); create_lexicon(), get_address(filename)</td><td>ActionForm; then, alone, ConfirmationDialog, or the dialog of the information</td></tr>
-			<tr><td>PF33</td><td>get_features()</td><td>Before: get_phonemes(). Then: rewrite(features)</td><td>ActionForm; then ResultTable, with ColumnChooser</td></tr>
-			<tr><td>PF34</td><td>get_shown_task(), which is PF33 (C16); get_features(), get_path(), get_name()</td><td>export_table(), get_address(filename)</td><td>ActionForm; then, alone, the dialog of the information</td></tr>
+			<tr><td>PF33</td><td>get_features()</td><td>Before: get_phonemes(). Then: rewrite(features)</td><td>ActionForm; then, alone, ResultTable, with ColumnChooser</td></tr>
+			<tr><td>PF34</td><td>get_shown_task(), which is PF33 (C16); get_features(), get_path(), get_name()</td><td>export_table(); give_back(filename), get_address(filename)</td><td>ActionForm; then, alone, the dialog of the information</td></tr>
 		</tbody>
 		</table>
 
@@ -3420,7 +3537,8 @@
 		</thead>
 		<tbody>
 			<tr><td>none</td><td>No dictionary has been imported, opened or created</td><td>The text that says what Tailorphon does, and the actions to import, to open and to create a dictionary; the action bar is hidden</td></tr>
-			<tr><td>loading</td><td>PF1 or PF2 goes</td><td>Its progress, and nothing else of Tailorphon answers (RO5) [1001]</td></tr>
+			<tr><td>loading</td><td>PF1 or PF2 goes</td><td>Its progress, in a modal dialog over the page, and nothing else of Tailorphon answers (RO5) [1001]</td></tr>
+			<tr><td>processed</td><td>A dictionary is open, and a long process goes on it: PF4, PF6, PF7, PF9 to PF12, PF15, PF19, PF21, PF22, PF26 to PF29, PF31, PF33 and PF34, and PF8 when the minimal pairs were only counted</td><td>The dictionary, and over it, in a modal dialog, the progress of this process: nothing else of Tailorphon answers (RO5) [1001]. The dictionary is then open again</td></tr>
 			<tr><td>open</td><td>The loading has ended</td><td>The action bar, and the dictionary; over them, the dialog of a result, until the user closes it (C37)</td></tr>
 		</tbody>
 		</table>
@@ -3468,13 +3586,14 @@
 			action needs files, the section of the service of the files is shown, and the user
 			gives them there (RO2). When the dictionary that is open has changes that are not
 			saved, the page asks first whether it is replaced (C35).</li>
-			<li>The dictionary is loaded in a process of swapp: its progress takes the place of
-			the text, and nothing else of Tailorphon answers (RO5) [1001].</li>
-			<li>The dictionary takes the place of the progress, with the name of its file
+			<li>The dictionary is loaded in a process of swapp: its progress is shown in a modal
+			dialog, over the page, and nothing else of Tailorphon answers (RO5) [1001].</li>
+			<li>The dictionary takes the place of the text, with the name of its file
 			[1002], or with the fact that what the user sees is not saved [1003]. The action
 			bar is shown, and the actions whose preconditions hold are enabled.</li>
 			<li>The user consults the dictionary, modifies it, verifies it, asks for suggested
-			pronunciations, writes rules, or adapts it to a corpus. Each action is one request:
+			pronunciations, writes rules, or adapts it to a corpus. Each action is one request,
+			or a long process, whose progress the page shows until it has ended (RO5) [1001]:
 			the dictionary is read in the folder of the session, the treatment
 			runs, what changed
 			is written there, and the page, or the dialog of the result (C37), shows what the action found or changed. When what the user
@@ -3503,9 +3622,9 @@
 			<tr><th scope="col">Level</th><th scope="col">What happens</th><th scope="col">What is done</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>1</td><td>An action is not relevant: one of its preconditions does not hold</td><td>It is disabled, and no request is sent (3.15). It is not an error, and nothing is raised</td></tr>
+			<tr><td>1</td><td>An action is not relevant: one of its preconditions does not hold</td><td>It is disabled, and no request is sent (3.15). So is the button "Save" when the file of the minimal pairs would be too large, and the dialog of the result says why (C36). It is not an error, and nothing is raised</td></tr>
 			<tr><td>2</td><td>An action the user asked for is refused: the phonemes are missing (C11), the language is not syllabified (C12), the dictionary already contains the spelling (C4), a language of SPPAS has the code of a new one (C10), or the dictionary does not contain the token or the pronunciation, or already has the pronunciation (C17); or every deposit folder is taken (RO1)</td><td>Nothing is written, and the cause is said in the dialog of the errors of the page</td></tr>
-			<tr><td>3</td><td>An action the user asked for fails: a file of the folder of the session, or a file the user gave, cannot be read or written</td><td>Nothing is half written (3.13), and the failure is said in the dialog of the errors of the page</td></tr>
+			<tr><td>3</td><td>An action the user asked for fails: a file of the folder of the session, or a file the user gave, cannot be read or written, by a request or by a long process</td><td>Nothing is half written (3.13), and the failure is said in the dialog of the errors of the page. A long process says it in the text of its progress, and the request which follows its end shows it</td></tr>
 			<tr><td>4</td><td>Something fails without the user asking for anything</td><td>It is written in the log of SPPAS, and nothing more</td></tr>
 		</tbody>
 		</table>
@@ -3540,6 +3659,14 @@
 			pronunciation is a number: <code>sppasStringComparator</code> and
 			<code>sppasNumericComparator</code> do it, with <code>match()</code>, which they inherit
 			from <code>sppasBaseComparator</code>.</li>
+			<li><code>sppasDictPronStats</code>: give a minimal pair once, whatever the number of
+			pronunciations of its two tokens that differ by a single phoneme [312] (T10).
+			<code>get_minimal_pairs()</code> gives it once for each of these pronunciations. It is
+			still a token, its pronunciations, the other token and its pronunciations, the
+			pronunciations of a token being in one string, separated by <code>|</code>.</li>
+			<li><code>sppasDictPronStats</code>: give the minimal pairs one after the other, without
+			holding them all, for them to be counted, and written in a file, whatever their number
+			[312], [320] (T08, T10).</li>
 			<li>A grapheme-to-phoneme converter, if the phonological rules are kept: sppas
 			implements none, and the content of a phonological rule waits for it [701], [702]
 			(the open question of the phonological rule).</li>
