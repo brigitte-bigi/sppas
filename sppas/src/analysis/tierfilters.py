@@ -1,3 +1,4 @@
+# -*- coding: UTF-8 -*-
 """
 :filename: sppas.src.analysis.tierfilters.py
 :author:   Brigitte Bigi
@@ -16,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,11 +39,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import u
+from sppas.src.filters import sppasBaseComparator
 from sppas.src.filters import sppasBaseValueFilters
 from sppas.src.filters import sppasListComparator
 from sppas.src.anndata import sppasTier
@@ -53,6 +56,7 @@ from sppas.src.anndata.ann.annlabel import sppasTagCompare
 from sppas.src.anndata.ann.annlocation import sppasDurationCompare
 from sppas.src.anndata.ann.annlocation import sppasLocalizationCompare
 from sppas.src.anndata.ann.annlocation import sppasIntervalCompare
+from sppas.src.anndata.ann.annlocation import sppasLocation
 
 # ---------------------------------------------------------------------------
 
@@ -61,7 +65,7 @@ class SingleFilterTier(object):
     """This class applies predefined filters on a tier.
 
     Apply defined filters, as a list of tuples with:
-        - name of the filter: one of "tag", "loc", "dur", "nlab", "rel"
+        - name of the filter: one of "tag", "loc", "dur", "nlab"
         - name of the function in sppasCompare (equal, lt, ...)
         - list of values of the expected type (str, float, int, bool)
 
@@ -76,14 +80,14 @@ class SingleFilterTier(object):
 
     functions = ("tag", "loc", "dur", "nlab")
 
-    def __init__(self, filters, annot_format=False, match_all=True):
+    def __init__(self, filters: list, annot_format: bool = False, match_all: bool = True):
         """Filter process of a tier.
 
         :param filters: (list) List of tuples (filter, function, [typed values])
-        :param annot_format: (bool) The annotation result contains the
-        name of the filter (if True) or the original label (if False)
-        :param match_all: (bool) The annotations must match all the filters
-        (il set to True) or any of them (if set to False)
+        :param annot_format: (bool) The annotation result contains the \
+            name of the filter (if True) or the original label (if False)
+        :param match_all: (bool) The annotations must match all the filters \
+            (if set to True) or any of them (if set to False)
 
         """
         self.__filters = filters
@@ -92,18 +96,19 @@ class SingleFilterTier(object):
 
     # -----------------------------------------------------------------------
 
-    def filter_tier(self, tier, out_tiername="Filtered"):
+    def filter_tier(self, tier: sppasTier, out_tiername: str = "Filtered") -> sppasTier | None:
         """Apply the filters on the given tier.
 
-        Applicable functions are "tag", "loc" and "dur".
+        Applicable filters are "tag", "loc", "dur" and "nlab".
 
         :param tier: (sppasTier)
-        :param out_tiername: (str) Name or the filtered tier
+        :param out_tiername: (str) Name of the filtered tier
         :raises: ValueError: Invalid filter or invalid value for a filter
-        :return: sppasTier, which is empty if no annotation is matching, or None if there's no filter
+        :raises: sppasKeyError: Invalid function for a filter
+        :return: (sppasTier|None) It is empty if no annotation is matching, and None if there's no filter
 
         """
-        self.__check_filers()
+        self.__check_filters()
         logging.info("Apply sppasTiersFilter() on tier: {:s}".format(tier.get_name()))
 
         # Apply each filter and append the result in a list of annotation sets
@@ -139,7 +144,7 @@ class SingleFilterTier(object):
 
         # Merge results (apply '&' or '|' on the resulting annotation sets)
         ann_set = ann_sets[0]
-        if self.__match_all:
+        if self.__match_all is True:
             for i in range(1, len(ann_sets)):
                 ann_set = ann_set & ann_sets[i]
         else:
@@ -155,14 +160,14 @@ class SingleFilterTier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __cast_value(tier, sfilter, function, entry):
+    def __cast_value(tier: sppasTier, sfilter: str, function: str, entry: str):
         """Return a value into the type the function is comparing.
 
         :param tier: (sppasTier)
         :param sfilter: (str) Name of the filter (tag, loc, ...)
         :param function: (str) Name of the function, prefixed with "not_" or not
         :param entry: (str) The value to cast
-        :return: typed value
+        :return: (any) typed value
 
         """
         if sfilter == "tag":
@@ -177,8 +182,12 @@ class SingleFilterTier(object):
 
     # -----------------------------------------------------------------------
 
-    def __check_filers(self):
-        """Check the actual filters."""
+    def __check_filters(self) -> None:
+        """Check the names of the filters.
+
+        :raises: ValueError: Invalid filter
+
+        """
         for f in self.__filters:
             if f[0] not in SingleFilterTier.functions:
                 raise ValueError("{:s} is not a Single Filter and can't be "
@@ -198,19 +207,20 @@ class RelationFilterTier(object):
     >>> ft = RelationFilterTier(([("before", {"max_delay": 3.}), ("after", {"max_delay": 1.})], []))
 
     """
-    functions = ("rel")
 
-    def __init__(self, filters, annot_format=False, fit=False):
+    functions = ("rel",)
+
+    def __init__(self, filters: tuple, annot_format: bool = False, fit: bool = False):
         """Filter process of a tier.
 
         "annot_format" has an impact on the labels of the ann results but
         "fit" has an impact on their localizations.
 
-        :param filters: (tuple) ([list of functions], [list of options])
-        each function is a name, or a tuple with (name, dict of its own options);
-        each option is a tuple with (name, value), and is the one of all the functions
-        :param annot_format: (bool) The annotation result contains the
-        name of the filter (if True) or the original label (if False)
+        :param filters: (tuple) ([list of functions], [list of options]) \
+            each function is a name, or a tuple with (name, dict of its own options); \
+            each option is a tuple with (name, value), and is the one of all the functions
+        :param annot_format: (bool) The annotation result contains the \
+            name of the filter (if True) or the original label (if False)
         :param fit: (bool) The annotation result fits the other tier.
 
         """
@@ -220,12 +230,14 @@ class RelationFilterTier(object):
 
     # -----------------------------------------------------------------------
 
-    def filter_tier(self, tier, tier_y, out_tiername="Filtered"):
+    def filter_tier(self, tier: sppasTier, tier_y: sppasTier, out_tiername: str = "Filtered") -> sppasTier:
         """Apply the filters on the given tier.
 
         :param tier: (sppasTier) The tier to filter annotations
         :param tier_y: (sppasTier) The tier to be in relation with
-        :param out_tiername: (str) Name or the filtered tier
+        :param out_tiername: (str) Name of the filtered tier
+        :raises: sppasKeyError: Invalid name of a relation
+        :return: (sppasTier) It is empty if no annotation is matching
 
         """
         logging.info("Apply sppasTiersFilter() on tier: {:s}".format(tier.get_name()))
@@ -239,7 +251,7 @@ class RelationFilterTier(object):
         # convert the set of annotations into a tier
         ft = ann_set.to_tier(name=out_tiername, annot_value=self.__annot_format)
 
-        if self.__fit:
+        if self.__fit is True:
             result = ft.fit(tier_y)
             result.set_name(out_tiername)
             return result
@@ -267,7 +279,7 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     :Example:
     # extract silences:
-    >>> f.tag(exact=u('#')))
+    >>> f.tag(exact=u('#'))
 
     :Example:
     # extract silences more than 200ms
@@ -298,14 +310,15 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     :Example:
     # find annotations with more than 1 label
-    >>> f.nlab(lge=1))
+    >>> f.nlab(lgt=1)
 
     """
 
-    def __init__(self, obj):
+    def __init__(self, obj: sppasTier):
         """Create a sppasTierFilters instance.
 
         :param obj: (sppasTier) The tier to be filtered.
+        :raises: AnnDataTypeError: The object is not a tier
 
         """
         if isinstance(obj, sppasTier) is False:
@@ -315,7 +328,7 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def test_args(comparator, **kwargs):
+    def test_args(comparator: sppasBaseComparator, **kwargs) -> None:
         """Raise an exception if any of the kwargs is not correct.
 
         Overridden to accept "logic_bool_label", the predicate between labels.
@@ -332,7 +345,7 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def tag(self, **kwargs):
+    def tag(self, **kwargs) -> sppasAnnSet:
         """Apply functions on all tags of all labels of annotations.
 
         Each argument is made of a function name and its expected value.
@@ -347,8 +360,10 @@ class sppasTierFilters(sppasBaseValueFilters):
         and the function on booleans does not select the tags which are not
         booleans, even if they are prefixed with 'not_'.
 
-        :param kwargs: logic_bool/any sppasTagCompare() method.
-        :returns: (sppasAnnSet)
+        :param kwargs: logic_bool/logic_bool_label/any sppasTagCompare() method.
+        :raises: sppasKeyError: Invalid name of a function
+        :raises: sppasValueError: Invalid predicate, or invalid value of a function
+        :return: (sppasAnnSet)
 
         """
         comparator = sppasTagCompare()
@@ -397,10 +412,12 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def dur(self, **kwargs):
+    def dur(self, **kwargs) -> sppasAnnSet:
         """Apply functions on durations of the location of annotations.
 
         :param kwargs: logic_bool/any sppasDurationCompare() method.
+        :raises: sppasKeyError: Invalid name of a function
+        :raises: sppasValueError: Invalid predicate, or invalid value of a function
         :return: (sppasAnnSet)
 
         :Example:
@@ -430,11 +447,13 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def loc(self, **kwargs):
+    def loc(self, **kwargs) -> sppasAnnSet:
         """Apply functions on localizations of annotations.
 
         :param kwargs: logic_bool/any sppasLocalizationCompare() method.
-        :returns: (sppasAnnSet)
+        :raises: sppasKeyError: Invalid name of a function
+        :raises: sppasValueError: Invalid predicate, or invalid value of a function
+        :return: (sppasAnnSet)
 
         :Example:
         >>> f.loc(rangefrom=3.01) & f.loc(rangeto=10.07)
@@ -463,11 +482,13 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def nlab(self, **kwargs):
+    def nlab(self, **kwargs) -> sppasAnnSet:
         """Apply functions on number of labels in annotations.
 
         :param kwargs: logic_bool/any sppasListComparator() method.
-        :returns: (sppasAnnSet)
+        :raises: sppasKeyError: Invalid name of a function
+        :raises: sppasValueError: Invalid predicate, or invalid value of a function
+        :return: (sppasAnnSet)
 
         :Example:
         >>> f.nlab(leq=1)
@@ -505,7 +526,7 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     # -----------------------------------------------------------------------
 
-    def rel(self, other_tier, *args, **kwargs):
+    def rel(self, other_tier: sppasTier, *args, **kwargs) -> sppasAnnSet:
         """Apply functions of relations between localizations of annotations.
 
         An annotation is selected if it has at least one of the relations.
@@ -516,10 +537,11 @@ class sppasTierFilters(sppasBaseValueFilters):
         can have its own options: it is then given with a dictionary, and its
         own options are used instead of the ones with the same name in kwargs.
 
-        :param other_tier: the tier to be in relation with.
+        :param other_tier: (sppasTier) the tier to be in relation with.
         :param args: any sppasIntervalCompare() method, or a tuple with the method and the dict of its options.
         :param kwargs: any option of the methods.
-        :returns: (sppasAnnSet)
+        :raises: sppasKeyError: Invalid name of a relation
+        :return: (sppasAnnSet)
 
         :Example:
         >>> f.rel(other_tier, "equals", "overlaps", "overlappedby",
@@ -531,9 +553,9 @@ class sppasTierFilters(sppasBaseValueFilters):
         The options can be:
 
         - max_delay=value, used by before, after
-        - overlap_min=value, used by overlap,
+        - overlap_min=value, used by overlaps
         - overlapped_min=value, used by overlappedby
-        - percent=boolean, used by overlap, overlapped_by to define the overlap_min is a percentage
+        - percent=boolean, used by overlaps, overlappedby to define that the minimum value is a percentage
 
         """
         comparator = sppasIntervalCompare()
@@ -560,13 +582,14 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def cast_data(tier, sfilter, entry):
+    def cast_data(tier: sppasTier, sfilter: str, entry: str):
         """Return an entry into the appropriate type.
 
         :param tier: (sppasTier)
         :param sfilter: (str) Name of the filter (tag, loc, ...)
         :param entry: (str) The entry to cast
-        :return: typed entry
+        :raises: ValueError: The entry can't be cast
+        :return: (any) typed entry
 
         """
         if sfilter == "tag":
@@ -594,7 +617,7 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __cast_number(entry):
+    def __cast_number(entry: str) -> int | float:
         """Return an int, or a float if the entry has a decimal part."""
         value = float(entry)
         if value.is_integer() is True:
@@ -604,7 +627,7 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __fix_logic_bool_label(**kwargs):
+    def __fix_logic_bool_label(**kwargs) -> str:
         """Return the value of the logic boolean predicate between labels.
 
         Expect the "logic_bool_label" argument.
@@ -624,8 +647,13 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __fix_relation_functions(comparator, *args, **kwargs):
-        """Parse the arguments to get the list of function/complement/options."""
+    def __fix_relation_functions(comparator: sppasBaseComparator, *args, **kwargs) -> list:
+        """Parse the arguments to get the list of function/complement/options.
+
+        :raises: sppasKeyError: Invalid name of a relation
+        :return: (list) List of tuples with (function, complement, options)
+
+        """
         f_functions = list()
         for arg in args:
 
@@ -636,7 +664,7 @@ class sppasTierFilters(sppasBaseValueFilters):
                 options.update(arg[1])
 
             logical_not = False
-            if func_name.startswith("not_"):
+            if func_name.startswith("not_") is True:
                 logical_not = True
                 func_name = func_name[4:]
 
@@ -652,8 +680,12 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __connect(location, other_tier, rel_functions):
-        """Find connections between location and the other tier."""
+    def __connect(location: sppasLocation, other_tier: sppasTier, rel_functions: list) -> list:
+        """Find connections between location and the other tier.
+
+        :return: (list) The names of the relations
+
+        """
         values = list()
         for func, complement, options in rel_functions:
             is_connected = sppasTierFilters.__is_connected(location, other_tier, func, **options)
@@ -667,12 +699,12 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __is_connected(location, other_tier, func, **kwargs):
+    def __is_connected(location: sppasLocation, other_tier: sppasTier, func, **kwargs) -> bool:
         """Return True if location is in relation with the other tier."""
         for other_ann in other_tier:
             for localization, score in location:
                 for other_loc, other_score in other_ann.get_location():
-                    if func(localization, other_loc, **kwargs):
+                    if func(localization, other_loc, **kwargs) is True:
                         return True
 
         return False

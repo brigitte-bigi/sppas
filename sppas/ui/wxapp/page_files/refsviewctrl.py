@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -723,8 +723,8 @@ class TestPanel(RefsTreeViewPanel):
         r3.set_state(States().CHECKED)
 
         self.AddRefs([r3])
-        self.EditAttribute('spk-left', 'AB', 'str', 'Speaker at left')
-        self.EditAttribute('spk-right', 'CM', 'str', 'Speaker at right')
+        self.EditAttribute('spkleft', 'AB', 'str', 'Speaker at left')
+        self.EditAttribute('spkright', 'CM', 'str', 'Speaker at right')
         self.EditAttribute('when', '2003', 'int', 'Year of recording')
 
         # should not be seen

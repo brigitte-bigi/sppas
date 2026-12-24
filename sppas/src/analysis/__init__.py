@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,8 +44,8 @@ analysis: automatic data analysis
 This package includes all the automatic analysis of annotated data.
 It requires the following other packages:
 
-* config
-* structs
+* core
+* filters
 * anndata
 * calculus
 * resources

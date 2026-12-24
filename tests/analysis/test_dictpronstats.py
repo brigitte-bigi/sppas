@@ -210,6 +210,7 @@ class TestDictPronStats(unittest.TestCase):
     def test_pronunciation_neighbors(self):
         """They are given with all their pronunciations; the dictionary has to contain the token."""
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.stats.get_pronunciation_neighbors("Vol"))
+        self.assertEqual([("vol", "v-O-l")], self.stats.get_pronunciation_neighbors("bol"))
         with self.assertRaises(sppasKeyError):
             self.stats.get_pronunciation_neighbors("val")
 

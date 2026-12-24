@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -347,6 +347,8 @@ class sppasLabel(object):
     def match(self, tag_functions, logic_bool="and"):
         """Return True if a tag matches all or any of the functions.
 
+        A label without tag does not match.
+
         :param tag_functions: list of (function, value, logical_not)
         :param logic_bool: (str) Apply a logical "and" or a logical "or" \
         between the functions.
@@ -367,6 +369,8 @@ class sppasLabel(object):
 
         """
         is_matching = False
+        if self.__tags is None:
+            return is_matching
 
         # any tag can match
         for tag, score in self.__tags:

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -729,6 +729,37 @@ class TestFiltersResults(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_labels_without_tag(self):
+        """A label without tag does not match, like an annotation without label."""
+        tier = sppasTier("Untagged")
+        for i, labels in enumerate(([sppasLabel(None)], [sppasLabel(None), sppasLabel(sppasTag("pa"))],
+                                    [sppasLabel(sppasTag("pa"))])):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))), labels)
+        for name, value in (("exact", "pa"), ("not_exact", "ta")):
+            res = SingleFilterTier([("tag", name, [value])]).filter_tier(tier)
+            self.assertEqual([1, 2], self.__begins(res))
+            res = sppasTierFilters(tier).tag(**{name: value, "logic_bool_label": "all"})
+            self.assertEqual([2], self.__begins(res.to_tier()))
+        res = SingleFilterTier([("nlab", "leq", ["1"])]).filter_tier(tier)
+        self.assertEqual([0, 2], self.__begins(res))
+
+    # -----------------------------------------------------------------------
+
+    def test_names_of_filters(self):
+        """The names of the filters are the ones of the methods to be used."""
+        self.assertEqual(("tag", "loc", "dur", "nlab"), SingleFilterTier.functions)
+        self.assertEqual(("rel",), RelationFilterTier.functions)
+        for name in SingleFilterTier.functions + RelationFilterTier.functions:
+            self.assertTrue(callable(getattr(self.filters, name)))
+
+        # a filter which does not exist is refused before any other one is applied
+        for name in ("rel", "r", "cast_data"):
+            with self.assertRaises(ValueError) as e:
+                SingleFilterTier([("tag", "exact", ["pa"]), (name, "exact", ["pa"])]).filter_tier(self.tier)
+            self.assertIn(name, str(e.exception))
+
+    # -----------------------------------------------------------------------
+
     def test_invalid_regexp(self):
         with self.assertRaises(sppasValueError):
             self.filters.tag(regexp="(")
@@ -777,8 +808,9 @@ class TestFiltersResults(unittest.TestCase):
     def test_single_filter_tier_errors(self):
         with self.assertRaises(ValueError):
             SingleFilterTier([("rel", "equals", ["1"])]).filter_tier(self.tier)
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as e:
             SingleFilterTier([("tag", "exact", [])]).filter_tier(self.tier)
+        self.assertIn("filter tag", str(e.exception))
         with self.assertRaises(KeyError):
             SingleFilterTier([("tag", "eq", ["pa"])]).filter_tier(self.tier)
 
@@ -1256,6 +1288,38 @@ class TestRelationFilterTier(unittest.TestCase):
         res = RelationFilterTier((relations, []), annot_format=True).filter_tier(self.tier, self.rtier)
         self.assertEqual([3, 9], [ann.get_lowest_localization().get_midpoint() for ann in res])
         self.assertEqual(["after", "after"], [ann.get_best_tag().get_content() for ann in res])
+
+    # -----------------------------------------------------------------------
+
+    def test_names_and_labels(self):
+        """The name of the tier is the given one, with the labels of the annotations by default."""
+        tier = sppasTier("Words")
+        for begin, end in ((0, 3), (3, 5)):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
+                                   sppasLabel(sppasTag("w{:d}".format(begin))))
+        for fit in (True, False):
+            ft = RelationFilterTier((["equals"], []), fit=fit)
+            res = ft.filter_tier(tier, self.rtier)
+            self.assertEqual("Filtered", res.get_name())
+            self.assertEqual(["w3"], [ann.get_best_tag().get_content() for ann in res])
+            self.assertEqual("Result", ft.filter_tier(tier, self.rtier, "Result").get_name())
+        res = SingleFilterTier([("dur", "eq", ["2"])]).filter_tier(tier)
+        self.assertEqual(["w3"], [ann.get_best_tag().get_content() for ann in res])
+
+    # -----------------------------------------------------------------------
+
+    def test_options_of_all_relations(self):
+        """The options of the list are the ones of all the relations."""
+        for options, expected in (([], [0, 3, 5]), ([("max_delay", 3)], [0, 5]), ([("max_delay", 1)], [])):
+            res = RelationFilterTier((["before"], options)).filter_tier(self.tier, self.rtier)
+            self.assertEqual(expected, [ann.get_lowest_localization().get_midpoint() for ann in res])
+        for overlap, overlapped, expected in ((1, 1, ["overlaps", "overlappedby"]), (2, 1, ["overlappedby"]),
+                                              (1, 2, ["overlaps"])):
+            options = [("overlap_min", overlap), ("overlapped_min", overlapped)]
+            ft = RelationFilterTier((["overlaps", "overlappedby"], options), annot_format=True)
+            res = ft.filter_tier(self.tier, self.rtier)
+            self.assertEqual([expected], [[label.get_best().get_content() for label in ann.get_labels()]
+                                          for ann in res])
 
     # -----------------------------------------------------------------------
 

@@ -239,7 +239,8 @@ class FileRemoveValueError(ValueError):
 class AttributeIdValueError(ValueError):
     """:ERROR 9062:.
 
-    Identifier '{ident}' is not valid. It should be between 2 and 20 ASCII-characters.
+    Identifier '{ident}' is not valid. It should be between 2 and 20 characters,
+    with only letters a-z, A-Z and numbers 0-9.
 
     """
 

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -473,7 +473,7 @@ class sppasEditAttributes(sppasDialog):
             name="text_id")
         sizer.Add(ident, pos=(1, 1), flag=wx.EXPAND | wx.LEFT | wx.RIGHT, border=2)
 
-        id_st2 = sppasStaticText(panel, label="between 2 and 20 characters")
+        id_st2 = sppasStaticText(panel, label="between 2 and 20 letters a-z, A-Z or numbers 0-9")
         sizer.Add(id_st2, pos=(2, 1), flag=wx.EXPAND | wx.LEFT, border=2)
 
         # 4th row: a line to separate required/optional fields

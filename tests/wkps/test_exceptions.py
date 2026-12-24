@@ -39,9 +39,12 @@
 
 """
 
+import gettext
 import unittest
 
+from sppas.core.config import paths
 from sppas.src.wkps import wkpexc
+from sppas.src.wkps.fileref import sppasRefAttribute
 
 # ---------------------------------------------------------------------------
 
@@ -83,6 +86,21 @@ class TestExceptions(unittest.TestCase):
                 self.assertGreater(len(str(e)), 30)
                 for arg in args:
                     self.assertIn(arg, str(e))
+
+    # -----------------------------------------------------------------------
+
+    def test_message_of_identifier(self):
+        """The message says which characters are accepted in the identifier of an attribute."""
+        with self.assertRaises(wkpexc.AttributeIdValueError) as context:
+            sppasRefAttribute("spk-left")
+        self.assertIn("spk-left", str(context.exception))
+        for lang, expected in (("en", "only letters a-z, A-Z and numbers 0-9"),
+                               ("fr", "uniquement des lettres de a à z, sans accent, et des chiffres")):
+            message = gettext.translation("wkps", paths.po, [lang]).gettext(":ERROR 9062: ")
+            self.assertIn("{ident}", message)
+            self.assertIn("2", message)
+            self.assertIn("20", message)
+            self.assertIn(expected, message)
 
     # -----------------------------------------------------------------------
 

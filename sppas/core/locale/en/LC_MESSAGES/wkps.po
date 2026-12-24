@@ -48,7 +48,7 @@ msgid ":ERROR 9060: "
 msgstr "An identifier must contain at least 2 characters."
 
 msgid ":ERROR 9062: "
-msgstr "Identifier '{ident}' is not valid. It should be between 2 and 20 ASCII-characters."
+msgstr "Identifier '{ident}' is not valid. It should be between 2 and 20 characters, with only letters a-z, A-Z and numbers 0-9."
 
 msgid ":ERROR 9064: "
 msgstr "Attribute value '{value}' can't be converted into type '{type}'."

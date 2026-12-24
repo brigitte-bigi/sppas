@@ -48,7 +48,7 @@ msgid ":ERROR 9060: "
 msgstr "Un identifiant doit être constitué d'au moins 2 caractères."
 
 msgid ":ERROR 9062: "
-msgstr "L'identifiant '{ident}' n'est pas conforme: il doit contenir entre 2 et 12 caractères ASCII uniquement."
+msgstr "L'identifiant '{ident}' n'est pas conforme : il doit contenir entre 2 et 20 caractères, uniquement des lettres de a à z, sans accent, et des chiffres."
 
 msgid ":ERROR 9064: "
 msgstr "La valeur '{value}' de l'attribut ne peut pas être convertie en type '{type}'."

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -47,6 +47,8 @@ from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasTier
+from sppas.src.calculus.calculusexc import InsideIntervalError
+from sppas.src.calculus.infotheory.utilit import MAX_NGRAM
 
 from sppas.src.analysis.tierstats import sppasTierStats
 
@@ -107,8 +109,8 @@ class TestStatistics(unittest.TestCase):
         stdev = ds.stdev()
         self.assertEqual(0.85, round(stdev['toto'], 2))
 
-        #coefvariation = ds.coefvariation()
-        #self.assertEqual(56.773, round(coefvariation['toto'],3))
+        coefvariation = ds.coefvariation()
+        self.assertEqual(46.355, round(coefvariation['toto'], 3))
 
     # -----------------------------------------------------------------------
 
@@ -128,3 +130,156 @@ class TestStatistics(unittest.TestCase):
 
         # A tier without annotation.
         self.assertEqual(dict(), sppasTierStats(sppasTier()).ds().len())
+
+# ---------------------------------------------------------------------------
+
+
+class TestStatisticsOptions(unittest.TestCase):
+    """The durations and the tags, with each value of the options."""
+
+    def setUp(self):
+        self.tier = sppasTier("Tags")
+        self.__add(1., 2., [["a", "b"]])
+        self.__add(2., 4., [["c"]])
+        self.__add(4., 7., [["a"]])
+        self.__add(7., 11., [["c"], ["d", "e"]])
+
+    # -----------------------------------------------------------------------
+
+    def __add(self, begin, end, contents):
+        """Add an annotation, with a label for each list of alternative tags."""
+        labels = list()
+        for tags in contents:
+            scores = [1. / (i + 1.) for i in range(len(tags))]
+            labels.append(sppasLabel([sppasTag(tag) for tag in tags], scores))
+        location = sppasLocation(sppasInterval(sppasPoint(begin, 0.01), sppasPoint(end, 0.01)))
+        self.tier.create_annotation(location, labels)
+
+    # -----------------------------------------------------------------------
+
+    def __assert_durations(self, expected, stats):
+        """Compare the number of durations of each tag, and their sum."""
+        ds = stats.ds()
+        self.assertEqual(expected.keys(), ds.len().keys())
+        self.assertEqual({key: len(expected[key]) for key in expected}, ds.len())
+        for key in expected:
+            self.assertAlmostEqual(sum(expected[key]), ds.total()[key], msg=key)
+            self.assertAlmostEqual(min(expected[key]), ds.min()[key], msg=key)
+            self.assertAlmostEqual(max(expected[key]), ds.max()[key], msg=key)
+
+    # -----------------------------------------------------------------------
+
+    def test_options(self):
+        stats = sppasTierStats(self.tier)
+        self.assertIs(self.tier, stats.get_tier())
+        self.assertEqual(1, stats.get_ngram())
+        self.assertEqual(0, stats.get_with_radius())
+        self.assertIs(False, stats.get_with_alt())
+
+        stats = sppasTierStats([self.tier], "2", "-1", True)
+        self.assertEqual([self.tier], stats.get_tier())
+        self.assertEqual(2, stats.get_ngram())
+        self.assertEqual(-1, stats.get_with_radius())
+        self.assertIs(True, stats.get_with_alt())
+
+        stats.set_ngram(MAX_NGRAM)
+        self.assertEqual(MAX_NGRAM, stats.get_ngram())
+        for wrong in (0, -1, MAX_NGRAM + 1):
+            with self.assertRaises(InsideIntervalError) as e:
+                stats.set_ngram(wrong)
+            self.assertIn("Value {:d} is out of range: expected value in range [1,{:d}]"
+                          "".format(wrong, MAX_NGRAM), str(e.exception))
+            with self.assertRaises(InsideIntervalError):
+                sppasTierStats(self.tier, wrong)
+        self.assertEqual(MAX_NGRAM, stats.get_ngram())
+
+    # -----------------------------------------------------------------------
+
+    def test_radius(self):
+        """The radius values are added if negative, and deducted if positive."""
+        stats = sppasTierStats(self.tier)
+        self.__assert_durations({"a": [1., 3.], "c": [2., 0.], "d": [0.]}, stats)
+        for radius in (-1, -5):
+            stats.set_with_radius(radius)
+            self.__assert_durations({"a": [1.02, 3.02], "c": [2.02, 0.], "d": [0.]}, stats)
+        for radius in (1, 5):
+            stats.set_with_radius(radius)
+            self.__assert_durations({"a": [0.98, 2.98], "c": [1.98, 0.], "d": [0.]}, stats)
+        stats.set_with_radius(0)
+        self.__assert_durations({"a": [1., 3.], "c": [2., 0.], "d": [0.]}, stats)
+
+    # -----------------------------------------------------------------------
+
+    def test_radius_of_points(self):
+        """A duration is never negative."""
+        tier = sppasTier("Points")
+        tier.create_annotation(sppasLocation(sppasPoint(1., 0.01)), sppasLabel(sppasTag("a")))
+        for radius, expected in ((0, 0.), (1, 0.), (-1, 0.02)):
+            self.__assert_durations({"a": [expected]}, sppasTierStats(tier, with_radius=radius))
+
+    # -----------------------------------------------------------------------
+
+    def test_alternative_tags(self):
+        stats = sppasTierStats(self.tier, with_alt=True)
+        expected = {"a": [1., 3.], "b": [1.], "c": [2., 0.], "d": [0.], "e": [0.]}
+        self.__assert_durations(expected, stats)
+        self.assertEqual(["a", "b", "c", "d", "e"], list(stats.ds().len()))
+        stats.set_withalt(False)
+        self.__assert_durations({"a": [1., 3.], "c": [2., 0.], "d": [0.]}, stats)
+
+    # -----------------------------------------------------------------------
+
+    def test_alternative_tags_ngrams(self):
+        """The alternative tags of a label do not follow each other."""
+        stats = sppasTierStats(self.tier, 2)
+        self.__assert_durations({"a c": [3., 3.], "c a": [5.], "c d": [0.]}, stats)
+        stats.set_withalt(True)
+        expected = {"a c": [3., 3.], "b c": [3.], "c a": [5.], "c d": [0.], "c e": [0.]}
+        self.__assert_durations(expected, stats)
+        stats.set_ngram(5)
+        expected = {"a c a c d": [6.], "a c a c e": [6.], "b c a c d": [6.], "b c a c e": [6.]}
+        self.__assert_durations(expected, stats)
+        stats.set_ngram(6)
+        self.__assert_durations(dict(), stats)
+
+    # -----------------------------------------------------------------------
+
+    def test_without_tag(self):
+        """The labels without tag, and the annotations without label, are ignored."""
+        tier = sppasTier("Untagged")
+        location = sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.)))
+        tier.create_annotation(location, sppasLabel(None))
+        location = sppasLocation(sppasInterval(sppasPoint(1.), sppasPoint(3.)))
+        tier.create_annotation(location, sppasLabel(sppasTag("a")))
+        tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(3.), sppasPoint(6.))))
+        for with_alt in (True, False):
+            self.__assert_durations({"a": [2.]}, sppasTierStats(tier, with_alt=with_alt))
+            self.__assert_durations(dict(), sppasTierStats(tier, 2, with_alt=with_alt))
+
+    # -----------------------------------------------------------------------
+
+    def test_numbers(self):
+        tier = sppasTier("Numbers")
+        for i in range(3):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(i), sppasPoint(i + 1))),
+                                   sppasLabel(sppasTag(i % 2, tag_type="int")))
+        self.__assert_durations({"0": [1., 1.], "1": [1.]}, sppasTierStats(tier))
+        self.__assert_durations({"0 1": [2.], "1 0": [2.]}, sppasTierStats(tier, 2))
+
+    # -----------------------------------------------------------------------
+
+    def test_tiers(self):
+        """There is no n-gram between two tiers, and no statistic without tier."""
+        self.__assert_durations({"a": [1., 3.] * 2, "c": [2., 0.] * 2, "d": [0.] * 2},
+                                sppasTierStats([self.tier, self.tier]))
+        self.__assert_durations({"a c a c d": [6., 6.]}, sppasTierStats([self.tier, self.tier], 5))
+        self.__assert_durations(dict(), sppasTierStats([self.tier, self.tier], 6))
+        self.__assert_durations(dict(), sppasTierStats())
+        self.__assert_durations(dict(), sppasTierStats(list()))
+
+    # -----------------------------------------------------------------------
+
+    def test_tuple_to_dict(self):
+        items = [(("a", 1.), ("b", 2.)), (("c", 1.),), (("a", 2.), ("b", 3.))]
+        self.assertEqual({"a b": [3., 5.], "c": [1.]}, sppasTierStats.tuple_to_dict(items))
+        self.assertEqual(dict(), sppasTierStats.tuple_to_dict(tuple()))
