@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,6 +40,7 @@
 
 """
 
+import csv
 import logging
 import sys
 import os.path
@@ -189,12 +190,11 @@ if __name__ == "__main__":
         sys.exit(1)
 
     ngram = 1
-    if args.n:
-        if args.n < 6:
-            ngram = args.n
-        else:
-            logging.warning("Invalid ngram value {:d}. Max is 5."
-                            "".format(args.n))
+    if 0 < args.n < 6:
+        ngram = args.n
+    else:
+        logging.warning("Invalid ngram value {:d}. Min is 1 and max is 5."
+                        "".format(args.n))
 
     tier_name = args.t
     tier_name = tier_name.replace(' ', '_')
@@ -205,15 +205,15 @@ if __name__ == "__main__":
 
     with_radius = 0
     if args.addradius:
-        with_radius = 1
-    if args.deductradius:
         with_radius = -1
+    if args.deductradius:
+        with_radius = 1
 
     # -----------------------------------------------------------------------
     # Read data
     # -----------------------------------------------------------------------
 
-    tiers = dict()
+    tiers = list()
     for file_input in args.i:
 
         logging.info("Read {:s}".format(file_input))
@@ -236,7 +236,7 @@ if __name__ == "__main__":
         # -----------------
         tier = trs_input.find(args.t, case_sensitive=False)
         if tier is not None:
-            tiers[tier] = file_input
+            tiers.append((tier, file_input))
             logging.info("  - Tier {:s}. Selected."
                          "".format(tier.get_name()))
         else:
@@ -253,7 +253,7 @@ if __name__ == "__main__":
     # Summary (=> sum stats of all files and print all estimated values)
     if mode == 0:
 
-        ts = sppasTierStats(list(tiers), ngram, with_radius, with_alt)
+        ts = sppasTierStats([tier for tier, file_input in tiers], ngram, with_radius, with_alt)
         ds = ts.ds()
 
         occurrences = ds.len()
@@ -276,13 +276,13 @@ if __name__ == "__main__":
     # One value (mean, occ, ...) separately for each files
     else:
         data = list()
-        for tier in tiers:
+        for tier, file_input in tiers:
             ts = sppasTierStats(tier, ngram, with_radius, with_alt)
             ds = ts.ds()
             data.append(ds)
 
         title = ["Tag"]
-        title.extend([tiers[t] for t in tiers])
+        title.extend([file_input for tier, file_input in tiers])
         row_data.append(title)
 
         # estimates descriptive statistics
@@ -322,10 +322,7 @@ if __name__ == "__main__":
     if args.o:
         file_output = args.o
         with open(file_output, 'w', encoding=sg.__encoding__, newline="") as fp:
-            for row in row_data:
-                fp.write(','.join(row))
-                fp.write('\n')
+            csv.writer(fp, lineterminator="\n").writerows(row_data)
 
     else:
-        for row in row_data:
-            print(','.join(row))
+        csv.writer(sys.stdout, lineterminator="\n").writerows(row_data)

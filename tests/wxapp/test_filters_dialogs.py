@@ -55,11 +55,18 @@ from sppas.src.wkps import sppasCatReference
 from sppas.src.wkps import sppasRefAttribute
 from sppas.src.wkps import sppasWorkspace
 from sppas.ui.wxapp.page_analyze.datalist.trsrisepanel import TrsSummaryPanel
+from sppas.ui.wxapp.page_analyze.filters.durfilter import sppasDurFilterDialog
+from sppas.ui.wxapp.page_analyze.filters.locfilter import sppasLocFloatPanel
+from sppas.ui.wxapp.page_analyze.filters.locfilter import sppasLocIntegerPanel
+from sppas.ui.wxapp.page_analyze.filters.nlabfilter import sppasLabelNumberFilterDialog
 from sppas.ui.wxapp.page_analyze.filters.relation import ALLEN_RELATIONS
 from sppas.ui.wxapp.page_analyze.filters.relation import AllensRelationsTable
 from sppas.ui.wxapp.page_files.associate import AssociatePanel
 from sppas.ui.wxapp.page_files.associate import sppasRefAttributeFilterDialog
 from sppas.ui.wxapp.page_files.associate import sppasStringFilterDialog
+from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagBooleanPanel
+from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagFloatPanel
+from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagIntegerPanel
 from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagStringPanel
 from sppas.ui.wxapp.panel_shared.tagchoice import sppasTagStringsPanel
 
@@ -246,6 +253,9 @@ class TiersPanel:
     def add(self, tier, index):
         self.added.append(tier)
 
+    def get_nb_checked_tier(self):
+        return len([tier for tier in self._trs if tier.get_meta("private_checked") == "True"])
+
 # ---------------------------------------------------------------------------
 
 
@@ -286,3 +296,142 @@ class TestTiersFilter(unittest.TestCase):
         self.assertEqual([0, 1], self.__filter(("tag", "equal", ["1"])))
         self.assertEqual([0, 2], self.__filter(("tag", "greater", ["0"])))
         self.assertEqual([0, 0], self.__filter(("tag", "bool", ["True"])))
+
+# ---------------------------------------------------------------------------
+
+
+class NumberDialog:
+    """The controls of a dialog to compare a number, without any window."""
+
+    def __init__(self, index, value):
+        self.radiobox = Control("", index)
+        self.ctrl = Control(value)
+        self.text = Control(value)
+
+# ---------------------------------------------------------------------------
+
+
+class TestDialogsOnTiers(unittest.TestCase):
+    """Test the annotations which are kept with what each dialog gives."""
+
+    def setUp(self):
+        """Create tiers with intervals from 0 to 1, from 2 to 4 and from 4 to 7."""
+        self.trs = sppasTranscription()
+        for tag_type, contents in (("str", ("1", "b", "5")), ("int", (1, 2, 5)),
+                                   ("float", (1., 2.5, 5.)), ("bool", (True, False, True))):
+            tier = self.trs.create_tier(tag_type)
+            tier.set_meta("private_checked", "True")
+            for i, content in enumerate(contents):
+                interval = sppasInterval(sppasPoint(float(2 * i)), sppasPoint(float(3 * i + 1)))
+                labels = [sppasLabel(sppasTag(content, tag_type=tag_type)) for j in range(i + 1)]
+                tier.create_annotation(sppasLocation(interval), labels)
+
+    # -----------------------------------------------------------------------
+
+    def __kept(self, dialog, index, value):
+        """Return the start of the annotations which are kept in each tier.
+
+        :param dialog: (class) The dialog or the panel which gives the filter
+        :param index: (int) The rank of the choice which is selected
+        :param value: (any) The value which is entered
+
+        """
+        panel = TiersPanel(self.trs)
+        given = dialog.get_data(NumberDialog(index, value))
+        TrsSummaryPanel.single_filter(panel, [given])
+        return [[ann.get_lowest_localization().get_midpoint() for ann in tier] for tier in panel.added]
+
+    # -----------------------------------------------------------------------
+
+    def test_locations_and_numbers_of_labels(self):
+        """They are the same ones whatever the type of the tags."""
+        numbers = ([2.], [0., 4.], [4.], [0.], [2., 4.], [0., 2.])
+        for dialog, value, expected in ((sppasDurFilterDialog, 2., numbers),
+                                        (sppasLabelNumberFilterDialog, 2, numbers),
+                                        (sppasLocFloatPanel, 4., ([4.], [0., 2.])),
+                                        (sppasLocIntegerPanel, 4, ([4.], [0., 2.]))):
+            for index in range(len(expected)):
+                with self.subTest(dialog=dialog.__name__, index=index):
+                    self.assertEqual([expected[index]] * 4, self.__kept(dialog, index, value))
+
+    # -----------------------------------------------------------------------
+
+    def test_numbers(self):
+        """Only the tiers with numbers have annotations which are kept."""
+        for dialog, value, expected in (
+                (sppasTagIntegerPanel, "2", (([2.], []), ([4.], [2., 4.]), ([0.], [0.]))),
+                (sppasTagFloatPanel, "2.5", (([], [2.]), ([4.], [4.]), ([0., 2.], [0.])))):
+            for index in range(len(expected)):
+                with self.subTest(dialog=dialog.__name__, index=index):
+                    integers, floats = expected[index]
+                    self.assertEqual([[], integers, floats, []], self.__kept(dialog, index, value))
+
+    # -----------------------------------------------------------------------
+
+    def test_booleans(self):
+        """The first choice is False, and the second one is True."""
+        self.assertEqual([[], [], [], [2.]], self.__kept(sppasTagBooleanPanel, 0, None))
+        self.assertEqual([[], [], [], [0., 4.]], self.__kept(sppasTagBooleanPanel, 1, None))
+
+# ---------------------------------------------------------------------------
+
+
+class TestTiersRelationFilter(unittest.TestCase):
+    """Test the tiers which are added with the relations of the dialog."""
+
+    def setUp(self):
+        self.trs = sppasTranscription()
+        self.__create_tier("X", ((0, 1), (2, 4), (5, 6), (9, 10))).set_meta("private_checked", "True")
+        self.__create_tier("Y", ((2, 4), (5.5, 7)))
+        self.panel = TiersPanel(self.trs)
+
+    # -----------------------------------------------------------------------
+
+    def __create_tier(self, name, bounds):
+        tier = self.trs.create_tier(name)
+        for start, end in bounds:
+            interval = sppasInterval(sppasPoint(float(start)), sppasPoint(float(end)))
+            tier.create_annotation(sppasLocation(interval), sppasLabel(sppasTag(name.lower())))
+        return tier
+
+    # -----------------------------------------------------------------------
+
+    def __filter(self, checked, **options):
+        """Return the start, the end and the text of the annotations of the added tier.
+
+        :param checked: (dict) The relations which are checked in the dialog, and their option
+
+        """
+        relations = AllensRelationsTable.get_selected_relations(RelationsTable(checked))
+        nb = TrsSummaryPanel.relation_filter(self.panel, relations, "Y", **options)
+        self.assertEqual(1, nb)
+        return [(ann.get_lowest_localization().get_midpoint(), ann.get_highest_localization().get_midpoint(),
+                 ann.get_best_tag().get_content()) for ann in self.panel.added[-1]]
+
+    # -----------------------------------------------------------------------
+
+    def test_relations(self):
+        self.assertEqual([(2., 4., "x")], self.__filter({"equals": None}))
+        self.assertEqual([(2., 4., "x"), (5., 6., "x")], self.__filter({"equals": None, "overlaps": 0.1}))
+        self.assertEqual([(2., 4., "x")], self.__filter({"equals": None, "overlaps": 0.6}))
+        self.assertEqual([(5., 6., "x"), (9., 10., "x")], self.__filter({"after": 3.}))
+        self.assertEqual([(5., 6., "x")], self.__filter({"after": 1.5}))
+        self.assertEqual(list(), self.__filter({"after": 0.5}))
+
+    # -----------------------------------------------------------------------
+
+    def test_every_relation(self):
+        """Each relation of the dialog is a function of the filters of a tier."""
+        for row in ALLEN_RELATIONS:
+            with self.subTest(name=row[0]):
+                self.__filter({row[0]: row[3]})
+
+    # -----------------------------------------------------------------------
+
+    def test_options(self):
+        """The label is replaced by the relation, and the intervals fit the other tier."""
+        checked = {"equals": None, "overlaps": 0.1}
+        self.assertEqual([(2., 4., "equals"), (5., 6., "overlaps")], self.__filter(checked, annot_format=True))
+        self.assertEqual([(2., 4., "x"), (5.5, 6., "x")],
+                         self.__filter(checked, fit_option=True, out_tiername="Fitted"))
+        self.assertEqual("Fitted", self.panel.added[-1].get_name())

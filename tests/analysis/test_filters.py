@@ -656,6 +656,10 @@ class TestFiltersResults(unittest.TestCase):
                                       ("rangefrom", "1", [1, 2, 3]), ("rangeto", "2.5", [0, 1])):
             res = SingleFilterTier([("loc", name, [value])]).filter_tier(tier)
             self.assertEqual(expected, self.__begins(res), (name, value))
+        for name, values, expected in (("equal", ["1", "3.0"], [1, 3]), ("equal", [0, 2.5], [0]),
+                                       ("not_equal", ["1", "3"], [0, 2]), ("not_greater", ["2", "0.5"], [0])):
+            res = SingleFilterTier([("tag", name, values)]).filter_tier(tier)
+            self.assertEqual(expected, self.__begins(res), (name, values))
         with self.assertRaises(ValueError):
             SingleFilterTier([("tag", "equal", ["two"])]).filter_tier(tier)
 
@@ -1292,7 +1296,11 @@ class TestRelationFilterTier(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_names_and_labels(self):
-        """The name of the tier is the given one, with the labels of the annotations by default."""
+        """The name of the tier is the given one.
+
+        The labels are the ones of the annotations by default.
+
+        """
         tier = sppasTier("Words")
         for begin, end in ((0, 3), (3, 5)):
             tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
@@ -1357,11 +1365,13 @@ class TestRelationFilterTier(unittest.TestCase):
         stier = self.trs.find("Sourire")
         ttier = self.trs.find("Transitions")
 
-        ft1 = RelationFilterTier((["equals", "overlaps", "overlappedby", "starts", "startedby", "finishes", "finishedby", "contains", "during"], [("overlap_min", 0.04)]), annot_format=True, fit=False)
+        relations = ["equals", "overlaps", "overlappedby", "starts", "startedby", "finishes", "finishedby",
+                     "contains", "during"]
+        ft1 = RelationFilterTier((relations, [("overlap_min", 0.04)]), annot_format=True, fit=False)
         res1 = ft1.filter_tier(stier, ttier)
         self.assertEqual(15, len(res1))
 
-        ft2 = RelationFilterTier((["equals", "overlaps", "overlappedby", "starts", "startedby", "finishes", "finishedby", "contains", "during"], [("overlap_min", 0.04)]), fit=True)
+        ft2 = RelationFilterTier((relations, [("overlap_min", 0.04)]), fit=True)
         res2 = ft2.filter_tier(stier, ttier)
         self.assertEqual(15, len(res2))
         # for ann in res2:

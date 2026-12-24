@@ -41,6 +41,7 @@
 
 from __future__ import annotations
 import logging
+from collections.abc import Callable
 
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasValueError
@@ -160,14 +161,14 @@ class SingleFilterTier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __cast_value(tier: sppasTier, sfilter: str, function: str, entry: str):
+    def __cast_value(tier: sppasTier, sfilter: str, function: str, entry: str) -> str | int | float | bool:
         """Return a value into the type the function is comparing.
 
         :param tier: (sppasTier)
         :param sfilter: (str) Name of the filter (tag, loc, ...)
         :param function: (str) Name of the function, prefixed with "not_" or not
         :param entry: (str) The value to cast
-        :return: (any) typed value
+        :return: (str|int|float|bool) typed value
 
         """
         if sfilter == "tag":
@@ -582,14 +583,14 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def cast_data(tier: sppasTier, sfilter: str, entry: str):
+    def cast_data(tier: sppasTier, sfilter: str, entry: str) -> str | int | float | bool:
         """Return an entry into the appropriate type.
 
         :param tier: (sppasTier)
         :param sfilter: (str) Name of the filter (tag, loc, ...)
         :param entry: (str) The entry to cast
         :raises: ValueError: The entry can't be cast
-        :return: (any) typed entry
+        :return: (str|int|float|bool) typed entry
 
         """
         if sfilter == "tag":
@@ -618,7 +619,13 @@ class sppasTierFilters(sppasBaseValueFilters):
 
     @staticmethod
     def __cast_number(entry: str) -> int | float:
-        """Return an int, or a float if the entry has a decimal part."""
+        """Return an int, or a float if the entry has a decimal part.
+
+        :param entry: (str) The entry to cast
+        :raises: ValueError: The entry is not a number
+        :return: (int|float)
+
+        """
         value = float(entry)
         if value.is_integer() is True:
             return int(value)
@@ -650,6 +657,9 @@ class sppasTierFilters(sppasBaseValueFilters):
     def __fix_relation_functions(comparator: sppasBaseComparator, *args, **kwargs) -> list:
         """Parse the arguments to get the list of function/complement/options.
 
+        :param comparator: (sppasBaseComparator) What has the functions of the relations
+        :param args: (str|tuple) The name of a relation, or a tuple with its name and the dict of its options
+        :param kwargs: The options of all the relations
         :raises: sppasKeyError: Invalid name of a relation
         :return: (list) List of tuples with (function, complement, options)
 
@@ -683,6 +693,9 @@ class sppasTierFilters(sppasBaseValueFilters):
     def __connect(location: sppasLocation, other_tier: sppasTier, rel_functions: list) -> list:
         """Find connections between location and the other tier.
 
+        :param location: (sppasLocation) The location of an annotation
+        :param other_tier: (sppasTier) The tier to be in relation with
+        :param rel_functions: (list) List of tuples with (function, complement, options)
         :return: (list) The names of the relations
 
         """
@@ -699,8 +712,16 @@ class sppasTierFilters(sppasBaseValueFilters):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __is_connected(location: sppasLocation, other_tier: sppasTier, func, **kwargs) -> bool:
-        """Return True if location is in relation with the other tier."""
+    def __is_connected(location: sppasLocation, other_tier: sppasTier, func: Callable, **kwargs) -> bool:
+        """Return True if location is in relation with the other tier.
+
+        :param location: (sppasLocation) The location of an annotation
+        :param other_tier: (sppasTier) The tier to be in relation with
+        :param func: (Callable) The function of the relation
+        :param kwargs: The options of the relation
+        :return: (bool)
+
+        """
         for other_ann in other_tier:
             for localization, score in location:
                 for other_loc, other_score in other_ann.get_location():

@@ -107,6 +107,33 @@ class TestAnonymIntervals(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_labels(self):
+        """An interval is selected if any of its labels is matching.
+
+        It is not if it has no tag.
+
+        """
+        self.tier[0].set_labels([sppasLabel(sppasTag("hello")), sppasLabel(sppasTag("$Paul"))])
+        self.tier[1].set_labels(sppasLabel(None))
+        selected = self.anonym.filter_intervals(self.tier)
+        self.assertEqual([0, 3], [ann.get_lowest_localization().get_midpoint() for ann in selected])
+
+    # -----------------------------------------------------------------------
+
+    def test_convert_tier(self):
+        """The intervals of another tier which overlap the selected ones are anonymized."""
+        other = sppasTier("Phonemes")
+        for i, content in enumerate(("h", "e", "p", "o", "a", "n", "m", "E")):
+            other.create_annotation(sppasLocation(sppasInterval(sppasPoint(i / 2), sppasPoint((i + 1) / 2))),
+                                    sppasLabel(sppasTag(content)))
+        result = self.anonym.convert_tier(other, self.anonym.filter_intervals(self.tier))
+        self.assertEqual("Phonemes-buzz", result.get_name())
+        self.assertEqual(["h", "e", "buzz", "buzz", "a", "n", "buzz", "buzz"],
+                         [ann.get_best_tag().get_content() for ann in result])
+        self.assertEqual("p", other[2].get_best_tag().get_content())
+
+    # -----------------------------------------------------------------------
+
     def test_not_a_string(self):
         """Only a tier with strings can be filtered."""
         tier = sppasTier("Numbers")

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -91,7 +91,7 @@ def writecsv(filename, rows, separator="\t", encoding="utf-8-sig"):
                 if isinstance(s, (float, int)):
                     s = str(s)
                 else:
-                    s = '"%s"' % s
+                    s = '"%s"' % s.replace('"', '""')
                 tmp.append(s)
             f.write('%s\n' % separator.join(tmp))
 
@@ -520,7 +520,7 @@ class SummaryPanel(BaseStatPanel):
 
 
 class DetailedPanel(BaseStatPanel):
-    """
+    """A descriptive statistic of each tier, with one column for each one.
 
     """
 
@@ -543,6 +543,7 @@ class DetailedPanel(BaseStatPanel):
             data = dict()
 
         # re-create columns
+        self.statctrl.DeleteAllItems()
         self.statctrl.DeleteAllColumns()
         self.cols = ("Tags",) + tuple(
             os.path.basename(v) + ":" + ts.get_tier().get_name() for ts, v in

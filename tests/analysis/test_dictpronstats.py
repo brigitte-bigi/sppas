@@ -78,7 +78,11 @@ class TestDictPronStats(unittest.TestCase):
 
     @staticmethod
     def create(entries: tuple) -> sppasDictPron:
-        """Return the dictionary of the given entries: a token and one of its pronunciations each."""
+        """Return the dictionary of the given entries.
+
+        :param entries: (tuple) A token and one of its pronunciations each
+
+        """
         dictionary = sppasDictPron()
         for token, pronunciation in entries:
             dictionary.add_pron(token, pronunciation)
@@ -87,7 +91,11 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_pronunciations(self):
-        """Those of a token, whatever its case, or of a filler; the tokens are given without the fillers."""
+        """Those of a token, whatever its case, or of a filler.
+
+        The tokens are given without the fillers.
+
+        """
         self.assertEqual([("petit", "p-@-t-i"), ("petit", "p-t-i")], self.stats.get_pronunciations(" Petit "))
         self.assertEqual([("dummy", "dummy")], self.stats.get_pronunciations("dummy"))
         with self.assertRaises(sppasKeyError):
@@ -143,7 +151,11 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_homophones(self):
-        """They are grouped by pronunciation; the fillers which share one are not homophones."""
+        """They are grouped by pronunciation.
+
+        The fillers which share one are not homophones.
+
+        """
         self.assertEqual(list(), self.stats.get_homophones())
 
         stats = sppasDictPronStats(TestDictPronStats.create(
@@ -171,7 +183,11 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_a_minimal_pair_is_given_once(self):
-        """With all the pronunciations which differ by a single phoneme, each one once, as the dictionary has them."""
+        """With all the pronunciations which differ by a single phoneme.
+
+        Each one is given once, as the dictionary has them.
+
+        """
         stats = sppasDictPronStats(TestDictPronStats.create(
             (("les", "l-e"), ("les", "l-E"), ("des", "d-e"), ("des", "d-E"))))
         self.assertEqual([("des", "d-e|d-E", "les", "l-e|l-E")], stats.get_minimal_pairs())
@@ -200,7 +216,11 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_orthographic_neighbors(self):
-        """They are given with all their pronunciations; the dictionary may not contain the token."""
+        """They are given with all their pronunciations.
+
+        The dictionary may not contain the token.
+
+        """
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.stats.get_orthographic_neighbors("Vol"))
         self.assertEqual([("petit", "p-@-t-i"), ("petit", "p-t-i")], self.stats.get_orthographic_neighbors("petiz"))
         self.assertEqual(list(), self.stats.get_orthographic_neighbors("vols"))
@@ -208,7 +228,11 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_pronunciation_neighbors(self):
-        """They are given with all their pronunciations; the dictionary has to contain the token."""
+        """They are given with all their pronunciations.
+
+        The dictionary has to contain the token.
+
+        """
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.stats.get_pronunciation_neighbors("Vol"))
         self.assertEqual([("vol", "v-O-l")], self.stats.get_pronunciation_neighbors("bol"))
         with self.assertRaises(sppasKeyError):
@@ -231,7 +255,11 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_suspicious_pronunciations(self):
-        """The threshold is said; a pronunciation at a threshold is not suspicious, nor is a filler."""
+        """The threshold is said.
+
+        A pronunciation at a threshold is not suspicious, nor is a filler.
+
+        """
         stats = sppasDictPronStats(TestDictPronStats.create(
             (("@", "a-b-c-d"), ("eaux", "o"), ("eaux", "o-z"), ("ok", "o-k-e"), ("ok", "o-k"), ("y", "i-g-R-E-k"),
              ("abcde", "a-b-c-d-e-f-g"), ("fghij", "a-b-c-d-e-f-g-h-i"))))

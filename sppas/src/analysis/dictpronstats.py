@@ -364,7 +364,9 @@ class sppasDictPronStats:
 
     @staticmethod
     def __join_pronunciations(entries: list, ranks: set) -> str:
-        """Return the pronunciations of entries in one string, in the order of the dictionary.
+        """Return the pronunciations of entries in one string.
+
+        They are in the order of the dictionary.
 
         :param entries: (list of tuple) A token and one of its pronunciations each
         :param ranks: (set of int) The ranks of the entries whose pronunciation is given
@@ -400,7 +402,7 @@ class sppasDictPronStats:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def __is_one_substitution(first, second) -> bool:
+    def __is_one_substitution(first: str | list, second: str | list) -> bool:
         """Return True if a single element is replaced between two sequences.
 
         :param first: (str|list) The letters of a token, or the phonemes of a pronunciation
