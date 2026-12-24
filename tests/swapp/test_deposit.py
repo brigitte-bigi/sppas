@@ -37,7 +37,7 @@
 
     -------------------------------------------------------------------------
 
-    TE1 to TE47 of the dossier "A deposit folder for files which have to travel".
+    TE1 to TE51 of the dossier "A deposit folder for files which have to travel".
     TE9 is in test_deposit_middleware.py, TE36 in test_swapp_deposit.py, with
     TE48 and TE49.
 
@@ -437,7 +437,7 @@ class TestSpaceFolder(unittest.TestCase):
 
 
 class TestDepositSpace(unittest.TestCase):
-    """TE16 to TE19, TE23 to TE28, TE32, TE33, TE35, TE37 to TE43, TE45 to TE47. The façade."""
+    """TE16 to TE19, TE23 to TE28, TE32, TE33, TE35, TE37 to TE43, TE45 to TE47, TE50, TE51. The façade."""
 
     def setUp(self):
         self.settings = swappDepositSettings()
@@ -1001,6 +1001,100 @@ class TestDepositSpace(unittest.TestCase):
         self.assertEqual(list(), self.space_folder.folders())
         self.assertFalse(self.space.is_in_duration(folder))
         self.assertGreater(len(self.space.ask_for_deposit_folder()[0]), 0)
+
+    # -----------------------------------------------------------------------
+
+    def a_local_space(self):
+        """Return the settings of a space served locally, and the space."""
+        with mock.patch.object(swapp_settings, "served_locally", True):
+            settings = swappDepositSettings()
+        settings.space = self.settings.space
+        return settings, swappDepositSpace(settings)
+
+    # -----------------------------------------------------------------------
+
+    def test_te50_what_was_left_is_found_again(self):
+        """TE50. Served locally, the folders which hold the file are given, the last used first. T13, B6"""
+        settings, space = self.a_local_space()
+        self.assertEqual(list(), space.deposit_folders_with("work.json"))
+
+        # Two pages of an app, and a folder which holds no such file.
+        folders = [space.ask_for_deposit_folder()[0] for _i in range(3)]
+        self.assertEqual(list(), space.deposit_folders_with("work.json"))
+        space.put(folders[0], "work.json", b"first")
+        space.put(folders[1], "work.json", b"second")
+        space.put(folders[2], "a.wav", b"third")
+        for ago, folder in enumerate(folders):
+            self.space_folder.set_last_use(folder, time.time() - (3. - ago) * MINUTE)
+
+        # Both pages were left. Another request does not know the name of any folder.
+        _, space = self.a_local_space()
+        found = space.deposit_folders_with("work.json")
+        self.assertEqual([folders[1], folders[0]], found)
+        with open(space.path_of(found[1], "work.json"), "rb") as fd:
+            self.assertEqual(b"first", fd.read())
+
+        # That reading is a use of the folder: it comes first.
+        self.assertEqual([folders[0], folders[1]], space.deposit_folders_with("work.json"))
+
+        # A folder which does not hold the file any more is not given.
+        space.remove(folders[0], "work.json")
+        self.assertEqual([folders[1]], space.deposit_folders_with("work.json"))
+
+        # SPPAS is started again: the folders are in its trash.
+        trash = tempfile.mkdtemp(prefix="test_deposit_trash_")
+        self.addCleanup(shutil.rmtree, trash, ignore_errors=True)
+        with mock.patch("sppas.core.coreutils.trash.paths", mock.Mock(trash=trash)):
+            space.put_into_trash()
+        self.assertEqual(list(), space.deposit_folders_with("work.json"))
+
+    # -----------------------------------------------------------------------
+
+    def test_te50bis_what_is_not_given(self):
+        """TE50. Neither a folder which ran out, nor any for a name which is hidden or is no name. C1, C11"""
+        settings, space = self.a_local_space()
+        settings.duration = 10. * MINUTE
+        lives = self.a_folder(20. * MINUTE, MINUTE)
+        ran_out = self.a_folder(20. * MINUTE, 11. * MINUTE)
+        for folder in (lives, ran_out):
+            self.space_folder.make_a_file(folder, "work.json", b"{}")
+
+        self.assertEqual([lives], space.deposit_folders_with("work.json"))
+        for name in (".session", "", ".", "..", "../work.json", "WORK", None, 3):
+            with self.subTest(name=name):
+                self.assertEqual(list(), space.deposit_folders_with(name))
+
+    # -----------------------------------------------------------------------
+
+    def test_te50ter_finding_is_not_a_use(self):
+        """TE50. The last uses are as they were; with none known, the folder is of the moment its name carries. C12"""
+        _, space = self.a_local_space()
+        older = self.a_folder(20. * MINUTE, 5. * MINUTE)
+        unknown = self.a_folder(2. * MINUTE, 0.)
+        for folder in (older, unknown):
+            self.space_folder.make_a_file(folder, "work.json", b"{}")
+        os.remove(os.path.join(self.settings.space, unknown, ".session"))
+        before = [self.space_folder.last_use(folder) for folder in (older, unknown)]
+
+        for _i in range(3):
+            self.assertEqual([unknown, older], space.deposit_folders_with("work.json"))
+
+        self.assertEqual(before, [self.space_folder.last_use(folder) for folder in (older, unknown)])
+
+    # -----------------------------------------------------------------------
+
+    def test_te51_online_no_folder_is_given_back(self):
+        """TE51. The space is shared: a folder is the one of whoever holds its name. C19"""
+        folder, _ = self.space.ask_for_deposit_folder()
+        self.space.put(folder, "work.json", b"of somebody")
+        self.assertTrue(self.space.is_in_duration(folder))
+        for name in ("work.json", "a.wav", "", folder):
+            with self.subTest(name=name):
+                self.assertEqual(list(), self.space.deposit_folders_with(name))
+
+        # The same folder, on the machine of the person.
+        _, space = self.a_local_space()
+        self.assertEqual([folder], space.deposit_folders_with("work.json"))
 
     # -----------------------------------------------------------------------
 

@@ -71,7 +71,8 @@ class swappDepositSettings:
     the largest size a content can have in Python, which no file exceeds. A
     folder lasts a century, and their number is not limited either: none is
     deleted while SPPAS runs. The space is not the one of a server which
-    would run on the same machine, and would delete them.
+    would run on the same machine, and would delete them. It is shared with
+    nobody, when the one of a server is shared by all those who use it.
 
     """
 
@@ -87,12 +88,14 @@ class swappDepositSettings:
         self.__file_size = 9800000
         self.__folder_volume = 100 * MEGABYTE
         self.__max_folders = 10
+        self.__shared = True
         if swapp_settings.served_locally is True:
             self.__space = os.path.join(tempfile.gettempdir(), "sppas_deposit_local")
             self.__duration = CENTURY
             self.__file_size = sys.maxsize
             self.__folder_volume = sys.maxsize
             self.__max_folders = sys.maxsize
+            self.__shared = False
 
     # -----------------------------------------------------------------------
 
@@ -267,6 +270,16 @@ class swappDepositSettings:
 
         """
         self.__max_folders = int(swappDepositSettings.validate_number(folders))
+
+    # -----------------------------------------------------------------------
+
+    def is_shared(self) -> bool:
+        """Return True if the deposit folders are the ones of several persons.
+
+        :return: (bool) False when SPPAS is served locally
+
+        """
+        return self.__shared
 
     # -----------------------------------------------------------------------
 

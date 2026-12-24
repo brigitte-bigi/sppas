@@ -366,6 +366,32 @@ class swappDepositSpace:
 
     # -----------------------------------------------------------------------
 
+    def deposit_folders_with(self, name: str) -> list:
+        """Return the names of the deposit folders which hold a file of the given name.
+
+        When SPPAS is served locally, every folder is the one of the same
+        person: an app finds there what she left, when she comes back to its
+        page. Online, the space is shared by persons who do not know each
+        other, and no folder is ever given back. Asking is not a use.
+
+        :param name: (str) Name of the file
+        :return: (list of str) The last used folder is the first one. Can be empty
+
+        """
+        self.forget()
+
+        _folders = list()
+        if self.__settings.is_shared() is True:
+            return _folders
+
+        for _folder in self.__space.folders():
+            if self.__lives(_folder) is True and name in self.__space.files(_folder):
+                _folders.append(_folder)
+
+        return sorted(_folders, key=self.__moment_of_last_use, reverse=True)
+
+    # -----------------------------------------------------------------------
+
     def forget(self) -> None:
         """Delete every folder which has outlived its duration.
 
@@ -430,6 +456,21 @@ class swappDepositSpace:
 
     # -----------------------------------------------------------------------
 
+    def __moment_of_last_use(self, folder: str) -> float:
+        """Return the moment of the last use, or the one the folder was made at.
+
+        :param folder: (str) Name of the folder
+        :return: (float) The moment its name carries when no use is known
+
+        """
+        _moment = self.__space.last_use(folder)
+        if _moment == 0.:
+            _moment = swappDepositFolder(folder, self.__settings).moment()
+
+        return _moment
+
+    # -----------------------------------------------------------------------
+
     def __when_there_will_be_room(self, folders: list) -> float:
         """Return in how many seconds the folder used the longest ago will have run out.
 
@@ -439,9 +480,7 @@ class swappDepositSpace:
         """
         _oldest = time.time()
         for _name in folders:
-            _moment = self.__space.last_use(_name)
-            if _moment == 0.:
-                _moment = swappDepositFolder(_name, self.__settings).moment()
+            _moment = self.__moment_of_last_use(_name)
             if _moment > 0. and _moment < _oldest:
                 _oldest = _moment
 
