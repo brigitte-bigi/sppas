@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -61,11 +61,13 @@ class sppasEntropy(object):
 
     """
 
-    def __init__(self, symbols, n=1):
+    def __init__(self, symbols: list, n: int = 1):
         """Create a sppasEntropy instance with a list of symbols.
 
-        :param symbols: (list) a vector of symbols of any type.
+        :param symbols: (list) a vector of symbols of any type
         :param n: (int) n value for n-gram estimation. n ranges 1..MAX_NGRAM
+        :raises: EmptyError: There is no symbol
+        :raises: InsideIntervalError: n is out of range
 
         """
         self._symbols = list()
@@ -76,10 +78,11 @@ class sppasEntropy(object):
 
     # -----------------------------------------------------------------------
 
-    def set_symbols(self, symbols):
+    def set_symbols(self, symbols: list) -> None:
         """Set the list of symbols.
 
-        :param symbols: (list) a vector of symbols of any type.
+        :param symbols: (list) a vector of symbols of any type
+        :raises: EmptyError: There is no symbol
 
         """
         if len(symbols) == 0:
@@ -89,10 +92,11 @@ class sppasEntropy(object):
 
     # -----------------------------------------------------------------------
 
-    def set_ngram(self, n):
+    def set_ngram(self, n: int) -> None:
         """Set the n value of n-grams.
 
-        :param n: (int) n value for n-gram estimation. n ranges 1..8
+        :param n: (int) n value for n-gram estimation. n ranges 1..MAX_NGRAM
+        :raises: InsideIntervalError: n is out of range
 
         """
         n = int(n)
@@ -103,14 +107,15 @@ class sppasEntropy(object):
 
     # -----------------------------------------------------------------------
 
-    def eval(self):
+    def eval(self) -> float:
         """Estimate the Shannon entropy of a vector of symbols.
 
         Shannon's entropy measures the information contained in a message as
         opposed to the portion of the message that is determined
         (or predictable).
 
-        :returns: (float) entropy value
+        :raises: EmptyError: There is no symbol
+        :return: (float) entropy value
 
         """
         if len(self._symbols) == 0:

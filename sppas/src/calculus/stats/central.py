@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,17 +39,18 @@
 
 """
 
+from __future__ import annotations
 import math
 import functools
 
 # ---------------------------------------------------------------------------
 
 
-def fsum(items):
+def fsum(items: list) -> float:
     """Estimate the sum of a list of data values.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     return math.fsum(items)
@@ -57,11 +58,12 @@ def fsum(items):
 # ---------------------------------------------------------------------------
 
 
-def fmult(items):
+def fmult(items: list) -> float:
     """Estimate the product of a list of data values.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :raises: TypeError: The list is empty
+    :return: (float)
 
     """
     return functools.reduce(lambda x, y: x*y, items)
@@ -69,17 +71,21 @@ def fmult(items):
 # ---------------------------------------------------------------------------
 
 
-def fgeometricmean(items):
+def fgeometricmean(items: list) -> float:
     """Calculate the geometric mean of the data values.
 
     n-th root of (x1 * x2 * ... * xn).
 
     :param items: (list) list of data values
-    :returns: (float)
+    :raises: ValueError: A data value is negative
+    :return: (float)
 
     """
     if len(items) == 0:
         return 0.
+
+    if min(items) < 0:
+        raise ValueError("The geometric mean of negative values is not defined.")
 
     one_over_n = 1./len(items)
     m = 1.
@@ -91,19 +97,22 @@ def fgeometricmean(items):
 # ---------------------------------------------------------------------------
 
 
-def fharmonicmean(items):
+def fharmonicmean(items: list) -> float:
     """Calculate the harmonic mean of the data values.
 
-    C{n / (1/x1 + 1/x2 + ... + 1/xn)}.
+    n / (1/x1 + 1/x2 + ... + 1/xn), or 0 if one of the values is 0.
 
     :param items: (list) list of data values
-    :returns (float)
+    :return: (float)
 
     """
     if len(items) == 0:
         return 0.
 
-    # create a list with 1/xi values
+    if 0 in items:
+        return 0.
+
+    # sum of the 1/xi values
     s = 0.
     for item in items:
         s += 1./item
@@ -113,51 +122,56 @@ def fharmonicmean(items):
 # ---------------------------------------------------------------------------
 
 
-def fmean(items):
+def fmean(items: list) -> float:
     """Calculate the arithmetic mean of the data values.
 
     sum(items)/len(items)
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) == 0:
         return 0.
+
+    # Without rounding error, for the deviations from the mean to be 0
+    minimum = min(items)
+    if minimum == max(items):
+        return float(minimum)
 
     return fsum(items) / float(len(items))
 
 # ---------------------------------------------------------------------------
 
 
-def fmedian(items):
+def fmedian(items: list) -> float:
     """Calculate the 'middle' score of the data values.
 
     If there is an even number of scores, the mean of the 2 middle scores
     is returned.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) == 0:
         return 0.
 
-    middle = int(len(items) / 2)
-    if len(items) % 2:
-        return items[middle]
-
     newlist = sorted(items)
+    middle = int(len(items) / 2)
+    if len(items) % 2 == 1:
+        return newlist[middle]
+
     return float(newlist[middle] + newlist[middle-1]) / 2.
 
 # ---------------------------------------------------------------------------
 
 
-def fmin(items):
+def fmin(items: list) -> float:
     """Return the minimum of the data values.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) == 0:
@@ -168,11 +182,11 @@ def fmin(items):
 # ---------------------------------------------------------------------------
 
 
-def fmax(items):
+def fmax(items: list) -> float:
     """Return the maximum of the data values.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) == 0:

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,27 +46,26 @@ linear equation.
 
 """
 
+from __future__ import annotations
 import math
 
 # ---------------------------------------------------------------------------
 
 
-def slope(p1, p2):
+def slope(p1: tuple, p2: tuple) -> float:
     """Estimate the slope between 2 points.
+
+    The slope of a vertical line is not defined: 0 is returned.
 
     :param p1: (tuple) first point as (x1, y1)
     :param p2: (tuple) second point as (x2, y2)
-    :returns: float value
+    :return: (float)
 
     """
-    # test types
-    try:
-        x1 = float(p1[0])
-        y1 = float(p1[1])
-        x2 = float(p2[0])
-        y2 = float(p2[1])
-    except:
-        raise
+    x1 = float(p1[0])
+    y1 = float(p1[1])
+    x2 = float(p2[0])
+    y2 = float(p2[1])
 
     # test values (p1 and p2 must be different)
     if x1 == x2:
@@ -80,12 +79,12 @@ def slope(p1, p2):
 # ---------------------------------------------------------------------------
 
 
-def intercept(p1, p2):
+def intercept(p1: tuple, p2: tuple) -> float:
     """Estimate the intercept between 2 points.
 
     :param p1: (tuple) first point as (x1, y1)
     :param p2: (tuple) second point as (x2, y2)
-    :returns: float value
+    :return: (float)
 
     """
     a = slope(p1, p2)
@@ -96,12 +95,12 @@ def intercept(p1, p2):
 # ---------------------------------------------------------------------------
 
 
-def slope_intercept(p1, p2):
+def slope_intercept(p1: tuple, p2: tuple) -> tuple:
     """Return the slope and the intercept.
 
     :param p1: (tuple) first point as (x1, y1)
     :param p2: (tuple) second point as (x2, y2)
-    :returns: tuple(slope,intercept)
+    :return: (tuple) slope, intercept
 
     """
     a = slope(p1, p2)
@@ -115,12 +114,13 @@ def slope_intercept(p1, p2):
 # ---------------------------------------------------------------------------
 
 
-def linear_fct(x, a, b):
+def linear_fct(x: float, a: float, b: float) -> float:
     """Return f(x) of the linear function f(x) = ax + b.
 
     :param x: (float) X-coord
     :param a: (float) slope
     :param b: (float) intercept
+    :return: (float) Y-coord
 
     """
     x = float(x)
@@ -131,8 +131,8 @@ def linear_fct(x, a, b):
 # ---------------------------------------------------------------------------
 
 
-def reflect_point_from_points(px, py, x1, y1, x2, y2):
-    """Reflect a point (px, py) across the line passing through (x1, y1) and (x2, y2).
+def reflect_point_from_points(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> tuple:
+    """Reflect a point (px, py) across the line passing through 2 points.
 
     x1, y1, x2, y2 -- Coordinates of two points defining the reflection axis.
 
@@ -142,8 +142,8 @@ def reflect_point_from_points(px, py, x1, y1, x2, y2):
     :param y1: (int or float) y-axes coordinate of the 1st point defining the reflection axis
     :param x2: (int or float) x-axes coordinate of the 2nd point defining the reflection axis
     :param y2: (int or float) y-axes coordinate of the 2nd point defining the reflection axis
-
-    :return: (tuple) Reflected point coordinates.
+    :raises: ZeroDivisionError: The two points of the reflection axis are the same
+    :return: (tuple) Reflected point coordinates
 
     """
     # Line equation coefficients: ax + by + c = 0
@@ -161,15 +161,14 @@ def reflect_point_from_points(px, py, x1, y1, x2, y2):
 # ---------------------------------------------------------------------------
 
 
-def reflect_point(px, py, slope, intercept):
-    """Reflect a point (px, py) across the line defined by y = slope * x + intercept.
+def reflect_point(px: float, py: float, slope: float, intercept: float) -> tuple:
+    """Reflect a point (px, py) across the line y = slope * x + intercept.
 
     :param px: (int or float) x-axes coordinate of the point to reflect
     :param py: (int or float) y-axes coordinate of the point to reflect
     :param slope: (float) Slope of the reflection axis
     :param intercept: (float) Y-intercept of the reflection axis
-
-    :return: (tuple) Reflected point coordinates.
+    :return: (tuple) Reflected point coordinates
 
     """
     # Line equation coefficients: ax + by + c = 0
@@ -187,12 +186,14 @@ def reflect_point(px, py, slope, intercept):
 # ---------------------------------------------------------------------------
 
 
-def ylinear_fct(y, a, b):
+def ylinear_fct(y: float, a: float, b: float) -> float:
     """Return x of the linear function y = ax + b.
 
     :param y: (float) Y-coord
     :param a: (float) slope
     :param b: (float) intercept
+    :raises: ZeroDivisionError: The slope is 0
+    :return: (float) X-coord
 
     """
     y = float(y)
@@ -203,25 +204,25 @@ def ylinear_fct(y, a, b):
 # ---------------------------------------------------------------------------
 
 
-def linear_values(delta, p1, p2, rounded=6):
+def linear_values(delta: float, p1: tuple, p2: tuple, rounded: int = 6) -> list:
     """Estimate the values between 2 points, step-by-step.
 
     Two different points p1=(x1,y1) and p2=(x2,y2) determine a line. It is
     enough to substitute two different values for 'x' in the linear function
     and determine 'y' for each of these values.
 
-        a = y2 − y1 / x2 − x1    <= slope
-        b = y1 - a * x1          <= intercept
+        a = (y2 − y1) / (x2 − x1)    <= slope
+        b = y1 - a * x1              <= intercept
 
     Values for p1 and p2 are added into the result.
 
-    :param delta: (float) Step range between values.
+    :param delta: (float) Step range between values, negative if x2 < x1
     :param p1: (tuple) first point as (x1, y1)
     :param p2: (tuple) second point as (x2, y2)
-    :param rounded: (int) round floats
-    :returns: list of float values, i.e. all the y, including the ones of p1 and p2
-    :raises: MemoryError could be raised if too many values have to be \
-    returned.
+    :param rounded: (int) Number of decimal places of the returned values
+    :raises: ValueError: No step of delta goes from p1 to p2
+    :raises: MemoryError: Too many values have to be returned
+    :return: (list) all the y float values, including the ones of p1 and p2
 
     """
     delta = float(delta)
@@ -230,10 +231,15 @@ def linear_values(delta, p1, p2, rounded=6):
 
     x1 = float(p1[0])
     x2 = float(p2[0])
-    d = round((x2-x1), rounded)   # hack
+    if delta == 0. or (x2 - x1) / delta < 0.:
+        raise ValueError("No step of {:f} goes from {:f} to {:f}.".format(delta, x1, x2))
 
-    # number of values to add in the array
-    steps = int(math.ceil(d / delta)) + 1
+    # number of values to add in the array. The rounding error of the division
+    # must not add a value: 0.07 / 0.01 is 7.000000000000001.
+    nb_deltas = (x2 - x1) / delta
+    if math.isclose(nb_deltas, round(nb_deltas), rel_tol=0., abs_tol=0.000001) is True:
+        nb_deltas = round(nb_deltas)
+    steps = int(math.ceil(nb_deltas)) + 1
     array = [0.] * steps
 
     # values to add in the array, from p1 to previous-p2

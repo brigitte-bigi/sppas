@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -37,6 +37,8 @@
     -------------------------------------------------------------------------
 
 """
+
+from __future__ import annotations
 
 from sppas.core.coreutils import error
 
@@ -63,11 +65,11 @@ class VectorsError(Exception):
 class ProbabilityError(Exception):
     """:ERROR 3015:.
 
-    Value must range between 0 and 1. Got {:f}.
+    Value must range between 0 and 1. Got {value}.
 
     """
 
-    def __init__(self, value=None):
+    def __init__(self, value: float | None = None):
         if value is not None:
             value = float(value)
             self.parameter = error(3015) + \
@@ -85,11 +87,11 @@ class ProbabilityError(Exception):
 class SumProbabilityError(Exception):
     """:ERROR 3016:.
 
-    Probabilities must sum to 1. Got {:f}.
+    Probabilities must sum to 1. Got {value}.
 
     """
 
-    def __init__(self, value=None):
+    def __init__(self, value: float | None = None):
         if value is not None:
             value = float(value)
             self.parameter = error(3016) + \
@@ -139,15 +141,12 @@ class EmptyError(Exception):
 class InsideIntervalError(ValueError):
     """:ERROR 3040:.
 
-     Value {value} is out of range: expected value in range
-     [{min_value},{max_value}].
+    Value {value} is out of range: expected value in range
+    [{min_value},{max_value}].
 
-     """
+    """
 
-    def __init__(self, value, min_value, max_value):
-        min_value = int(min_value)
-        max_value = int(max_value)
-        value = int(value)
+    def __init__(self, value: float, min_value: float, max_value: float):
         self.parameter = error(3040) + \
                          (error(3040, "calculus")).format(
                              value=value,

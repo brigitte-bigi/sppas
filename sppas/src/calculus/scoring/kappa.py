@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -47,7 +47,8 @@ magnitude of agreement between observers.
 
 """
 
-from __future__ import division
+from __future__ import annotations
+import math
 
 from ..geometry.distances import squared_euclidian as sq
 from ..calculusexc import VectorsError, EuclidianDistanceError
@@ -76,48 +77,52 @@ class sppasKappa(object):
     The Cohen's Kappa is then evaluated as follow:
 
     >>> sppasKappa.check_vector(p)
-    >>> True
+    True
     >>> sppasKappa.check_vector(q)
-    >>> True
+    True
     >>> kappa = sppasKappa(p, q)
-    >>> kappa.evaluate()
-    >>> 0.54545
+    >>> round(kappa.evaluate(), 5)
+    0.54545
 
     """
-    def __init__(self, p=list(), q=list()):
+
+    def __init__(self, p: list = list(), q: list = list()):
         """Create a sppasKappa instance with two lists of tuples p and q.
 
         >>> p=[(1., 0.), (1., 0.), (0.8, 0.2)]
 
-        :param p: a vector of tuples of float values
-        :param q: a vector of tuples of float values
+        :param p: (list) a vector of tuples of float values
+        :param q: (list) a vector of tuples of float values
+        :raises: VectorsError: p or q is not a vector of probabilities
 
         """
         self._p = list()
         self._q = list()
         if len(p) > 0 and len(q) > 0:
             self.set_vectors(p, q)
-    
+
     # -----------------------------------------------------------------------
 
-    def set_vectors(self, p, q):
+    def set_vectors(self, p: list, q: list) -> None:
         """Set the vectors of probabilities to estimate the sppasKappa value.
-        
-        :param p: a vector of tuples of float values
-        :param q: a vector of tuples of float values
+
+        :param p: (list) a vector of tuples of float values
+        :param q: (list) a vector of tuples of float values
+        :raises: VectorsError: p or q is not a vector of probabilities
 
         """
-        if sppasKappa.check_vector(p) and sppasKappa.check_vector(q) is False:
+        if sppasKappa.check_vector(p) is False or sppasKappa.check_vector(q) is False:
             raise VectorsError
         self._p = p
         self._q = q
 
     # -----------------------------------------------------------------------
 
-    def sqv(self):
-        """Estimate the Euclidian distance between two vectors.
+    def sqv(self) -> float:
+        """Estimate the squared Euclidian distance between the two vectors.
 
-        :returns: v
+        :raises: VectorsError: p and q do not have the same length
+        :return: (float)
 
         """
         if len(self._p) != len(self._q):
@@ -127,10 +132,12 @@ class sppasKappa(object):
 
     # -----------------------------------------------------------------------
 
-    def sqm(self):
-        """Estimate the Euclidian distance between two vectors.
+    def sqm(self) -> tuple:
+        """Estimate the squared Euclidian distances of rows and columns.
 
-        :returns: row, col
+        :raises: VectorsError: p and q do not have the same length
+        :raises: EuclidianDistanceError: Rows and columns have different sums
+        :return: (tuple) List of distances of rows, list of distances of columns
 
         """
         if len(self._p) != len(self._q):
@@ -144,32 +151,37 @@ class sppasKappa(object):
         for y in self._q:
             col.append(sum(sq(y, x) for x in self._p))
 
-        if sum(row) != sum(col):
+        # The same values are added in a different order: the rounding errors differ
+        if math.isclose(sum(row), sum(col), rel_tol=0.000001, abs_tol=0.000001) is False:
             raise EuclidianDistanceError
 
         return row, col
 
     # -----------------------------------------------------------------------
 
-    def check(self):
+    def check(self) -> bool:
         """Check if the given p and q vectors are correct to be used.
 
-        :returns: bool
+        :return: (bool)
 
         """
         return sppasKappa.check_vector(self._p) and sppasKappa.check_vector(self._q)
 
     # -----------------------------------------------------------------------
 
-    def evaluate(self):
+    def evaluate(self) -> float:
         """Estimate the Cohen's Kappa between two lists of tuples p and q.
 
         The tuple size corresponds to the number of categories, each value is
         the score assigned to each category for a given sample.
 
-        :returns: float value
+        :raises: VectorsError: There is no data, or p and q do not have the same length
+        :return: (float)
 
         """
+        if len(self._p) == 0:
+            raise VectorsError
+
         v = self.sqv() / float(len(self._p))
         row, col = self.sqm()
 
@@ -182,10 +194,11 @@ class sppasKappa(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def check_vector(v):
+    def check_vector(v: list) -> bool:
         """Check if the vector is correct to be used.
 
-        :param v: a vector of tuples of probabilities.
+        :param v: (list) a vector of tuples of probabilities
+        :return: (bool)
 
         """
         # Must contain data!
@@ -195,7 +208,7 @@ class sppasKappa(object):
         for t in v:
 
             # Must contain tuples only.
-            if not type(t) is tuple:
+            if isinstance(t, tuple) is False:
                 return False
 
             # All tuples have the same size (more than 1).

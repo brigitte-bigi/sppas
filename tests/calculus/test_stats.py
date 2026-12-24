@@ -40,17 +40,21 @@
 """
 
 import unittest
+import random
+import statistics
 
-from sppas.src.calculus.stats.central import fsum, fmult, fmin, fmax, fmean, fgeometricmean, fharmonicmean
-from sppas.src.calculus.stats.variability import lvariance, lunbiasedvariance
+from sppas.src.calculus.stats.central import fsum, fmult, fmin, fmax, fmean, fmedian, fgeometricmean, fharmonicmean
+from sppas.src.calculus.stats.descriptivesstats import sppasDescriptiveStatistics
+from sppas.src.calculus.stats.variability import lvariance, lunbiasedvariance, lstdev, lunbiasedstdev
+from sppas.src.calculus.stats.variability import lsterr, lz, lzs, rPVI, nPVI
 from sppas.src.calculus.stats.variability import lcovariance, lunbiasedcovariance
+from sppas.src.calculus.stats.moment import lmoment, lvariation, lskew, lkurtosis
 from sppas.src.calculus.stats.frequency import freq, percent, percentile, quantile
+from sppas.src.calculus.stats.frequency import hapax, occranks, ranks, zipf, tfidf
 from sppas.src.calculus.stats.linregress import tga_linear_regression, tansey_linear_regression
-from sppas.src.calculus.stats.linregress import gradient_descent, gradient_descent_linear_regression, compute_error_for_line_given_points
-
-# TODO: test the followings: lmoment, lvariation, lskew, lkurtosis, lvariance, lstdev, lz, rPVI, nPVI
-# from ..stats.moment import lmoment, lvariation, lskew, lkurtosis
-# from ..stats.variability import lvariance, lstdev, lz, rPVI, nPVI
+from sppas.src.calculus.stats.linregress import gradient_descent, gradient_descent_linear_regression
+from sppas.src.calculus.stats.linregress import compute_error_for_line_given_points, step_gradient
+from sppas.src.calculus.calculusexc import EmptyError, ProbabilityError
 
 # ---------------------------------------------------------------------------
 
@@ -82,10 +86,29 @@ class TestStats(unittest.TestCase):
         self.assertEqual(round(qua, 2), 26.0)
 
     def test_moment(self):
-        pass
+        items = [2., 4., 4., 4., 5., 5., 7., 9.]
+        self.assertEqual(0., lmoment(items))
+        self.assertEqual(4., lmoment(items, 2))
+        self.assertEqual(5.25, lmoment(items, 3))
+        self.assertEqual(44.5, lmoment(items, 4))
+        self.assertEqual(5.25 / 8., lskew(items))
+        self.assertEqual(44.5 / 16., lkurtosis(items))
+        self.assertEqual(40., lvariation(items))
+        self.assertEqual(0., lvariation([-1., 1.]))
+        self.assertEqual(0., lskew([1., 2., 3.]))
+        self.assertLess(lskew([-9., 1., 2.]), 0.)
 
     def test_variability(self):
-        pass
+        items = [2., 4., 4., 4., 5., 5., 7., 9.]
+        self.assertEqual(4., lvariance(items))
+        self.assertEqual(2., lstdev(items))
+        self.assertAlmostEqual(32. / 7., lunbiasedvariance(items))
+        self.assertAlmostEqual((32. / 7.) ** 0.5, lunbiasedstdev(items))
+        self.assertAlmostEqual(2. / (8. ** 0.5), lsterr(items))
+        self.assertEqual(-1.5, lz(items, 2.))
+        self.assertEqual(2.5, lz(items, 10.))
+        self.assertEqual([-1.5, -0.5, -0.5, -0.5, 0., 0., 1., 2.], lzs(items))
+        self.assertEqual(1., rPVI(items))
 
     def test_covariance(self):
         self.assertEqual(list(), lcovariance([[1., 2.]]))
@@ -253,3 +276,276 @@ class TestStats(unittest.TestCase):
         b, m = tansey_linear_regression(list())
         self.assertEqual(b, 0.)
         self.assertEqual(m, 0.)
+
+# ---------------------------------------------------------------------------
+
+
+class TestStatsLikePython(unittest.TestCase):
+    """The same results as the ones of the statistics library of Python."""
+
+    def setUp(self):
+        generator = random.Random(3)
+        self.data = [[generator.uniform(0.01, 5.) for i in range(n)] for n in (2, 3, 4, 7, 50, 51)]
+        self.data.append([3, 1, 2])
+        self.data.append([4, 1, 3, 2])
+        self.data.append([5, 5, 1, 5, 2])
+
+    # -----------------------------------------------------------------------
+
+    def test_stats(self):
+        functions = ((fmean, statistics.mean), (fmedian, statistics.median),
+                     (fharmonicmean, statistics.harmonic_mean), (fgeometricmean, statistics.geometric_mean),
+                     (lvariance, statistics.pvariance), (lunbiasedvariance, statistics.variance),
+                     (lstdev, statistics.pstdev), (lunbiasedstdev, statistics.stdev))
+        for function, expected in functions:
+            for items in self.data:
+                with self.subTest(name=function.__name__, items=items):
+                    before = list(items)
+                    self.assertAlmostEqual(expected(items), function(items))
+                    self.assertEqual(before, items)
+
+    # -----------------------------------------------------------------------
+
+    def test_quantile(self):
+        for items in self.data:
+            expected = statistics.quantiles(items, n=4)
+            if len(items) > 2:
+                for i, value in enumerate(quantile(items)):
+                    self.assertAlmostEqual(expected[i], value)
+
+# ---------------------------------------------------------------------------
+
+
+class TestStatsLimits(unittest.TestCase):
+    """Empty lists, only one value, the same value several times, zeros."""
+
+    def test_no_data(self):
+        for function in (fsum, fmean, fmedian, fmin, fmax, fgeometricmean, fharmonicmean, lvariance,
+                         lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation, lskew, lkurtosis,
+                         rPVI, nPVI):
+            self.assertEqual(0., function(list()), function.__name__)
+        self.assertEqual(list(), lzs(list()))
+        self.assertEqual(0., lz(list(), 3.))
+        self.assertEqual(0., lmoment(list(), 2))
+        with self.assertRaises(TypeError):
+            fmult(list())
+
+    # -----------------------------------------------------------------------
+
+    def test_one_value(self):
+        for function in (fsum, fmult, fmean, fmedian, fmin, fmax, fgeometricmean, fharmonicmean):
+            self.assertEqual(4., function([4]), function.__name__)
+        for function in (lvariance, lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation, lskew,
+                         lkurtosis, rPVI, nPVI):
+            self.assertEqual(0., function([4]), function.__name__)
+        self.assertEqual([0.], lzs([4]))
+        self.assertEqual(0., lz([4], 3.))
+
+    # -----------------------------------------------------------------------
+
+    def test_same_values(self):
+        """There is no dispersion, and no rounding error."""
+        for value in (0., 0.1, 0.7, 3):
+            for n in range(2, 12):
+                items = [value] * n
+                self.assertEqual(value, fmean(items))
+                self.assertIsInstance(fmean(items), float)
+                for function in (lvariance, lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation,
+                                 lskew, lkurtosis, rPVI, nPVI):
+                    self.assertEqual(0., function(items), function.__name__)
+                self.assertEqual([0.] * n, lzs(items))
+                self.assertEqual(0., lz(items, value))
+                self.assertEqual([[0., 0.], [0., 0.]], lcovariance([(value, value)] * n))
+
+    # -----------------------------------------------------------------------
+
+    def test_two_values(self):
+        self.assertEqual(1., lvariance([1, 3]))
+        self.assertEqual(2., lunbiasedvariance([1, 3]))
+        self.assertEqual(1., lstdev([1, 3]))
+        self.assertAlmostEqual(2. ** 0.5, lunbiasedstdev([1, 3]))
+        self.assertAlmostEqual(0.5 ** 0.5, lsterr([1, 3]))
+        self.assertEqual([-1., 1.], lzs([1, 3]))
+        self.assertEqual(3., lz([1, 3], 5))
+        self.assertEqual([[1., 2.], [2., 4.]], lcovariance([[1, 2], [3, 6]]))
+        self.assertEqual([[2., 4.], [4., 8.]], lunbiasedcovariance([[1, 2], [3, 6]]))
+
+    # -----------------------------------------------------------------------
+
+    def test_covariance_error(self):
+        with self.assertRaises(ValueError) as e:
+            lcovariance([[1., 2.], [3.]])
+        self.assertEqual("Expected vectors of dimension 2. Got 1 instead.", str(e.exception))
+
+    # -----------------------------------------------------------------------
+
+    def test_pvi(self):
+        self.assertEqual(2., rPVI([1, 3]))
+        self.assertEqual(100., nPVI([1, 3]))
+        self.assertAlmostEqual(100. * (1. + 2. * 2. / 4.) / 2., nPVI([1, 3, 1]))
+        self.assertEqual(100., nPVI([0., 0., 1.]))
+        self.assertEqual(nPVI([1, 2, 5]), nPVI([-1, -2, -5]))
+        with self.assertRaises(ZeroDivisionError):
+            nPVI([-1, 1])
+
+    # -----------------------------------------------------------------------
+
+    def test_means(self):
+        self.assertEqual(0., fharmonicmean([2, 0, 5]))
+        self.assertEqual(0., fgeometricmean([2, 0, 5]))
+        with self.assertRaises(ValueError) as e:
+            fgeometricmean([2, -1, 5])
+        self.assertIn("negative", str(e.exception))
+
+# ---------------------------------------------------------------------------
+
+
+class TestFrequency(unittest.TestCase):
+
+    def setUp(self):
+        self.items = [15, 20, 40, 35, 50]
+
+    # -----------------------------------------------------------------------
+
+    def test_percentile(self):
+        self.assertEqual([17.5, 35., 45.], percentile(self.items))
+        self.assertEqual([15, 17.5, 35., 45., 50], percentile(self.items, (0, 25, 50, 75, 100)))
+        self.assertEqual(35., percentile(self.items, 50))
+        self.assertEqual(list(), percentile(self.items, ()))
+        self.assertEqual([15, 20, 40, 35, 50], self.items)
+
+    # -----------------------------------------------------------------------
+
+    def test_quantile(self):
+        self.assertEqual([17.5, 35., 45.], quantile(self.items))
+        self.assertEqual([17.5, 45.], quantile(self.items, [0.25, 0.75]))
+        self.assertEqual([17.5, 45.], quantile(self.items, (x / 4. for x in (1, 3))))
+        self.assertEqual([15, 50], quantile(self.items, (0, 1)))
+        self.assertEqual(15, quantile(self.items, 0.1))
+        self.assertEqual(50, quantile(self.items, 0.9))
+
+    # -----------------------------------------------------------------------
+
+    def test_not_sorted(self):
+        """The list is used as it is given."""
+        self.assertEqual(40., quantile(self.items, 0.5, sort=False))
+        self.assertEqual(40., percentile(self.items, 50, sort=False))
+        self.assertEqual([40.], percentile(self.items, (50,), sort=False))
+
+    # -----------------------------------------------------------------------
+
+    def test_errors(self):
+        with self.assertRaises(EmptyError):
+            quantile(list(), 0.5)
+        with self.assertRaises(EmptyError):
+            percentile(list())
+        for wrong in (-0.1, 1.1):
+            for q in (wrong, (0.5, wrong)):
+                with self.assertRaises(ProbabilityError) as e:
+                    quantile(self.items, q)
+                self.assertIn(str(wrong), str(e.exception))
+
+    # -----------------------------------------------------------------------
+
+    def test_freq_of_an_empty_list(self):
+        self.assertEqual(0., freq(list(), "a"))
+        self.assertEqual(0., percent(list(), "a"))
+
+    # -----------------------------------------------------------------------
+
+    def test_ranks(self):
+        counter = {"a": 5, "b": 1, "c": 3, "d": 1, "e": 5}
+        self.assertEqual(["b", "d"], hapax(counter))
+        self.assertEqual({5: 1, 3: 2, 1: 3}, occranks(counter))
+        dict_ranks = ranks(counter)
+        self.assertEqual({"a": 1, "e": 1, "c": 2, "b": 3, "d": 3}, dict_ranks)
+        self.assertEqual(0.1, zipf(dict_ranks, "a"))
+        self.assertEqual(0.05, zipf(dict_ranks, "c"))
+        self.assertEqual(-1, zipf(dict_ranks, "z"))
+
+    # -----------------------------------------------------------------------
+
+    def test_tfidf(self):
+        documents = [["a", "b", "a"], ["b", "c"], ["b", "b", "d"]]
+        self.assertEqual(0., tfidf(documents, "b"))
+        self.assertAlmostEqual(0.25 * 1.0986123, tfidf(documents, "a"))
+        self.assertEqual(0., tfidf(documents, "z"))
+        self.assertEqual(0., tfidf(list(), "a"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestLinearRegression(unittest.TestCase):
+
+    REGRESSIONS = (tga_linear_regression, tansey_linear_regression)
+
+    def test_line(self):
+        for regression in self.REGRESSIONS:
+            b, m = regression([(0, 5), (1, 3), (2, 1), (4, -3)])
+            self.assertAlmostEqual(5., b)
+            self.assertAlmostEqual(-2., m)
+            b, m = regression([(1, 1), (2, 3), (3, 2)])
+            self.assertAlmostEqual(1., b)
+            self.assertAlmostEqual(0.5, m)
+
+    # -----------------------------------------------------------------------
+
+    def test_same_x(self):
+        """Only one point, or a vertical line."""
+        for regression in self.REGRESSIONS:
+            self.assertEqual((2., 0.), regression([(1, 2)]))
+            for x in (0., 0.1, 0.7, 3):
+                self.assertEqual((4., 0.), regression([(x, 2.), (x, 3.), (x, 7.)]))
+
+    # -----------------------------------------------------------------------
+
+    def test_no_point(self):
+        self.assertEqual((0., 0.), gradient_descent(list(), 1., 2., 0.1, 10))
+        self.assertEqual((0., 0.), gradient_descent_linear_regression(list()))
+        self.assertEqual(0., compute_error_for_line_given_points(1., 2., list()))
+
+    # -----------------------------------------------------------------------
+
+    def test_gradient(self):
+        points = [(0., 1.), (1., 3.)]
+        self.assertEqual(0., compute_error_for_line_given_points(1., 2., points))
+        self.assertEqual(5., compute_error_for_line_given_points(0., 0., points))
+        # the partial derivatives are -4 for b and -3 for m
+        b, m = step_gradient(0., 0., points, 0.1)
+        self.assertAlmostEqual(0.4, b)
+        self.assertAlmostEqual(0.3, m)
+        self.assertEqual((b, m), gradient_descent(points, 0., 0., 0.1, 1))
+        b, m = gradient_descent(points, 0., 0., 0.1, 1000)
+        self.assertAlmostEqual(1., b)
+        self.assertAlmostEqual(2., m)
+        b, m = gradient_descent_linear_regression(points, num_iterations=1)
+        self.assertAlmostEqual(0.0004, b)
+        self.assertAlmostEqual(0.0003, m)
+
+# ---------------------------------------------------------------------------
+
+
+class TestDescriptiveStatistics(unittest.TestCase):
+
+    def setUp(self):
+        self.stats = sppasDescriptiveStatistics({"apples": [4, 1, 3], "peers": [2, 2], "none": list()})
+
+    # -----------------------------------------------------------------------
+
+    def test_statistics(self):
+        self.assertEqual({"apples": 3, "peers": 2, "none": 0}, self.stats.len())
+        self.assertEqual({"apples": 8., "peers": 4., "none": 0.}, self.stats.total())
+        self.assertEqual({"apples": 1, "peers": 2, "none": 0.}, self.stats.min())
+        self.assertEqual({"apples": 4, "peers": 2, "none": 0.}, self.stats.max())
+        self.assertEqual({"apples": 8. / 3., "peers": 2., "none": 0.}, self.stats.mean())
+        self.assertEqual({"apples": 3, "peers": 2., "none": 0.}, self.stats.median())
+
+    # -----------------------------------------------------------------------
+
+    def test_dispersion(self):
+        items = [4, 1, 3]
+        for result, function in ((self.stats.variance(), lvariance), (self.stats.stdev(), lstdev),
+                                 (self.stats.coefvariation(), lvariation)):
+            self.assertEqual({"apples": function(items), "peers": 0., "none": 0.}, result)
+            self.assertGreater(result["apples"], 0.)
+        self.assertEqual({"apples": lzs(items), "peers": [0., 0.], "none": list()}, self.stats.zscore())

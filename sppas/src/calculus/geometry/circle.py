@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -65,9 +65,11 @@ def observed_angle(a: tuple, b: tuple) -> int:
     - opposite = [AS1]
     - sinus(any_angle) = opposite / hypotenuse, so sinus(alpha) = AS1 / S0S1
 
-    :param a: (tuple(int, int)) S0 x-axis coordinate
-    :param b: (tuple(int, int)) S1 x-axis coordinate
-    :return: (int) Angle in degrees in the unit circle
+    :param a: (tuple(int, int)) S0 coordinates
+    :param b: (tuple(int, int)) S1 coordinates
+    :raises: VectorsError: The points do not have the same dimension
+    :raises: ZeroDivisionError: S0 and S1 are the same point
+    :return: (int) Angle in degrees in the unit circle, ranging -180..180
 
     Angle value is given relatively to the horizontal axis, like in the
     following unit circle:
@@ -86,14 +88,10 @@ def observed_angle(a: tuple, b: tuple) -> int:
 
     x0, y0 = a
     x1, y1 = b
-    # test types
-    try:
-        x0 = int(x0)
-        y0 = int(y0)
-        x1 = int(x1)
-        y1 = int(y1)
-    except:
-        raise
+    x0 = int(x0)
+    y0 = int(y0)
+    x1 = int(x1)
+    y1 = int(y1)
 
     # Hypotenuse is S0-S1 euclidian distance
     hypotenuse = euclidian((x0, y0), (x1, y1))
@@ -118,4 +116,4 @@ def observed_angle(a: tuple, b: tuple) -> int:
             # S0 is at left / S1 is at right
             return int(round(-angle, 0))
         else:
-            return int(round(-angle, 0)) - 180
+            return int(round(angle, 0)) - 180

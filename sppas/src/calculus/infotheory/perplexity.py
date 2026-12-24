@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -65,33 +65,34 @@ class sppasPerplexity(object):
     facing one. The higher perplexity, the better model.
 
     A model is represented as a distribution of probabilities: the key is
-    representing the symbol and the value is the the probability.
+    representing the symbol and the value is the probability. The key of an
+    n-gram is made of its symbols, separated by a space.
 
-    >>>model = dict()
-    >>>model["peer"] = 0.1
-    >>>model["pineapple"] = 0.2
-    >>>model["tomato"] = 0.3
-    >>>model["apple"] = 0.4
-    >>>pp = sppasPerplexity(model)
+    >>> model = dict()
+    >>> model["peer"] = 0.1
+    >>> model["pineapple"] = 0.2
+    >>> model["tomato"] = 0.3
+    >>> model["apple"] = 0.4
+    >>> pp = sppasPerplexity(model)
 
     The observation on which the perplexity must be estimated on is
     represented as a list:
-    >>>observed=['apple', 'pineapple', 'apple', 'peer']
-    >>>pp.eval_perplexity(observed)
-    >>>3.61531387398
+    >>> observed = ['apple', 'pineapple', 'apple', 'peer']
+    >>> round(pp.eval_pp(observed), 5)
+    3.61531
 
     A higher adequacy between the model and the observed sequence implies an
     higher perplexity value:
-    >>>observed=['apple', 'pineapple', 'apple', 'tomato']
-    >>>pp.eval_perplexity(observed)
-    >>>4.12106658324
+    >>> observed = ['apple', 'pineapple', 'apple', 'tomato']
+    >>> round(pp.eval_pp(observed), 5)
+    4.12107
 
     It is possible that an observed item isn't in the model... Then, the
     perplexity value is lower (because of an higher entropy). An epsilon
     probability is assigned to missing symbols.
-    >>>observed=['apple', 'grapefruit', 'apple', 'peer']
-    >>>pp.eval_perplexity(observed)
-    >>>2.62034217479
+    >>> observed = ['apple', 'grapefruit', 'apple', 'peer']
+    >>> round(pp.eval_pp(observed), 5)
+    2.62034
 
     """
 
@@ -99,11 +100,15 @@ class sppasPerplexity(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, model, ngram=1):
-        """Create a Perplexity instance with a list of symbols.
+    def __init__(self, model: dict, ngram: int = 1):
+        """Create a Perplexity instance with a model.
 
         :param model: (dict) a dictionary with key=item, value=probability
-        :param ngram: (int) the n value, in the range 1..8
+        :param ngram: (int) the n value, in the range 1..MAX_NGRAM
+        :raises: EmptyError: The model is empty
+        :raises: ProbabilityError: A value of the model is not a probability
+        :raises: SumProbabilityError: The probabilities do not sum to 1
+        :raises: InsideIntervalError: The n value is out of range
 
         """
         self._model = dict()
@@ -115,14 +120,14 @@ class sppasPerplexity(object):
 
     # -----------------------------------------------------------------------
 
-    def set_epsilon(self, eps=0.):
+    def set_epsilon(self, eps: float = 0.) -> None:
         """Set a value for epsilon.
 
         This value must be significantly lower than the minimum value in the
-        model.
+        model. If eps is set to 0, a default value will be assigned.
 
-        :param eps: (float) new epsilon value.
-        If eps is set to 0, a default value will be assigned.
+        :param eps: (float) new epsilon value, ranging 0..0.1
+        :raises: InsideIntervalError: Epsilon is out of range
 
         """
         eps = float(eps)
@@ -130,8 +135,8 @@ class sppasPerplexity(object):
             raise InsideIntervalError(eps, 0., 0.1)
 
         if self._model is not None:
-            # Find the minimum...
-            p_min = round(min(proba for proba in self._model.values()), 6)
+            # Find the minimum of the symbols the model knows
+            p_min = round(min(proba for proba in self._model.values() if proba > 0.), 6)
             if eps > p_min/2.:
                 eps = p_min/3.
 
@@ -142,13 +147,15 @@ class sppasPerplexity(object):
 
     # -----------------------------------------------------------------------
 
-    def set_model(self, model):
+    def set_model(self, model: dict) -> None:
         """Set the probability distribution to the model.
 
         Notice that the epsilon value is re-assigned.
 
-        :param model: (dict) Dictionary with symbols as keys and values as
-        probabilities.
+        :param model: (dict) a dictionary with key=item, value=probability
+        :raises: EmptyError: The model is empty
+        :raises: ProbabilityError: A value of the model is not a probability
+        :raises: SumProbabilityError: The probabilities do not sum to 1
 
         """
         # check the model before assigning to the member
@@ -168,10 +175,11 @@ class sppasPerplexity(object):
 
     # -----------------------------------------------------------------------
 
-    def set_ngram(self, n):
+    def set_ngram(self, n: int) -> None:
         """Set the n value of n-grams.
 
-        :param n: (int) Value ranging from 1 to MAX_GRAM
+        :param n: (int) Value ranging 1..MAX_NGRAM
+        :raises: InsideIntervalError: n is out of range
 
         """
         n = int(n)
@@ -182,10 +190,14 @@ class sppasPerplexity(object):
 
     # -----------------------------------------------------------------------
 
-    def eval_pp(self, symbols):
+    def eval_pp(self, symbols: list) -> float:
         """Estimate the perplexity of a list of symbols.
 
-        :returns: float value
+        A symbol whose probability is 0 in the model is unknown, like a symbol
+        which is not in the model: its probability is epsilon.
+
+        :param symbols: (list) The observed symbols (str)
+        :return: (float)
 
         """
         exr = symbols_to_items(symbols, self._ngram)
@@ -194,7 +206,9 @@ class sppasPerplexity(object):
         for symbol, occurrences in exr.items():
 
             real_symbol = " ".join(symbol).strip()
-            probability = self._model.get(real_symbol, self._epsilon)
+            probability = self._model.get(real_symbol, 0.)
+            if probability == 0.:
+                probability = self._epsilon
             self_information = log2(1.0/probability)
 
             entropy += ((probability * self_information) * occurrences)

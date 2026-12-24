@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,13 +43,15 @@ where m is slope, b is y-intercept.
 
 """
 
+from __future__ import annotations
+
 from .central import fmean
 from .central import fsum
 
 # ---------------------------------------------------------------------------
 
 
-def compute_error_for_line_given_points(b, m, points):
+def compute_error_for_line_given_points(b: float, m: float, points: list) -> float:
     """Error function (also called a cost function).
 
     It measures how "good" a given line is.
@@ -63,7 +65,15 @@ def compute_error_for_line_given_points(b, m, points):
     Lines that fit our data better (where better is defined by our error
     function) will result in lower error values.
 
+    :param b: (float) intercept of the line
+    :param m: (float) slope of the line
+    :param points: (list) tuples (x,y) of float values
+    :return: (float) mean of the square distances, 0 if there is no point
+
     """
+    if len(points) == 0:
+        return 0.
+
     total_error = 0
     for x, y in points:
         total_error += (y - (m * x + b)) ** 2
@@ -72,7 +82,7 @@ def compute_error_for_line_given_points(b, m, points):
 # ---------------------------------------------------------------------------
 
 
-def step_gradient(b_current, m_current, points, learning_rate):
+def step_gradient(b_current: float, m_current: float, points: list, learning_rate: float) -> list:
     """One step of a gradient linear regression.
 
     To run gradient descent on an error function, we first need to compute
@@ -89,6 +99,12 @@ def step_gradient(b_current, m_current, points, learning_rate):
     the minimum. However, if we take small steps, it will require many
     iterations to arrive at the minimum.
 
+    :param b_current: (float) current intercept
+    :param m_current: (float) current slope
+    :param points: (list) tuples (x,y) of float values, with at least one point
+    :param learning_rate: (float)
+    :return: (list) new intercept, new slope
+
     """
     b_gradient = 0
     m_gradient = 0
@@ -104,8 +120,8 @@ def step_gradient(b_current, m_current, points, learning_rate):
 # ---------------------------------------------------------------------------
 
 
-def gradient_descent(points,
-                     starting_b, starting_m, learning_rate, num_iterations):
+def gradient_descent(points: list, starting_b: float, starting_m: float,
+                     learning_rate: float, num_iterations: int) -> tuple:
     """Gradient descent is an algorithm that minimizes functions.
 
     Given a function defined by a set of parameters, gradient descent starts
@@ -114,16 +130,16 @@ def gradient_descent(points,
     is achieved using calculus, taking steps in the negative direction of
     the function gradient.
 
-    :param points: a list of tuples (x,y) of float values.
-    :param starting_b: (float)
-    :param starting_m: (float)
+    :param points: (list) tuples (x,y) of float values
+    :param starting_b: (float) initial intercept
+    :param starting_m: (float) initial slope
     :param learning_rate: (float)
     :param num_iterations: (int)
-    :returns: intercept, slope
+    :return: (tuple) intercept, slope
 
     """
     if len(points) == 0:
-        return 0.
+        return 0., 0.
     b = starting_b
     m = starting_m
     for i in range(num_iterations):
@@ -134,20 +150,20 @@ def gradient_descent(points,
 # ---------------------------------------------------------------------------
 
 
-def gradient_descent_linear_regression(points, num_iterations=50000):
+def gradient_descent_linear_regression(points: list, num_iterations: int = 50000) -> tuple:
     """Gradient descent method for linear regression.
 
     adapted from:
     http://spin.atomicobject.com/2014/06/24/gradient-descent-linear-regression/
 
-    :param points: a list of tuples (x,y) of float values.
+    :param points: (list) tuples (x,y) of float values
     :param num_iterations: (int)
-    :returns: intercept, slope
+    :return: (tuple) intercept, slope
 
     """
     g = gradient_descent(points,
-                         starting_b=0.,  # initial y-intercept guess
-                         starting_m=0.,  # initial slope guess
+                         starting_b=0.,
+                         starting_m=0.,
                          learning_rate=0.0001,
                          num_iterations=num_iterations)
     return g
@@ -155,13 +171,15 @@ def gradient_descent_linear_regression(points, num_iterations=50000):
 # ---------------------------------------------------------------------------
 
 
-def tga_linear_regression(points):
+def tga_linear_regression(points: list) -> tuple:
     """Linear regression as proposed in TGA, by Dafydd Gibbon.
 
     http://wwwhomes.uni-bielefeld.de/gibbon/TGA/
 
-    :param points: a list of tuples (x,y) of float values.
-    :returns: intercept, slope
+    The slope is 0 if all the points have the same x.
+
+    :param points: (list) tuples (x,y) of float values
+    :return: (tuple) intercept, slope
 
     """
     if len(points) == 0:
@@ -179,12 +197,12 @@ def tga_linear_regression(points):
         xy_sum += (dx*dy)
         xsq_sum += (dx*dx)
 
-    # Intercept
+    # Slope
     m = xy_sum
     if xsq_sum != 0:
         m = xy_sum / xsq_sum
 
-    # Slope
+    # Intercept
     b = mean_y - m * mean_x
 
     return b, m
@@ -192,7 +210,7 @@ def tga_linear_regression(points):
 # ---------------------------------------------------------------------------
 
 
-def tansey_linear_regression(points):
+def tansey_linear_regression(points: list) -> tuple:
     """Linear regression, as proposed in AnnotationPro.
 
     http://annotationpro.org/
@@ -200,8 +218,10 @@ def tansey_linear_regression(points):
     Translated from C# code from here:
     https://gist.github.com/tansey/1375526
 
-    :param points: a list of tuples (x,y) of float values.
-    :return: intercept, slope
+    The slope is 0 if all the points have the same x.
+
+    :param points: (list) tuples (x,y) of float values
+    :return: (tuple) intercept, slope
 
     """
     if len(points) == 0:
@@ -219,6 +239,10 @@ def tansey_linear_regression(points):
     sum_y = fsum([y for x, y in points])
     mean_x = fmean([x for x, y in points])
     mean_y = fmean([y for x, y in points])
+
+    # Rounding errors could make ssx different from 0
+    if min(x for x, y in points) == max(x for x, y in points):
+        return mean_y, 0.
 
     ssx = sum_x_sq - ((sum_x*sum_x) / n)
     sco = sum_codeviates - ((sum_x * sum_y) / n)

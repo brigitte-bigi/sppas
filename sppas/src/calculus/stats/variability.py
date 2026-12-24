@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import math
 
 from .central import fmean
@@ -47,14 +48,14 @@ from .central import fsum
 # ----------------------------------------------------------------------------
 
 
-def lunbiasedvariance(items):
+def lunbiasedvariance(items: list) -> float:
     """Calculate the unbiased sample variance of the data values, for a sample.
 
     It means that the estimation is using N-1 for the denominator.
     The variance is a measure of dispersion near the mean.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) < 2:
@@ -66,14 +67,14 @@ def lunbiasedvariance(items):
 # ----------------------------------------------------------------------------
 
 
-def lvariance(items):
+def lvariance(items: list) -> float:
     """Calculate the variance of the data values, for a population.
 
     It means that the estimation is using N for the denominator.
     The variance is a measure of dispersion near the mean.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) < 2:
@@ -85,7 +86,7 @@ def lvariance(items):
 # ----------------------------------------------------------------------------
 
 
-def lunbiasedcovariance(vectors):
+def lunbiasedcovariance(vectors: list) -> list:
     """Calculate the covariance matrix of the data vectors, for a sample.
 
     It means that the estimation is using N-1 for the denominator, like the
@@ -94,7 +95,7 @@ def lunbiasedcovariance(vectors):
 
     :param vectors: (list) list of lists of data values
     :raises: ValueError: Vectors are not all of the same dimension
-    :returns: (list) 2D list of float values
+    :return: (list) 2D list of float values
 
     """
     if len(vectors) < 2:
@@ -113,7 +114,7 @@ def lunbiasedcovariance(vectors):
 # ----------------------------------------------------------------------------
 
 
-def lcovariance(vectors):
+def lcovariance(vectors: list) -> list:
     """Calculate the covariance matrix of the data vectors, for a population.
 
     It means that the estimation is using N for the denominator, like the
@@ -124,7 +125,7 @@ def lcovariance(vectors):
 
     :param vectors: (list) list of lists of data values
     :raises: ValueError: Vectors are not all of the same dimension
-    :returns: (list) 2D list of float values
+    :return: (list) 2D list of float values
 
     """
     if len(vectors) < 2:
@@ -150,13 +151,13 @@ def lcovariance(vectors):
 # ----------------------------------------------------------------------------
 
 
-def lunbiasedstdev(items):
+def lunbiasedstdev(items: list) -> float:
     """Calculate the standard deviation of the data values, for a sample.
 
     The standard deviation is the positive square root of the variance.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) < 2:
@@ -167,13 +168,13 @@ def lunbiasedstdev(items):
 # ----------------------------------------------------------------------------
 
 
-def lstdev(items):
+def lstdev(items: list) -> float:
     """Calculate the standard deviation of the data values, for a population.
 
     The standard deviation is the positive square root of the variance.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) < 2:
@@ -184,55 +185,69 @@ def lstdev(items):
 # ----------------------------------------------------------------------------
 
 
-def lsterr(items):
+def lsterr(items: list) -> float:
     """Calculate the standard error of the data values.
 
     :param items: (list) list of data values
-    :returns: (float)
-
-    """
-    return lstdev(items) / float(math.sqrt(len(items)))
-
-# ----------------------------------------------------------------------------
-
-
-def lz(items, score):
-    """Calculate the z-score for a given input score.
-
-    given that score and the data values from which that score came.
-
-    The z-score determines the relative location of a data value.
-
-    :param items: (list) list of data values
-    :param score: (float) a score of any items
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) < 2:
         return 0.
 
-    return (score - fmean(items)) / lstdev(items)
+    return lstdev(items) / float(math.sqrt(len(items)))
 
 # ----------------------------------------------------------------------------
 
 
-def lzs(items):
+def lz(items: list, score: float) -> float:
+    """Calculate the z-score for a given input score.
+
+    given that score and the data values from which that score came.
+
+    The z-score determines the relative location of a data value. It is 0 if
+    all the data values are the same.
+
+    :param items: (list) list of data values
+    :param score: (float) a score of any items
+    :return: (float)
+
+    """
+    if len(items) < 2:
+        return 0.
+
+    stdev = lstdev(items)
+    if stdev == 0.:
+        return 0.
+
+    return (score - fmean(items)) / stdev
+
+# ----------------------------------------------------------------------------
+
+
+def lzs(items: list) -> list:
     """Calculate a list of z-scores, one for each score in the data values.
 
     :param items: (list) list of data values
-    :returns: (list)
+    :return: (list)
 
     """
-    return [lz(items, i) for i in items]
+    # The mean and the standard deviation are estimated only once
+    mean = fmean(items)
+    stdev = lstdev(items)
+    if stdev == 0.:
+        return [0.] * len(items)
+
+    return [(i - mean) / stdev for i in items]
 
 # ----------------------------------------------------------------------------
 
 
-def rPVI(items):
+def rPVI(items: list) -> float:
     """Calculate the Raw Pairwise Variability Index.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :return: (float)
 
     """
     if len(items) < 2:
@@ -245,11 +260,12 @@ def rPVI(items):
 # ----------------------------------------------------------------------------
 
 
-def nPVI(items):
+def nPVI(items: list) -> float:
     """Calculate the Normalized Pairwise Variability Index.
 
     :param items: (list) list of data values
-    :returns: (float)
+    :raises: ZeroDivisionError: The sum of two consecutive values is 0
+    :return: (float)
 
     """
     if len(items) < 2:
@@ -259,8 +275,9 @@ def nPVI(items):
     for i in range(n):
         d1 = items[i]
         d2 = items[i+1]
-        delta = math.fabs(d1 - d2)
-        meand = (d1 + d2) / 2.
-        sumd += delta / meand
+        # two equal values do not contribute, even if both are zero
+        if d1 != d2:
+            meand = (d1 + d2) / 2.
+            sumd += math.fabs((d1 - d2) / meand)
 
     return 100. * sumd / n

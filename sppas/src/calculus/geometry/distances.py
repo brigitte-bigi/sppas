@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -48,19 +48,20 @@ from ..calculusexc import VectorsError
 # ---------------------------------------------------------------------------
 
 
-def manathan(x, y):
+def manathan(x: tuple, y: tuple) -> float:
     """Estimate the Manathan distance between two tuples.
 
-    :param x: a tuple of float values
-    :param y: a tuple of float values
-    :returns: (float)
+    :param x: (tuple) float values
+    :param y: (tuple) float values
+    :raises: VectorsError: x and y do not have the same length
+    :return: (float)
 
     x and y must have the same length.
 
     >>> x = (1.0, 0.0)
     >>> y = (0.0, 1.0)
     >>> manathan(x, y)
-    >>> 2.0
+    2.0
 
     """
     if len(x) != len(y):
@@ -71,19 +72,20 @@ def manathan(x, y):
 # ---------------------------------------------------------------------------
 
 
-def euclidian(x, y):
+def euclidian(x: tuple, y: tuple) -> float:
     """Estimate the Euclidian distance between two tuples.
 
-    :param x: a tuple of float values
-    :param y: a tuple of float values
-    :returns: (float)
+    :param x: (tuple) float values
+    :param y: (tuple) float values
+    :raises: VectorsError: x and y do not have the same length
+    :return: (float)
 
     x and y must have the same length.
 
     >>> x = (1.0, 0.0)
     >>> y = (0.0, 1.0)
     >>> round(euclidian(x, y), 3)
-    >>> 1.414
+    1.414
 
     """
     if len(x) != len(y):
@@ -94,19 +96,20 @@ def euclidian(x, y):
 # ---------------------------------------------------------------------------
 
 
-def squared_euclidian(x, y):
+def squared_euclidian(x: tuple, y: tuple) -> float:
     """Estimate the Squared Euclidian distance between two tuples.
 
-    :param x: a tuple of float values
-    :param y: a tuple of float values
-    :returns: (float)
+    :param x: (tuple) float values
+    :param y: (tuple) float values
+    :raises: VectorsError: x and y do not have the same length
+    :return: (float)
 
     x and y must have the same length.
 
     >>> x = (1.0, 0.0)
     >>> y = (0.0, 1.0)
     >>> squared_euclidian(x, y)
-    >>> 2.0
+    2.0
 
     """
     if len(x) != len(y):
@@ -117,20 +120,21 @@ def squared_euclidian(x, y):
 # ---------------------------------------------------------------------------
 
 
-def minkowski(x, y, p=2):
+def minkowski(x: tuple, y: tuple, p: float = 2) -> float:
     """Estimate the Minkowski distance between two tuples.
 
-    :param x: a tuple of float values
-    :param y: a tuple of float values
-    :param p: power value (p=2 corresponds to the euclidian distance)
-    :returns: (float)
+    :param x: (tuple) float values
+    :param y: (tuple) float values
+    :param p: (float) Power value (p=2 corresponds to the euclidian distance)
+    :raises: VectorsError: x and y do not have the same length
+    :return: (float)
 
     x and y must have the same length.
 
     >>> x = (1.0, 0.0)
     >>> y = (0.0, 1.0)
     >>> round(minkowski(x, y), 3)
-    >>> 1.414
+    1.414
 
     """
     if len(x) != len(y):
@@ -138,18 +142,20 @@ def minkowski(x, y, p=2):
 
     summ = 0.
     for (a, b) in zip(x, y):
-        summ += pow((a-b), p)
+        summ += pow(abs(a-b), p)
 
     return pow(summ, 1./p)
 
 # ---------------------------------------------------------------------------
 
 
-def chi_squared(x, y):
+def chi_squared(x: tuple, y: tuple) -> float:
     """Estimate the Chi-squared distance between two tuples.
 
-    :param x: a tuple of float values
-    :param y: a tuple of float values
+    :param x: (tuple) float values
+    :param y: (tuple) float values
+    :raises: VectorsError: x and y do not have the same length
+    :raises: ZeroDivisionError: The sum of two different values is 0
     :return: (float)
 
     x and y must have the same length.
@@ -157,7 +163,7 @@ def chi_squared(x, y):
     >>> x = (1.0, 0.0)
     >>> y = (0.0, 1.0)
     >>> round(chi_squared(x, y), 3)
-    >>> 1.414
+    1.414
 
     """
     if len(x) != len(y):
@@ -165,32 +171,38 @@ def chi_squared(x, y):
 
     summ = 0.
     for (a, b) in zip(x, y):
-        summ += (float((a-b)**2) / float((a+b)))
+        # two equal values do not contribute, even if their sum is zero
+        if a != b:
+            summ += (float((a-b)**2) / float((a+b)))
 
     return pow(summ, 0.5)
 
 # ---------------------------------------------------------------------------
 
 
-def mahalanobis(x, y, covariance):
+def mahalanobis(x: tuple, y: tuple, covariance: list) -> float:
     """Estimate the Mahalanobis distance between two tuples.
 
-    :param x: a tuple of float values
-    :param y: a tuple of float values
-    :param covariance: a 2D list representing the covariance matrix
+    :param x: (tuple) float values
+    :param y: (tuple) float values
+    :param covariance: (list) 2D list representing the covariance matrix
+    :raises: VectorsError: x, y and covariance do not have the same dimension
+    :raises: VectorsError: The covariance matrix can't be inverted
     :return: (float)
 
     >>> x = (1.0, 0.0)
     >>> y = (0.0, 1.0)
     >>> cov = [[1.0, 0.0], [0.0, 1.0]]
     >>> round(mahalanobis(x, y, cov), 3)
-    >>> 1.414
+    1.414
 
     """
     if len(x) != len(y):
         raise VectorsError
 
     n = len(x)
+    if len(covariance) != n:
+        raise VectorsError
     diff = [a - b for a, b in zip(x, y)]
 
     def invert_matrix(m):

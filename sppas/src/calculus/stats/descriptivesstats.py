@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -67,24 +67,24 @@ class sppasDescriptiveStatistics(object):
     >>> s = sppasDescriptiveStatistics(d)
     >>> total = s.total()
     >>> print(total)
-    >>> (('peers', 13.0), ('apples', 10.0))
+    {'apples': 10.0, 'peers': 13.0}
 
     """
 
-    def __init__(self, dict_items):
+    def __init__(self, dict_items: dict):
         """Descriptive statistics.
 
-        :param dict_items: a dict of tuples (key, [values])
+        :param dict_items: (dict) key=name of the data set, value=list of data values
 
         """
         self._items = dict_items
 
     # -----------------------------------------------------------------------
 
-    def len(self):
+    def len(self) -> dict:
         """Estimate the number of occurrences of data values.
 
-        :returns: (dict) a dictionary of tuples (key, len)
+        :return: (dict) a dictionary of tuples (key, len)
 
         """
         return dict((key, len(values))
@@ -92,10 +92,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def total(self):
+    def total(self) -> dict:
         """Estimate the sum of data values.
 
-        :returns: (dict) a dictionary of tuples (key, total) of float values
+        :return: (dict) a dictionary of tuples (key, total) of float values
 
         """
         return dict((key, fsum(values))
@@ -103,10 +103,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def min(self):
+    def min(self) -> dict:
         """Estimate the minimum of data values.
 
-        :returns: (dict) a dictionary of (key, min) of float values
+        :return: (dict) a dictionary of (key, min) of float values
 
         """
         return dict((key, fmin(values))
@@ -114,10 +114,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def max(self):
+    def max(self) -> dict:
         """Estimate the maximum of data values.
 
-        :returns: (dict) a dictionary of (key, max) of float values
+        :return: (dict) a dictionary of (key, max) of float values
 
         """
         return dict((key, fmax(values))
@@ -125,10 +125,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def mean(self):
+    def mean(self) -> dict:
         """Estimate the arithmetic mean of data values.
 
-        :returns: (dict) a dictionary of (key, mean) of float values
+        :return: (dict) a dictionary of (key, mean) of float values
 
         """
         return dict((key, fmean(values))
@@ -136,10 +136,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def median(self):
+    def median(self) -> dict:
         """Estimate the 'middle' score of the data values.
 
-        :returns: (dict) a dictionary of (key, mean) of float values
+        :return: (dict) a dictionary of (key, median) of float values
 
         """
         return dict((key, fmedian(values))
@@ -147,10 +147,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def variance(self):
-        """Estimate the unbiased sample variance of data values.
+    def variance(self) -> dict:
+        """Estimate the variance of data values, for a population.
 
-        :returns: (dict) a dictionary of (key, variance) of float values
+        :return: (dict) a dictionary of (key, variance) of float values
 
         """
         return dict((key, lvariance(values))
@@ -158,10 +158,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def stdev(self):
-        """Estimate the standard deviation of data values.
+    def stdev(self) -> dict:
+        """Estimate the standard deviation of data values, for a population.
 
-        :returns: (dict) a dictionary of (key, stddev) of float values
+        :return: (dict) a dictionary of (key, stddev) of float values
 
         """
         return dict((key, lstdev(values))
@@ -169,10 +169,10 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def coefvariation(self):
+    def coefvariation(self) -> dict:
         """Estimate the coefficient of variation of data values.
 
-        :returns: (dict) a dictionary of (key, coefvariation) of float
+        :return: (dict) a dictionary of (key, coefvariation) of float
         values (given as a percentage).
 
         """
@@ -181,12 +181,12 @@ class sppasDescriptiveStatistics(object):
 
     # -----------------------------------------------------------------------
 
-    def zscore(self):
+    def zscore(self) -> dict:
         """Estimate the z-scores of data values.
 
         The z-score determines the relative location of a data value.
 
-        :returns: (dict) a dictionary of (key, [z-scores]) of float values
+        :return: (dict) a dictionary of (key, [z-scores]) of float values
 
         """
         return dict((key, lzs(values))

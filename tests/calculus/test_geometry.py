@@ -40,6 +40,7 @@
 
 import unittest
 import random
+import math
 
 from sppas.src.calculus.geometry.distances import squared_euclidian
 from sppas.src.calculus.geometry.distances import euclidian
@@ -47,7 +48,9 @@ from sppas.src.calculus.geometry.distances import manathan
 from sppas.src.calculus.geometry.distances import minkowski
 from sppas.src.calculus.geometry.distances import chi_squared
 from sppas.src.calculus.geometry.distances import mahalanobis
-from sppas.src.calculus.geometry.linear_fct import slope_intercept
+from sppas.src.calculus.geometry.circle import observed_angle
+from sppas.src.calculus.geometry.linear_fct import slope, intercept, slope_intercept
+from sppas.src.calculus.geometry.linear_fct import reflect_point, reflect_point_from_points, ylinear_fct
 from sppas.src.calculus.geometry.linear_fct import linear_fct
 from sppas.src.calculus.geometry.linear_fct import linear_values
 from sppas.src.calculus.calculusexc import VectorsError
@@ -221,3 +224,202 @@ class TestGeometryDistances(unittest.TestCase):
                 self.assertLess(d, threshold)
             else:
                 self.assertGreater(d, threshold)
+
+# ---------------------------------------------------------------------------
+
+
+class TestGeometryLines(unittest.TestCase):
+    """The functions on lines which are not only y = x."""
+
+    def test_slope_and_intercept(self):
+        for p1, p2, a, b in (((1, 5), (3, 1), -2., 7.), ((0., 2.), (4., 2.), 0., 2.), ((-1, 0), (1, 1), 0.5, 0.5)):
+            self.assertEqual(a, slope(p1, p2))
+            self.assertEqual(b, intercept(p1, p2))
+            self.assertEqual((a, b), slope_intercept(p1, p2))
+            self.assertEqual((a, b), slope_intercept(p2, p1))
+
+    # -----------------------------------------------------------------------
+
+    def test_vertical_line(self):
+        self.assertEqual(0., slope((2, 1), (2, 5)))
+        self.assertEqual(5., intercept((2, 1), (2, 5)))
+
+    # -----------------------------------------------------------------------
+
+    def test_ylinear_fct(self):
+        self.assertEqual(3., ylinear_fct(1, -2, 7))
+        self.assertEqual(1., linear_fct(3, -2, 7))
+        with self.assertRaises(ZeroDivisionError):
+            ylinear_fct(1, 0, 7)
+
+    # -----------------------------------------------------------------------
+
+    def test_reflect_point(self):
+        self.assertEqual((2., 5.), reflect_point(5, 2, 1., 0.))
+        self.assertEqual((5., 0.), reflect_point(5, 2, 0., 1.))
+        self.assertEqual((1., 2.), reflect_point(1, 2, 1., 1.))
+        self.assertEqual((2., 2.), reflect_point(5, -1, 1., -3.))
+        x, y = reflect_point(3, 0, 2., -1.)
+        self.assertAlmostEqual(-1., x)
+        self.assertAlmostEqual(2., y)
+
+    # -----------------------------------------------------------------------
+
+    def test_reflect_point_from_points(self):
+        # vertical, horizontal and oblique axes
+        self.assertEqual((-1., 2.), reflect_point_from_points(5, 2, 2, 0, 2, 9))
+        self.assertEqual((5., 0.), reflect_point_from_points(5, 2, 0, 1, 7, 1))
+        x, y = reflect_point_from_points(3, 0, 1, 1, 3, 5)
+        self.assertAlmostEqual(-1., x)
+        self.assertAlmostEqual(2., y)
+        with self.assertRaises(ZeroDivisionError):
+            reflect_point_from_points(5, 2, 1, 1, 1, 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_linear_values_number(self):
+        """The rounding errors of the division never add a value."""
+        for delta in (0.001, 0.005, 0.01, 0.02, 0.1, 0.3, 0.7):
+            for n in range(1, 120):
+                for x1 in (0., 0.13):
+                    values = linear_values(delta, (x1, 0.), (round(x1 + (n * delta), 6), n))
+                    self.assertEqual(n + 1, len(values), (delta, n, x1))
+                    self.assertEqual([0., n], [values[0], values[-1]])
+
+    # -----------------------------------------------------------------------
+
+    def test_linear_values_with_a_rest(self):
+        self.assertEqual([1., 1.2, 1.4, 1.5], linear_values(0.2, (0, 1), (0.5, 1.5)))
+        self.assertEqual([0., 1.], linear_values(100., (0, 0), (1, 1)))
+
+    # -----------------------------------------------------------------------
+
+    def test_linear_values_rounded(self):
+        self.assertEqual([0., 0.333, 0.667, 1.], linear_values(1, (0, 0), (3, 1), rounded=3))
+        self.assertEqual([0., 0.333333, 0.666667, 1.], linear_values(1, (0, 0), (3, 1)))
+        # only the values are rounded, not the steps
+        self.assertEqual([0., 2., 5., 8., 10.], linear_values(0.1, (0, 0), (0.4, 10), rounded=0))
+
+    # -----------------------------------------------------------------------
+
+    def test_linear_values_same_x(self):
+        self.assertEqual([5.], linear_values(1, (3, 3), (3, 5)))
+
+    # -----------------------------------------------------------------------
+
+    def test_linear_values_direction(self):
+        self.assertEqual([3., 2., 1., 0.], linear_values(-1, (3, 3), (0, 0)))
+        for delta, p1, p2 in ((1, (3, 3), (0, 0)), (-1, (0, 0), (3, 3)), (0, (0, 0), (3, 3))):
+            with self.assertRaises(ValueError) as e:
+                linear_values(delta, p1, p2)
+            self.assertIn("goes from", str(e.exception))
+
+# ---------------------------------------------------------------------------
+
+
+class TestObservedAngle(unittest.TestCase):
+    """The angle of S0-S1, with the y-axis which goes down."""
+
+    def test_angles(self):
+        expected = {(10, 0): 0, (10, -10): 45, (0, -10): 90, (-10, -10): 135,
+                    (-10, 0): -180, (-10, 10): -135, (0, 10): -90, (10, 10): -45}
+        for x, y in expected:
+            for x0, y0 in ((0, 0), (15, 27)):
+                self.assertEqual(expected[(x, y)], observed_angle((x0, y0), (x0 + x, y0 + y)), (x, y))
+
+    # -----------------------------------------------------------------------
+
+    def test_rounded_angles(self):
+        """The angle is the closest integer."""
+        for x, y, expected in ((3, -10, 73), (-3, -10, 107), (-3, 10, -107), (3, 10, -73)):
+            angle = observed_angle((0, 0), (x, y))
+            self.assertEqual(expected, angle)
+            self.assertIsInstance(angle, int)
+        for angle in (30.7, 120.3, 120.7, -30.7, -120.3, -120.7):
+            x = 100000. * math.cos(math.radians(angle))
+            y = -100000. * math.sin(math.radians(angle))
+            self.assertEqual(round(angle), observed_angle((0, 0), (x, y)))
+
+    # -----------------------------------------------------------------------
+
+    def test_every_angle(self):
+        for angle in range(-179, 180):
+            if angle != 0:
+                x = 100000. * math.cos(math.radians(angle))
+                y = -100000. * math.sin(math.radians(angle))
+                self.assertEqual(angle, observed_angle((0, 0), (x, y)))
+
+    # -----------------------------------------------------------------------
+
+    def test_errors(self):
+        with self.assertRaises(VectorsError):
+            observed_angle((0, 0), (1, 1, 1))
+        with self.assertRaises(ZeroDivisionError):
+            observed_angle((1, 1), (1, 1))
+
+# ---------------------------------------------------------------------------
+
+
+class TestDistancesAxioms(unittest.TestCase):
+    """d(x,x) = 0, d(x,y) = d(y,x) and d(x,z) <= d(x,y) + d(y,z)."""
+
+    COVARIANCE = [[2., 0.5, 0.1], [0.5, 1., 0.2], [0.1, 0.2, 3.]]
+
+    def setUp(self):
+        self.distances = {
+            "manathan": manathan,
+            "euclidian": euclidian,
+            "minkowski1": lambda x, y: minkowski(x, y, 1),
+            "minkowski3": lambda x, y: minkowski(x, y, 3),
+            "chi_squared": chi_squared,
+            "mahalanobis": lambda x, y: mahalanobis(x, y, self.COVARIANCE)
+        }
+        self.vectors = ((0., 0., 0.), (1., 0., 2.), (0., 3., 1.), (2., 5., 0.))
+
+    # -----------------------------------------------------------------------
+
+    def test_axioms(self):
+        for name in self.distances:
+            function = self.distances[name]
+            with self.subTest(name=name):
+                for x in self.vectors:
+                    self.assertEqual(0., function(x, x))
+                    for y in self.vectors:
+                        self.assertAlmostEqual(function(x, y), function(y, x))
+                        if x != y:
+                            self.assertGreater(function(x, y), 0.)
+                        for z in self.vectors:
+                            self.assertLessEqual(function(x, z), function(x, y) + function(y, z) + 0.000001)
+
+    # -----------------------------------------------------------------------
+
+    def test_values(self):
+        x, y = (1., 5., 2.), (4., 1., 2.)
+        self.assertEqual(7., manathan(x, y))
+        self.assertEqual(25., squared_euclidian(x, y))
+        self.assertEqual(5., euclidian(x, y))
+        self.assertAlmostEqual(7., minkowski(x, y, 1))
+        self.assertAlmostEqual(5., minkowski(x, y))
+        self.assertAlmostEqual((27. + 64.) ** (1. / 3.), minkowski(x, y, p=3))
+        self.assertAlmostEqual((9. / 5. + 16. / 6.) ** 0.5, chi_squared(x, y))
+        with self.assertRaises(ZeroDivisionError):
+            chi_squared((1., 2.), (-1., 2.))
+
+    # -----------------------------------------------------------------------
+
+    def test_mahalanobis_values(self):
+        # diagonal matrix: each difference is divided by the variance
+        self.assertAlmostEqual((9. / 9. + 16. / 4.) ** 0.5, mahalanobis((1, 5), (4, 1), [[9, 0], [0, 4]]))
+        # the inverse of [[2, 1], [1, 2]] is [[2, -1], [-1, 2]] / 3
+        self.assertAlmostEqual((38. / 3.) ** 0.5, mahalanobis((3, 0), (1, 3), [[2, 1], [1, 2]]))
+        covariance = [[2., 1.], [1., 2.]]
+        mahalanobis((3, 0), (1, 3), covariance)
+        self.assertEqual([[2., 1.], [1., 2.]], covariance)
+
+    # -----------------------------------------------------------------------
+
+    def test_mahalanobis_errors(self):
+        for covariance in ([[1.]], [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]], [[1.], [1.]], list(),
+                           [[0., 0.], [0., 0.]], [[1., 1.], [1., 1.]], [[-1., 0.], [0., -1.]]):
+            with self.assertRaises(VectorsError):
+                mahalanobis((1., 2.), (3., 5.), covariance)

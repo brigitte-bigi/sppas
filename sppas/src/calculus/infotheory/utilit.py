@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,11 +46,13 @@ MAX_NGRAM = 8
 # ----------------------------------------------------------------------------
 
 
-def log2(x):
+def log2(x: float) -> float:
     """Estimate log in base 2.
 
     :param x: (int, float) value
-    :returns: (float)
+    :raises: ValueError: The value is not greater than 0
+    :return: (float)
+
     """
     x = float(x)
     return math.log(x)/math.log(2)
@@ -58,35 +60,35 @@ def log2(x):
 # ----------------------------------------------------------------------------
 
 
-def find_ngrams(symbols, ngram):
+def find_ngrams(symbols: list, ngram: int) -> list:
     """Return a list of n-grams from a list of symbols.
+
+    :example:
+    >>> symbols = [0, 1, 0, 1, 1, 1, 0]
+    >>> print(find_ngrams(symbols, 2))
+    [(0, 1), (1, 0), (0, 1), (1, 1), (1, 1), (1, 0)]
 
     :param symbols: (list)
     :param ngram: (int) n value for the ngrams
-    :returns: list of tuples
-
-    Example:
-
-        >>>symbols=[0,1,0,1,1,1,0]
-        >>>print(find_ngrams(symbols, 2))
-        >>>[(0, 1), (1, 0), (0, 1), (1, 1), (1, 1), (1, 0)]
+    :return: (list) List of tuples
 
     """
-    return zip(*[symbols[i:] for i in range(ngram)])
+    return list(zip(*[symbols[i:] for i in range(ngram)]))
 
 # ----------------------------------------------------------------------------
 
 
-def symbols_to_items(symbols, ngram):
+def symbols_to_items(symbols: list, ngram: int) -> dict:
     """Convert a list of symbols into a dictionary of items.
 
-    Example:
+    :example:
+    >>> symbols = [0, 1, 0, 1, 1, 1, 0]
+    >>> print(symbols_to_items(symbols, 2))
+    {(0, 1): 2, (1, 0): 2, (1, 1): 2}
 
-        >>>symbols=[0, 1, 0, 1, 1, 1, 0]
-        >>>print symbols_to_items(symbols,2)
-        >>>{(0, 1): 2, (1, 0): 2, (1, 1): 2}
-
-    :returns: dictionary with key=tuple of symbols, value=number of occurrences
+    :param symbols: (list)
+    :param ngram: (int) n value for the ngrams
+    :return: (dict) key=tuple of symbols, value=number of occurrences
 
     """
     nsymbols = find_ngrams(symbols, ngram)

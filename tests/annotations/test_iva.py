@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -83,7 +83,7 @@ class TestIVA(unittest.TestCase):
         self.assertEqual(0.2, round(ts.mean()["sgmt_3"], 2))
 
         self.assertEqual(0.2, round(ts.median()["sgmt_1"], 2))  # median duration of 1st segment
-        self.assertEqual(0.3, round(ts.median()["sgmt_2"], 2))
+        self.assertEqual(0.2, round(ts.median()["sgmt_2"], 2))
         self.assertEqual(0.2, round(ts.median()["sgmt_3"], 2))
 
         # stdev = sqrt(variance) ; variance = sum(value-mean)^2 / N

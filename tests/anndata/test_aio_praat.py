@@ -820,3 +820,15 @@ class TestPitchTier(unittest.TestCase):
                   261.801893, 351.550671, 441.299449,
                   531.048227, 528.856448, 526.664669]
         self.assertEqual(result, p.to_pitch())
+
+    def test_to_pitch_number_of_values(self):
+        """There is one value every 0.01 second, whatever the gap between points."""
+        for gap in (0.01, 0.03, 0.06, 0.07, 0.14, 0.29):
+            p = sppasPitchTier()
+            t = p.create_tier("PitchTier")
+            for time, value in ((0.2, 100.), (round(0.2 + gap, 2), 200.)):
+                t.create_annotation(sppasLocation(sppasPoint(time, 0.005)),
+                                    sppasLabel(sppasTag(value, "float")))
+            pitch = [value for value in p.to_pitch() if value > 0.]
+            self.assertEqual(round(gap * 100) + 1, len(pitch), gap)
+            self.assertEqual([100., 200.], [pitch[0], pitch[-1]])

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import math
 
 from ..calculusexc import EmptyError, ProbabilityError
@@ -46,25 +47,28 @@ from ..calculusexc import EmptyError, ProbabilityError
 # ---------------------------------------------------------------------------
 
 
-def freq(mylist, item):
+def freq(mylist: list, item) -> float:
     """Return the relative frequency of an item of a list.
 
     :param mylist: (list) list of elements
     :param item: (any) an element of the list (or not!)
-    :returns: frequency (float) of item in mylist
+    :return: (float) frequency of item in mylist, 0 if mylist is empty
 
     """
+    if len(mylist) == 0:
+        return 0.
+
     return float(mylist.count(item)) / float(len(mylist))
 
 # ---------------------------------------------------------------------------
 
 
-def percent(mylist, item):
+def percent(mylist: list, item) -> float:
     """Return the percentage of an item of a list.
 
     :param mylist: (list) list of elements
     :param item: (any) an element of the list (or not!)
-    :returns: percentage (float) of item in mylist
+    :return: (float) percentage of item in mylist
 
     """
     return 100.0 * freq(mylist, item)
@@ -72,7 +76,7 @@ def percent(mylist, item):
 # ---------------------------------------------------------------------------
 
 
-def percentile(mylist, p=(25, 50, 75), sort=True):
+def percentile(mylist: list, p: float | tuple = (25, 50, 75), sort: bool = True) -> float | list:
     """Return the pth percentile of an unsorted or sorted numeric list.
 
     This is equivalent to calling quantile(mylist, p/100.0).
@@ -88,37 +92,41 @@ def percentile(mylist, p=(25, 50, 75), sort=True):
     45.00
     50.00
 
-    :param mylist: (list) list of elements.
-    :param p: (tuple) the percentile we are looking for.
-    :param sort: whether to sort the vector.
-    :returns: percentile as a float
+    :param mylist: (list) list of elements
+    :param p: (float|tuple) the percentile(s) we are looking for, ranging 0..100
+    :param sort: (bool) whether to sort the vector
+    :raises: EmptyError: The list of elements is empty
+    :raises: ProbabilityError: A percentile is out of range
+    :return: (float|list) the percentile, or the list of percentiles
 
     """
     if hasattr(p, "__iter__"):
-        return quantile(mylist, (x/100.0 for x in p), sort)
+        return quantile(mylist, [x/100.0 for x in p], sort)
 
     return quantile(mylist, p/100.0, sort)
 
 # ---------------------------------------------------------------------------
 
 
-def quantile(mylist, q=(0.25, 0.5, 0.75), sort=True):
+def quantile(mylist: list, q: float | tuple = (0.25, 0.5, 0.75), sort: bool = True) -> float | list:
     """Return the qth quantile of an unsorted or sorted numeric list.
 
-     Calculates a rank n as q(N+1), where N is the number of items in mylist,
-     then splits n into its integer component k and decimal component d.
-     If k <= 1, returns the first element;
-     if k >= N, returns the last element;
-     otherwise returns the linear interpolation between
-     mylist[k-1] and mylist[k] using a factor d.
+    Calculates a rank n as q(N+1), where N is the number of items in mylist,
+    then splits n into its integer component k and decimal component d.
+    If k < 1, returns the first element;
+    if k >= N, returns the last element;
+    otherwise returns the linear interpolation between
+    mylist[k-1] and mylist[k] using a factor d.
 
-     >>> round(quantile([15, 20, 40, 35, 50], 0.4), 2)
-     26.0
+    >>> round(quantile([15, 20, 40, 35, 50], 0.4), 2)
+    26.0
 
-    :param mylist: (list) list of elements.
-    :param q: (tuple) the quantile we are looking for.
-    :param sort: whether to sort the vector.
-    :returns: quantile as a float
+    :param mylist: (list) list of elements
+    :param q: (float|tuple) the quantile(s) we are looking for, ranging 0..1
+    :param sort: (bool) whether to sort the vector
+    :raises: EmptyError: The list of elements is empty
+    :raises: ProbabilityError: A quantile is out of range
+    :return: (float|list) the quantile, or the list of quantiles
 
     """
     if len(mylist) == 0:
@@ -128,7 +136,7 @@ def quantile(mylist, q=(0.25, 0.5, 0.75), sort=True):
         mylist = sorted(mylist)
 
     if hasattr(q, "__iter__"):
-        qs = q
+        qs = list(q)
         return_single = False
     else:
         qs = [q]
@@ -150,7 +158,7 @@ def quantile(mylist, q=(0.25, 0.5, 0.75), sort=True):
         else:
             result.append((1-d) * mylist[k-1] + d * mylist[k])
 
-    if return_single:
+    if return_single is True:
         result = result[0]
 
     return result
@@ -160,11 +168,11 @@ def quantile(mylist, q=(0.25, 0.5, 0.75), sort=True):
 # ---------------------------------------------------------------------------
 
 
-def hapax(mydict):
+def hapax(mydict: dict) -> list:
     """Return a list of hapax.
 
-    :param mydict: (dict)
-    :returns: list of keys for which value = 1
+    :param mydict: (dict) key=entry, value=number of occurrences
+    :return: (list) keys for which value = 1
 
     """
     return [k for k in mydict.keys() if mydict[k] == 1]
@@ -172,11 +180,11 @@ def hapax(mydict):
 # ---------------------------------------------------------------------------
 
 
-def occranks(mydict):
+def occranks(mydict: dict) -> dict:
     """Return a dictionary with key=occurrence, value=rank.
 
-    :param mydict: (dict)
-    :returns: dict
+    :param mydict: (dict) key=entry, value=number of occurrences
+    :return: (dict)
 
     """
     # how many occurrences of each value of mydict?
@@ -198,11 +206,11 @@ def occranks(mydict):
 # ---------------------------------------------------------------------------
 
 
-def ranks(counter):
+def ranks(counter: dict) -> dict:
     """Return a dictionary with key=token, value=rank.
 
     :param counter: (collections.Counter)
-    :returns: dict
+    :return: (dict)
 
     """
     r = dict()
@@ -216,7 +224,7 @@ def ranks(counter):
 # ---------------------------------------------------------------------------
 
 
-def zipf(dict_ranks, item):
+def zipf(dict_ranks: dict, item) -> float:
     """Return the Zipf Law value of an item.
 
     Zipf's law states that given some corpus of natural language utterances,
@@ -227,7 +235,7 @@ def zipf(dict_ranks, item):
 
     :param dict_ranks: (dict) is a dictionary with key=entry, value=rank.
     :param item: (any) is an entry of the ranks dictionary
-    :returns: Zipf value or -1 if the entry is missing
+    :return: (float) Zipf value or -1 if the entry is missing
 
     """
     if item in dict_ranks:
@@ -238,7 +246,7 @@ def zipf(dict_ranks, item):
 # ---------------------------------------------------------------------------
 
 
-def tfidf(documents, item):
+def tfidf(documents: list, item) -> float:
     """Return the tf.idf of an item.
 
     Term frequency–inverse document frequency, is a numerical statistic
@@ -248,9 +256,9 @@ def tfidf(documents, item):
     frequency of the word in the corpus, which helps to control for the fact
     that some words are generally more common than others.
 
-    :param documents: a list of list of entries.
-    :param item:
-    :returns: float
+    :param documents: (list) a list of lists of entries
+    :param item: (any) an entry of the documents (or not!)
+    :return: (float)
 
     """
     # Estimate tf of item in the corpus

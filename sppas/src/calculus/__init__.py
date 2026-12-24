@@ -44,8 +44,7 @@ calculus: proposes some math on data.
 This package includes mathematical functions to estimate descriptive
 statistics, for the scoring or in the domain of the information theory.
 
-No required other package. This package is compatible with all versions of
-Python (from 2.7 to 3.9).
+No required other package.
 
 """
 

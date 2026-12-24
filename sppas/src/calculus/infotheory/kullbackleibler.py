@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from collections import Counter
 
 from ..calculusexc import EmptyError
@@ -101,11 +102,14 @@ class sppasKullbackLeibler(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, model=None, observations=None):
+    def __init__(self, model: dict | None = None, observations: list | None = None):
         """Create a sppasKullbackLeibler instance from a list of symbols.
 
         :param model: (dict) a dictionary with key=item, value=probability
-        :param observations: list ob observed items
+        :param observations: (list) The list of observed items
+        :raises: EmptyError: The model or the list is empty
+        :raises: ProbabilityError: A value of the model is not a probability
+        :raises: SumProbabilityError: The probabilities do not sum to 1
 
         """
         self._observations = list()
@@ -119,22 +123,25 @@ class sppasKullbackLeibler(object):
 
     # -----------------------------------------------------------------------
 
-    def get_epsilon(self):
+    def get_epsilon(self) -> float:
         """Return the epsilon value."""
         return self._epsilon
 
     # -----------------------------------------------------------------------
 
-    def get_model(self):
+    def get_model(self) -> dict:
         """Return the model."""
         return self._model
 
     # -----------------------------------------------------------------------
 
-    def set_model(self, model):
+    def set_model(self, model: dict) -> None:
         """Set the model.
 
-        :param model: (dict) Probability distribution of the model.
+        :param model: (dict) Probability distribution of the model
+        :raises: EmptyError: The model is empty
+        :raises: ProbabilityError: A value of the model is not a probability
+        :raises: SumProbabilityError: The probabilities do not sum to 1
 
         """
         # check the model before assigning to the member
@@ -153,19 +160,17 @@ class sppasKullbackLeibler(object):
 
     # -----------------------------------------------------------------------
 
-    def set_model_from_data(self, data):
+    def set_model_from_data(self, data: list) -> None:
         """Set the model from a given set of observations.
 
-        :param data: (list) List of observed items.
+        :param data: (list) List of observed items
+        :raises: EmptyError: The list is empty
 
         """
         if data is None or len(data) == 0:
             raise EmptyError
 
-        model = dict()
-        for obs in data:
-            if obs not in model:
-                model[obs] = data.count(obs)
+        model = Counter(data)
 
         self._model = dict()
         n = float(len(data))
@@ -174,10 +179,11 @@ class sppasKullbackLeibler(object):
 
     # -----------------------------------------------------------------------
 
-    def set_observations(self, observations):
+    def set_observations(self, observations: list) -> None:
         """Fix the set of observed items.
 
-        :param observations: (list) The list of observed items.
+        :param observations: (list) The list of observed items
+        :raises: EmptyError: The list is empty
 
         """
         if observations is None or len(observations) == 0:
@@ -187,15 +193,16 @@ class sppasKullbackLeibler(object):
 
     # -----------------------------------------------------------------------
 
-    def set_epsilon(self, eps):
+    def set_epsilon(self, eps: float) -> None:
         """Fix the linear back-off value for unknown observations.
 
         The optimal value for this coefficient is the product of the size
         of both model and observations to estimate the KL. This value must
         be significantly lower than the minimum value in the model.
-
-        :param eps: (float) Epsilon value.
         If eps is set to 0, a default value will be assigned.
+
+        :param eps: (float) Epsilon value, ranging 0..0.1
+        :raises: InsideIntervalError: Epsilon is out of range
 
         """
         eps = float(eps)
@@ -203,8 +210,8 @@ class sppasKullbackLeibler(object):
             raise InsideIntervalError(eps, 0., 0.1)
 
         if len(self._model) > 0:
-            # Find the minimum...
-            pmin = min(p for p in self._model.values())
+            # Find the minimum of the items the model knows
+            pmin = min(p for p in self._model.values() if p > 0.)
             if eps > pmin/2.:
                 eps = pmin/3.
 
@@ -215,10 +222,15 @@ class sppasKullbackLeibler(object):
 
     # -----------------------------------------------------------------------
 
-    def eval_kld(self):
+    def eval_kld(self) -> float:
         """Estimate the KL distance between a model and observations.
 
-        :returns: float value
+        An item whose probability is 0 in the model is unknown, like an item
+        which is not in the model: its probability is epsilon.
+
+        :raises: EmptyError: There is no model or no observation
+        :raises: ValueError: Epsilon is too high for such a number of observations
+        :return: (float)
 
         """
         if self._model is None or self._observations is None:
@@ -230,7 +242,7 @@ class sppasKullbackLeibler(object):
         na = 0
         nb = 0
         for x in self._observations:
-            if x in self._model:
+            if self._model.get(x, 0.) > 0.:
                 nb += 1
             else:
                 na += 1
@@ -239,6 +251,9 @@ class sppasKullbackLeibler(object):
         alpha = 1. - (na * self._epsilon)
         # coefficient applied to the observed n-grams
         beta = 1. - (nb * self._epsilon)
+        if alpha <= 0. or beta <= 0.:
+            raise ValueError("Epsilon value {:f} is too high for {:d} observations."
+                             "".format(self._epsilon, len(self._observations)))
 
         return self.__distance(alpha, beta)
 
@@ -246,13 +261,14 @@ class sppasKullbackLeibler(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def __distance(self, alpha, beta):
+    def __distance(self, alpha: float, beta: float) -> float:
         """Kullback-Leibler Distance between the model and observations.
 
         We expect a model, observations and epsilon already estimated properly.
 
         :param alpha: (float) Coefficient applied to the model
         :param beta: (float) Coefficient applied to the observed items
+        :return: (float)
 
         """
         dist = 0.
@@ -263,12 +279,12 @@ class sppasKullbackLeibler(object):
         for x in obs_dict:
             # get the observation proba
             proba_model = self._epsilon
-            if x in self._model:
+            if self._model.get(x, 0.) > 0.:
                 proba_model = alpha * self._model[x]
             count_obs = obs_dict[x]
             proba_obs = beta * (float(count_obs) / float(n))
 
-            # evaluate the contribution ot the distance between
+            # evaluate the contribution to the distance between
             # the observation proba and the model proba
             d = (proba_model - proba_obs) * log2(proba_model / proba_obs)
 
@@ -277,7 +293,7 @@ class sppasKullbackLeibler(object):
 
         # Estimates the distance using n-grams in the model
         for x in self._model:
-            if x not in obs_dict:
+            if x not in obs_dict and self._model[x] > 0.:
                 proba_model = alpha * self._model[x]
                 dist += ((proba_model - self._epsilon) *
                          log2(proba_model / self._epsilon))
