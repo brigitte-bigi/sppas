@@ -61,7 +61,8 @@
             flex-direction: column;
             gap: 0.5rem;
             padding: 0.5rem;
-            background: var(--nav-bg-color);
+            background-color: var(--nav-bg-color);
+            background-image: var(--nav-bg-image);
             color: var(--nav-fg-color);
         }
         .page-sample > .sample-nav > .menuitem {
@@ -89,6 +90,7 @@
             --header-bg-color: rgb(8, 22, 68);
             --header-fg-color: rgb(240, 230, 220);
             --nav-bg-color: rgb(8, 22, 68);
+            --nav-bg-image: none;
             --nav-fg-color: rgb(240, 230, 220);
             --nav-item-bg-color: rgb(8, 22, 68);
             --nav-item-bg-color-hover: rgb(22, 48, 118);
@@ -338,6 +340,21 @@
 			<button type="button" aria-pressed="true">A language of SPPAS</button>
 			<button type="button" aria-pressed="false">A new language</button>
 		</div>
+
+		<section class="toggle-group" role="radiogroup" aria-label="Langue du dictionnaire">
+			<label class="menuitem" for="tailorphon_import_choice_sppas">
+				<input type="radio" id="tailorphon_import_choice_sppas" name="tailorphon_import_choice" form="tailorphon_form" value="sppas" checked />
+				<span>
+					Une langue de SPPAS
+				</span>
+			</label>
+			<label class="menuitem" for="tailorphon_import_choice_new">
+				<input type="radio" id="tailorphon_import_choice_new" name="tailorphon_import_choice" form="tailorphon_form" value="new" />
+				<span>
+					Une nouvelle langue
+				</span>
+			</label>
+		</section>
 
 	</section>
 
@@ -856,6 +873,8 @@
 
 <script src="../whakerexa/wexa_statics/js/wexa.loader.js"
         data-base="../whakerexa/wexa_statics/"
+        data-themes="swapp:./css/main_swapp_theme.css"
+        data-default="swapp"
         data-extras="js/extras/book.js"></script>
 
 </body>

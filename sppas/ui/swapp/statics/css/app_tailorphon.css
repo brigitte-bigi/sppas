@@ -45,14 +45,3 @@
 #tailorphon_form {
     padding-top: 0;
 }
-
-/* The drawing of a button of the menu is set apart from its text. */
-#tailorphon_form [data-icon] > svg {
-    margin-right: calc(0.5 * var(--typography-spacing-horizontal));
-}
-
-/* The text of a button of the menu is kept away from its border. */
-#tailorphon_form button {
-    padding-top: calc(0.5 * var(--typography-spacing-vertical));
-    padding-bottom: calc(0.5 * var(--typography-spacing-vertical));
-}

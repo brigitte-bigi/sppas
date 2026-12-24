@@ -264,10 +264,60 @@ class TestStylesheets(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_gallery_declares_the_theme(self):
+        """The dossier declares the theme of swapp to the loader, as its default one."""
+        content = read_sheet(os.path.join(os.path.dirname(os.path.dirname(swapp_settings.css)), "swapp.html"))
+        self.assertIn('data-themes="swapp:./css/main_swapp_theme.css"', content)
+        self.assertIn('data-default="swapp"', content)
+
+    # -----------------------------------------------------------------------
+
     def test_main_needs_no_other_sheet(self):
         """The websites load main_swapp.css, neither the theme nor the identity."""
         known = self.wexa | declared_in(self.main)
         self.assertEqual(set(), required_by(self.main) - known)
+
+    # -----------------------------------------------------------------------
+
+    def test_icon_of_a_button_is_set_apart_from_its_text(self):
+        """Any button with an icon and a text has a space between them."""
+        selector = "button[data-icon]:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-button']) > svg"
+        self.assertEqual("var(--typography-spacing-horizontal)", value_of(self.main, selector, "margin-right"))
+
+    # -----------------------------------------------------------------------
+
+    def test_text_of_a_button_is_kept_away_from_its_border(self):
+        """The buttons of all the pages have the same padding."""
+        selector = ("button:where(:not(.menuitem, .text-reveal-button, .icon-button, "
+                    "[name='menu-button'], [name='popup-close-btn']))")
+        for name in ("padding-top", "padding-bottom"):
+            self.assertEqual("calc(0.5 * var(--typography-spacing-vertical))", value_of(self.main, selector, name))
+
+    # -----------------------------------------------------------------------
+
+    def test_text_of_an_app_is_not_under_its_button(self):
+        """With the high contrast, a card is as high as its text."""
+        self.assertEqual("auto", re.search(r"\.contrast \.app-content {\s*height: (\w+);", self.main).group(1))
+        self.assertEqual("", value_of(self.main, ".contrast .app-description", "max-height"))
+        self.assertEqual("calc(23 * var(--font-size))",
+                         re.search(r"\.contrast \.app {\s*height: ([^;]+);", self.main).group(1))
+
+    # -----------------------------------------------------------------------
+
+    def test_height_of_a_menu_has_a_unit(self):
+        """menu.css compares it with a height: a number makes the result invalid."""
+        self.assertEqual("0px", value_of(self.main, ":root", "--nav-min-height"))
+
+    # -----------------------------------------------------------------------
+
+    def test_items_of_a_toggle_group_hold_their_text(self):
+        """Out of a menu, the size of an item is the one of its text."""
+        group = ".toggle-group:not(nav *)"
+        for name in ("margin-top", "margin-bottom"):
+            self.assertEqual("var(--typography-spacing-vertical)", value_of(self.main, group, name))
+        for name, expected in (("flex-basis", "auto"), ("max-width", "none"), ("max-height", "none"),
+                               ("padding", "calc(0.5 * var(--typography-spacing-vertical)) calc(0.8 * var(--font-size))")):
+            self.assertEqual(expected, value_of(self.main, group + " > .menuitem", name), name)
 
     # -----------------------------------------------------------------------
 

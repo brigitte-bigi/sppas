@@ -59,8 +59,9 @@
     --header-height: max(calc(3rem / var(--size-divisor)), 2rem);
     --footer-height: max(calc(8rem / var(--size-divisor)), 7rem);
 
-    /* Side navigation (collapsible) */
-    --nav-min-height: 0;
+    /* Side navigation (collapsible). The unit is required: menu.css compares
+       this height with another one, and a number is not a height. */
+    --nav-min-height: 0px;
     --nav-min-width: max(calc(4 * var(--font-size) / var(--size-divisor)), 3rem);
 
     --nav-item-min-width-h: max(calc(6rem / var(--size-divisor)), 4rem);
@@ -272,6 +273,24 @@ main > .panel-item:nth-child(2n) .card-footer {
     justify-content: center;
 }
 
+/* Out of a menu, a toggle group is set apart from what is above and below. */
+.toggle-group:not(nav *) {
+    margin-top: var(--typography-spacing-vertical);
+    margin-bottom: var(--typography-spacing-vertical);
+}
+
+/* menu.css gives an item the size of the ones of a menu, whatever its text
+   is: out of a menu, the item is as large as its text, with the padding of a
+   button. */
+.toggle-group:not(nav *) > .menuitem {
+    flex-basis: auto;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    padding: calc(0.5 * var(--typography-spacing-vertical)) calc(0.8 * var(--font-size));
+}
+
 /* ── Switches: the slider, then what it is about, on one line ──
    wexa.css lays out a label as a block, which sends the text of a switch
    under it. The switch holds nothing but its slider -- it is of a fixed
@@ -414,6 +433,20 @@ button.action-button {
     /*text-transform: uppercase;*/
     border-radius: var(--border-radius);
     box-shadow: none;
+}
+
+/* The text of a button is kept away from its border. The items of a menu, the
+   buttons which only show their drawing and the cross of a dialog keep the
+   padding of Whakerexa. */
+button:where(:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-button'], [name='popup-close-btn'])) {
+    padding-top: calc(0.5 * var(--typography-spacing-vertical));
+    padding-bottom: calc(0.5 * var(--typography-spacing-vertical));
+}
+
+/* The drawing of a button is set apart from its text. The buttons which only
+   show their drawing, and the items of a menu, are left out. */
+button[data-icon]:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-button']) > svg {
+    margin-right: var(--typography-spacing-horizontal);
 }
 
 /* ── A long process holds the page ──────────────────────── */
@@ -598,6 +631,12 @@ section.actions-panel {
     transition: box-shadow 0.2s ease-in-out;
 }
 
+/* The text is larger and more spaced: the card is higher, so that the image,
+   the text and the button are one under the other. */
+.contrast .app {
+    height: calc(23 * var(--font-size));
+}
+
 .app > * {
     grid-column: 1 / 2;
     grid-row: 1 / 2;
@@ -630,8 +669,11 @@ section.actions-panel {
     background-color: inherit;
 }
 
+/* The text is larger and more spaced: the content is as high as what it
+   holds, so that the button is always under the last line of the text. */
 .contrast .app-content {
-    height: calc(16 * var(--font-size));
+    height: auto;
+    min-height: calc(16 * var(--font-size));
 }
 
 /* What a card writes carries no space of its own. A button is not written
@@ -673,7 +715,12 @@ section.actions-panel {
 
 .contrast .app-description {
     padding-top: calc(var(--font-size) * 0.75);
-    max-height: calc(9 * var(--font-size));
+}
+
+/* wexa.css puts a space under any paragraph: a part of it is given to the
+   button, which is under it. */
+.contrast .app-container {
+    margin-bottom: calc(-0.8 * var(--font-size));
 }
 
 /* Its look comes from button.action-button of this file: only its place is
@@ -692,6 +739,11 @@ section.actions-panel {
         transition: transform 400ms ease-out;
         transition-delay: 200ms;
         transform: translateY(60%);
+    }
+
+    /* The titles are at the same place, whatever the height of the content. */
+    .contrast .app-content {
+        transform: translateY(calc(100% - 6.4 * var(--font-size)));
     }
 
     .app-title::after {
@@ -741,7 +793,7 @@ section.actions-panel {
 
     .contrast .app:hover .app-background-img,
     .contrast .app:focus-within .app-background-img {
-        transform: scale(0.2) translateY(calc(-24 * var(--font-size)));
+        transform: scale(0.2) translateY(calc(-34.5 * var(--font-size)));
     }
 
     .app:hover .app-container > :not(.app-title),
