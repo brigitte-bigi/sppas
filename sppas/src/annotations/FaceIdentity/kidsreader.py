@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,16 +51,16 @@ from sppas.src.videodata import sppasCoordsVideoWriter
 class sppasKidsVideoReader(object):
     """Read&create list of coords and ids from a CSV file.
 
-    The CSV file must have the following columns:
+    The CSV file must have the following columns, in this order:
 
-        - frame number
+        - frame number: a new one is a new image
         - identifier -- str
-        - timestamp
-        - confidence
-        - success
-        - buffer number
-        - index in the buffer
-        - x, y, w, h
+        - timestamp (ignored)
+        - confidence -- float
+        - success -- int (0=failed, 1=success)
+        - x, y, w, h -- int
+        - buffer number (ignored)
+        - index in the buffer (ignored)
 
     """
 
@@ -86,17 +86,21 @@ class sppasKidsVideoReader(object):
     # -----------------------------------------------------------------------
 
     def __load_from_csv(self, input_file, separator):
+        prev = -1
         with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:
             for line in lines:
+                if len(line.strip()) == 0:
+                    continue
                 columns = line.split(separator)
 
                 # 1st coord = new image
-                if int(columns[1]) in (0, 1):
+                if int(columns[0]) != prev:
                     self.coords.append(list())
                     self.ids.append(list())
+                    prev = int(columns[0])
 
                 # columns[4] is 0=failed, 1=success -- face found or not
                 if int(columns[4]) == 1 and len(columns) > 8:

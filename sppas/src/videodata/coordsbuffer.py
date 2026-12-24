@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,9 @@
 
 """
 
+from __future__ import annotations
+
+import io
 import os
 import shutil
 import mimetypes
@@ -47,6 +50,7 @@ import logging
 from sppas.core.coreutils import sppasTrash
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.anndata import sppasXRA
+from sppas.src.anndata import sppasAnnotation
 from sppas.src.anndata import sppasMedia
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasLocation
@@ -54,6 +58,7 @@ from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
 from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasCoordsImageWriter
 
 from .video import sppasVideoWriter
@@ -66,63 +71,79 @@ video_extensions = tuple(sppasVideoWriter.FOURCC.keys())
 
 
 class sppasCoordsVideoBuffer(sppasVideoReaderBuffer):
-    """A video buffer of images with a list of coordinates.
+    """A video buffer of images with a list of coordinates."""
 
-    """
-
-    def __init__(self, video=None, size=-1):
+    def __init__(self, video: str | None = None, size: int = -1):
         """Create a new instance.
 
-        :param video: (str) The video filename to browse
+        :param video: (str|None) The video filename to browse
         :param size: (int) Number of images of the buffer or -1 for auto
 
         """
         super(sppasCoordsVideoBuffer, self).__init__(video, size=size, overlap=0)
 
         # The list of list of coordinates
-        self.__coords = [list()]*size
+        self.__coords = list()
+        self.__init_coords()
 
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def __init_coords(self) -> None:
+        """Assign an empty list of coordinates to each image of the buffer."""
+        self.__coords = [list() for _ in range(self.get_buffer_size())]
+
+    # -----------------------------------------------------------------------
+
+    def reset(self) -> None:
         """Override. Reset all the info related to the buffer content."""
         sppasVideoReaderBuffer.reset(self)
-        self.__coords = [list()] * self.get_buffer_size()
+        self.__init_coords()
 
     # -----------------------------------------------------------------------
 
-    def next(self):
+    def next(self) -> bool:
         """Override. Fill in the buffer with the next images & reset coords.
+
+        :return: (bool) False if we reached the end of the video
 
         """
         ret = sppasVideoReaderBuffer.next(self)
-        self.__coords = [list()] * self.get_buffer_size()
+        self.__init_coords()
         return ret
 
     # -----------------------------------------------------------------------
 
-    def get_coordinates(self, buffer_index=None):
-        """Return the coordinates of a given image.
+    def get_coordinates(self, buffer_index: int | None = None) -> list:
+        """Return the coordinates of a given image or of all images.
 
-        :param buffer_index: (int) Index of the image in the buffer
-        :return: (list of sppasCoords) Coordinates
+        :param buffer_index: (int|None) Index of the image in the buffer, or None for all the loaded images
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: ValueError: Coordinates are assigned to an index without image
+        :return: (list of sppasCoords, or list of list of sppasCoords) Coordinates
 
         """
         if buffer_index is not None:
             buffer_index = self.check_buffer_index(buffer_index)
             return self.__coords[buffer_index]
         else:
-            if len(self.__coords) != self.__len__():
-                raise ValueError("Coordinates were not properly associated to images of the buffer")
-            return self.__coords
+            # The buffer is not full at the end of the video
+            nb_images = self.__len__()
+            for coords in self.__coords[nb_images:]:
+                if len(coords) > 0:
+                    raise ValueError("Coordinates were not properly associated to images of the buffer")
+            return self.__coords[:nb_images]
 
     # -----------------------------------------------------------------------
 
-    def set_coordinates(self, buffer_index, coords):
+    def set_coordinates(self, buffer_index: int, coords: list | tuple) -> None:
         """Set the coordinates to a given image index.
 
         :param buffer_index: (int) Index of the image in the buffer
         :param coords: (list of sppasCoords) Set the list of coords
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: sppasTypeError: Not a list of coords
 
         """
         buffer_index = self.check_buffer_index(buffer_index)
@@ -131,46 +152,65 @@ class sppasCoordsVideoBuffer(sppasVideoReaderBuffer):
             for c in coords:
                 if isinstance(c, sppasCoords) is False:
                     raise sppasTypeError(str(type(c)), "sppasCoords")
+            if isinstance(coords, tuple) is True:
+                coords = list(coords)
             self.__coords[buffer_index] = coords
 
         else:
-            raise TypeError(str(type(coords)), "list/tuple")
+            raise sppasTypeError(str(type(coords)), "list/tuple")
 
     # -----------------------------------------------------------------------
 
-    def index_coordinate(self, buffer_index, coord):
-        """Index of the given coordinate."""
+    def index_coordinate(self, buffer_index: int, coord: sppasCoords) -> int:
+        """Return the index of the given coordinate.
+
+        :param buffer_index: (int) Index of the image in the buffer
+        :param coord: (sppasCoords) The coord to search
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: ValueError: The coord is not in the ones of the image
+        :return: (int) Index of the coord
+
+        """
         buffer_index = self.check_buffer_index(buffer_index)
         return self.__coords[buffer_index].index(coord)
 
     # -----------------------------------------------------------------------
 
-    def get_coordinate(self, buffer_index, coord_index):
+    def get_coordinate(self, buffer_index: int, coord_index: int) -> sppasCoords:
         """Return a coordinate of a given image.
 
         :param buffer_index: (int) Index of the image in the buffer
         :param coord_index: (int) Index of the coord
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: ValueError: The image has no coordinates
+        :raises: IndexError: Invalid index of coord
         :return: (sppasCoords) Coordinates
 
         """
+        buffer_index = self.check_buffer_index(buffer_index)
         if len(self.__coords[buffer_index]) == 0:
             raise ValueError("No coordinate at buffer index {:d}".format(buffer_index))
-        buffer_index = self.check_buffer_index(buffer_index)
         if 0 <= coord_index < len(self.__coords[buffer_index]):
             return self.__coords[buffer_index][coord_index]
 
         raise IndexError(
-            "Invalid coordinate index value {:d}. Should range [0; {:d}]"
+            "Invalid coordinate index value {:d}. Should range [0; {:d}["
             "".format(coord_index, len(self.__coords[buffer_index])))
 
     # -----------------------------------------------------------------------
 
-    def set_coordinate(self, buffer_index, coord_index, coord):
-        """Assign the coordinate to a given image index.
+    def set_coordinate(self, buffer_index: int, coord_index: int, coord: sppasCoords) -> None:
+        """Replace a coordinate of a given image.
 
         :param buffer_index: (int) Index of the image in the buffer
-        :param coord_index: (int) Index of the coord
-        :param coord: (sppasCoords) Append the given coord
+        :param coord_index: (int) Index of the coord to replace
+        :param coord: (sppasCoords) The new coord
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: sppasTypeError: Not a coord
+        :raises: ValueError: Invalid index of coord
 
         """
         buffer_index = self.check_buffer_index(buffer_index)
@@ -178,17 +218,20 @@ class sppasCoordsVideoBuffer(sppasVideoReaderBuffer):
             if isinstance(coord, sppasCoords):
                 self.__coords[buffer_index][coord_index] = coord
             else:
-                raise TypeError("")
+                raise sppasTypeError(str(type(coord)), "sppasCoords")
         else:
             raise ValueError("Invalid coordinate index value.")
 
     # -----------------------------------------------------------------------
 
-    def append_coordinate(self, buffer_index, coord):
+    def append_coordinate(self, buffer_index: int, coord: sppasCoords) -> None:
         """Append the coordinates to a given image index.
 
         :param buffer_index: (int) Index of the image in the buffer
         :param coord: (sppasCoords) Append the given coord
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: sppasTypeError: Not a coord
 
         """
         buffer_index = self.check_buffer_index(buffer_index)
@@ -197,15 +240,19 @@ class sppasCoordsVideoBuffer(sppasVideoReaderBuffer):
             self.__coords[buffer_index].append(coord)
 
         else:
-            raise TypeError("")
+            raise sppasTypeError(str(type(coord)), "sppasCoords")
 
     # -----------------------------------------------------------------------
 
-    def remove_coordinate(self, buffer_index, coord):
+    def remove_coordinate(self, buffer_index: int, coord: sppasCoords) -> None:
         """Remove the coordinates to a given image index.
+
+        Nothing is done if the image has not the given coordinates.
 
         :param buffer_index: (int) Index of the image in the buffer
         :param coord: (sppasCoords) Remove the given coord
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
 
         """
         buffer_index = self.check_buffer_index(buffer_index)
@@ -214,11 +261,14 @@ class sppasCoordsVideoBuffer(sppasVideoReaderBuffer):
 
     # -----------------------------------------------------------------------
 
-    def pop_coordinate(self, buffer_index, coord_index):
+    def pop_coordinate(self, buffer_index: int, coord_index: int) -> None:
         """Remove the coordinates to a given image index.
 
         :param buffer_index: (int) Index of the image in the buffer
         :param coord_index: (int) Pop the given coord
+        :raises: NegativeValueError: Negative index of image
+        :raises: IndexRangeException: Index of image higher than the size of the buffer
+        :raises: IndexError: Invalid index of coord
 
         """
         buffer_index = self.check_buffer_index(buffer_index)
@@ -230,24 +280,25 @@ class sppasCoordsVideoBuffer(sppasVideoReaderBuffer):
 class sppasCoordsVideoReader(object):
     """Read&create list of coords from a CSV or XRA file.
 
-    The CSV file must have the following columns:
+    The CSV file must have the following columns, in this order:
 
-        - frame number (ignored)
-        - the index of the coords -- int
+        - frame number: a new one is a new image
+        - the index of the coords (ignored)
         - timestamp (ignored)
         - confidence -- float
         - success -- int (0=failed, 1=success)
-        - buffer number (ignored)
         - x, y, w, h -- int
+        - buffer number (ignored)
         - index in the buffer (ignored)
 
     """
 
-    def __init__(self, input_file, csv_separator=";"):
+    def __init__(self, input_file: str, csv_separator: str = ";"):
         """Set the list of coords defined in the given file.
 
         :param input_file: (str) coords from a sppasCoordsVideoWriter
         :param csv_separator: (char) Columns separator in the CSV file
+        :raises: Exception: Not supported extension, or invalid XRA file
 
         """
         # List of list of coordinates
@@ -264,13 +315,21 @@ class sppasCoordsVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def __load_from_csv(self, input_file, separator):
+    def __load_from_csv(self, input_file: str, separator: str) -> None:
+        """Fill in the list of coords with the ones of a CSV file.
+
+        :param input_file: (str) Name of the CSV file
+        :param separator: (str) Columns separator
+
+        """
         prev = -1
         with open(input_file, "r") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:
             for line in lines:
+                if len(line.strip()) == 0:
+                    continue
                 columns = line.split(separator)
                 # 1st coord = new image
                 if int(columns[0]) != prev:
@@ -287,7 +346,13 @@ class sppasCoordsVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def __load_from_xra(self, input_file):
+    def __load_from_xra(self, input_file: str) -> None:
+        """Fill in the list of coords with the ones of an XRA file.
+
+        :param input_file: (str) Name of the XRA file
+        :raises: Exception: Tier, media or framerate are not found
+
+        """
         trs = sppasXRA("VideoCoordinates")
         trs.read(input_file)
         if len(trs) == 1:
@@ -349,12 +414,14 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     """
 
-    def __init__(self, image_writer=None):
+    def __init__(self, image_writer: sppasCoordsImageWriter | None = None):
         """Create a new instance.
 
         Parts of each image can be extracted in separate image files and/or
         surrounded on the given image.
         Output video and images can be resized.
+
+        :param image_writer: (sppasCoordsImageWriter|None) Writer of the images, with its options
 
         """
         # super(sppasBufferVideoWriter, self).__init__() # <-- does not work!!!
@@ -376,59 +443,79 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
     # Getters and setters for the options
     # -----------------------------------------------------------------------
 
-    def get_csv_output(self):
+    def get_csv_output(self) -> bool:
         """Return True if coordinates will be saved in a CSV file."""
         return self._img_writer.options.get_csv_output()
 
     # -----------------------------------------------------------------------
 
-    def get_xra_output(self):
+    def get_xra_output(self) -> bool:
         """Return True if coordinates will be saved in an XRA file."""
         return self._img_writer.options.get_xra_output()
 
     # -----------------------------------------------------------------------
 
-    def get_tag_output(self):
+    def get_tag_output(self) -> bool:
         """Return True if faces of the images will be surrounded."""
         return self._img_writer.options.get_tag_output()
 
     # -----------------------------------------------------------------------
 
-    def get_crop_output(self):
+    def get_crop_output(self) -> bool:
         """Return True if the option to crop faces is enabled."""
         return self._img_writer.options.get_crop_output()
 
     # -----------------------------------------------------------------------
 
-    def get_output_width(self):
+    def get_output_width(self) -> int:
         """Return the width of the output image files."""
         return self._img_writer.options.get_width()
 
     # -----------------------------------------------------------------------
 
-    def get_output_height(self):
-        """Return the height of the outputs files."""
+    def get_output_height(self) -> int:
+        """Return the height of the output image files."""
         return self._img_writer.options.get_height()
 
     # -----------------------------------------------------------------------
 
-    def set_options(self, csv=None, xra=None, tag=None, crop=None, width=None, height=None, folder=None):
-        """Set any/some/all of the options."""
+    def set_options(self, csv: bool | None = None, xra: bool | None = None, tag: bool | None = None,
+                    crop: bool | None = None, width: int | None = None, height: int | None = None,
+                    folder: bool | None = None) -> None:
+        """Set any/some/all of the options.
+
+        An option is not changed if its value is None.
+
+        :param csv: (bool|None) Save the coordinates in a CSV file
+        :param xra: (bool|None) Save the coordinates in an XRA file
+        :param tag: (bool|None) Surround the coordinates in the images
+        :param crop: (bool|None) Create an image for each of the coordinates
+        :param width: (int|None) Width of the output images
+        :param height: (int|None) Height of the output images
+        :param folder: (bool|None) Save the images in a folder
+
+        """
         self._img_writer.set_options(csv=csv, xra=xra, tag=tag, crop=crop, width=width, height=height)
         if folder is not None:
             self._folder = bool(folder)
 
     # -----------------------------------------------------------------------
 
-    def get_xra_tiername(self):
+    def get_xra_tiername(self) -> str:
+        """Return the name of the tier with the coordinates in XRA files."""
         return self._xra_tiername
 
     # -----------------------------------------------------------------------
     # Write into CSV, VIDEO or IMAGES
     # -----------------------------------------------------------------------
 
-    def get_image_size(self, image):
-        """Return the size of the image depending on the image and options."""
+    def get_image_size(self, image: sppasImage) -> tuple:
+        """Return the size of the image depending on the image and options.
+
+        :param image: (sppasImage) Image to be resized
+        :return: (int, int) Width and height
+
+        """
         return image.get_proportional_size(
             width=self._img_writer.options.get_width(),
             height=self._img_writer.options.get_height()
@@ -436,13 +523,14 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def close(self):
-        """Close all currently used sppasVideoWriter().
+    def close(self) -> None:
+        """Close all currently used sppasVideoWriter() and write the XRA files.
 
         It has to be invoked when writing buffers is finished in order to
         release the video writers.
 
         """
+        sppasBufferVideoWriter.close(self)
         if self._tag_video_writer is not None:
             self._tag_video_writer.close()
             self._tag_video_writer = None
@@ -452,10 +540,12 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
                 logging.info("Writing file {}".format(out_xra_name))
                 trs = self._xra[out_xra_name]
                 trs.write(out_xra_name)
+            # The same writer can be used for another video
+            self._xra = dict()
 
     # -----------------------------------------------------------------------
 
-    def write(self, video_buffer, out_name, opt_pattern=""):
+    def write(self, video_buffer: sppasCoordsVideoBuffer, out_name: str, opt_pattern: str = "") -> list:
         """Save the result into file(s) depending on the options.
 
         The out_name is a base name, its extension is ignored and replaced by
@@ -464,7 +554,8 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
         :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
         :param out_name: (str) The output name for the folder and/or the video
         :param opt_pattern: (str) Optional pattern to add to filename(s)
-        :return: list of newly created file names
+        :raises: VideoWriteError: The video can't be created
+        :return: (list) Newly created file names, without the ones of the images
 
         """
         new_files = list()
@@ -506,10 +597,10 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_csv_coords(self, video_buffer, out_csv_name):
+    def write_csv_coords(self, video_buffer: sppasCoordsVideoBuffer, out_csv_name: str) -> None:
         """Write or append a list of coordinates in a CSV file.
 
-        :param video_buffer: (sppasFacesVideoBuffer) The images and results to write
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
         :param out_csv_name: (str) The filename of the CSV file to write
 
         """
@@ -535,36 +626,38 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_coords(self, fd, video_buffer, buffer_idx, idx):
+    def write_coords(self, fd: io.TextIOBase, video_buffer: sppasCoordsVideoBuffer, buffer_idx: int, idx: int) -> None:
         """Write the coords into the given stream.
 
-        - frame number
-        - the index of the coords
-        - timestamp
-        - confidence
-        - success
-        - x, y, w, h,
-        - buffer number
-        - index in the buffer
+        - frame number, starting from 1
+        - the index of the coords, starting from 1, or 0 if no coords
+        - timestamp: the middle of the frame
+        - confidence, or none if no coords
+        - success (0=failed, 1=success)
+        - x, y, w, h
+        - buffer number, starting from 1
+        - index in the buffer, starting from 0
 
         :param fd: (Stream) File descriptor, String descriptor, stdout, etc
-        :param video_buffer: (sppasCoordsVideoBuffer)
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
         :param buffer_idx: (int) Buffer number
-        :param idx: (int) An integer to write
+        :param idx: (int) Index of the image in the buffer
 
         """
         sep = self._img_writer.get_csv_sep()
 
         # Get the list of coordinates stored for the i-th image
         coords = video_buffer.get_coordinates(idx)
-        frame_idx = (buffer_idx * video_buffer.get_buffer_size()) + idx
+        frame_idx = self._get_frame_index(video_buffer, idx)
+        radius = 0.5 / float(self._fps)
+        mid_time = (float(frame_idx) / float(self._fps)) + radius
 
         # Write the coords
         if len(coords) == 0:
             # no coords for the given image
             fd.write("{:d}{:s}".format(frame_idx + 1, sep))
             fd.write("0{:s}".format(sep))
-            fd.write("{:.3f}{:s}".format(float(frame_idx) / self._fps, sep))
+            fd.write("{:.3f}{:s}".format(mid_time, sep))
             fd.write("none{:s}".format(sep))
             fd.write("0{:s}".format(sep))
             fd.write("0{:s}0{:s}0{:s}0{:s}".format(sep, sep, sep, sep))
@@ -573,8 +666,6 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
             fd.write("\n")
 
         else:
-            radius = 0.5 / float(self._fps)
-            mid_time = (float(frame_idx) / float(self._fps)) + radius
             # write each coords in a new line
             for j in range(len(coords)):
                 fd.write("{:d}{:s}".format(frame_idx + 1, sep))
@@ -592,11 +683,28 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_xra_coords(self, video_buffer, out_xra_name):
+    @staticmethod
+    def _get_frame_index(video_buffer: sppasCoordsVideoBuffer, idx: int) -> int:
+        """Return the index in the video of an image of the buffer.
+
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
+        :param idx: (int) Index of the image in the buffer
+        :return: (int) Index of the frame in the video
+
+        """
+        begin_idx, _ = video_buffer.get_buffer_range()
+        return max(0, begin_idx) + idx
+
+    # -----------------------------------------------------------------------
+
+    def write_xra_coords(self, video_buffer: sppasCoordsVideoBuffer, out_xra_name: str) -> None:
         """Append a list of coordinates in an XRA object.
 
-        :param video_buffer: (sppasFacesVideoBuffer) The images and results to write
+        The file is written when the writer is closed.
+
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
         :param out_xra_name: (str) The filename of the XRA file to write
+        :raises: Exception: Invalid XRA object
 
         """
         # Get or create the sppasXRA() and its tier
@@ -632,11 +740,21 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_xra_ann(self, tier, video_buffer, buffer_idx, idx):
+    def write_xra_ann(self, tier: sppasTier, video_buffer: sppasCoordsVideoBuffer,
+                      buffer_idx: int, idx: int) -> sppasAnnotation:
+        """Append the annotation of an image, with a label for each coord.
+
+        :param tier: (sppasTier) The tier to append the annotation
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
+        :param buffer_idx: (int) Buffer number
+        :param idx: (int) Index of the image in the buffer
+        :return: (sppasAnnotation) The created annotation
+
+        """
         labels = list()
         # Get the list of coordinates stored for the i-th image
         coords = video_buffer.get_coordinates(idx)
-        frame_idx = (buffer_idx * video_buffer.get_buffer_size()) + idx
+        frame_idx = self._get_frame_index(video_buffer, idx)
         # append each coord in a list of labels
         for c in coords:
             tag = sppasTag((c.x, c.y, c.w, c.h), tag_type="rect")
@@ -654,13 +772,14 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_video(self, video_buffer, out_name, pattern):
+    def write_video(self, video_buffer: sppasCoordsVideoBuffer, out_name: str, pattern: str) -> list:
         """Save the result in video format.
 
-        :param video_buffer: (sppasFacesVideoBuffer) The buffer with images to write
-        :param out_name: (str) The filename of the output video file
-        :param pattern: (str) Pattern to add to cropped video filename(s)
-        :return: list of newly created video file names
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
+        :param out_name: (str) The output name of the video(s), without extension
+        :param pattern: (str) Pattern to add to the filename of the video with tags
+        :raises: VideoWriteError: The video can't be created
+        :return: (list) Newly created video file names
 
         """
         new_files = list()
@@ -675,7 +794,8 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
                 # Create the sppasVideoWriter() if it wasn't already done.
                 # An image is required to properly fix the video size.
                 if self._video_writer is None:
-                    self._video_writer, fn = self.create_video_writer(out_name, image, "")
+                    size_image = self._get_size_image(video_buffer)
+                    self._video_writer, fn = self.create_video_writer(out_name, size_image, "")
                     new_files.append(fn)
                 # Write the image, as it
                 self._video_writer.write(image)
@@ -686,11 +806,12 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
                 # Create the sppasVideoWriter() if it wasn't already done.
                 # An image is required to properly fix the video size.
-                if image is not None:
-                    if self._tag_video_writer is None:
-                        self._tag_video_writer, fn = self.create_video_writer(out_name, image, pattern)
-                        new_files.append(fn)
+                if self._tag_video_writer is None:
+                    size_image = self._get_size_image(video_buffer)
+                    self._tag_video_writer, fn = self.create_video_writer(out_name, size_image, pattern)
+                    new_files.append(fn)
 
+                if image is not None:
                     # Tag&write the image with squares at the coords
                     img = self._img_writer.tag_image(image, coords)
                     self._tag_video_writer.write(img)
@@ -701,12 +822,13 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_folder(self, video_buffer, out_name, pattern=""):
+    def write_folder(self, video_buffer: sppasCoordsVideoBuffer, out_name: str, pattern: str = "") -> list:
         """Save the result in image format into a folder.
 
-        :param video_buffer: (sppasImage) The image to write
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
         :param out_name: (str) The folder name of the output image files
         :param pattern: (str) Pattern to add to a cropped image filename
+        :return: (list) Newly created image file names
 
         """
         new_files = list()
@@ -724,6 +846,9 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
         iter_images = video_buffer.__iter__()
         for i in range(video_buffer.__len__()):
             image = next(iter_images)
+            if image is None:
+                logging.warning("No image to write at index {:d}.".format(begin_idx + i))
+                continue
             img_name = self._image_name(begin_idx + i)
 
             nf = self._tag_and_crop(video_buffer, image, i, img_name, folder, pattern)
@@ -733,8 +858,19 @@ class sppasCoordsVideoWriter(sppasBufferVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def _tag_and_crop(self, video_buffer, image, idx, img_name, folder, pattern):
+    def _tag_and_crop(self, video_buffer: sppasCoordsVideoBuffer, image: sppasImage, idx: int,
+                      img_name: str, folder: str, pattern: str) -> list:
+        """Write an image with its tags, and an image for each coord.
 
+        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
+        :param image: (sppasImage) The image to write
+        :param idx: (int) Index of the image in the buffer
+        :param img_name: (str) Name of the image, without extension
+        :param folder: (str) Folder of the created files
+        :param pattern: (str) Pattern to add to a cropped image filename
+        :return: (list) Newly created image file names
+
+        """
         new_files = list()
         # Get the list of coordinates stored for the i-th image
         coords = video_buffer.get_coordinates(idx)

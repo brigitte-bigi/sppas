@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
     -------------------------------------------------------------------------
 
 """
+
+from __future__ import annotations
 
 import logging
 import os
@@ -86,13 +88,12 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, video=None, size=-1, overlap=DEFAULT_BUFFER_OVERLAP):
+    def __init__(self, video: str | None = None, size: int = -1, overlap: int = DEFAULT_BUFFER_OVERLAP):
         """Create a new sppasVideoReaderBuffer instance.
 
-        :param video: (mp4, etc...) The video filename to browse
+        :param video: (str|None) The video filename to browse (mp4, etc...)
         :param size: (int) Number of images of the buffer or -1 for auto
-        :param overlap: (overlap) The number of images to keep
-        from the previous buffer
+        :param overlap: (int) The number of images to keep from the previous buffer
 
         """
         super(sppasVideoReaderBuffer, self).__init__()
@@ -117,11 +118,14 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def open(self, video):
+    def open(self, video: str) -> None:
         """Override. Create an opencv video capture from the given video.
 
-        :param video: (name of video file, image sequence, url or video
-        stream, GStreamer pipeline, IP camera) The video to browse.
+        :param video: (str) The video to browse: name of video file, image sequence, url
+        or video stream, GStreamer pipeline, IP camera
+        :raises: VideoLockError: A video is already opened
+        :raises: VideoOpenError: The video can't be opened
+        :raises: VideoBrowseError: The images of the video can't be browsed
 
         """
         self.reset()
@@ -129,14 +133,14 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def close(self):
+    def close(self) -> None:
         """Override. Release the flow taken by the reading of the video."""
         self.reset()
         sppasVideoReader.close(self)
 
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Reset the buffer but does not change anything to the video."""
         # List of images
         self.__images = list()
@@ -146,10 +150,10 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def reset_with_start_idx(self, idx):
+    def reset_with_start_idx(self, idx: int) -> None:
         """Reset AND set the index of the 1st frame of the current buffer.
 
-        :return: (tuple) start index of the frames in the buffer
+        :param idx: (int) Index of the frame in the video
 
         """
         # List of images
@@ -161,20 +165,21 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def get_buffer_size(self):
+    def get_buffer_size(self) -> int:
         """Return the defined size of the buffer."""
         return self.__nb_img
 
     # -----------------------------------------------------------------------
 
-    def set_buffer_size(self, value=-1):
+    def set_buffer_size(self, value: int = -1) -> None:
         """Set the size of the buffer.
 
         The new value is applied to the next buffer, it won't affect the currently in-use data.
-        A value of -1 will fix automatically the buffer to use a MAX_MEMORY_SIZE Gb of RAM.
+        A value of -1 will fix automatically the buffer to use MAX_MEMORY_SIZE bytes of RAM.
 
         :param value: (int) New size of the buffer.
-        :raises: ValueError: invalid given value
+        :raises: NegativeValueError: Null or negative value
+        :raises: ValueError: The value is not higher than the overlap
 
         """
         value = int(value)
@@ -198,20 +203,21 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
         if self.__overlap >= value:
             raise ValueError("The already defined overlap value {:d} can't be "
-                             "greater than the buffer size.")
+                             "greater than the buffer size {:d}."
+                             "".format(self.__overlap, value))
 
         self.__nb_img = value
         logging.info("The video buffer is set to {:d} images".format(self.__nb_img))
 
     # -----------------------------------------------------------------------
 
-    def get_buffer_overlap(self):
+    def get_buffer_overlap(self) -> int:
         """Return the overlap value of the buffer."""
         return self.__overlap
 
     # -----------------------------------------------------------------------
 
-    def set_buffer_overlap(self, value):
+    def set_buffer_overlap(self, value: int) -> None:
         """Set the number of images to keep from the previous buffer.
 
         The new value is applied to the next buffer, it won't affect the
@@ -224,17 +230,19 @@ class sppasVideoReaderBuffer(sppasVideoReader):
         overlap = int(value)
         if overlap >= self.__nb_img or overlap < 0:
             raise ValueError("Invalid buffer overlap")
-        self.__overlap = value
+        self.__overlap = overlap
 
     # -----------------------------------------------------------------------
 
-    def seek_buffer(self, value):
+    def seek_buffer(self, value: int) -> None:
         """Set the position of the frame for the next buffer to be read.
 
         It won't change the current position in the video until "next" is
         invoked. It invalidates the current buffer.
 
         :param value: (int) Frame position
+        :raises: NegativeValueError: Invalid frame position
+        :raises: IntervalRangeException: Invalid frame position
 
         """
         value = self.check_frame(value)
@@ -243,7 +251,7 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def tell_buffer(self):
+    def tell_buffer(self) -> int:
         """Return the frame position for the next buffer to be read.
 
         Possibly, it can't match the current position in the stream, if
@@ -254,7 +262,7 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def get_buffer_range(self):
+    def get_buffer_range(self) -> tuple:
         """Return the indexes of the frames of the current buffer.
 
         :return: (tuple) start index, end index of the frames in the buffer
@@ -266,15 +274,20 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def next(self):
+    def next(self) -> bool:
         """Fill in the buffer with the next sequence of images of the video.
 
-        :return: False if we reached the end of the video
+        The last images of the previous buffer are kept if an overlap is defined.
+
+        :return: (bool) False if we reached the end of the video
 
         """
         if self.is_opened() is False:
             return False
-        # Reset the list of images
+        # Reset the list of images, except the ones to keep for the overlap
+        overlapped = list()
+        if self.__overlap > 0:
+            overlapped = self.__images[-self.__overlap:]
         self.__images = list()
 
         # Fix the number of frames to read
@@ -295,8 +308,7 @@ class sppasVideoReaderBuffer(sppasVideoReader):
         next_frame = start_frame + len(result)
 
         # Update the buffer and the frame indexes with the current result
-        delta = self.__nb_img - self.__overlap
-        self.__images = self.__images[delta:]
+        self.__images = overlapped
         self.__buffer_idx = (start_frame - len(self.__images), next_frame - 1)
         self.__images.extend(result)
         result.clear()
@@ -305,12 +317,13 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def check_buffer_index(self, value):
+    def check_buffer_index(self, value: int) -> int:
         """Raise an exception if the given image index is not valid.
 
-        :param value: (int)
-        :raises: NegativeValueError
-        :raises: IndexRangeException
+        :param value: (int) Index of an image in the buffer
+        :raises: NegativeValueError: Negative index
+        :raises: IndexRangeException: Index higher than the size of the buffer
+        :return: (int) The index
 
         """
         value = int(value)
@@ -326,10 +339,11 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def append(self, image):
+    def append(self, image: sppasImage) -> None:
         """Append an image into the buffer and pop the first if full queue.
 
         :param image: (sppasImage) A new image to append to the list
+        :raises: sppasTypeError: Not an image
 
         """
         if isinstance(image, sppasImage) is False:
@@ -341,46 +355,48 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def pop(self, img_idx):
+    def pop(self, img_idx: int) -> None:
         """Pop an image of the buffer.
 
         :param img_idx: (int) Index of the image in the buffer
-        :raise: IndexRangeException
+        :raises: IndexRangeException: No image at this index
 
         """
         img_idx = int(img_idx)
-        if 0 <= img_idx < self.get_buffer_size():
+        if 0 <= img_idx < len(self.__images):
             self.__images.pop(img_idx)
         else:
-            raise IndexRangeException(img_idx, 0, self.get_buffer_size())
+            raise IndexRangeException(img_idx, 0, len(self.__images))
 
     # -----------------------------------------------------------------------
 
-    def set_at(self, img, img_idx):
+    def set_at(self, img: sppasImage | None, img_idx: int) -> None:
         """Set an image of the buffer.
 
         No verification is performed on the image. It should be the
         same format (size, nb channels, etc) than the other ones.
         Use this method with caution!
 
-        :param img: (sppasImage) Set the image in the buffer
+        :param img: (sppasImage|None) Set the image in the buffer
         :param img_idx: (int) Index of the image in the buffer
-        :raises: IndexRangeException
+        :raises: IndexRangeException: No image at this index
 
         """
         img_idx = int(img_idx)
-        if 0 <= img_idx < self.get_buffer_size():
+        if 0 <= img_idx < len(self.__images):
             self.__images[img_idx] = img
         else:
-            raise IndexRangeException(img_idx, 0, self.get_buffer_size())
+            raise IndexRangeException(img_idx, 0, len(self.__images))
 
     # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 
-    def __load_frames(self, start_frame, nb_frames):
+    def __load_frames(self, start_frame: int, nb_frames: int) -> list:
         """Browse a sequence of a video.
 
+        :param start_frame: (int) Index in the video of the first frame to read
+        :param nb_frames: (int) Number of frames to read
         :return: (list) List of either sppasImage or None
 
         """
@@ -410,7 +426,7 @@ class sppasVideoReaderBuffer(sppasVideoReader):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of images in the current data buffer."""
         return len(self.__images)
 
@@ -423,26 +439,36 @@ class sppasVideoReaderBuffer(sppasVideoReader):
 
     # -----------------------------------------------------------------------
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int | slice) -> sppasImage | list:
+        """Return an image, or a list of images, of the current data buffer.
+
+        :param item: (int|slice) Index of the image in the buffer
+        :return: (sppasImage|list)
+
+        """
         return self.__images[item]
 
     # -----------------------------------------------------------------------
 
-    def __str__(self):
-        liste = [""]*len(self.__images)
-        iterator = self.__iter__()
-        for i in range(len(self.__images)):
-            liste[i] = str(next(iterator)) + "\n"
-        return liste
+    def __str__(self) -> str:
+        """Return the images of the current data buffer, one by line."""
+        return "\n".join([str(img) for img in self.__images])
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the name of the class."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Return the formatted string of the current data buffer.
+
+        :param fmt: (str) Format specification of a string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
 # ---------------------------------------------------------------------------
@@ -459,9 +485,7 @@ class sppasBufferVideoWriter(object):
     """
 
     def __init__(self):
-        """Create a new instance.
-
-        """
+        """Create a new instance."""
         self._video_writer = None
 
         # Options
@@ -477,14 +501,19 @@ class sppasBufferVideoWriter(object):
     # Getters and setters for the options
     # -----------------------------------------------------------------------
 
-    def get_video_extension(self):
+    def get_video_extension(self) -> str:
         """Return the extension for video files."""
         return self._video_ext
 
     # -----------------------------------------------------------------------
 
-    def set_video_extension(self, ext):
-        """Set the extension of video files."""
+    def set_video_extension(self, ext: str) -> None:
+        """Set the extension of video files.
+
+        :param ext: (str) Extension, with or without its dot
+        :raises: sppasExtensionWriteError: Not supported extension
+
+        """
         ext = str(ext)
         if ext.startswith(".") is False:
             ext = "." + ext
@@ -495,14 +524,19 @@ class sppasBufferVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def get_image_extension(self):
+    def get_image_extension(self) -> str:
         """Return the extension for image files."""
         return self._image_ext
 
     # -----------------------------------------------------------------------
 
-    def set_image_extension(self, ext):
-        """Set the extension of image files."""
+    def set_image_extension(self, ext: str) -> None:
+        """Set the extension of image files.
+
+        :param ext: (str) Extension, with or without its dot
+        :raises: sppasExtensionWriteError: Not supported extension
+
+        """
         ext = str(ext)
         if ext.startswith(".") is False:
             ext = "." + ext
@@ -513,59 +547,68 @@ class sppasBufferVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def get_fps(self):
+    def get_fps(self) -> float:
         """Return the defined fps value to write video files (float)."""
         return self._fps
 
     # -----------------------------------------------------------------------
 
-    def set_fps(self, value):
+    def set_fps(self, value: float) -> None:
         """Fix the framerate of the output video.
 
         :param value: (float) Number of frames per seconds
-        :raise: NegativeValueError, IntervalRangeError
+        :raises: NegativeValueError: Negative framerate
+        :raises: IntervalRangeException: Framerate higher than the maximum
 
         """
         # if the value isn't correct, sppasVideoWriter() will raise an exc.
         w = sppasVideoWriter()
         w.set_fps(value)
-        self._fps = value
+        self._fps = w.get_fps()
 
     # -----------------------------------------------------------------------
 
-    def get_video_output(self):
+    def get_video_output(self) -> bool:
         """Return True if images will be saved into a video, as it."""
         return self._video
 
     # -----------------------------------------------------------------------
 
-    def get_folder_output(self):
+    def get_folder_output(self) -> bool:
         """Return True if results will be saved in a folder of image files."""
         return self._folder
 
     # -----------------------------------------------------------------------
 
-    def set_video_output(self, value):
-        """Set true to enable the output of the video."""
+    def set_video_output(self, value: bool) -> None:
+        """Set true to enable the output of the video.
+
+        :param value: (bool) Save the images of the buffer in a video
+
+        """
         self._video = bool(value)
 
     # -----------------------------------------------------------------------
 
-    def set_folder_output(self, value):
-        """Set true to enable the output of the folder of images."""
+    def set_folder_output(self, value: bool) -> None:
+        """Set true to enable the output of the folder of images.
+
+        :param value: (bool) Save the images of the buffer in a folder
+
+        """
         self._folder = bool(value)
 
     # -----------------------------------------------------------------------
     # Write into VIDEO or IMAGES
     # -----------------------------------------------------------------------
 
-    def is_opened(self):
-        """Return True of the video writer opened a video stream."""
+    def is_opened(self) -> bool:
+        """Return True if the video writer opened a video stream."""
         return self._video_writer is not None
 
     # -----------------------------------------------------------------------
 
-    def close(self):
+    def close(self) -> None:
         """Close the sppasVideoWriter().
 
         It has to be invoked when writing buffers is finished in order to
@@ -578,16 +621,17 @@ class sppasBufferVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def write(self, video_buffer, out_name, opt_pattern=""):
+    def write(self, video_buffer: sppasVideoReaderBuffer, out_name: str, opt_pattern: str = "") -> list:
         """Save the result into file(s) depending on the options.
 
         The out_name is a base name, its extension is ignored and replaced by
         the one(s) defined in this class.
 
-        :param video_buffer: (sppasCoordsVideoBuffer) The images and results to write
+        :param video_buffer: (sppasVideoReaderBuffer) The images to write
         :param out_name: (str) The output name for the folder and/or the video
-        :param opt_pattern: (str) Un-used
-        :return: list of newly created file names
+        :param opt_pattern: (str) Pattern to add to the name of the video and of the folder
+        :raises: VideoWriteError: The video can't be created
+        :return: (list) Newly created file names, without the ones of the images
 
         """
         new_files = list()
@@ -617,13 +661,14 @@ class sppasBufferVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def write_video(self, video_buffer, out_name, pattern):
+    def write_video(self, video_buffer: sppasVideoReaderBuffer, out_name: str, pattern: str) -> list:
         """Save the result in video format.
 
-        :param video_buffer: (sppasImage) The image to write
-        :param out_name: (str) The filename of the output video file
+        :param video_buffer: (sppasVideoReaderBuffer) The images to write
+        :param out_name: (str) The output name of the video, without extension
         :param pattern: (str) Pattern to add to video filename
-        :return: list of newly created video file names
+        :raises: VideoWriteError: The video can't be created
+        :return: (list) Newly created video file names
 
         """
         new_files = list()
@@ -635,7 +680,8 @@ class sppasBufferVideoWriter(object):
             # Create the sppasVideoWriter() if it wasn't already done.
             # An image is required to properly fix the video size.
             if self._video_writer is None:
-                self._video_writer, fn = self.create_video_writer(out_name, image, pattern)
+                size_image = self._get_size_image(video_buffer)
+                self._video_writer, fn = self.create_video_writer(out_name, size_image, pattern)
                 new_files.append(fn)
 
             # Write the image
@@ -645,12 +691,32 @@ class sppasBufferVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def write_folder(self, video_buffer, out_name, pattern=""):
+    @staticmethod
+    def _get_size_image(video_buffer: sppasVideoReaderBuffer) -> sppasImage:
+        """Return an image of the buffer to fix the size of a video.
+
+        An image which can't be read in the video is None: it has no size.
+
+        :param video_buffer: (sppasVideoReaderBuffer) The images to write
+        :return: (sppasImage) First readable image, or a blank image if none
+
+        """
+        for image in video_buffer:
+            if image is not None:
+                return image
+
+        w, h = video_buffer.get_size()
+        return sppasImage(0).blank_image(w, h)
+
+    # -----------------------------------------------------------------------
+
+    def write_folder(self, video_buffer: sppasVideoReaderBuffer, out_name: str, pattern: str = "") -> list:
         """Save the result in image format into a folder.
 
-        :param video_buffer: (sppasImage) The image to write
+        :param video_buffer: (sppasVideoReaderBuffer) The images to write
         :param out_name: (str) The folder name of the output image files
         :param pattern: (str) Pattern to add to folder name(s)
+        :return: (list) Newly created image file names
 
         """
         new_files = list()
@@ -671,6 +737,9 @@ class sppasBufferVideoWriter(object):
         for i in range(video_buffer.__len__()):
             # Get the i-th image of the buffer
             image = next(iter_images)
+            if image is None:
+                logging.warning("No image to write at index {:d}.".format(begin_idx + i))
+                continue
             # Fix the name of the output file
             img_name = self._image_name(begin_idx + i) + self._image_ext
             # Write the image into the folder
@@ -681,10 +750,16 @@ class sppasBufferVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def create_video_writer(self, out_name, image, pattern=""):
+    def create_video_writer(self, out_name: str, image: sppasImage, pattern: str = "") -> tuple:
         """Create a sppasVideoWriter().
 
-        :raise: PermissionError
+        A file which already exists is moved into the trash of SPPAS.
+
+        :param out_name: (str) The output name of the video, without extension
+        :param image: (sppasImage) The image to fix the size of the video
+        :param pattern: (str) Pattern to add to the video filename
+        :raises: VideoWriteError: The video can't be created
+        :return: (sppasVideoWriter, str) The opened writer and its filename
 
         """
         # Fix width and height of the video
@@ -712,13 +787,18 @@ class sppasBufferVideoWriter(object):
         except Exception as e:
             logging.error("OpenCV failed to open the VideoWriter for file "
                           "{}: {}".format(filename, str(e)))
-            return None
+            raise
 
         return writer, filename
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _image_name(idx):
-        """Return an image name from its index."""
+    def _image_name(idx: int) -> str:
+        """Return an image name from its index.
+
+        :param idx: (int) Index of the image in the video
+        :return: (str)
+
+        """
         return "img_{:06d}".format(idx)

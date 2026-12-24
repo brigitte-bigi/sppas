@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -189,7 +189,8 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
             # Create the sppasVideoWriter() if it wasn't already done.
             # An image is required to properly fix the video size.
             if self._tag_video_writer is None:
-                self._tag_video_writer, fn = self.create_video_writer(out_name, image, pattern)
+                size_image = self._get_size_image(video_buffer)
+                self._tag_video_writer, fn = self.create_video_writer(out_name, size_image, pattern)
                 new_files.append(fn)
 
             # Tag&write the image with circles for sights
@@ -206,8 +207,7 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
     def _tag_and_crop(self, video_buffer, image, idx, img_name, folder, pattern):
 
         new_files = list()
-        # Get the list of coordinates stored for the i-th image
-        coords = video_buffer.get_coordinates(idx)
+        # Get the list of sights stored for the i-th image
         sights = video_buffer.get_sights(idx)
 
         # Draw the sights on a copy of the original image

@@ -2,7 +2,7 @@
 # -*- coding: UTF-8 -*-
 # ---------------------------------------------------------------------------
 #
-#       Copyright (C) 2017-2025  Brigitte Bigi, CNRS
+#       Copyright (C) 2017-2026  Brigitte Bigi, CNRS
 #       Laboratoire Parole et Langage
 #
 #       Use of this software is governed by the GPL, v3
@@ -359,7 +359,9 @@ if vid_file is not None:
     vid_reader.close()
 
 if nb == 0:
-    os.remove(output_dir)
+    # The directory is not empty if seeking the video of a track failed
+    if len(os.listdir(output_dir)) == 0:
+        os.rmdir(output_dir)
     print("Done. No track extracted!\n")
 else:
     if not args.quiet:

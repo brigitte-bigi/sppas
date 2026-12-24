@@ -1,6 +1,6 @@
 # -*- coding : UTF-8 -*-
 """
-:filename: sppas.src.videodata.videobuffer.py
+:filename: sppas.src.videodata.videoutils.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: Utilities for videos.
@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 import os
 import logging
 
@@ -52,12 +54,15 @@ from .video import sppasVideoReader
 # ---------------------------------------------------------------------------
 
 
-def video_to_images(video, folder, pattern="img_", process_image=True):
-    """Create a folder of images from a video.
+def video_to_images(video: str, folder: str, pattern: str = "img_", process_image: bool = True) -> None:
+    """Write the images of a video into a folder.
 
     :param video: (str) Input video filename.
-    :param folder: (str) D=Output directory with images.
+    :param folder: (str) Output directory with images. It must exist.
+    :param pattern: (str) Beginning of the filename of the images
     :param process_image: (bool) Apply default options on images (i.e. rotate if in metadata)
+    :raises: VideoOpenError: The video can't be opened
+    :raises: ImageWriteError: An image can't be written
 
     """
     bv = sppasVideoReader()
@@ -84,14 +89,13 @@ def video_to_images(video, folder, pattern="img_", process_image=True):
 
 
 class sppasImageVideoWriter(sppasVideoWriter):
-    """Write a video from a folder with images or a single image.
+    """Write a video from a folder with images or a single image."""
 
-    """
-
-    def __init__(self, folder):
+    def __init__(self, folder: str):
         """Create an instance of sppasImageVideoWriter.
 
         :param folder: (str) Input filename or directory with images.
+        :raises: ValueError: Neither a file nor a directory
 
         """
         super(sppasImageVideoWriter, self).__init__()
@@ -114,6 +118,9 @@ class sppasImageVideoWriter(sppasVideoWriter):
                     self.__all_images.extend(img_files)
                 else:
                     logging.debug(" .. no image found with extension {}".format(img_ext))
+            # The extensions are searched whatever their case, so the same
+            # image can be found with both ".png" and ".PNG"
+            self.__all_images = list(set(self.__all_images))
 
         # Given argument is a filename
         elif os.path.isfile(os.path.join(folder)):
@@ -124,7 +131,7 @@ class sppasImageVideoWriter(sppasVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def img_mul(self, value):
+    def img_mul(self, value: int) -> None:
         """Set the number of times to write each image.
 
         :param value: (int) At least 1.
@@ -137,7 +144,7 @@ class sppasImageVideoWriter(sppasVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def repeat(self, value):
+    def repeat(self, value: int) -> None:
         """Set the number of times to repeat the sequence of images.
 
         :param value: (int) At least 1.
@@ -150,8 +157,12 @@ class sppasImageVideoWriter(sppasVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def export(self, video_name):
-        """
+    def export(self, video_name: str) -> None:
+        """Write the images, sorted by name, into a video.
+
+        :param video_name: (str) Output video filename
+        :raises: VideoLockError: A video is already opened
+        :raises: VideoWriteError: The video can't be created
 
         """
         self.open(video_name)

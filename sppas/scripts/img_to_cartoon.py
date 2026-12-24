@@ -13,7 +13,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,7 +40,7 @@
 :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
 :contact:      contact@sppas.org
 :license:      GPL, v3
-:copyright:    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+:copyright:    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
 :summary:      a script to turn an image into a cartoon
 
 """
@@ -193,11 +193,19 @@ def cartoonify(img):
 def icartoon(img, colorize=True):
     """Cartoonizer effect.
 
-    :param img: (sppasImage or nb.array)
+    The transparency of the image, if any, is the one of the result.
+
+    :param img: (sppasImage)
     :param colorize: (bool) Colorized result.
     :return: (sppasImage)
 
     """
+    alpha_channel = None
+    if img.channel == 4:
+        # The filters can't be applied to an image with a transparency channel
+        alpha_channel = img[:, :, 3].copy()
+        img = img.ibgra_to_bgr()
+
     # Apply some Median blur on the image
     img_blur = cv2.medianBlur(img, 3)
     # Apply a bilateral filter on the image
@@ -245,9 +253,15 @@ def icartoon(img, colorize=True):
         # slow: img_color = cv2.edgePreservingFilter(img, flags=2, sigma_s=50, sigma_r=0.4)
         # img_color = color_quantization_kmeans(img.copy())
 
-        return sppasImage(input_array=cv2.bitwise_and(img_color, img_color, mask=inverted_Bilateral))
+        cartoon = sppasImage(input_array=cv2.bitwise_and(img_color, img_color, mask=inverted_Bilateral))
+    else:
+        cartoon = sppasImage(input_array=inverted_Bilateral)
 
-    return sppasImage(input_array=inverted_Bilateral)
+    if alpha_channel is not None:
+        cartoon = cartoon.ialpha(255)
+        cartoon[:, :, 3] = alpha_channel
+
+    return cartoon
 
 # ----------------------------------------------------------------------------
 # Verify and extract args:
@@ -343,7 +357,11 @@ elif fie in video_extensions and foe in video_extensions:
     video_reader = sppasVideoReader()
     video_reader.open(args.i)
     fps = video_reader.get_framerate()
+    w, h = video_reader.get_size()
+    # the video has the size and the framerate of the original one
     video_writer = sppasVideoWriter()
+    video_writer.set_size(w, h)
+    video_writer.set_fps(fps)
     video_writer.open(args.o)
 
     frame_idx = 0

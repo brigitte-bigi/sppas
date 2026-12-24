@@ -13,7 +13,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,7 +40,7 @@
 :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
 :contact:      contact@sppas.org
 :license:      GPL, v3
-:copyright:    Copyright (C) 2011-2020  Brigitte Bigi, CNRS
+:copyright:    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
 :summary:      a script to create a video from a folder of images
 
 """
@@ -133,7 +133,7 @@ vidw.set_aspect("extend")  # one of: center stretch extend zoom
 
 # Configure the video writer
 vidw.set_fps(args.f)
-logging.debug(" ... fps: {:d}".format(args.f))
+logging.debug(" ... fps: {:f}".format(args.f))
 vidw.img_mul(args.m)
 logging.debug(" ... write each image {:d} times".format(args.m))
 vidw.repeat(args.r)

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -178,7 +178,8 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
                 # Create the sppasVideoWriter() if it wasn't already done.
                 # An image is required to properly fix the video size.
                 if self._video_writer is None:
-                    self._video_writer, fn = self.create_video_writer(out_name, image, "")
+                    size_image = self._get_size_image(video_buffer)
+                    self._video_writer, fn = self.create_video_writer(out_name, size_image, "")
                     new_files.append(fn)
                 # Write the image, as it
                 self._video_writer.write(image)
@@ -195,7 +196,8 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
                 if self._tag_video_writer is None:
                     if len(pattern) == 0:
                         pattern = "tag"
-                    self._tag_video_writer, fn = self.create_video_writer(out_name, image, pattern)
+                    size_image = self._get_size_image(video_buffer)
+                    self._tag_video_writer, fn = self.create_video_writer(out_name, size_image, pattern)
                     new_files.append(fn)
 
                 # Tag&write the image with squares at the coords,

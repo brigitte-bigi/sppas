@@ -1,49 +1,63 @@
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: tests.videodata.test_videobuffer.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Tests of the buffer of images of a video and of its writer.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    src.videodata.tests.test_videobuffer.py
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
 
-import shutil
-import unittest
 import os
+import shutil
+import tempfile
+import unittest
+
 import numpy as np
 
-from sppas.core.config import paths
-
+from sppas.core.coreutils import IndexRangeException
+from sppas.core.coreutils import NegativeValueError
+from sppas.core.coreutils import sppasExtensionWriteError
+from sppas.src.imgdata import sppasImage
+from sppas.src.videodata import sppasVideoReader
 from sppas.src.videodata.videobuffer import sppasVideoReaderBuffer
 from sppas.src.videodata.videobuffer import sppasBufferVideoWriter
+from sppas.src.videodata.videodataexc import VideoWriteError
+
+from tests.videodata.test_video import create_frame
+from tests.videodata.test_video import create_video
+from tests.videodata.test_video import frame_index
+from tests.videodata.test_video import use_trash
 
 # ---------------------------------------------------------------------------
 
@@ -201,8 +215,8 @@ class TestVideoReaderBuffer(unittest.TestCase):
         # Fill in the second buffer of images. Test the overlapped images.
         bv.next()
         self.assertEqual(95, bv.tell())
-        self.assertEqual((50, 94), bv.get_buffer_range())
-        self.assertEqual(45, len(bv))
+        self.assertEqual((45, 94), bv.get_buffer_range())
+        self.assertEqual(50, len(bv))
         for i in range(5):
             self.assertTrue(np.array_equal(copied[45+i], bv[i]))
 
@@ -341,3 +355,278 @@ class TestVideoWriterBuffer(unittest.TestCase):
         shutil.rmtree("test")
         bv.close()
         bvw.close()
+
+# ---------------------------------------------------------------------------
+
+
+class TestBufferImages(unittest.TestCase):
+    """The buffer contains the expected images of the video."""
+
+    def setUp(self):
+        self.temp = tempfile.mkdtemp()
+        self.video = os.path.join(self.temp, "video.mp4")
+        create_video(self.video, nb=50)
+
+    # -----------------------------------------------------------------------
+
+    def tearDown(self):
+        shutil.rmtree(self.temp)
+
+    # -----------------------------------------------------------------------
+
+    def browse(self, bv):
+        """Return the range and the indexes of the images of each buffer."""
+        results = list()
+        read_next = True
+        while read_next is True:
+            read_next = bv.next()
+            results.append((bv.get_buffer_range(), [frame_index(img) for img in bv]))
+        return results
+
+    # -----------------------------------------------------------------------
+
+    def test_next(self):
+        bv = sppasVideoReaderBuffer(self.video, size=20)
+        self.assertEqual([((0, 19), list(range(0, 20))),
+                          ((20, 39), list(range(20, 40))),
+                          ((40, 49), list(range(40, 50)))], self.browse(bv))
+        # no more image
+        self.assertFalse(bv.next())
+        self.assertEqual(0, len(bv))
+        self.assertEqual((40, 49), bv.get_buffer_range())
+        # restart from another image
+        bv.seek_buffer(35)
+        self.assertEqual(35, bv.tell_buffer())
+        self.assertEqual((-1, -1), bv.get_buffer_range())
+        self.assertEqual(0, len(bv))
+        self.assertEqual([((35, 49), list(range(35, 50)))], self.browse(bv))
+        bv.close()
+        self.assertEqual(0, len(bv))
+        self.assertFalse(bv.next())
+        self.assertEqual((-1, -1), bv.get_buffer_range())
+
+    # -----------------------------------------------------------------------
+
+    def test_next_overlap(self):
+        bv = sppasVideoReaderBuffer(self.video, size=20, overlap=5)
+        self.assertEqual([((0, 19), list(range(0, 20))),
+                          ((15, 34), list(range(15, 35))),
+                          ((30, 49), list(range(30, 50)))], self.browse(bv))
+        # nothing to keep after a seek
+        bv.seek_buffer(10)
+        bv.next()
+        self.assertEqual((10, 24), bv.get_buffer_range())
+        self.assertEqual(list(range(10, 25)), [frame_index(img) for img in bv])
+        bv.close()
+
+    # -----------------------------------------------------------------------
+
+    def test_overlap_value(self):
+        bv = sppasVideoReaderBuffer(size=10)
+        bv.set_buffer_overlap("2")
+        self.assertEqual(2, bv.get_buffer_overlap())
+        for value in (-1, 10, 11):
+            with self.assertRaises(ValueError):
+                bv.set_buffer_overlap(value)
+        with self.assertRaises(ValueError) as context:
+            bv.set_buffer_size(2)
+        self.assertIn("overlap value 2", str(context.exception))
+        self.assertEqual(10, bv.get_buffer_size())
+
+    # -----------------------------------------------------------------------
+
+    def test_buffer_size(self):
+        # not larger than the video
+        bv = sppasVideoReaderBuffer(self.video)
+        self.assertEqual(50, bv.get_buffer_size())
+        bv.set_buffer_size(1000)
+        self.assertEqual(50, bv.get_buffer_size())
+        bv.set_buffer_size(1)
+        self.assertEqual(1, bv.get_buffer_size())
+        for value in (0, -2):
+            with self.assertRaises(ValueError):
+                bv.set_buffer_size(value)
+        bv.close()
+
+    # -----------------------------------------------------------------------
+
+    def test_images(self):
+        bv = sppasVideoReaderBuffer(self.video, size=30)
+        bv.next()
+        bv.next()
+        self.assertEqual(20, len(bv))
+        self.assertEqual(30, frame_index(bv[0]))
+        # pop and replace an image. The buffer is not full.
+        bv.pop(0)
+        self.assertEqual(31, frame_index(bv[0]))
+        bv.set_at(create_frame(7), 18)
+        self.assertEqual(7, frame_index(bv[18]))
+        for index in (-1, 19, 25, 30):
+            with self.assertRaises(IndexRangeException):
+                bv.pop(index)
+            with self.assertRaises(IndexRangeException):
+                bv.set_at(create_frame(), index)
+        self.assertEqual(19, len(bv))
+        # append images. The first one is removed if the buffer is full.
+        for i in range(12):
+            bv.append(create_frame(i))
+        self.assertEqual(30, len(bv))
+        self.assertEqual(32, frame_index(bv[0]))
+        self.assertEqual(11, frame_index(bv[29]))
+        with self.assertRaises(TypeError):
+            bv.append("image")
+        bv.close()
+
+    # -----------------------------------------------------------------------
+
+    def test_indexes(self):
+        bv = sppasVideoReaderBuffer(size=10)
+        self.assertEqual(9, bv.check_buffer_index("9"))
+        with self.assertRaises(NegativeValueError):
+            bv.check_buffer_index(-1)
+        with self.assertRaises(IndexRangeException):
+            bv.check_buffer_index(10)
+        bv.reset_with_start_idx(25)
+        self.assertEqual((25, 25), bv.get_buffer_range())
+        bv.reset()
+        self.assertEqual((-1, -1), bv.get_buffer_range())
+
+    # -----------------------------------------------------------------------
+
+    def test_str(self):
+        bv = sppasVideoReaderBuffer(self.video, size=3)
+        self.assertEqual("", str(bv))
+        bv.next()
+        self.assertEqual("\n".join([str(img) for img in bv]), str(bv))
+        self.assertEqual(str(bv), "{}".format(bv))
+        self.assertEqual("sppasVideoReaderBuffer", repr(bv))
+        bv.close()
+
+# ---------------------------------------------------------------------------
+
+
+class TestBufferWriter(unittest.TestCase):
+    """The files contain the images of the buffer."""
+
+    def setUp(self):
+        self.temp = tempfile.mkdtemp()
+        self.video = os.path.join(self.temp, "video.mp4")
+        create_video(self.video, nb=25)
+        self.output = os.path.join(self.temp, "output")
+        use_trash(self, os.path.join(self.temp, "trash"))
+        self.buffer = sppasVideoReaderBuffer(self.video, size=10)
+        self.writer = sppasBufferVideoWriter()
+
+    # -----------------------------------------------------------------------
+
+    def tearDown(self):
+        self.buffer.close()
+        self.writer.close()
+        shutil.rmtree(self.temp)
+
+    # -----------------------------------------------------------------------
+
+    def write_all(self, pattern=""):
+        """Write all the buffers and return the names of the created files."""
+        created = list()
+        read_next = True
+        while read_next is True:
+            read_next = self.buffer.next()
+            created.extend(self.writer.write(self.buffer, self.output + ".xyz", pattern))
+        self.writer.close()
+        return created
+
+    # -----------------------------------------------------------------------
+
+    def read_all(self, filename):
+        """Return the indexes of the images of a video."""
+        reader = sppasVideoReader()
+        reader.open(filename)
+        indexes = [frame_index(img) for img in reader.read(from_pos=0)]
+        self.assertEqual((160, 90), reader.get_size())
+        reader.close()
+        return indexes
+
+    # -----------------------------------------------------------------------
+
+    def test_extensions(self):
+        self.writer.set_video_extension("avi")
+        self.assertEqual(".avi", self.writer.get_video_extension())
+        self.writer.set_image_extension("png")
+        self.assertEqual(".png", self.writer.get_image_extension())
+        with self.assertRaises(sppasExtensionWriteError):
+            self.writer.set_video_extension(".wav")
+        with self.assertRaises(sppasExtensionWriteError):
+            self.writer.set_image_extension(".mp4")
+
+    # -----------------------------------------------------------------------
+
+    def test_fps(self):
+        self.assertEqual(25., self.writer.get_fps())
+        self.writer.set_fps("12")
+        self.assertEqual(12., self.writer.get_fps())
+        with self.assertRaises(NegativeValueError):
+            self.writer.set_fps(-1)
+
+    # -----------------------------------------------------------------------
+
+    def test_write_video(self):
+        self.writer.set_video_output(True)
+        self.assertFalse(self.writer.is_opened())
+        created = self.write_all("-test")
+        self.assertEqual([self.output + "-test.mp4"], created)
+        self.assertEqual(list(range(25)), self.read_all(created[0]))
+        # the existing file is moved into the trash
+        self.buffer.seek_buffer(20)
+        created = self.write_all("-test")
+        self.assertEqual(list(range(20, 25)), self.read_all(created[0]))
+        trashed = os.listdir(os.path.join(self.temp, "trash"))
+        self.assertEqual(1, len(trashed))
+        self.assertEqual(list(range(25)), self.read_all(os.path.join(self.temp, "trash", trashed[0])))
+
+    # -----------------------------------------------------------------------
+
+    def test_write_video_with_missing_images(self):
+        """A missing image is a black one, even if it is the first one."""
+        self.writer.set_video_output(True)
+        self.buffer.next()
+        self.buffer.set_at(None, 0)
+        self.buffer.set_at(None, 4)
+        created = self.writer.write(self.buffer, self.output)
+        self.writer.close()
+        self.assertEqual([0, 1, 2, 3, 0, 5, 6, 7, 8, 9], self.read_all(created[0]))
+        # no image at all
+        for i in range(10):
+            self.buffer.set_at(None, i)
+        created = self.writer.write(self.buffer, os.path.join(self.temp, "black"))
+        self.writer.close()
+        self.assertEqual([0] * 10, self.read_all(created[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_not_written(self):
+        self.writer.set_video_output(True)
+        self.buffer.next()
+        with self.assertRaises(VideoWriteError):
+            self.writer.write(self.buffer, os.path.join(self.temp, "missing", "output"))
+
+    # -----------------------------------------------------------------------
+
+    def test_write_folder(self):
+        self.writer.set_folder_output(True)
+        self.writer.set_image_extension(".png")
+        self.buffer.next()
+        self.buffer.next()
+        self.buffer.set_at(None, 4)
+        folder = os.path.join(self.output + "-test", "000010")
+        expected = [i for i in range(10, 20) if i != 14]
+        # the names of the images are not in the created files
+        self.assertEqual(list(), self.writer.write(self.buffer, self.output, "-test"))
+        # the previous images are removed
+        create_frame().write(os.path.join(folder, "old.png"))
+        self.assertEqual([os.path.join(folder, "img_{:06d}.png".format(i)) for i in expected],
+                         self.writer.write_folder(self.buffer, self.output, "-test"))
+        self.assertEqual(["img_{:06d}.png".format(i) for i in expected], sorted(os.listdir(folder)))
+        for i in expected:
+            image = sppasImage(filename=os.path.join(folder, "img_{:06d}.png".format(i)))
+            self.assertEqual(i, frame_index(image))

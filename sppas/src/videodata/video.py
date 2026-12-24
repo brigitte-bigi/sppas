@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,6 +41,8 @@ sppasVideoReader and sppasVideoWriter are abstract classes to manipulate
 the opencv cv2.VideoCapture and cv2.VideoWriter.
 
 """
+
+from __future__ import annotations
 
 import logging
 import numpy as np
@@ -70,11 +72,11 @@ class sppasVideoReader(object):
     video stream from a camera, etc.
 
     :Example:
-    
+
     >>> # Create the instance and open the video
     >>> vid = sppasVideoReader()
     >>> vid.open("my_video_file.xxx")
-    
+
     >>> # Read one frame from the current position
     >>> image = vid.read()
 
@@ -89,7 +91,7 @@ class sppasVideoReader(object):
     """
 
     def __init__(self):
-        """Create a sppasVideoReader. """
+        """Create a sppasVideoReader."""
         self.__video = cv2.VideoCapture()
         self.__lock = False
 
@@ -103,10 +105,11 @@ class sppasVideoReader(object):
     # Manage options
     # -----------------------------------------------------------------------
 
-    def set_rotate(self, angle=0.):
+    def set_rotate(self, angle: float = 0.) -> None:
         """Force to rotate the read image of given angle.
 
-        :param angle (int) Value in range [-360,360]
+        :param angle: (float) Value in range [-360,360]
+        :raises: IntervalRangeException: Invalid angle
 
         """
         angle = float(angle)
@@ -119,13 +122,13 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_rotate(self):
+    def get_rotate(self) -> float:
         """Return the angle to rotate read images."""
         return self.__rotate
 
     # -----------------------------------------------------------------------
 
-    def set_gray(self, value=False):
+    def set_gray(self, value: bool = False) -> None:
         """Turn the read image into gray color.
 
         :param value: (bool) make the image gray
@@ -136,13 +139,13 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_gray(self):
+    def get_gray(self) -> bool:
         """Return True if read images should be turned gray."""
         return self.__gray
 
     # -----------------------------------------------------------------------
 
-    def set_rgb(self, value=False):
+    def set_rgb(self, value: bool = False) -> None:
         """Turn the read image into RGB instead of BGR.
 
         :param value: (bool) make the image RGB
@@ -153,13 +156,13 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_rgb(self):
+    def get_rgb(self) -> bool:
         """Return True if read images should be turned into RGB."""
         return self.__rgb
 
     # -----------------------------------------------------------------------
 
-    def set_alpha(self, value=False):
+    def set_alpha(self, value: bool = False) -> None:
         """Add or remove alpha channel of the read image.
 
         :param value: (bool) force to add alpha or to remove it
@@ -170,7 +173,7 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_alpha(self):
+    def get_alpha(self) -> bool:
         """Return True if read images should contain alpha channel."""
         return self.__alpha
 
@@ -178,15 +181,18 @@ class sppasVideoReader(object):
     # Manage video stream
     # -----------------------------------------------------------------------
 
-    def open(self, video):
+    def open(self, video: str) -> None:
         """Initialize a VideoCapture.
 
-        The angle value to rotate the image is overridden considering OpenCV
-        VideoCapture properties extracted from the video file's metadata
-        (applicable for FFmpeg back-end only).
+        The rotation angle is overridden: it is 0 if OpenCV already applies the
+        orientation of the video file's metadata to the images, or it is the
+        angle of these metadata (applicable for FFmpeg back-end only).
 
-        :param video: (name of video file, image sequence, url or video stream,
-        GStreamer pipeline, IP camera) The video to browse.
+        :param video: (str) The video to browse: name of video file, image sequence, url
+        or video stream, GStreamer pipeline, IP camera
+        :raises: VideoLockError: A video is already opened
+        :raises: VideoOpenError: The video can't be opened
+        :raises: VideoBrowseError: The images of the video can't be browsed
 
         """
         if self.__lock is True:
@@ -219,8 +225,14 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def __open_video(self, device):
-        """Return a VideoCapture object or raise an Exception."""
+    def __open_video(self, device: str) -> cv2.VideoCapture:
+        """Return a VideoCapture object or raise an Exception.
+
+        :param device: (str) The video to browse
+        :raises: VideoOpenError: The video can't be opened
+        :return: (cv2.VideoCapture)
+
+        """
         message = ""
         self.__lock = False
 
@@ -228,7 +240,11 @@ class sppasVideoReader(object):
             # Priority is given to Ffmpeg backends because it is able
             # to read more metadata, including rotate.
             video = cv2.VideoCapture(device, cv2.CAP_FFMPEG)
-            self.__rotate = video.get(cv2.CAP_PROP_ORIENTATION_META)
+            if video.get(cv2.CAP_PROP_ORIENTATION_AUTO) > 0.:
+                # The images are already rotated by OpenCV
+                self.__rotate = 0.
+            else:
+                self.__rotate = video.get(cv2.CAP_PROP_ORIENTATION_META)
         except:
             try:
                 self.__rotate = 0.
@@ -247,23 +263,24 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def is_opened(self):
-        """Return True if a video is already opened and ready to write."""
+    def is_opened(self) -> bool:
+        """Return True if a video is already opened and ready to read."""
         return self.__lock
 
     # -----------------------------------------------------------------------
 
-    def close(self):
+    def close(self) -> None:
         """Release the flow taken by the reading of the video."""
         self.__video.release()
         self.__lock = False
 
     # -----------------------------------------------------------------------
 
-    def read_frame(self, process_image=True):
+    def read_frame(self, process_image: bool = True) -> sppasImage | None:
         """Read a frame of the video.
 
-        :return: (sppasImage, None)
+        :param process_image: (bool) Apply the options to the image
+        :return: (sppasImage|None) None if there is no image to read
 
         """
         if self.__lock is False:
@@ -279,15 +296,18 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def read(self, from_pos=-1, to_pos=-1, process_image=True):
+    def read(self, from_pos: int = -1, to_pos: int = -1, process_image: bool = True) -> sppasImage | list | None:
         """Browse a sequence of a video.
 
         If both from_pos and to_pos are -1, only one frame is read.
 
         :param from_pos: (int) frameID value to start reading. -1 means the current position.
         :param to_pos: (int) frameID value to stop reading. -1 means the last frame of the video.
-        :param process_image: (bool) convert the image to sppasImage and apply options
-        :returns: None, an image or a list of images(numpy.ndarray).
+        :param process_image: (bool) Apply the options to the images
+        :raises: NegativeValueError: Invalid frameID
+        :raises: IntervalRangeException: Invalid frameID
+        :raises: RangeBoundsException: The start is not before the end
+        :return: (sppasImage|list of sppasImage|None) An image if only one was read, None if no one
 
         """
         if self.__lock is False:
@@ -332,7 +352,7 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def tell(self):
+    def tell(self) -> int:
         """Return the index of the current frame position."""
         if self.__lock is False:
             return 0
@@ -341,12 +361,13 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def seek(self, value):
+    def seek(self, value: int) -> bool:
         """Set a new frame position in the video.
 
-        :param value: (int)
-        :raises: IOError:
-        :raises: IntervalRangeException
+        :param value: (int) Frame position
+        :raises: IOError: No video is opened, or seek is not supported
+        :raises: NegativeValueError: Invalid frame position
+        :raises: IntervalRangeException: Invalid frame position
         :return: (bool) Success condition
 
         """
@@ -377,11 +398,12 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def check_frame(self, value):
+    def check_frame(self, value: int) -> int:
         """Raise an exception if the given value is an invalid frameID.
 
-        :param value: (int)
-        :raise: ValueError
+        :param value: (int) Frame position
+        :raises: NegativeValueError: Invalid frame position
+        :raises: IntervalRangeException: Invalid frame position
         :return: (int) -1 if no video is opened
 
         """
@@ -398,15 +420,15 @@ class sppasVideoReader(object):
     # Getters and setters
     # -----------------------------------------------------------------------
 
-    def get_duration(self):
+    def get_duration(self) -> float:
         """Return the duration of the video in seconds (float)."""
-        if self.__lock is False:
+        if self.__lock is False or self.get_framerate() <= 0.:
             return 0.
         return float(self.get_nframes()) * (1. / self.get_framerate())
 
     # -----------------------------------------------------------------------
 
-    def get_framerate(self):
+    def get_framerate(self) -> float:
         """Return the FPS of the current video (float)."""
         if self.__lock is False:
             return 0
@@ -414,7 +436,7 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_width(self):
+    def get_width(self) -> int:
         """Return the width of the frames in the video."""
         if self.__lock is False:
             return 0
@@ -422,7 +444,7 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_height(self):
+    def get_height(self) -> int:
         """Return the height of the frames in the video."""
         if self.__lock is False:
             return 0
@@ -430,17 +452,17 @@ class sppasVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def get_size(self):
+    def get_size(self) -> tuple:
         """Return the (w,h) of the frames in the video."""
         if self.__lock is False:
-            return 0
+            return 0, 0
         w = int(self.__video.get(cv2.CAP_PROP_FRAME_WIDTH))
         h = int(self.__video.get(cv2.CAP_PROP_FRAME_HEIGHT))
         return w, h
 
     # -----------------------------------------------------------------------
 
-    def get_nframes(self):
+    def get_nframes(self) -> int:
         """Return the number of frames in the video."""
         if self.__lock is False:
             return 0
@@ -450,10 +472,10 @@ class sppasVideoReader(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _preprocess_image_options(self, image):
+    def _preprocess_image_options(self, image: np.ndarray) -> sppasImage:
         """Process the image to apply options.
 
-        :param image: (np.array)
+        :param image: (numpy.ndarray) Image read by OpenCV
         :return: (sppasImage)
 
         """
@@ -513,6 +535,10 @@ class sppasVideoWriter(object):
     # 1000 is the max my nvidia GE Force GT 80 accepts in its configuration
     MAX_FPS = 1000.
 
+    # Maximum number of columns and rows of the images
+    _MAX_WIDTH = 12000
+    _MAX_HEIGHT = 5000
+
     # Associate a human-readable FOURCC code and a file extension
     FOURCC = {
         ".mp4": "mpv4",
@@ -553,7 +579,7 @@ class sppasVideoWriter(object):
     # -----------------------------------------------------------------------
 
     def __init__(self):
-        """Create a sppasVideoWriter. """
+        """Create a sppasVideoWriter."""
         # The OpenCV video
         self.__video = cv2.VideoWriter()
 
@@ -571,34 +597,34 @@ class sppasVideoWriter(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_extensions():
+    def get_extensions() -> tuple:
         """Return the list of supported file extensions."""
         return tuple(sppasVideoWriter.FOURCC.keys())
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_fourcc(ext):
+    def get_fourcc(ext: str) -> str:
         """Return the FOURCC string corresponding to an extension.
 
         :param ext: (str) Extension of a filename
-        :return: (str)
+        :return: (str) Empty string if the extension is not supported
 
         """
-        ext = str(ext)
+        ext = str(ext).lower()
         if ext.startswith(".") is False:
-            ext = "." + ext.lower()
+            ext = "." + ext
 
         return sppasVideoWriter.FOURCC.get(ext, "")
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_ext(fourcc):
+    def get_ext(fourcc: str | list | tuple) -> str:
         """Return the extension string corresponding to the fourcc.
 
-        :param fourcc: (str) FOURCC name
-        :return: (str)
+        :param fourcc: (str|list|tuple) FOURCC name, or its characters
+        :return: (str) Empty string if the FOURCC is unknown
 
         """
         if isinstance(fourcc, (list, tuple)):
@@ -616,7 +642,7 @@ class sppasVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def set_resolution(self, name="SD"):
+    def set_resolution(self, name: str = "SD") -> None:
         """Set the video resolution: images size and frame rate.
 
         Some of the possible values for the name of the resolution are:
@@ -630,7 +656,8 @@ class sppasVideoWriter(object):
             - 8K: 7680 x 4320 / 60 fps
 
         :param name: (str) Name of the resolution
-        :raise: VideoLockError, sppasKeyError
+        :raises: VideoLockError: A video is already opened
+        :raises: sppasKeyError: Unknown resolution
 
         """
         if self.__lock is True:
@@ -647,17 +674,19 @@ class sppasVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def get_size(self):
+    def get_size(self) -> tuple:
         """Return the (width, height) of the video."""
         return self._size
 
     # -----------------------------------------------------------------------
 
-    def set_size(self, width, height):
+    def set_size(self, width: int, height: int) -> None:
         """Fix a personalized size for the video to write.
 
-        :param width: (int) number of columns in range (20, 12000)
-        :param height: (int) number of rows in range (20, 5000)
+        :param width: (int) number of columns in range [0, 12000]
+        :param height: (int) number of rows in range [0, 5000]
+        :raises: VideoLockError: A video is already opened
+        :raises: IntervalRangeException: Invalid width or height
 
         """
         if self.__lock is True:
@@ -667,26 +696,28 @@ class sppasVideoWriter(object):
 
         width = int(width)
         height = int(height)
-        if width < 0 or width > 10000:
-            raise IntervalRangeException(width, 0, 5000)
-        if height < 0 or height > 5000:
-            raise IntervalRangeException(height, 0, 5000)
+        if width < 0 or width > sppasVideoWriter._MAX_WIDTH:
+            raise IntervalRangeException(width, 0, sppasVideoWriter._MAX_WIDTH)
+        if height < 0 or height > sppasVideoWriter._MAX_HEIGHT:
+            raise IntervalRangeException(height, 0, sppasVideoWriter._MAX_HEIGHT)
 
         self._size = (width, height)
 
     # -----------------------------------------------------------------------
 
-    def get_fps(self):
+    def get_fps(self) -> float:
         """Return the defined fps value (float) to write video files."""
         return self._fps
 
     # -----------------------------------------------------------------------
 
-    def set_fps(self, value):
+    def set_fps(self, value: float) -> None:
         """Fix the framerate of the output video.
 
         :param value: (float) frame per seconds
-        :raise: NegativeValueError, IntervalRangeError
+        :raises: VideoLockError: A video is already opened
+        :raises: NegativeValueError: Negative framerate
+        :raises: IntervalRangeException: Framerate higher than the maximum
 
         """
         if self.__lock is True:
@@ -705,15 +736,17 @@ class sppasVideoWriter(object):
     # Manage the video stream
     # -----------------------------------------------------------------------
 
-    def open(self, video):
+    def open(self, video: str) -> None:
         """Open a file stream to write images into.
 
         :param video: (str) Filename
+        :raises: VideoLockError: A video is already opened
+        :raises: VideoWriteError: The video can't be created
 
         """
         if self.__lock is True:
-            logging.error("The video can't be opened because another video "
-                          "stream is not already opened.")
+            logging.error("The video can't be created because another video "
+                          "stream is already opened.")
             raise VideoLockError
 
         # Create the fourcc corresponding to the image file extension
@@ -731,14 +764,14 @@ class sppasVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def is_opened(self):
+    def is_opened(self) -> bool:
         """Return True if a video is already opened and ready to write."""
         return self.__lock
 
     # -----------------------------------------------------------------------
 
-    def close(self):
-        """Release the flow taken by the reading of the video."""
+    def close(self) -> None:
+        """Release the flow taken by the writing of the video."""
         self.__video.release()
         self.__lock = False
         self.__nframes = 0
@@ -747,31 +780,31 @@ class sppasVideoWriter(object):
     # Getters and setters
     # -----------------------------------------------------------------------
 
-    def get_framerate(self):
+    def get_framerate(self) -> float:
         """Return the FPS of the current video (float)."""
         return self._fps
 
     # -----------------------------------------------------------------------
 
-    def get_width(self):
+    def get_width(self) -> int:
         """Return the width of the frames in the video."""
         return self._size[0]
 
     # -----------------------------------------------------------------------
 
-    def get_height(self):
+    def get_height(self) -> int:
         """Return the height of the frames in the video."""
         return self._size[1]
 
     # -----------------------------------------------------------------------
 
-    def get_nframes(self):
+    def get_nframes(self) -> int:
         """Return the number of frames written in the video."""
         return self.__nframes
 
     # -----------------------------------------------------------------------
 
-    def get_duration(self):
+    def get_duration(self) -> float:
         """Return the duration of the written video in seconds (float)."""
         if self.__lock is False:
             return 0.
@@ -780,23 +813,29 @@ class sppasVideoWriter(object):
     # -----------------------------------------------------------------------
     # Write into the video stream
     # -----------------------------------------------------------------------
-    
-    def get_aspect(self, as_int=True):
-        """Return a string defining the aspect strategy to write images."""
+
+    def get_aspect(self, as_int: bool = True) -> int | str:
+        """Return the aspect strategy to write images.
+
+        :param as_int: (bool) Return the index of the strategy instead of its name
+        :return: (int|str)
+
+        """
         if as_int is True:
             return self._aspect
         return sppasVideoWriter.ASPECT[self._aspect]
 
     # -----------------------------------------------------------------------
 
-    def set_aspect(self, aspect):
+    def set_aspect(self, aspect: int | str) -> None:
         """Set the aspect strategy to write the image.
 
-        :param aspect: (int or str)
+        :param aspect: (int|str) Index or name of the strategy
+        :raises: KeyError: Unknown strategy
 
         """
         if aspect not in sppasVideoWriter.ASPECT:
-            raise KeyError("Unknown image aspect {}".format(self._aspect))
+            raise KeyError("Unknown image aspect {}".format(aspect))
 
         if isinstance(aspect, int):
             aspect = sppasVideoWriter.ASPECT[aspect]
@@ -805,10 +844,11 @@ class sppasVideoWriter(object):
 
     # -----------------------------------------------------------------------
 
-    def write(self, image):
+    def write(self, image: sppasImage | None) -> None:
         """Append an image to the video stream.
 
-        :param image: (sppasImage or None) If the given image is None, a blank image is written.
+        :param image: (sppasImage|None) If the given image is None, a blank image is written
+        :raises: Exception: No video is opened
 
         """
         if self.__lock is False:
@@ -837,4 +877,9 @@ class sppasVideoWriter(object):
             w, h = self._size
             img = sppasImage(0).blank_image(w, h)
 
+        # OpenCV ignores the images with a transparency channel
+        if img.channel == 4:
+            img = img.ibgra_to_bgr()
+
         self.__video.write(img)
+        self.__nframes += 1

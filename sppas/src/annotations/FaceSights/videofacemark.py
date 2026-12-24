@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -170,7 +170,10 @@ class VideoFaceLandmark(object):
             for img_idx in range(prev_start, prev_end):
                 previous_buffer.set_coordinates(p, self._video_buffer.get_coordinates(img_idx).copy())
                 previous_buffer.set_ids(p, self._video_buffer.get_ids(img_idx).copy())
-                previous_buffer.set_sights(p, self._video_buffer.get_sights(img_idx).copy())
+                for face_idx, sights in enumerate(self._video_buffer.get_sights(img_idx)):
+                    # The sights are None if they were not detected
+                    if sights is not None:
+                        previous_buffer.set_sight(p, face_idx, sights)
                 p = p + 1
 
         # Release the video stream
@@ -241,7 +244,7 @@ class VideoFaceLandmark(object):
                 # Get the index of the face in this image
                 img_faces = previous_buffer.get_ids(img_idx)
                 if face_id in img_faces:
-                    face_idx = self.__all_faces.index(face_id)
+                    face_idx = img_faces.index(face_id)
                     # get the sights of the face at image i
                     sights = previous_buffer.get_sight(img_idx, face_idx)
                     all_previous_sights.append(sights)
@@ -252,7 +255,7 @@ class VideoFaceLandmark(object):
                 # Get the index of the face in this image
                 img_faces = self._video_buffer.get_ids(img_idx)
                 if face_id in img_faces:
-                    face_idx = self.__all_faces.index(face_id)
+                    face_idx = img_faces.index(face_id)
                     # get the sights of the face at image i
                     sights = self._video_buffer.get_sight(img_idx, face_idx)
                     if sights is not None:
@@ -268,7 +271,7 @@ class VideoFaceLandmark(object):
                 pz = list()
                 # Add the sights of the previous buffer to estimate the linear interpolation
                 for pimg_idx in range(previous_buffer.get_buffer_size()):
-                    if len(all_previous_sights[pimg_idx]) > 0:
+                    if all_previous_sights[pimg_idx] is not None and len(all_previous_sights[pimg_idx]) > 0:
                         px.append(all_previous_sights[pimg_idx].x(sight_idx))
                         py.append(all_previous_sights[pimg_idx].y(sight_idx))
                         z = all_previous_sights[pimg_idx].z(sight_idx)

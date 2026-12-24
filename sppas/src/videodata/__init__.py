@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -57,6 +57,8 @@ when a class is instantiated.
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.core.coreutils import sppasPackageFeatureError
@@ -66,7 +68,10 @@ from sppas.core.coreutils import sppasPackageUpdateFeatureError
 
 
 class sppasVideodataError(object):
+    """Base of the classes which can't be used without the feature "video"."""
+
     def __init__(self, *args, **kwargs):
+        """Raise an exception: the feature is not enabled."""
         raise sppasEnableFeatureError("video")
 
 # ---------------------------------------------------------------------------
@@ -80,7 +85,10 @@ if cfg.feature_installed("video") is True:
         cfg.set_feature("video", False)
 
     class sppasVideoDataError(object):
+        """Base of the classes which can't be used with the installed opencv."""
+
         def __init__(self, *args, **kwargs):
+            """Raise an exception: opencv is not the expected one."""
             if v != '4':
                 raise sppasPackageUpdateFeatureError("cv2", "video")
             else:
