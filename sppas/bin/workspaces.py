@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -56,7 +56,7 @@ An "all-in-one" solution :
 >>> ./sppas/sppas/bin/workspaces.py -W myWorkspace -af ./sppas/samples/samples-fra/BX_track_0451.wav -cf ./sppas/samples/samples-fra/BX_track_0451.wav
 
 Create a reference in a workspace :
->>> ./sppas/sppas/bin/workspaces.py -W myWorkspace -cr reference
+>>> ./sppas/sppas/bin/workspaces.py -W myWorkspace -ar reference
 
 you can immediately check this reference with the option --check
 
@@ -244,7 +244,7 @@ if __name__ == "__main__":
     group_att.add_argument(
         "-setattr",
         metavar="set_attribute",
-        help="set a an existing attribute."
+        help="set an existing attribute of the checked references."
 
     )
 
@@ -285,6 +285,19 @@ if __name__ == "__main__":
     args = parser.parse_args()
     arguments = vars(args)
 
+    # Check that the options are used together when they have to
+    # ----------------------------------------------------------
+
+    wkp_options = (args.af, args.rf, args.cf, args.uf, args.check_all, args.uncheck_all,
+                   args.ar, args.remove_refs, args.associate, args.dissociate,
+                   args.att, args.setattr, args.ratt)
+    if not args.W and any(wkp_options):
+        parser.error("a workspace is required, use the option -W")
+
+    att_options = (args.val, args.type, args.desc)
+    if not args.att and not args.setattr and any(att_options):
+        parser.error("an attribute is required, use the option -att or -setattr")
+
     # Workspaces
     # ----------
 
@@ -292,8 +305,8 @@ if __name__ == "__main__":
     # fd = sppasWorkspace()
     ws_name = None
     # open workspace, create one if not exist
-    if args.w:
-        ws_name = args.w
+    if args.W:
+        ws_name = args.W
         # workspace exits, loading it
         fn = os.path.join(paths.wkps, ws_name) + ws.ext
         if os.path.exists(fn):
@@ -302,7 +315,8 @@ if __name__ == "__main__":
         else:
             if not args.quiet:
                 print("creating new workspace")
-            fd = ws.new(ws_name)
+            ws_name = ws.new(ws_name)
+            fd = ws.load_data(ws.index(ws_name))
 
         refs = fd.get_refs()
 
@@ -401,7 +415,7 @@ if __name__ == "__main__":
     if args.associate:
         fd.associate()
         if not args.quiet:
-            for file in fd.get_files():
+            for file in fd.get_filename_from_state(States().CHECKED):
                 print(file)
                 for ref in fd.get_refs():
                     if ref.get_state() == States().CHECKED:
@@ -411,7 +425,7 @@ if __name__ == "__main__":
     if args.dissociate:
         fd.dissociate()
         if not args.quiet:
-            for file in fd.get_files():
+            for file in fd.get_filename_from_state(States().CHECKED):
                 for ref in fd.get_refs():
                     if ref.get_state() == States().CHECKED:
                         print("{} dissociated with {} ".format(file, ref))
@@ -419,38 +433,45 @@ if __name__ == "__main__":
     # sppasRefAttribute
     # --------------
 
+    # the attributes to be modified
+    atts = list()
+
     # create a new attribute that we add to every checked references
     if args.att:
         att = sppasRefAttribute(args.att)
         for ref in refs:
             if ref.get_state() == States().CHECKED:
                 ref.append(att)
+        atts = [att]
         if not args.quiet:
             print("attribute : {} created".format(args.att))
 
-    # if we want to modify an existing attribute
+    # if we want to modify an existing attribute of the checked references
     if args.setattr:
-        # check if the attribute exist in the references
+        atts = list()
         for ref in refs:
-            if ref.att(args.setattr):
-                att = ref.att(args.setattr)
-            else:
-                raise FileNotFoundError("ERROR : {} not found".format(args.setattr))
+            if ref.get_state() == States().CHECKED and ref.att(args.setattr) is not None:
+                atts.append(ref.att(args.setattr))
+        if len(atts) == 0:
+            raise FileNotFoundError("ERROR : {} not found in the checked references".format(args.setattr))
 
-    # set the type value
+    # set attribute value
+    if args.val:
+        for att in atts:
+            att.set_value(args.val)
+
+    # set the type of the value, once the value is set
     if args.type:
         if args.type not in sppasRefAttribute.VALUE_TYPES:
             raise ValueError("ERROR : {} is not a supported type ('str', 'int', 'float', 'bool')"
                              .format(args.type))
-        att.set_value_type(args.type)
-
-    # set attribute value
-    if args.val:
-        att.set_value(args.val)
+        for att in atts:
+            att.set_value_type(args.type)
 
     # set the description
     if args.desc:
-        att.set_description(args.desc)
+        for att in atts:
+            att.set_description(args.desc)
 
     # remove an attribute
     if args.ratt:

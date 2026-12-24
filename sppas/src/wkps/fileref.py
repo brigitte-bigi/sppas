@@ -40,6 +40,8 @@
 """
 
 from __future__ import annotations
+import re
+
 from sppas.core.config import annots
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasIndexError
@@ -69,7 +71,7 @@ class sppasRefAttribute(object):
         :param value: (str) String representing the value of the attribute
         :param att_type: (str) One of the VALUE_TYPES
         :param descr: (str) A string to describe what the attribute is
-        :raises: AttributeIdValueError: The identifier has not between 2 and 20 characters
+        :raises: AttributeIdValueError: The identifier has not between 2 and 20 letters a-z, A-Z or numbers
 
         """
         self.__id = ""
@@ -90,16 +92,20 @@ class sppasRefAttribute(object):
     def validate(identifier: str) -> bool:
         """Return True if the given identifier matches the requirements.
 
-        An id should contain between 2 and 20 ASCII-characters only, i.e.
+        An id must contain between 2 and 20 ASCII-characters only, i.e.
         letters a-z, letters A-Z and numbers 0-9.
+
+        :example:
+        >>> sppasRefAttribute.validate("age")
+        True
+        >>> sppasRefAttribute.validate("âge")
+        False
 
         :param identifier: (str) Key to be validated
         :return: (bool)
 
         """
-        if 1 < len(identifier) < 21:
-            return True
-        return False
+        return re.fullmatch("[a-zA-Z0-9]{2,20}", identifier) is not None
 
     # -----------------------------------------------------------------------
 
@@ -327,7 +333,7 @@ class sppasCatReference(FileBase):
         :param value: (str) String representing the value of the attribute
         :param att_type: (str) One of 'str', 'bool', 'int', 'float'. Default is 'str'.
         :param descr: (str) A text to describe the attribute
-        :raises: AttributeIdValueError: The identifier has not between 2 and 20 characters
+        :raises: AttributeIdValueError: The identifier has not between 2 and 20 letters a-z, A-Z or numbers
 
         """
         self.append(sppasRefAttribute(identifier, value, att_type, descr))

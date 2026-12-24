@@ -162,11 +162,11 @@ class TestAttributeValues(unittest.TestCase):
     """The values of an attribute, their type, and the comparison of attributes."""
 
     def test_identifier(self):
-        for wrong in ("", "a", "a" * 21):
+        for wrong in ("", "a", "a" * 21, "âge", "mother_tongue", "mother tongue", "age ", "age\n", "年齢", "١٢"):
             self.assertFalse(sppasRefAttribute.validate(wrong))
             with self.assertRaises(AttributeIdValueError):
                 sppasRefAttribute(wrong)
-        for right in ("ab", "a" * 20):
+        for right in ("ab", "a" * 20, "L1", "12", "motherTongue"):
             self.assertTrue(sppasRefAttribute.validate(right))
             self.assertEqual(right, sppasRefAttribute(right).id)
 
