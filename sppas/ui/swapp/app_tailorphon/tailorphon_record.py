@@ -192,6 +192,9 @@ FIELD_RESULT_THRESHOLDS = {
 FIELD_PATH = "tailorphon_path"
 FIELD_NAME = "tailorphon_name"
 
+# The field of the file which was just written for the user, when the whole page is asked for to download it.
+FIELD_WRITTEN_FILE = "tailorphon_written_file"
+
 # What the field of the dictionary holds when one is open.
 DICTIONARY_OPEN = "open"
 
@@ -236,6 +239,7 @@ class swappTailorphonRecord:
         self.__result_task = ""
         self.__path = ""
         self.__name = ""
+        self.__written_file = ""
         self.__process = ""
         self.__to_be_shown = dict()
 
@@ -282,6 +286,7 @@ class swappTailorphonRecord:
         while FIELD_PRONUNCIATIONS.format(len(self.__pronunciations) + 1) in data:
             _name = FIELD_PRONUNCIATIONS.format(len(self.__pronunciations) + 1)
             self.__pronunciations.append(swappTailorphonRecord.__get_entry(data, _name))
+        self.__written_file = swappTailorphonRecord.__get_entry(data, FIELD_WRITTEN_FILE)
         self.__rank = swappTailorphonRecord.__get_entry(data, FIELD_RANK)
         self.__n = swappTailorphonRecord.__get_entry(data, FIELD_N)
         self.__unit = swappTailorphonRecord.__get_entry(data, FIELD_UNIT)
@@ -318,6 +323,17 @@ class swappTailorphonRecord:
                 _data[FIELD_CARRIED_CODE] = self.__code
 
         return _data
+
+    # -----------------------------------------------------------------------
+
+    def serialize_written_file(self, name: str) -> dict:
+        """Return what the page sends to be asked for whole, once a file was written for the user.
+
+        :param name: (str) The name of the file, without its path
+        :return: (dict) The task which wrote it, and its name, by name of field
+
+        """
+        return {"event_bake": self.__task, FIELD_WRITTEN_FILE: name}
 
     # -----------------------------------------------------------------------
 
@@ -467,6 +483,12 @@ class swappTailorphonRecord:
     def get_name(self) -> str:
         """Return the name of the file the user gives, empty if none (str)."""
         return self.__name
+
+    # -----------------------------------------------------------------------
+
+    def get_written_file(self) -> str:
+        """Return the name of the file which was just written for the user, empty if none (str)."""
+        return self.__written_file
 
     # -----------------------------------------------------------------------
 

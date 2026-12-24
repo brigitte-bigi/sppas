@@ -209,7 +209,9 @@ class swappTailorphonController:
         it has ended, the form to import a dictionary, or to open one, stays
         when it could not be loaded, and the one to import a dictionary has
         then the language the user gave. An action which is not relevant shows
-        nothing.
+        nothing. When the page is asked for to download a file which was just
+        written, the link to this file is shown, over the result it was
+        written with, if any.
 
         """
         _task = self.__record.get_task()
@@ -221,6 +223,8 @@ class swappTailorphonController:
 
         if self.__record.is_open() is True:
             self.__show_dictionary()
+        if self.__record.is_open() is True and len(self.__record.get_written_file()) > 0:
+            self.__show_download()
 
         _relevant = self.get_relevant_actions()
         if (_task in _relevant) is False:
@@ -264,12 +268,15 @@ class swappTailorphonController:
         dictionary; the form is given too when what it proposes has changed.
         When the dictionary or a result is saved, a dialog says where, and the
         footer is given for the dictionary; before something is replaced, a
-        dialog asks it.
+        dialog asks it. Online, what is saved is downloaded: the whole page has
+        to be asked for, since WhakerPy signs the address of a link in a page,
+        and in nothing else.
 
         :return: (dict) The form under "form", or the dialog under "dialog", with "footer" if the dictionary was
             saved, or the dialog of the progress under "progress", or the table under "table", both with what the
             page transmits from then on under "record", or what was changed under "rows", "relevant" and "footer",
-            with "form" and "info" if any; what was refused or failed under "error"
+            with "form" and "info" if any, or what is sent to ask for the whole page under "page"; what was refused
+            or failed under "error"
 
         """
         if self.is_loading() is True:
@@ -403,6 +410,9 @@ class swappTailorphonController:
             _answer["record"] = self.__get_transmitted()
         elif "question" in _shown or "result" in _shown:
             _answer["dialog"] = self.__view.get_dialog(self.__record).serialize()
+        elif "written" in _shown and len(_shown["written"]["address"]) > 0:
+            _name = os.path.basename(_shown["written"]["filename"])
+            _answer["page"] = self.__record.serialize_written_file(_name)
         elif "written" in _shown:
             _answer["dialog"] = self.__view.get_dialog(self.__record).serialize()
             if "saved" in _shown:
@@ -673,8 +683,30 @@ class swappTailorphonController:
         if _task == TASK_SUSPICIOUS and len(_given) == 0:
             self.__record.show("error", MSG_WRONG_THRESHOLDS)
             return
+        if _task == TASK_PRONUNCIATION_NEIGHBORS and self.__has_token(_given["token"]) is False:
+            return
 
         self.__start(self.__model.perform, (_task, _given), swappResultDialog.get_summary(_task, _given))
+
+    # -----------------------------------------------------------------------
+
+    def __has_token(self, token: str) -> bool:
+        """Return True if the dictionary contains a token.
+
+        :param token: (str) The token
+        :return: (bool) False if it does not, or if it can't be read, and why is put in the record
+
+        """
+        try:
+            if token in self.__model.read_dictionary():
+                return True
+        except Exception as e:
+            logging.error("The dictionary of the session could not be read: {}".format(e))
+            self.__record.show("error", MSG_NOT_READ)
+            return False
+
+        self.__record.show("error", MSG_NO_TOKEN.format(token))
+        return False
 
     # -----------------------------------------------------------------------
 
@@ -687,7 +719,7 @@ class swappTailorphonController:
             self.__record.show("error", MSG_NOT_READ)
             return
 
-        self.__show_result(self.__get_given(TASK_LOOK_UP), _rows, len(_rows), True)
+        self.__show_result(TASK_LOOK_UP, _rows, len(_rows), True)
 
     # -----------------------------------------------------------------------
 
@@ -712,29 +744,33 @@ class swappTailorphonController:
     # -----------------------------------------------------------------------
 
     def __show_found(self) -> None:
-        """Put in the record what the process of a search found.
+        """Put in the record what the process of a search found, or that it could not be performed."""
+        if self.__show_last_result(self.__record.get_task()) is False:
+            self.__record.show("error", MSG_NOT_PERFORMED)
 
-        The result which is read is the one of this search, and no other.
+    # -----------------------------------------------------------------------
+
+    def __show_last_result(self, task: str) -> bool:
+        """Put in the record the last result, which is the one of a search, and no other.
+
+        :param task: (str) The task of the search
+        :return: (bool) False if it can't be read, or if it is the result of another search
 
         """
-        _task = self.__record.get_task()
-        _given = self.__get_given(_task)
         try:
             _found_by, _searched, _found = self.__model.read_result()
         except Exception as e:
             logging.error("The result could not be read: {}".format(e))
-            self.__record.show("error", MSG_NOT_PERFORMED)
-            return
-        if _found_by != _task or _searched != _given:
-            logging.error("The result is the one of {}, and not of {}".format(_found_by, _task))
-            self.__record.show("error", MSG_NOT_PERFORMED)
-            return
+            return False
+        if _found_by != task or _searched != self.__get_given(task):
+            logging.error("The result is the one of {}, and not of {}".format(_found_by, task))
+            return False
 
         if isinstance(_found, dict) is True:
-            self.__show_result(_given, list(), _found["pairs"], self.__model.accepts_size(_found["size"]))
-            return
-
-        self.__show_result(_given, _found, len(_found), True)
+            self.__show_result(task, list(), _found["pairs"], self.__model.accepts_size(_found["size"]))
+        else:
+            self.__show_result(task, _found, len(_found), True)
+        return True
 
     # -----------------------------------------------------------------------
 
@@ -806,6 +842,21 @@ class swappTailorphonController:
         except Exception as e:
             logging.error("The file of the minimal pairs could not be given back: {}".format(e))
             self.__record.show("error", MSG_RESULT_NOT_SAVED)
+
+    # -----------------------------------------------------------------------
+
+    def __show_download(self) -> None:
+        """Put in the record the file the page is asked for to download, and the result it was written with.
+
+        Locally, nothing is downloaded.
+
+        """
+        if swapp_settings.served_locally is True:
+            return
+
+        self.__show_written(self.__record.get_written_file())
+        if self.__record.get_task() == TASK_SAVE_RESULT:
+            self.__show_last_result(self.__record.get_result_task())
 
     # -----------------------------------------------------------------------
 
@@ -946,18 +997,18 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
-    def __show_result(self, given: dict, rows: list, found: int, accepted: bool) -> None:
+    def __show_result(self, task: str, rows: list, found: int, accepted: bool) -> None:
         """Put in the record what a search found.
 
-        :param given: (dict) What the search was given
+        :param task: (str) The task of the search
         :param rows: (list of tuple) What is shown, one string per column each
         :param found: (int) How many rows the search found
         :param accepted: (bool) False when the file which would have them all is too large to be saved
 
         """
-        self.__record.show("result", {"given": given, "columns": RESULT_COLUMNS[self.__record.get_task()],
-                                      "rows": rows, "found": found, "accepted": accepted,
-                                      "local": swapp_settings.served_locally})
+        self.__record.show("result", {"task": task, "given": self.__get_given(task),
+                                      "columns": RESULT_COLUMNS[task], "rows": rows, "found": found,
+                                      "accepted": accepted, "local": swapp_settings.served_locally})
 
     # -----------------------------------------------------------------------
 
@@ -1066,7 +1117,8 @@ class swappTailorphonController:
 
         When this one has changes that are not saved, the user is asked first,
         and nothing is replaced until they answer yes. Nothing is replaced
-        either when it can no longer be read, which is said.
+        either when it can't be read, which is said. When it no longer stands
+        in the folder of the session, there is nothing to replace.
 
         :return: (bool) True when no dictionary is open
 
@@ -1075,11 +1127,14 @@ class swappTailorphonController:
             return True
         if self.__record.get_answer() == ANSWER_NO:
             return False
+        if self.__model.has_dictionary() is False:
+            return True
 
         try:
             _filename, _saved, _language, _code = self.__model.read_state()
         except Exception as e:
             logging.error("The state of the dictionary could not be read: {}".format(e))
+            self.__record.show("error", MSG_NOT_READ)
             return False
 
         if _saved is False:

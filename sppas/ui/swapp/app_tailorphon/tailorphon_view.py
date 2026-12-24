@@ -197,7 +197,9 @@ class swappTailorphonView(swappBaseView):
         of a long process is over them. What was refused or failed is said
         in the dialog of the errors, what the user has to know of an action
         which is done, in the one of the information, and what is asked before
-        something is replaced, in a dialog of its own. The container of the provision of
+        something is replaced, in a dialog of its own. A file which was written
+        for the user is said in the dialog of the information, and the result
+        it was written with stays in its dialog. The container of the provision of
         files is placed by populate_files().
 
         :param record: (swappTailorphonRecord) What is to be shown
@@ -215,6 +217,12 @@ class swappTailorphonView(swappBaseView):
             if _said in _shown:
                 _dialog = _main.get_child(_said + "_dialog")
                 _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_shown[_said])))
+        if "written" in _shown:
+            _dialog = _main.get_child("info_dialog")
+            _dialog.append_child(swappWrittenFile(_dialog.identifier, _shown["written"]["filename"],
+                                                  _shown["written"]["address"]))
+        if "result" in _shown:
+            _main.append_child(swappTailorphonView.__create_result(_main.identifier, _shown["result"]))
 
         _menu = swappTailorphonMenu(_main.identifier, _shown.get("relevant", list()), _shown.get("asked", ""),
                                     "why_not_open" in _shown)
@@ -325,10 +333,7 @@ class swappTailorphonView(swappBaseView):
         if "written" in _shown:
             return self.__create_information(_shown["written"]["filename"], _shown["written"]["address"])
 
-        _result = _shown["result"]
-        return swappResultDialog(self._htree.body_main.identifier, record.get_task(), _result["given"],
-                                 _result["columns"], _result["rows"], _result["found"], _result["accepted"],
-                                 _result["local"])
+        return swappTailorphonView.__create_result(self._htree.body_main.identifier, _shown["result"])
 
     # -----------------------------------------------------------------------
 
@@ -415,6 +420,20 @@ class swappTailorphonView(swappBaseView):
 
         return swappConfirmationDialog(parent, record.get_to_be_shown()["question"],
                                        _transmitted[FIELD_ASKING_TASK], _carried)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __create_result(parent: str, result: dict) -> HTMLNode:
+        """Return the dialog of what an action found.
+
+        :param parent: (str) Identifier of the node the dialog is made for
+        :param result: (dict) The task which found it, what it was given, and what is shown of it
+        :return: (HTMLNode) The dialog, which is not appended to its parent
+
+        """
+        return swappResultDialog(parent, result["task"], result["given"], result["columns"], result["rows"],
+                                 result["found"], result["accepted"], result["local"])
 
     # -----------------------------------------------------------------------
 

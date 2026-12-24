@@ -64,8 +64,10 @@ DEFAULT_THRESHOLDS = {FEWER: 0.5, MORE: 1.4, FAR_MORE: 1.8}
 class sppasDictPronStats:
     """Estimate statistics and search among the pronunciations of a dictionary.
 
-    The dictionary is never changed. The fillers are entries of the dictionary,
-    but they are not tokens: no statistic and no search looks at them.
+    The dictionary is never changed. A filler is an entry like any other one:
+    it is found among the homophones and the orthographic neighbors. What
+    represents it is not a phoneme: it is neither in a distribution, nor in a
+    minimal pair, nor in a suspicious pronunciation.
 
     :example:
     >>> dictionary = sppasDictPron()
@@ -118,9 +120,9 @@ class sppasDictPronStats:
 
         """
         tokens = list()
-        for entry in self.__dictionary:
+        for entry, pronunciation in self.__get_entries():
             if (entry in symbols.ortho) is False:
-                tokens.extend(self.get_pronunciations(entry))
+                tokens.append((entry, pronunciation))
 
         return tokens
 
@@ -168,22 +170,22 @@ class sppasDictPronStats:
     # ------------------------------------------------------------------
 
     def get_homophones(self) -> list:
-        """Find the homophones: the tokens which share a pronunciation.
+        """Find the homophones: the entries which share a pronunciation.
 
-        :return: (list of tuple) A pronunciation and one of its tokens each, grouped by pronunciation
+        :return: (list of tuple) A pronunciation and one of its entries each, grouped by pronunciation
 
         """
-        tokens = dict()
-        for token, pronunciation in self.get_tokens():
-            if (pronunciation in tokens) is False:
-                tokens[pronunciation] = list()
-            tokens[pronunciation].append(token)
+        entries = dict()
+        for entry, pronunciation in self.__get_entries():
+            if (pronunciation in entries) is False:
+                entries[pronunciation] = list()
+            entries[pronunciation].append(entry)
 
         homophones = list()
-        for pronunciation in tokens:
-            if len(tokens[pronunciation]) > 1:
-                for token in tokens[pronunciation]:
-                    homophones.append((pronunciation, token))
+        for pronunciation in entries:
+            if len(entries[pronunciation]) > 1:
+                for entry in entries[pronunciation]:
+                    homophones.append((pronunciation, entry))
 
         return homophones
 
@@ -252,16 +254,17 @@ class sppasDictPronStats:
     def get_orthographic_neighbors(self, token: str) -> list:
         """Find the orthographic neighbors of a token.
 
-        They differ from the token only by the substitution of a single
-        letter. The dictionary may not contain the token.
+        They are the entries which differ from the token only by the
+        substitution of a single letter. The dictionary may not contain the
+        token.
 
-        :param token: (str) The token
+        :param token: (str) The token, or the name of a filler
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
         spelling = sppasDictPron.format_token(token)
         found = list()
-        for other, pronunciation in self.get_tokens():
+        for other, pronunciation in self.__get_entries():
             if sppasDictPronStats.__is_one_substitution(spelling, other) is True:
                 found.append((other, pronunciation))
 
@@ -273,9 +276,9 @@ class sppasDictPronStats:
         """Find the pronunciation neighbors of a token.
 
         They form a minimal pair with the token, and are given with all their
-        pronunciations.
+        pronunciations. A filler has none.
 
-        :param token: (str) The token
+        :param token: (str) The token, or the name of a filler
         :raises: sppasKeyError: The dictionary does not contain the token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
@@ -284,6 +287,9 @@ class sppasDictPronStats:
         own = list()
         for entry, pronunciation in self.get_pronunciations(token):
             own.append(pronunciation.split(separators.phonemes))
+
+        if spelling in symbols.ortho:
+            return list()
 
         neighbors = list()
         for other, pronunciation in self.get_tokens():
@@ -335,6 +341,20 @@ class sppasDictPronStats:
 
     # ------------------------------------------------------------------
     # Private
+    # ------------------------------------------------------------------
+
+    def __get_entries(self) -> list:
+        """Return the entries of the dictionary: its tokens and its fillers.
+
+        :return: (list of tuple) An entry and one of its pronunciations each
+
+        """
+        entries = list()
+        for entry in self.__dictionary:
+            entries.extend(self.get_pronunciations(entry))
+
+        return entries
+
     # ------------------------------------------------------------------
 
     @staticmethod

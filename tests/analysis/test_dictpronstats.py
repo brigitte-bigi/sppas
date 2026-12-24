@@ -151,17 +151,14 @@ class TestDictPronStats(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_homophones(self):
-        """They are grouped by pronunciation.
-
-        The fillers which share one are not homophones.
-
-        """
-        self.assertEqual(list(), self.stats.get_homophones())
+        """They are grouped by pronunciation, the fillers too."""
+        self.assertEqual([("sil", "#"), ("sil", "+")], self.stats.get_homophones())
 
         stats = sppasDictPronStats(TestDictPronStats.create(
             self.FILLERS + (("ver", "v-E-R"), ("vers", "v-E-R-s"), ("verre", "v-E-R"), ("vers", "v-E-R"),
                             ("os", "O-s"), ("eau", "o"), ("os", "o"))))
-        self.assertEqual([("o", "eau"), ("o", "os"), ("v-E-R", "ver"), ("v-E-R", "verre"), ("v-E-R", "vers")],
+        self.assertEqual([("sil", "#"), ("sil", "+"), ("o", "eau"), ("o", "os"), ("v-E-R", "ver"),
+                          ("v-E-R", "verre"), ("v-E-R", "vers")],
                          stats.get_homophones())
 
     # -----------------------------------------------------------------------
@@ -225,6 +222,10 @@ class TestDictPronStats(unittest.TestCase):
         self.assertEqual([("petit", "p-@-t-i"), ("petit", "p-t-i")], self.stats.get_orthographic_neighbors("petiz"))
         self.assertEqual(list(), self.stats.get_orthographic_neighbors("vols"))
 
+        # A filler is found, and its neighbors are looked up, as those of any other entry.
+        self.assertEqual([("dummy", "dummy")], self.stats.get_orthographic_neighbors("mummy"))
+        self.assertEqual([("*", "noise"), ("+", "sil"), ("@", "laugh")], self.stats.get_orthographic_neighbors("#"))
+
     # -----------------------------------------------------------------------
 
     def test_pronunciation_neighbors(self):
@@ -237,6 +238,11 @@ class TestDictPronStats(unittest.TestCase):
         self.assertEqual([("vol", "v-O-l")], self.stats.get_pronunciation_neighbors("bol"))
         with self.assertRaises(sppasKeyError):
             self.stats.get_pronunciation_neighbors("val")
+
+        # What represents a filler is not a phoneme: "sil" is not one phoneme for another.
+        stats = sppasDictPronStats(TestDictPronStats.create((("#", "sil"), ("a", "a"), ("eau", "o"))))
+        self.assertEqual(list(), stats.get_pronunciation_neighbors("#"))
+        self.assertEqual([("eau", "o")], stats.get_pronunciation_neighbors("a"))
 
         stats = sppasDictPronStats(TestDictPronStats.create(
             (("les", "l-e"), ("les", "l-E"), ("des", "d-e"), ("des", "d-E"), ("des", "d-e-z"))))

@@ -55,6 +55,8 @@ import unittest
 from unittest import mock
 
 from whakerpy.htmlmaker import HTMLTree
+from whakerpy.httpd.hpolicy import HTTPDPolicy
+from whakerpy.webapp import WebSiteData
 
 from sppas.core.config import cfg
 from sppas.core.config import paths
@@ -69,6 +71,7 @@ from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
 from sppas.src.annotations.Syll import Syllabifier
 from sppas.src.resources import sppasDictPron
+from sppas.ui.swapp.swapp_core.swapp_deposit_middleware import swappDepositMiddleware
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_core.swapps import WEB_APPLICATIONS
 from sppas.ui.swapp.swapp_base.swapp_head import swappHeadNode
@@ -87,6 +90,7 @@ from sppas.ui.swapp.app_tailorphon import swappTailorphonResponseRecipe
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_NAME
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_PATH
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_RESULT_TASK
+from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_WRITTEN_FILE
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import TASK_SAVE_RESULT
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import swappTailorphonRecord
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import swappTailorphonView
@@ -639,6 +643,9 @@ class TestTailorphonModel(unittest.TestCase):
 
 # ---------------------------------------------------------------------------
 
+# The configuration of the server of swapp: the addresses which are signed are declared there.
+SWAPP_JSON = os.path.join(paths.basedir, "sppas", "ui", "swapp", "swapp.json")
+
 # The CSV file of the minimal pairs of the dictionary of the mockup.
 PAIRS_CSV = "First token;Its pronunciation;Second token;Its pronunciation\nbol;b-O-l;vol;v-O-l\nvil;v-i-l;vol;v-O-l\n"
 
@@ -739,14 +746,15 @@ class TestTailorphonConsultation(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_homophones(self):
-        """They are grouped by pronunciation; the fillers which share one are not homophones."""
-        self.assertEqual(list(), self.consultation.get_homophones())
+        """They are grouped by pronunciation, the fillers too."""
+        self.assertEqual([("sil", "#"), ("sil", "+")], self.consultation.get_homophones())
         self.assertEqual(9, len(self.folder.entries()))
 
         folder = FolderInMemory(self.FILLERS + (("ver", "v-E-R"), ("vers", "v-E-R-s"), ("verre", "v-E-R"),
                                                 ("vers", "v-E-R"), ("os", "O-s"), ("eau", "o"), ("os", "o")))
         homophones = swappModelConsultation(folder).get_homophones()
-        self.assertEqual([("o", "eau"), ("o", "os"), ("v-E-R", "ver"), ("v-E-R", "verre"), ("v-E-R", "vers")],
+        self.assertEqual([("sil", "#"), ("sil", "+"), ("o", "eau"), ("o", "os"), ("v-E-R", "ver"),
+                          ("v-E-R", "verre"), ("v-E-R", "vers")],
                          homophones)
 
         # The dictionary does not change.
@@ -783,6 +791,7 @@ class TestTailorphonConsultation(unittest.TestCase):
         self.assertEqual([("petit", "p-@-t-i"), ("petit", "p-t-i")],
                          self.consultation.get_orthographic_neighbors("petiz"))
         self.assertEqual(list(), self.consultation.get_orthographic_neighbors("vols"))
+        self.assertEqual([("dummy", "dummy")], self.consultation.get_orthographic_neighbors("mummy"))
         self.assertEqual(9, len(self.folder.entries()))
 
     # -----------------------------------------------------------------------
@@ -793,6 +802,10 @@ class TestTailorphonConsultation(unittest.TestCase):
             self.consultation.get_pronunciation_neighbors("val")
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.consultation.get_pronunciation_neighbors("Vol"))
         self.assertEqual(9, len(self.folder.entries()))
+
+        # A filler has none.
+        folder = FolderInMemory((("#", "sil"), ("a", "a"), ("eau", "o")))
+        self.assertEqual(list(), swappModelConsultation(folder).get_pronunciation_neighbors("#"))
 
         folder = FolderInMemory((("les", "l-e"), ("les", "l-E"), ("des", "d-e"), ("des", "d-E"), ("des", "d-e-z")))
         self.assertEqual([("des", "d-e"), ("des", "d-E"), ("des", "d-e-z")],
@@ -1671,6 +1684,12 @@ class TestTailorphonViewController(unittest.TestCase):
                          swappPageFields(form).submitted("event_name", TASK_RESTORE))
         self.assertIn('<tr><th scope="row">petit</th><td>p-t-i</td><td>2</td></tr>', form)
         self.assertIn("petit (rank 2)", form)
+        self.assertNotIn(" disabled", form)
+
+        # There is nothing to restore: the button is disabled.
+        form = swappActionForm(parent, TASK_RESTORE, {"removed": list()}).serialize()
+        button = form[form.index("<button"):]
+        self.assertTrue(button[:button.index(">")].endswith(" disabled"))
 
         # There is no key while the dictionary has no phoneme.
         field = swappPronunciationField(parent, "name", "Pronunciation", "", list()).serialize()
@@ -2769,11 +2788,14 @@ class TestTailorphonRequests(unittest.TestCase):
         answered = self.change(page, TASK_RESTORE, {FIELD_RANK: "1"})
         self.assertEqual(2, answered["rows"][0]["rows"].count("<tr>"))
         self.assertEqual(1, answered["form"].count("<option"))
+        self.assertNotIn(" disabled", answered["form"])
         self.assertIn(restore, answered["relevant"])
         page = self.assert_changed(page, answered)
         answered = self.change(page, TASK_RESTORE, {FIELD_RANK: "1"})
         self.assertEqual("r&b", answered["rows"][0]["token"])
         self.assertEqual(0, answered["form"].count("<option"))
+        button = answered["form"][answered["form"].index("<button"):]
+        self.assertTrue(button[:button.index(">")].endswith(" disabled"))
         self.assertNotIn(restore, answered["relevant"])
         self.assert_changed(page, answered)
 
@@ -2838,6 +2860,25 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn('<option value="noise">', self.send(events)["form"])
 
         self.assert_changed(page, self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "*"}))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_filler_is_found(self):
+        """The page shows a filler among the homophones and the orthographic neighbors, as any other entry."""
+        page = self.open("fra")
+        for filler in ("#", "+"):
+            given = {FIELD_TOKEN: filler, FIELD_PRONUNCIATIONS.format(1): "sil"}
+            page = self.assert_changed(page, self.change(page, TASK_ADD_TOKEN, given))
+
+        shown = self.ask(page, TASK_HOMOPHONES, dict())["dialog"]
+        self.assertIn("<td>#</td>", shown)
+        self.assertIn("<td>+</td>", shown)
+
+        shown = self.ask(page, TASK_ORTHOGRAPHIC_NEIGHBORS, {FIELD_TOKEN: "#"})["dialog"]
+        self.assertIn('<th scope="row">+</th><td>sil</td>', shown)
+
+        shown = self.ask(page, TASK_PRONUNCIATION_NEIGHBORS, {FIELD_TOKEN: "#"})["dialog"]
+        self.assertIn("Nothing was found.", shown)
 
     # -----------------------------------------------------------------------
 
@@ -2972,11 +3013,27 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_the_pronunciation_neighbors_of_a_token(self):
+        """They are sought only for a token the dictionary contains: no process is started for another one."""
+        page = self.show_form(self.open("fra"), TASKS_WITH_FORM[TASK_PRONUNCIATION_NEIGHBORS])
+        events = swappPageFields(page).submitted("event_name", TASK_PRONUNCIATION_NEIGHBORS)
+        for token in ("vol", ""):
+            events[FIELD_TOKEN] = token
+            with mock.patch.object(swappProcess, "start", side_effect=AssertionError):
+                self.assertEqual({"error": 'The dictionary does not contain "{}".'.format(token)}, self.send(events))
+
+        with mock.patch.object(swappModelFolder, "read_dictionary", side_effect=IOError):
+            self.assertEqual({"error": MSG_NOT_READ}, self.send(events))
+
+        # The case of the token does not matter.
+        answered = self.ask(page, TASK_PRONUNCIATION_NEIGHBORS, {FIELD_TOKEN: "Petit"})
+        self.assertEqual(["dialog"], list(answered))
+
+    # -----------------------------------------------------------------------
+
     def test_an_action_which_is_refused_or_fails(self):
         """The cause is said in the dialog of the errors, and no dialog is answered."""
         page = self.open("fra")
-        self.assertEqual({"error": 'The dictionary does not contain "vol".'},
-                         self.ask(page, TASK_PRONUNCIATION_NEIGHBORS, {FIELD_TOKEN: "vol"}))
         for n in ("0", "", "1.5"):
             self.assertEqual({"error": MSG_WRONG_N}, self.ask(page, TASK_DISTRIBUTION, {FIELD_N: n}))
         self.assertEqual({"error": MSG_WRONG_THRESHOLDS},
@@ -3305,6 +3362,40 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_another_dictionary_when_the_folder_of_the_session_is_gone(self):
+        """There is nothing left to replace: the dictionary is opened or imported, and no question is asked."""
+        self.chosen = self.imported
+        for task, form, field, expected in ((TASK_TAILOR, TASK_OPEN, FIELD_OPEN_LANGUAGE, "small"),
+                                            (TASK_TAILOR_FILE, TASK_IMPORT, FIELD_IMPORT_LANGUAGE, "chat")):
+            page, folder = self.changed()
+            page = self.press(page, form)
+            shutil.rmtree(self.space)
+            events = swappPageFields(page).submitted("event_name", task)
+            events[field] = "eng"
+            page = self.show(page, events)
+            self.assertNotIn(MSG_REPLACE, page)
+            page = self.loaded(page)
+            self.assertEqual("", TestTailorphonRequests.said(page))
+            self.assertIn('<th scope="row">{}</th>'.format(expected), page)
+            self.assertEqual(1, page.count('<th scope="row">'))
+
+    # -----------------------------------------------------------------------
+
+    def test_another_dictionary_when_the_open_one_cannot_be_read(self):
+        """It is said, and nothing is replaced, since its changes may not be saved."""
+        self.chosen = self.imported
+        for task, form, field in ((TASK_TAILOR, TASK_OPEN, FIELD_OPEN_LANGUAGE),
+                                  (TASK_TAILOR_FILE, TASK_IMPORT, FIELD_IMPORT_LANGUAGE)):
+            page, folder = self.changed()
+            events = swappPageFields(self.press(page, form)).submitted("event_name", task)
+            events[field] = "eng"
+            with mock.patch.object(swappModelFolder, "read_state", side_effect=IOError):
+                self.assertEqual({"error": MSG_NOT_READ}, self.send(events))
+            self.assertEqual(0, self.asked)
+            self.assertEqual(3, len(folder.read_dictionary()))
+
+    # -----------------------------------------------------------------------
+
     def save(self, page: str) -> dict:
         """Press the button to save the dictionary, and return what the page receives."""
         return self.send(swappPageFields(page).submitted("event_name", TASK_SAVE))
@@ -3474,6 +3565,44 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def ask_for_page(self, page: str, answered: dict) -> str:
+        """Ask for the whole page the server says to, as TailorphonManager does, and return it, signed by WhakerPy.
+
+        :param page: (str) The page the action is in
+        :param answered: (dict) What the server answered, among it what is sent to ask for the page
+
+        """
+        self.assertEqual(["page"], list(answered))
+        events = swappPageFields(page).fields_of(ID_FORM)
+        events.pop("event_name", None)
+        events.update(answered["page"])
+        baked = self.recipe.bake(events)
+        self.assertEqual(200, self.recipe.status.code)
+
+        policy = HTTPDPolicy()
+        policy.configure({"signedurl": WebSiteData(SWAPP_JSON).signed_url})
+        return policy.finalize_html(baked.encode("utf-8")).decode("utf-8")
+
+    # -----------------------------------------------------------------------
+
+    def download(self, page: str) -> bytes:
+        """Follow the link of the dialog of the information, and return what the server of swapp answers.
+
+        :param page: (str) The page which holds the dialog
+
+        """
+        said = TestTailorphonRequests.said(page, "info_dialog")
+        address = html.unescape(said.split('href="')[1].split('"')[0])
+        path, _, query = address.partition("?")
+        started = list()
+        content = swappDepositMiddleware(None, SWAPP_JSON)({"PATH_INFO": path, "QUERY_STRING": query},
+                                                           lambda status, headers: started.append(status))
+        self.assertEqual(["200 OK"], started)
+
+        return b"".join(content)
+
+    # -----------------------------------------------------------------------
+
     def test_save_a_result_online(self):
         """It is a download, under its name; the minimal pairs whose file would be too large are not saved."""
         page = self.give_minimal_pairs()
@@ -3481,16 +3610,33 @@ class TestTailorphonRequests(unittest.TestCase):
             shutil.copytree(self.space, swappDepositSettings().space)
             self.recipe = swappTailorphonResponseRecipe()
             shown = TestTailorphonRequests.place(page, self.ask(page, TASK_MINIMAL_PAIRS, dict()))
-            answered = [self.save_result(shown, "", "kept.csv")]
+            saved = [self.ask_for_page(shown, self.save_result(shown, "", "kept.csv"))]
             with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_controller.MINIMAL_PAIRS_ONLINE", 1):
                 shown = TestTailorphonRequests.place(page, self.ask(page, TASK_MINIMAL_PAIRS, dict()))
-                answered.append(self.save_result(shown, "", "counted.csv"))
-                for one, name in zip(answered, ("kept.csv", "counted.csv")):
-                    self.assertEqual(["dialog"], list(one))
-                    self.assertNotIn(self.root, one["dialog"])
-                    self.assertIn(' download="{}"'.format(name), one["dialog"])
-                    address = html.unescape(one["dialog"].split('href="')[1].split('"')[0])
-                    self.assertEqual(PAIRS_CSV.encode("utf-8"), swappDepositSpace().serve(address))
+                saved.append(self.ask_for_page(shown, self.save_result(shown, "", "counted.csv")))
+                for one, name, table in zip(saved, ("kept.csv", "counted.csv"), (True, False)):
+                    said = TestTailorphonRequests.said(one, "info_dialog")
+                    self.assertNotIn(self.root, said)
+                    self.assertIn(' download="{}"'.format(name), said)
+                    self.assertEqual(PAIRS_CSV.encode("utf-8"), self.download(one))
+                    self.assertEqual("", TestTailorphonRequests.said(one))
+
+                    # The dialog of the result stays, and the result can be saved again.
+                    result = TestTailorphonRequests.said(one, ID_RESULT_DIALOG)
+                    self.assertEqual(table, "<table" in result)
+                    self.assertEqual(TASK_MINIMAL_PAIRS, swappPageFields(one).hidden()[FIELD_RESULT_TASK])
+                    self.assertNotIn(FIELD_WRITTEN_FILE, swappPageFields(one).hidden())
+                again = self.save_result(one, "", "again.csv")
+                self.assertEqual(PAIRS_CSV.encode("utf-8"), self.download(self.ask_for_page(one, again)))
+
+                # Another action found something since then: the page which is asked for again does not show it.
+                events = swappPageFields(shown).fields_of(ID_FORM)
+                events.update(again["page"])
+                self.ask(page, TASK_HOMOPHONES, dict())
+                asked = self.recipe.bake(events)
+                self.assertEqual("", TestTailorphonRequests.said(asked))
+                self.assertNotIn('<dialog id="{}"'.format(ID_RESULT_DIALOG), asked)
+                shown = TestTailorphonRequests.place(page, self.ask(page, TASK_MINIMAL_PAIRS, dict()))
 
                 # The name of a file of the session is refused.
                 self.assertEqual({"error": MSG_RESULT_NOT_SAVED}, self.save_result(shown, "", "result.json"))
@@ -3526,6 +3672,11 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual("chat [chat] S a\npot [pot] p O\n", fd.read())
         page = self.recipe.bake(swappPageFields(page).fields_of(ID_FORM))
         self.assertIn("mine.dict — what you see is saved", page)
+
+        # Locally, there is no link: a page which names a written file says nothing of it.
+        events = swappPageFields(page).fields_of(ID_FORM)
+        events[FIELD_WRITTEN_FILE] = "mine.dict"
+        self.assertEqual("", TestTailorphonRequests.said(self.recipe.bake(events), "info_dialog"))
 
         # Nothing is asked before another dictionary takes its place.
         self.assertIn('<th scope="row">small</th>', self.open_from(self.press(page, TASK_OPEN), "eng"))
@@ -3576,15 +3727,27 @@ class TestTailorphonRequests(unittest.TestCase):
             self.recipe = swappTailorphonResponseRecipe()
             page = self.open("fra")
             folder = swappPageFields(page).fields_of(ID_FORM)[FIELD_DEPOSIT_FOLDER]
-            for removed, expected in (("petit", "r&b [r&b] E R\n"), ("r&b", "")):
-                self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: removed})
-                answered = self.save(page)
-                self.assertEqual(["dialog", "footer"], sorted(answered))
-                self.assertNotIn(self.root, answered["dialog"])
-                self.assertIn(' download="fra.dict"', answered["dialog"])
-                self.assertIn("fra.dict — what you see is saved", answered["footer"])
-                address = html.unescape(answered["dialog"].split('href="')[1].split('"')[0])
-                self.assertEqual(expected.encode("utf-8"), swappDepositSpace().serve(address))
+            for task, given, expected in (
+                    (TASK_REMOVE_TOKEN, {FIELD_TOKEN: "petit"}, "r&b [r&b] E R\n"),
+                    (TASK_ADD_PRONUNCIATION, {FIELD_TOKEN: "r&b", FIELD_PRONUNCIATION: "E-r"},
+                     "r&b [r&b] E R\nr&b(2) [r&b] E r\n")):
+                self.change(page, task, given)
+                shown = self.ask_for_page(page, self.save(page))
+                said = TestTailorphonRequests.said(shown, "info_dialog")
+                self.assertNotIn(self.root, said)
+                self.assertIn(' download="fra.dict"', said)
+                self.assertIn("fra.dict — what you see is saved", shown)
+                self.assertNotIn('<dialog id="{}"'.format(ID_RESULT_DIALOG), shown)
+                self.assertEqual(expected.encode("utf-8"), self.download(shown))
+
+                # It is said once.
+                shown = self.recipe.bake(swappPageFields(shown).fields_of(ID_FORM))
+                self.assertEqual("", TestTailorphonRequests.said(shown, "info_dialog"))
+
+            # The syllables the table shows are still there.
+            shown = self.syllabify(page, "fra")
+            shown = self.ask_for_page(shown, self.save(shown))
+            self.assertEqual(5, shown.count('<th scope="col">'))
 
             # The dictionary of the session is another file.
             self.assertTrue(swappModelFolder(folder).has_dictionary())

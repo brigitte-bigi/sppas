@@ -75,6 +75,7 @@ const DATA_FOOTER = 'footer';
 const DATA_PROGRESS = 'progress';
 const DATA_TABLE = 'table';
 const DATA_RECORD = 'record';
+const DATA_PAGE = 'page';
 const FIELD_ASKING_TASK = 'tailorphon_asking_task';
 
 /**
@@ -100,7 +101,9 @@ const FIELD_ASKING_TASK = 'tailorphon_asking_task';
  * is a long process is answered with its progress, which is shown in the
  * modal dialog of the long processes of swapp; once the process has ended,
  * what it gave is asked for with the fields of the form, among them the event
- * this dialog holds: it is put in the page, or it is the page.
+ * this dialog holds: it is put in the page, or it is the page. When a file
+ * is to be downloaded, the server says to ask for the whole page: it holds
+ * the link to the file, and the dialog of the result which was saved, if any.
  *
  * handleTailorphonManagerOnLoad() has to be invoked **after** the DOM is loaded.
  *
@@ -130,8 +133,9 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Listen to the actions, open the dialog of the errors or the one of the information if it was filled in,
-     * or the one of the question if there is one, and follow a process which goes.
+     * Listen to the actions, open the dialog of a result if there is one, the one of the errors or the one of
+     * the information if it was filled in, or the one of the question if there is one, and follow a process
+     * which goes.
      *
      * @returns {void}
      */
@@ -140,6 +144,11 @@ export default class TailorphonManager extends SwappManager {
         this.#attachActions();
         this.#attachImport();
 
+        const result = document.getElementById(ID_RESULT_DIALOG);
+        if (result !== null) {
+            this.#attachForm(result);
+            this._dialog.open(ID_RESULT_DIALOG, true);
+        }
         for (const id of [ID_ERROR_DIALOG, ID_INFO_DIALOG]) {
             const dialog = document.getElementById(id);
             if (dialog instanceof HTMLDialogElement && dialog.textContent.trim().length > 0) {
@@ -334,6 +343,8 @@ export default class TailorphonManager extends SwappManager {
     /**
      * Put the form of an action in place of the former one, with what the user wrote and the focus.
      *
+     * When what had the focus is now disabled, the first field which is not takes it.
+     *
      * @param {string} answered - The form, in HTML.
      * @returns {void}
      */
@@ -355,7 +366,10 @@ export default class TailorphonManager extends SwappManager {
         former.replaceWith(shown);
         this.#attachForm(shown);
         if (focused.length > 0) {
-            const next = document.getElementById(focused);
+            let next = document.getElementById(focused);
+            if (next !== null && next.disabled === true) {
+                next = shown.querySelector('input:not([disabled]), select:not([disabled])');
+            }
             if (next !== null) {
                 next.focus();
             }
@@ -466,12 +480,16 @@ export default class TailorphonManager extends SwappManager {
     /**
      * Show the dialog the server answered, if there is one, and the footer which comes with it.
      *
+     * The whole page is asked for instead when the server says so.
+     *
      * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
      * @param {Object} answered - What the server answered.
      * @returns {void}
      */
     #showSaid(form, answered) {
-        if (DATA_DIALOG in answered) {
+        if (DATA_PAGE in answered) {
+            this.submitFields({ ...Object.fromEntries(new FormData(form)), ...answered[DATA_PAGE] });
+        } else if (DATA_DIALOG in answered) {
             if (DATA_FOOTER in answered) {
                 this.#replaceFooter(answered[DATA_FOOTER]);
             }

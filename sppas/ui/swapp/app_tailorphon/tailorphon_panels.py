@@ -822,7 +822,8 @@ class swappActionForm(TagNode):
     pronunciations, the rank of a removed token, the language whose rules
     syllabify, n and the unit, or the thresholds; then its button, which sends
     the task with event_name, since the action leaves the page the same. Its
-    fields belong to the form which carries the record of Tailorphon.
+    fields belong to the form which carries the record of Tailorphon. The
+    button to restore a token is disabled when none was removed.
 
     A part of the form with the attribute data-asks has the form asked for
     again: the button to write one more pronunciation, and the token whose
@@ -869,9 +870,12 @@ class swappActionForm(TagNode):
         else:
             self.__append_input(FIELD_TOKEN, MSG_TOKEN, "text", "")
 
-        self.append_child(HTMLNode(self.identifier, None, "button", value=_text,
-                                   attributes={"id": ID_SUBMIT, "type": "submit", "form": ID_FORM,
-                                               "name": "event_name", "value": task}))
+        _button = HTMLNode(self.identifier, None, "button", value=_text,
+                           attributes={"id": ID_SUBMIT, "type": "submit", "form": ID_FORM,
+                                       "name": "event_name", "value": task})
+        if task == TASK_RESTORE and len(proposed["removed"]) == 0:
+            _button.add_attribute("disabled", None)
+        self.append_child(_button)
 
     # -----------------------------------------------------------------------
 

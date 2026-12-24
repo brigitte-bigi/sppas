@@ -98,8 +98,10 @@ class swappModelConsultation:
     searched or counted in the dictionary is what sppasDictPronStats finds.
 
     Every treatment works on the dictionary of the page, and a search changes
-    nothing in it. The fillers are entries of the dictionary, but they are not
-    tokens: no treatment finds them, but look_up() when it is given their name.
+    nothing in it. A filler is an entry like any other one: it is looked up,
+    and found among the homophones and the orthographic neighbors. What
+    represents it is not a phoneme: it has no syllable, and it is neither in a
+    distribution, nor in a minimal pair.
 
     """
 
@@ -325,9 +327,9 @@ class swappModelConsultation:
     # -----------------------------------------------------------------------
 
     def get_homophones(self) -> list:
-        """Find the homophones: the tokens which share a pronunciation.
+        """Find the homophones: the entries which share a pronunciation.
 
-        :return: (list of tuple) A pronunciation and one of its tokens each, grouped by pronunciation
+        :return: (list of tuple) A pronunciation and one of its entries each, grouped by pronunciation
 
         """
         return self.__get_stats().get_homophones()
@@ -397,10 +399,11 @@ class swappModelConsultation:
     def get_orthographic_neighbors(self, token: str) -> list:
         """Find the orthographic neighbors of a token.
 
-        They differ from the token only by the substitution of a single
-        letter. The dictionary may not contain the token.
+        They are the entries which differ from the token only by the
+        substitution of a single letter. The dictionary may not contain the
+        token.
 
-        :param token: (str) The token
+        :param token: (str) The token, or the name of a filler
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
@@ -412,9 +415,9 @@ class swappModelConsultation:
         """Find the pronunciation neighbors of a token.
 
         They form a minimal pair with the token, and are given with all their
-        pronunciations.
+        pronunciations. A filler has none.
 
-        :param token: (str) The token
+        :param token: (str) The token, or the name of a filler
         :raises: sppasKeyError: The dictionary does not contain the token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
