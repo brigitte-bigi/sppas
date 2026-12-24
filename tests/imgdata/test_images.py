@@ -101,3 +101,59 @@ class TestImages(unittest.TestCase):
         for i in range(len(results)):
             fnci = fnc + str(i+1) + ".jpg"
             results[i].write(fnci)
+
+# ---------------------------------------------------------------------------
+
+
+class TestImagesSequences(unittest.TestCase):
+
+    def setUp(self):
+        self.img = sppasExtendedImage(input_array=numpy.full((30, 40, 3), (10, 20, 30), dtype=numpy.uint8))
+        self.other = sppasImage(input_array=numpy.full((4, 4, 3), 200, dtype=numpy.uint8))
+
+    # -----------------------------------------------------------------------
+
+    def test_fade_in(self):
+        images = self.img.ifade_in(3, color=(110, 120, 230))
+        self.assertEqual(3, len(images))
+        self.assertEqual([110, 120, 230], images[0][0, 0].tolist())
+        self.assertEqual([60, 70, 130], images[1][0, 0].tolist())
+        self.assertEqual([10, 20, 30], images[2][0, 0].tolist())
+        self.assertEqual([], self.img.ifade_in())
+        images = self.img.ifade_in(1)
+        self.assertEqual(1, len(images))
+        self.assertTrue(images[0] == self.img)
+        images = self.img.ifade_in(2)
+        self.assertEqual([255, 255, 255], images[0][29, 39].tolist())
+        self.assertTrue(images[1] == self.img)
+
+    # -----------------------------------------------------------------------
+
+    def test_overlays(self):
+        def left(img):
+            """Return the position (x, y) of the other image."""
+            y, x = numpy.where(img[:, :, 0] > 100)
+            return int(x.min()), int(y.min())
+
+        # no intermediate images
+        for nb in (0, 1, 2):
+            images = self.img.ioverlays(self.other, (0, 0), (20, 10), nb)
+            self.assertEqual([(0, 0), (20, 10)], [left(img) for img in images])
+        images = self.img.ioverlays(self.other, (0, 0), (20, 10), 4)
+        self.assertEqual([(0, 0), (4, 2), (8, 4), (12, 6), (16, 8), (20, 10)], [left(img) for img in images])
+        # the same x
+        images = self.img.ioverlays(self.other, (5, 0), (5, 10), 4)
+        self.assertEqual([(5, 0), (5, 2), (5, 4), (5, 6), (5, 8), (5, 10)], [left(img) for img in images])
+        images = self.img.ioverlays(self.other, (0, 0, 4, 4), (20, 10, 8, 8), 4, blur=True)
+        self.assertEqual(6, len(images))
+
+    # -----------------------------------------------------------------------
+
+    def test_rotates_scales(self):
+        images = self.img.irotates(0, 90, nb_img=4)
+        self.assertEqual(6, len(images))
+        self.assertEqual((40, 30), images[0].size())
+        self.assertEqual((30, 40), images[-1].size())
+        self.assertEqual(2, len(self.img.irotates(0, 90, nb_img=2)))
+        images = self.img.iscales(2., nb_img=3)
+        self.assertEqual([(40, 30), (50, 37), (60, 45), (70, 52), (80, 60)], [img.size() for img in images])

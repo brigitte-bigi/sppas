@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,9 +39,12 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
+import re
 
+from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasError
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasExtensionReadError
@@ -59,8 +62,8 @@ class sppasImageSightsReader:
 
     The CSV file must have the following columns:
 
-        - 1
-        - index of the sights in the image;
+        - index of the object in the image, or 1;
+        - index of the sights in the image, or their average score;
         - success -- like in OpenFace2 CSV results
         - number of sights
         - all x values
@@ -70,7 +73,7 @@ class sppasImageSightsReader:
 
     """
 
-    def __init__(self, input_file, csv_separator=";"):
+    def __init__(self, input_file: str, csv_separator: str = ";"):
         """Set the list of sights defined in the given file.
 
         :param input_file: (str) Coords from a sppasCoordsImageWriter
@@ -102,12 +105,12 @@ class sppasImageSightsReader:
             self.__load_from_xra(input_file)
 
         else:
-            raise sppasExtensionReadError("Unrecognized extension, expected .csv or .xra."
+            raise sppasExtensionReadError("Unrecognized extension, expected .csv or .xra. "
                                           "Got {0} instead.".format(file_extension))
 
     # -----------------------------------------------------------------------
 
-    def __load_from_csv(self, input_file, separator):
+    def __load_from_csv(self, input_file: str, separator: str) -> None:
         """Initialize all sights data from the csv file data loaded.
 
         :param input_file: (str) Coords from a sppasCoordsImageWriter
@@ -116,34 +119,54 @@ class sppasImageSightsReader:
         :raises sppasTypeError: If the csv has a bad value in this data
 
         """
-        # open and read the csv file
-        with open(input_file, "r") as csv:
+        with open(input_file, "r", encoding="utf-8") as csv:
             lines = csv.readlines()
 
         # Browse the (expected only one) line(s) to get sights.
-        if len(lines) == 0:
-            return
-
         for line in lines:
-            content = line.split(separator)
+            content = line.strip().split(separator)
             # column to indicate a success: 1 if yes
-            if content[2] == "1":
-                # number of sight values
-                nb_sights = sppasCoords.to_dtype(content[3])
-                current_sights = sppasSights(nb_sights)
-
-                # extract all (x, y)
-                for i in range(3, 3 + nb_sights):
-                    x = sppasCoords.to_dtype(content[i-3], unsigned=False)
-                    y = sppasCoords.to_dtype(content[i-3 + nb_sights], unsigned=False)
-
-                    current_sights.set_sight(i-3, x, y)
-
-                self.sights.append(current_sights)
+            if len(content) > 3 and content[2] == "1":
+                self.sights.append(self.__parse_csv_sights(content))
 
     # -----------------------------------------------------------------------
 
-    def __load_from_xra(self, input_file):
+    def __parse_csv_sights(self, content: list) -> sppasSights:
+        """Return the sights of a line of the csv file.
+
+        :param content: (list) Columns of the line
+        :raises: sppasTypeError: If a column has a bad value
+        :return: (sppasSights)
+
+        """
+        # The columns after the (x, y) values are the z values, if any, and
+        # the name of the image, if any.
+        try:
+            nb_sights = int(content[3])
+            x_values = [int(v) for v in content[4:4 + nb_sights]]
+            y_values = [int(v) for v in content[4 + nb_sights:4 + 2*nb_sights]]
+        except ValueError:
+            raise sppasTypeError(content, "int")
+        if len(y_values) != nb_sights:
+            raise sppasTypeError(content, "{:d} (x, y) values".format(nb_sights))
+
+        z_values = [None] * nb_sights
+        others = content[4 + 2*nb_sights:4 + 3*nb_sights]
+        if len(others) == nb_sights:
+            try:
+                z_values = [int(v) for v in others]
+            except ValueError:
+                # these columns are not the ones of the z values
+                pass
+
+        sights = sppasSights(nb_sights)
+        for i in range(nb_sights):
+            sights.set_sight(i, x_values[i], y_values[i], z_values[i])
+        return sights
+
+    # -----------------------------------------------------------------------
+
+    def __load_from_xra(self, input_file: str) -> None:
         """Initialize all sights data from the xra file data loaded.
 
         :param input_file: (str) Coords from a sppasCoordsImageWriter
@@ -181,14 +204,16 @@ class sppasImageSightsReader:
                 fuzzy_point = tag.get_typed_content()
                 x, y = fuzzy_point.get_midpoint()
 
-                sight_index = label.get_key()[-2:]
+                # the key of a sight ends with its index
+                key = str(label.get_key())
+                index = re.search("[0-9]+$", key)
+                if index is None:
+                    logging.error("The key of the sight is incorrect: {:s}".format(key))
+                    continue
 
                 try:
-                    sight_index = int(sight_index)
-                    current_sights.set_sight(sight_index, x, y, z=None, score=score)
-
-                # if the name of the key of the sight is incorrect
-                except ValueError:
-                    logging.error("The key of the sight is incorrect : " + sight_index)
+                    current_sights.set_sight(int(index.group()), x, y, z=None, score=score)
+                except IndexRangeException:
+                    logging.error("The index of the sight is incorrect: {:s}".format(key))
 
             self.sights.append(current_sights)

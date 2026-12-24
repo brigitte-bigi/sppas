@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 import collections
@@ -65,7 +66,7 @@ class ImagesFIFO(object):
 
     DEFAULT_QUEUE_SIZE = 20
 
-    def __init__(self, size=DEFAULT_QUEUE_SIZE):
+    def __init__(self, size: int = DEFAULT_QUEUE_SIZE):
         """Create a new instance.
 
         :param size: (int) Size of the queue to store images
@@ -97,14 +98,19 @@ class ImagesFIFO(object):
     # Coordinates
     # -----------------------------------------------------------------------
 
-    def get_cur_coords(self):
+    def get_cur_coords(self) -> sppasCoords | None:
         """Return the lastly saved coords."""
         return self.__cur_coords
 
     # -----------------------------------------------------------------------
 
-    def set_cur_coords(self, c):
-        """Set the current coords."""
+    def set_cur_coords(self, c: sppasCoords | None) -> None:
+        """Set the current coords.
+
+        :param c: (sppasCoords or None)
+        :raises: sppasTypeError: Not a sppasCoords
+
+        """
         if c is not None:
             if isinstance(c, sppasCoords) is False:
                 raise sppasTypeError(c, "sppasCoords")
@@ -112,14 +118,19 @@ class ImagesFIFO(object):
 
     # -----------------------------------------------------------------------
 
-    def get_ref_coords(self):
+    def get_ref_coords(self) -> sppasCoords | None:
         """Return the reference coords."""
         return self.__ref_coords
 
     # -----------------------------------------------------------------------
 
-    def set_ref_coords(self, c):
-        """Set the reference coords."""
+    def set_ref_coords(self, c: sppasCoords | None) -> None:
+        """Set the reference coords.
+
+        :param c: (sppasCoords or None)
+        :raises: sppasTypeError: Not a sppasCoords
+
+        """
         if c is not None:
             if isinstance(c, sppasCoords) is False:
                 raise sppasTypeError(c, "sppasCoords")
@@ -129,7 +140,7 @@ class ImagesFIFO(object):
     # Images of the kids
     # -----------------------------------------------------------------------
 
-    def add(self, img, reference=False):
+    def add(self, img: sppasImage, reference: bool = False) -> None:
         """Add an image into the queue.
 
         :param img: (sppasImage)
@@ -149,7 +160,7 @@ class ImagesFIFO(object):
 
     # -----------------------------------------------------------------------
 
-    def get_ref_image(self):
+    def get_ref_image(self) -> sppasImage | None:
         """Return an image which is supposed to be THE reference.
 
         :return: (sppasImage or None)
@@ -161,22 +172,30 @@ class ImagesFIFO(object):
     # Overloads -- browse the list of images
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the instance."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the string representation of the instance."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Format the string representation.
+
+        :param fmt: (str) Format of the string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
     # ------------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of images."""
         return len(self.__img)
 
@@ -189,15 +208,26 @@ class ImagesFIFO(object):
 
     # ------------------------------------------------------------------------
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: object) -> bool:
+        """Return True if the given image is in the queue.
+
+        :param item: (sppasImage)
+        :return: (bool)
+
+        """
         if isinstance(item, sppasImage):
             return item in self.__img
         return False
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, img):
-        """Return true if img in images. """
+    def __contains__(self, img: sppasImage) -> bool:
+        """Return True if the given image is in the queue.
+
+        :param img: (sppasImage)
+        :return: (bool)
+
+        """
         return img in self.__img
 
 # ---------------------------------------------------------------------------
@@ -206,10 +236,10 @@ class ImagesFIFO(object):
 class sppasImagesSimilarity(object):
     """Estimate similarity between images to identify objects.
 
-    This class store several sets of images and estimates similarity 
-    measures to identify which, among the known sets, is represented 
+    This class store several sets of images and estimates similarity
+    measures to identify which, among the known sets, is represented
     in a new image.
-    
+
     Various solutions are implemented to estimate similarity:
         - the faster is to compare coordinates;
         - the slower is to compare image contents (colors, size, ...)
@@ -238,15 +268,16 @@ class sppasImagesSimilarity(object):
     # Known images and coords
     # -----------------------------------------------------------------------
 
-    def get_known_identifiers(self):
+    def get_known_identifiers(self) -> list:
         """Return the list of known identifiers."""
         return list(self.__kids.keys())
 
     # -----------------------------------------------------------------------
 
-    def create_identifier(self, nb_img=ImagesFIFO.DEFAULT_QUEUE_SIZE):
+    def create_identifier(self, nb_img: int = ImagesFIFO.DEFAULT_QUEUE_SIZE) -> str:
         """Create a new identifier and add it in the list of known ones.
 
+        :param nb_img: (int) Maximum number of images of the queue
         :return: (str) new identifier name
 
         """
@@ -258,7 +289,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def remove_identifier(self, kid):
+    def remove_identifier(self, kid: str) -> None:
         """Remove an identifier of the list of known ones.
 
         :param kid: (str) An identifier
@@ -269,7 +300,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def add_image(self, kid, image, reference=False):
+    def add_image(self, kid: str, image: sppasImage, reference: bool = False) -> None:
         """Add an image to the known ones of the given identifier.
 
         :param kid: (str) An identifier
@@ -285,7 +316,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def get_nb_images(self, kid):
+    def get_nb_images(self, kid: str) -> int:
         """Return the number of known images of the given identifier.
 
         :param kid: (str) An identifier
@@ -299,7 +330,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def get_ref_image(self, kid):
+    def get_ref_image(self, kid: str) -> sppasImage | None:
         """Return the reference image of the given identifier.
 
         :param kid: (str) An identifier
@@ -313,7 +344,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def get_cur_coords(self, kid):
+    def get_cur_coords(self, kid: str) -> sppasCoords | None:
         """Return the current coordinates of an identifier or None if unknown.
 
         :param kid: (str) An identifier
@@ -329,7 +360,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def set_cur_coords(self, kid, coords):
+    def set_cur_coords(self, kid: str, coords: sppasCoords | None) -> None:
         """Set the current coordinates for an identifier.
 
         :param kid: (str) An identifier
@@ -344,7 +375,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def get_ref_coords(self, kid):
+    def get_ref_coords(self, kid: str) -> sppasCoords | None:
         """Return the reference coordinates of an identifier or None if unknown.
 
         :param kid: (str) An identifier
@@ -358,7 +389,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def set_ref_coords(self, kid, coords):
+    def set_ref_coords(self, kid: str, coords: sppasCoords | None) -> None:
         """Set the reference coordinates of an identifier.
 
         :param kid: (str) An identifier
@@ -373,7 +404,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def enable_face_recognition(self, value=True):
+    def enable_face_recognition(self, value: bool = True) -> None:
         """Enable or disable the automatic recognizer.
 
         :param value: (bool)
@@ -385,7 +416,7 @@ class sppasImagesSimilarity(object):
     # Automatic identification: define similarity measures
     # -----------------------------------------------------------------------
 
-    def set_score_level(self, value):
+    def set_score_level(self, value: float) -> None:
         """Fix threshold score for the identification measure.
 
         :param value: (float) Value in range [0., 1.]
@@ -399,14 +430,17 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_kids_coords(self, kid1, kid2):
+    def compare_kids_coords(self, kid1: str, kid2: str) -> float:
         """Return a similarity score between two known identifiers.
 
+        :param kid1: (str) An identifier
+        :param kid2: (str) Another identifier
+        :raises: sppasKeyError: Unknown identifier
         :return: (float) Return 0. if no similarity or if eval not done
 
         """
-        r1 = self.__kids[kid1].get_ref_coords()
-        r2 = self.__kids[kid2].get_ref_coords()
+        r1 = self[kid1].get_ref_coords()
+        r2 = self[kid2].get_ref_coords()
         if r1 is not None and r2 is not None:
             cc = sppasCoordsCompare(r1, r2)
             ccr = cc.compare_coords()
@@ -425,14 +459,17 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_kids_images(self, kid1, kid2):
+    def compare_kids_images(self, kid1: str, kid2: str) -> float:
         """Return a similarity score between two known identifiers.
 
+        :param kid1: (str) An identifier
+        :param kid2: (str) Another identifier
+        :raises: sppasKeyError: Unknown identifier
         :return: (float) Return 0. if no similarity or if eval not done
 
         """
-        r1 = self.__kids[kid1].get_ref_image()
-        r2 = self.__kids[kid2].get_ref_image()
+        r1 = self[kid1].get_ref_image()
+        r2 = self[kid2].get_ref_image()
         if r1 is not None and r2 is not None:
             ic = sppasImageCompare(r1, r2)
             return ic.score()
@@ -440,7 +477,7 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def identify(self, image=None, coords=None):
+    def identify(self, image: sppasImage | None = None, coords: sppasCoords | None = None) -> tuple:
         """Among the known identifiers, who matches the given image/coords.
 
         Should return None if none of the known ids is recognized.
@@ -487,7 +524,7 @@ class sppasImagesSimilarity(object):
     # SPPAS similarity estimations
     # -----------------------------------------------------------------------
 
-    def predict_compare_images(self, image):
+    def predict_compare_images(self, image: sppasImage) -> tuple:
         """Compare the given image to the existing ones.
 
         Evaluate similarity of image contents (very very low).
@@ -497,9 +534,8 @@ class sppasImagesSimilarity(object):
 
         """
         scores = dict()
-        sc = None
-
         for ref_name in self.__kids:
+            sc = 0.
             ref_img = self.__kids[ref_name].get_ref_image()
             if ref_img is not None:
                 cmp = sppasImageCompare(image, ref_img)
@@ -507,29 +543,21 @@ class sppasImagesSimilarity(object):
                 sizes = cmp.compare_sizes()
                 mse = cmp.compare_with_mse()
                 kld = cmp.compare_with_kld()
-                scx = (0.4 * mse) + (0.3 * kld) + (0.15 * areas) + (0.15 * sizes)
-                if sc is not None:
-                    # we already used coords to have a score
-                    sc = (sc+scx) / 2.
-                else:
-                    sc = scx
-
-            if sc is None:
-                sc = 0.
+                sc = (0.4 * mse) + (0.3 * kld) + (0.15 * areas) + (0.15 * sizes)
             scores[ref_name] = sc
 
         # choose the better score (or not!)
         # if at least one image have a good score
         scores = collections.Counter(scores)
         sorted_scores = scores.most_common()
-        if sorted_scores[0][1] > self.__score_level:
+        if len(sorted_scores) > 0 and sorted_scores[0][1] > self.__score_level:
             return sorted_scores[0]
 
         return None, 0.
 
     # -----------------------------------------------------------------------
 
-    def predict_compare_coords(self, coords):
+    def predict_compare_coords(self, coords: sppasCoords) -> tuple:
         """Compare the given coords to the existing ones.
 
         :param coords: (sppasCoords) The coords to compare with
@@ -563,7 +591,7 @@ class sppasImagesSimilarity(object):
         # if at least one image have a good score
         scores = collections.Counter(scores)
         sorted_scores = scores.most_common()
-        if sorted_scores[0][1] > self.__score_level:
+        if len(sorted_scores) > 0 and sorted_scores[0][1] > self.__score_level:
             return sorted_scores[0]
 
         return None, 0.
@@ -572,8 +600,10 @@ class sppasImagesSimilarity(object):
     # OpenCV Face recognition integration
     # -----------------------------------------------------------------------
 
-    def train_recognizer(self):
+    def train_recognizer(self) -> None:
         """Train the recognizer from the current set of images of known ids.
+
+        There is no recognizer if none of the known ids has an image.
 
         """
         images = list()
@@ -586,10 +616,16 @@ class sppasImagesSimilarity(object):
                 images.append(gray)
                 labels.append(i)
 
+            # The reference image can be no longer in the queue
             img = self.__kids[kid].get_ref_image()
-            gray = cv2.cvtColor(img.iresize(160, 160), cv2.COLOR_BGR2GRAY)
-            images.append(gray)
-            labels.append(len(images))
+            if img is not None:
+                gray = cv2.cvtColor(img.iresize(160, 160), cv2.COLOR_BGR2GRAY)
+                images.append(gray)
+                labels.append(i)
+
+        self.__recognizer = None
+        if len(images) == 0:
+            return
 
         try:
             self.__recognizer = cv2.face.LBPHFaceRecognizer_create()
@@ -601,14 +637,14 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def predict_recognizer(self, image):
+    def predict_recognizer(self, image: sppasImage) -> tuple:
         """Compare the given image to the existing ones.
 
         :param image: (sppasImage)
         :return: tuple(kid, score) or (None, 0.)
 
         """
-        if image.shape == () or image.width*image.height == 0:
+        if len(image.shape) < 2 or image.width*image.height == 0:
             logging.error("Invalid image to predict a face with the recognizer.")
             return None, 0
 
@@ -633,7 +669,7 @@ class sppasImagesSimilarity(object):
     # save data
     # -----------------------------------------------------------------------
 
-    def write(self, folder):
+    def write(self, folder: str) -> None:
         """Save the images of the known identities to the given folder.
 
         :param folder: Place to save images
@@ -658,29 +694,38 @@ class sppasImagesSimilarity(object):
 
             # Write the reference image
             img = self.__kids[kid].get_ref_image()
-            filename = "{:s}_ref.png".format(kid)
-            img.write(os.path.join(folder, filename))
+            if img is not None:
+                filename = "{:s}_ref.png".format(kid)
+                img.write(os.path.join(folder, filename))
 
     # -----------------------------------------------------------------------
     # Overloads -- Browse the dict of kids
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the instance."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the string representation of the instance."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Format the string representation.
+
+        :param fmt: (str) Format of the string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
     # ------------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of kids."""
         return len(self.__kids)
 
@@ -693,8 +738,14 @@ class sppasImagesSimilarity(object):
 
     # ------------------------------------------------------------------------
 
-    def __getitem__(self, item):
-        """Return the ImagesFIFO() of a given kid. """
+    def __getitem__(self, item: str) -> ImagesFIFO:
+        """Return the images of a given kid.
+
+        :param item: (str) An identifier
+        :raises: sppasKeyError: Unknown identifier
+        :return: (ImagesFIFO)
+
+        """
         if item not in self.__kids:
             raise sppasKeyError(item, "dict(ImagesFIFO)")
 
@@ -702,6 +753,11 @@ class sppasImagesSimilarity(object):
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, item):
-        """Return true if item in kids. """
+    def __contains__(self, item: str) -> bool:
+        """Return True if the given identifier is a known one.
+
+        :param item: (str) An identifier
+        :return: (bool)
+
+        """
         return item in self.__kids

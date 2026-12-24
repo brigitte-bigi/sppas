@@ -46,7 +46,6 @@ import logging
 import os
 
 from sppas.core.config import cfg
-from sppas.src.imgdata import sppasCoords
 
 from .basemark import BaseFaceMark
 from .basemark import BasicFaceMark
@@ -222,8 +221,7 @@ class ImageFaceLandmark(BaseFaceMark):
                 c = coords.portrait()
             else:
                 # No coords. Estimation is on the whole image.
-                w, h = image.get_size()
-                c = sppasCoords(0, 0, w, h)
+                c = self._full_image_coords(image)
             success = self.__mediapipe.detect_sights(image.icrop(c))
             if success is True:
                 for i, sight in enumerate(self.__mediapipe):

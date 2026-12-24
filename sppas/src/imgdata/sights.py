@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -70,7 +70,7 @@ class sppasSights:
 
     """
 
-    def __init__(self, nb=68):
+    def __init__(self, nb: int = 68):
         """Constructor of the sppasSights class.
 
         :param nb: (int) Number of expected sights
@@ -81,8 +81,8 @@ class sppasSights:
         self.__nb = sppasCoords.to_dtype(nb, int, unsigned=True)
 
         # 2D-axis values
-        self.__x = [0]*nb
-        self.__y = [0]*nb
+        self.__x = [0]*self.__nb
+        self.__y = [0]*self.__nb
         # 3D-axis -- None to save memory when not used
         self.__z = None
 
@@ -186,10 +186,10 @@ class sppasSights:
         :return: (int or None) The z value or None if 3D axis is not set
 
         """
+        checked_index = self.check_index(index)
         if self.__z is None:
             return None
 
-        checked_index = self.check_index(index)
         return self.__z[checked_index]
 
     # -----------------------------------------------------------------------
@@ -204,10 +204,10 @@ class sppasSights:
         :return: (float or None) The score value or None if scores are not set
 
         """
+        checked_index = self.check_index(index)
         if self.__confidence is None:
             return None
 
-        checked_index = self.check_index(index)
         return self.__confidence[checked_index]
 
     # -----------------------------------------------------------------------
@@ -229,7 +229,7 @@ class sppasSights:
     # Setters
     # -----------------------------------------------------------------------
 
-    def set_sight(self, index: int, x: int, y: int, z=None, score=None):
+    def set_sight(self, index: int, x: int, y: int, z: int | None = None, score: float | None = None) -> None:
         """Set the sight at the given index.
 
         :param index: (int) Index of the sight
@@ -255,7 +255,7 @@ class sppasSights:
 
     # -----------------------------------------------------------------------
 
-    def set_sight_z(self, index: int, z: int):
+    def set_sight_z(self, index: int, z: int) -> None:
         """Set a z value to the sight at the given index.
 
         :param index: (int) Index of the sight
@@ -284,7 +284,7 @@ class sppasSights:
 
     # -----------------------------------------------------------------------
 
-    def set_sight_score(self, index: int, score: float):
+    def set_sight_score(self, index: int, score: float) -> None:
         """Set a score to the sight at the given index.
 
         :param index: (int) Index of the sight
@@ -315,7 +315,7 @@ class sppasSights:
     # Public Methods
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Reset all values to their default."""
         # 2D-axis values
         self.__x = [0]*self.__nb
@@ -328,23 +328,23 @@ class sppasSights:
 
     # -----------------------------------------------------------------------
 
-    def copy(self):
+    def copy(self) -> sppasSights:
         """Return a deep copy of the current sppasSights instance.
 
         :return: (sppasSights) The copy of the instance
 
         """
         copied = sppasSights(nb=self.__nb)
-
-        for i in range(self.__nb):
-            x, y, z, s = self.get_sight(i)
-            copied.set_sight(i, x, y, z, s)
+        copied.__x = self.get_x()
+        copied.__y = self.get_y()
+        copied.__z = self.get_z()
+        copied.__confidence = self.get_score()
 
         return copied
 
     # -----------------------------------------------------------------------
 
-    def check_index(self, value: int):
+    def check_index(self, value: int) -> int:
         """Raise an exception if the given index is not valid.
 
         :param value: (int) The index to check
@@ -358,18 +358,18 @@ class sppasSights:
         if not isinstance(value, int):
             raise sppasTypeError(value, "int")
 
-        # Check if the given value is in the range [0,nb]
+        # Check if the given value is in the range [0,nb[
         if value < 0:
             raise NegativeValueError(value)
-        if self.__nb < value:
-            raise IndexRangeException(value, 0, self.__nb)
+        if value >= self.__nb:
+            raise IndexRangeException(value, 0, self.__nb - 1)
 
         # The given value is good
         return value
 
     # -----------------------------------------------------------------------
 
-    def get_mean_score(self):
+    def get_mean_score(self) -> float | None:
         """Return the mean score or None.
 
         :return: (float or None) The mean score or None if no score is set
@@ -387,7 +387,7 @@ class sppasSights:
 
     # -----------------------------------------------------------------------
 
-    def intermediate(self, other):
+    def intermediate(self, other: sppasSights) -> sppasSights:
         """Return the sights with the intermediate positions.
 
         :param other: (sppasSights) The other instance of sights
@@ -433,17 +433,22 @@ class sppasSights:
         y_max = max(self.__y)
         x_center = x_min + ((x_max - x_min) // 2)
         y_center = y_min + ((y_max - y_min) // 2)
+
+        # Only some of the sights can have a z value
+        z_values = list()
         if self.__z is not None:
-            z_min = min(self.__z)
-            z_max = max(self.__z)
-            z_center = z_min + ((z_max - z_min) // 2)
-            return x_center, y_center, z_center
-        else:
+            z_values = [z for z in self.__z if z is not None]
+        if len(z_values) == 0:
             return x_center, y_center
+
+        z_min = min(z_values)
+        z_max = max(z_values)
+        z_center = z_min + ((z_max - z_min) // 2)
+        return x_center, y_center, z_center
 
     # -----------------------------------------------------------------------
 
-    def scale(self, center: int, factor: float = 2.0):
+    def scale(self, center: int, factor: float = 2.0) -> None:
         """Apply a scaling transformation with respect to a given center.
 
         The scaling operation enlarges or shrinks the distance between the
@@ -485,7 +490,7 @@ class sppasSights:
             elif self.__y[i] > center_y:
                 self.__y[i] = center_y + int(factor * (self.__y[i] - center_y))
 
-            if self.__z is not None and center_z is not None:
+            if center_z is not None and self.__z[i] is not None:
                 if self.__z[i] < center_z:
                     self.__z[i] = center_z - int(factor * (center_z - self.__z[i]))
                 elif self.__z[i] > center_z:
@@ -495,35 +500,44 @@ class sppasSights:
     # Overloads Methods
     # -----------------------------------------------------------------------
 
-    def __str__(self):
-        string_builder = "sppasSights["
+    def __str__(self) -> str:
+        """Return the string representation of the sights."""
+        all_sights = list()
 
         for i in range(self.__nb):
-            string_builder += "({0},{1}".format(self.__x[i], self.__y[i])
+            sight = "({0},{1}".format(self.__x[i], self.__y[i])
 
             if self.__z is not None:
-                string_builder += ",{0}".format(self.__z[i])
+                sight += ",{0}".format(self.__z[i])
 
             if self.__confidence is not None and self.__confidence[i] is not None:
-                string_builder += ": {0}), ".format(self.__confidence[i])
+                sight += ": {0}".format(self.__confidence[i])
 
-            string_builder += "]"
+            sight += ")"
+            all_sights.append(sight)
 
-        return string_builder
+        return "sppasSights[" + ", ".join(all_sights) + "]"
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the string representation of the sights."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Format the string representation.
+
+        :param fmt: (str) Format of the string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
     # ------------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of sights."""
         return self.__nb
 
@@ -536,7 +550,13 @@ class sppasSights:
 
     # ------------------------------------------------------------------------
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int | slice) -> tuple | list:
+        """Return the (x, y, z, score) of a sight.
+
+        :param item: (int or slice) Index of the sight
+        :return: (tuple or list of tuple)
+
+        """
         if isinstance(item, slice):
             # Get the start, stop, and step from the slice
             return [self.get_sight(ii) for ii in range(*item.indices(len(self)))]
@@ -545,7 +565,7 @@ class sppasSights:
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, other):
+    def __contains__(self, other: tuple | list) -> bool:
         """Return true if value in sights -- score is ignored.
 
         :param other: A list/tuple of (x,y,...)
@@ -555,7 +575,11 @@ class sppasSights:
             if len(other) < 2:
                 return False
             c = sppasSights(1)
-            c.set_sight(0, other[0], other[1])
+            try:
+                c.set_sight(0, other[0], other[1])
+            except sppasTypeError:
+                # These values can't be the ones of a sight
+                return False
             if len(other) > 2:
                 if isinstance(other[2], int):
                     c.set_sight_z(0, other[2])

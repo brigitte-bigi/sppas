@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -51,10 +52,16 @@ class ImageReadError(IOError):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str):
+        """Create a new instance.
+
+        :param name: (str) Name of the image file
+
+        """
         self.parameter = error(2610) + (error(2610, "data")).format(filename=name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -67,10 +74,16 @@ class ImageWriteError(IOError):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str):
+        """Create a new instance.
+
+        :param name: (str) Name of the image file
+
+        """
         self.parameter = error(2620) + (error(2620, "data")).format(filename=name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -83,11 +96,18 @@ class ImageBoundError(ValueError):
 
     """
 
-    def __init__(self, value, img_value):
+    def __init__(self, value: int, img_value: int):
+        """Create a new instance.
+
+        :param value: (int) The invalid value
+        :param img_value: (int) The value of the image
+
+        """
         self.parameter = error(2330) + \
                          (error(2330, "data")).format(value, img_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -100,11 +120,18 @@ class ImageWidthError(ValueError):
 
     """
 
-    def __init__(self, value, img_value):
+    def __init__(self, value: int, img_value: int):
+        """Create a new instance.
+
+        :param value: (int) The invalid value
+        :param img_value: (int) The value of the image
+
+        """
         self.parameter = error(2332) + \
                          (error(2332, "data")).format(value, img_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -117,11 +144,18 @@ class ImageHeightError(ValueError):
 
     """
 
-    def __init__(self, value, img_value):
+    def __init__(self, value: int, img_value: int):
+        """Create a new instance.
+
+        :param value: (int) The invalid value
+        :param img_value: (int) The value of the image
+
+        """
         self.parameter = error(2334) + \
                          (error(2334, "data")).format(value, img_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -134,11 +168,18 @@ class ImageEastingError(ValueError):
 
     """
 
-    def __init__(self, value, img_value):
+    def __init__(self, value: int, img_value: int):
+        """Create a new instance.
+
+        :param value: (int) The invalid value
+        :param img_value: (int) The value of the image
+
+        """
         self.parameter = error(2336) + \
                          (error(2336, "data")).format(value, img_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -151,9 +192,16 @@ class ImageNorthingError(ValueError):
 
     """
 
-    def __init__(self, value, img_value):
+    def __init__(self, value: int, img_value: int):
+        """Create a new instance.
+
+        :param value: (int) The invalid value
+        :param img_value: (int) The value of the image
+
+        """
         self.parameter = error(2338) + \
                          (error(2338, "data")).format(value, img_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the error message."""
         return repr(self.parameter)

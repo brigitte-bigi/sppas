@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -87,7 +87,8 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, x=0, y=0, w=0, h=0, confidence=None, unsigned=True):
+    def __init__(self, x: int = 0, y: int = 0, w: int = 0, h: int = 0, confidence: float | None = None,
+                 unsigned: bool = True):
         """Create a new sppasCoords instance.
 
         Allows to represent a point (x,y), or a size(w,h) or both, with an
@@ -123,8 +124,16 @@ class sppasCoords:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def to_dtype(value, dtype=int, unsigned: bool = True):
+    def to_dtype(value: object, dtype: type = int, unsigned: bool = True) -> int | float:
         """Convert a value to int or raise the appropriate exception.
+
+        A value to be converted to int is rounded. It can't be a string.
+
+        :param value: (any) The value to convert
+        :param dtype: (type) Expected type of the value, either int or float
+        :param unsigned: (bool) A negative value is not accepted
+        :raises: sppasTypeError: The value can't be converted, or it is negative
+        :return: (int or float) The converted value
 
         """
         try:
@@ -135,7 +144,7 @@ class sppasCoords:
                 value = v
             if isinstance(value, dtype) is False:
                 raise sppasTypeError(value, str(dtype))
-        except ValueError:
+        except (TypeError, ValueError, OverflowError):
             raise sppasTypeError(value, str(dtype))
 
         if unsigned is True:
@@ -147,7 +156,7 @@ class sppasCoords:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def to_coords(coord) -> sppasCoords:
+    def to_coords(coord: sppasCoords | tuple | list) -> sppasCoords:
         """Check the given coord and return it as a sppasCoords instance.
 
         :param coord: (list or tuple) The coordinates to convert.
@@ -160,26 +169,26 @@ class sppasCoords:
                     try:
                         # Given coordinates are representing a point
                         coord = sppasCoords(coord[0], coord[1], w=0, h=0)
-                    except:
+                    except (TypeError, ValueError):
                         pass
                 elif len(coord) == 3:
                     try:
                         # Given coordinates are representing a point with a score
                         coord = sppasCoords(coord[0], coord[1], 0, 0, coord[2])
-                    except:
+                    except (TypeError, ValueError):
                         pass
                 elif len(coord) == 4:
                     try:
                         # Given coordinates are representing an area (point+size)
                         coord = sppasCoords(coord[0], coord[1], coord[2], coord[3])
-                    except:
+                    except (TypeError, ValueError):
                         pass
                 elif len(coord) > 4:
                     try:
                         # Given coordinates are representing an area (point+size)
                         # with a confidence score
                         coord = sppasCoords(coord[0], coord[1], coord[2], coord[3], coord[4])
-                    except:
+                    except (TypeError, ValueError):
                         pass
 
         if isinstance(coord, sppasCoords) is False:
@@ -199,7 +208,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def set_confidence(self, value) -> None:
+    def set_confidence(self, value: object) -> None:
         """Set confidence value.
 
         :param value: (float) The new confidence value ranging [0, 1].
@@ -229,7 +238,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __set_x(self, value):
+    def __set_x(self, value: object) -> None:
         """Set x-axis value.
 
         :param value: (int) The new x-axis value.
@@ -244,13 +253,13 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def get_y(self):
+    def get_y(self) -> int:
         """Return y-axis value (int)."""
         return self.__y
 
     # -----------------------------------------------------------------------
 
-    def __set_y(self, value):
+    def __set_y(self, value: object) -> None:
         """Set y-axis value.
 
         :param value: (int) The new y-axis value.
@@ -271,7 +280,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __set_w(self, value: int):
+    def __set_w(self, value: int) -> None:
         """Set width value.
 
         :param value: (int) The new width value.
@@ -292,7 +301,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __set_h(self, value):
+    def __set_h(self, value: object) -> None:
         """Set height value.
 
         :param value: (int) The new height value.
@@ -316,7 +325,7 @@ class sppasCoords:
     def copy(self) -> sppasCoords:
         """Return a deep copy of the current sppasCoords."""
         return sppasCoords(self.__x, self.__y, self.__w, self.__h,
-                           self.__confidence)
+                           self.__confidence, self.__unsigned)
 
     # -----------------------------------------------------------------------
     # Properties
@@ -331,7 +340,7 @@ class sppasCoords:
     # Utility Methods to manipulate coordinates
     # -----------------------------------------------------------------------
 
-    def portrait(self, image=None, scale=(2.6, 3.0), xy_ratio=0.875):
+    def portrait(self, image=None, scale: float | tuple = (2.6, 3.0), xy_ratio: float | None = 0.875) -> sppasCoords:
         """Return a copy of the coordinates converted to the portrait scale.
 
         A xy ratio can be forced, for example, to force a 4:5 image, ie
@@ -401,7 +410,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def scale(self, coeff, image=None):
+    def scale(self, coeff: float, image=None) -> tuple:
         """Multiply width and height values with given coefficient value.
 
         :param coeff: (int) The value to multiply with.
@@ -413,7 +422,7 @@ class sppasCoords:
         """
         try:
             coeff = float(coeff)
-        except:
+        except (TypeError, ValueError):
             raise sppasTypeError(type(coeff), "int, float")
         if coeff < 0.25 or coeff > 20.:
             logging.error("Invalid scale value for coordinates."
@@ -440,7 +449,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def scale_x(self, coeff, image=None):
+    def scale_x(self, coeff: float, image=None) -> int:
         """Multiply width value with given coefficient value.
 
         :param coeff: (int) The value to multiply with.
@@ -450,10 +459,10 @@ class sppasCoords:
         :raise: TypeError, ScaleWidthError
 
         """
+        coeff = self.to_dtype(coeff, dtype=float, unsigned=False)
         if coeff <= 0.:
             raise ValueError("Invalid X-scale value {:f}.".format(coeff))
 
-        coeff = self.to_dtype(coeff, dtype=float, unsigned=False)
         new_w = int(float(self.__w) * coeff)
 
         # Check new values with the width and height of the given image
@@ -468,7 +477,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def scale_y(self, coeff, image=None):
+    def scale_y(self, coeff: float, image=None) -> int:
         """Multiply height value with given coefficient value.
 
         :param coeff: (int) The value to multiply with.
@@ -478,10 +487,10 @@ class sppasCoords:
         :raise: TypeError, ScaleHeightError
 
         """
+        coeff = self.to_dtype(coeff, dtype=float, unsigned=False)
         if coeff <= 0.:
             raise ValueError("Invalid Y-scale value {:f}.".format(coeff))
 
-        coeff = self.to_dtype(coeff, dtype=float, unsigned=False)
         new_h = int(float(self.__h) * coeff)
 
         # Check new values with the width and height of the given image
@@ -496,7 +505,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def shift(self, x_value=0, y_value=0, image=None):
+    def shift(self, x_value: int = 0, y_value: int = 0, image=None) -> None:
         """Shift position of (x,y) values.
 
         :param x_value: (int) The value to add to x-axis value.
@@ -535,6 +544,11 @@ class sppasCoords:
                     new_y = new_y - delta
                     # raise ImageBoundError(new_y + self.__h, max_h)
 
+            # The area is larger than the image: it starts at its border
+            if self.__unsigned is True:
+                new_x = max(0, new_x)
+                new_y = max(0, new_y)
+
         self.__x = new_x
         self.__y = new_y
 
@@ -542,7 +556,7 @@ class sppasCoords:
     # Compare coordinates with another one
     # -----------------------------------------------------------------------
 
-    def intersection_area(self, other):
+    def intersection_area(self, other: sppasCoords) -> int:
         """Return the intersection area of two rectangles.
 
         :param other: (sppasCoords)
@@ -564,7 +578,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def overlap(self, other):
+    def overlap(self, other: sppasCoords) -> tuple:
         """Return the 2 percentage of overlaps.
 
         1. the overlapped area is overlapping other of XX percent of its area.
@@ -583,7 +597,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def intermediate(self, other):
+    def intermediate(self, other: sppasCoords) -> sppasCoords:
         """Return the coordinates with the intermediate position and size.
 
         :param other: (sppasCoords)
@@ -599,14 +613,19 @@ class sppasCoords:
         # estimate the intermediate size
         w = (self.__w + other.w) // 2
         h = (self.__h + other.h) // 2
-        # average score
-        c = (self.get_confidence() + other.get_confidence()) / 2.
+        # average score, if there is one
+        c = None
+        if self.__confidence is not None or other.__confidence is not None:
+            c = (self.get_confidence() + other.get_confidence()) / 2.
 
-        return sppasCoords(x, y, w, h, c)
+        # the position can be negative only if it can be for both
+        unsigned = self.__unsigned is True and other.get_unsigned() is True
+
+        return sppasCoords(x, y, w, h, c, unsigned)
 
     # -----------------------------------------------------------------------
 
-    def euclidian_distance(self, other):
+    def euclidian_distance(self, other: sppasCoords) -> float:
         """Return the euclidian distance between self and other.
 
         :param other: (sppasCoords)
@@ -624,7 +643,8 @@ class sppasCoords:
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the coordinates."""
         s = "({:d},{:d})".format(self.__x, self.__y)
         if self.__w > 0 or self.__h > 0:
             s += " ({:d},{:d})".format(self.__w, self.__h)
@@ -634,22 +654,36 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the string representation of the coordinates."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Format the string representation.
+
+        :param fmt: (str) Format of the string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
     # -----------------------------------------------------------------------
 
-    def __eq__(self, other):
-        """Return true if self equal other (except for confidence score)."""
+    def __eq__(self, other: object) -> bool:
+        """Return true if self equal other (except for confidence score).
+
+        :param other: (sppasCoords, list, tuple) The other coordinates
+
+        """
         if isinstance(other, (list, tuple)):
-            if len(other) >= 4:
-                other = sppasCoords(other[0], other[1], other[2], other[3])
-            else:
+            if len(other) < 4:
+                return False
+            try:
+                other = sppasCoords(other[0], other[1], other[2], other[3], unsigned=self.__unsigned)
+            except (TypeError, ValueError):
+                # These values can't be the ones of coordinates
                 return False
         if isinstance(other, sppasCoords) is False:
             return False
@@ -665,12 +699,18 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __ne__(self, other):
+    def __ne__(self, other: object) -> bool:
+        """Return True if the given one is different.
+
+        :param other: (sppasCoords, list, tuple) The other coordinates
+
+        """
         return not self.__eq__(other)
 
     # -----------------------------------------------------------------------
 
-    def __hash__(self):
+    def __hash__(self) -> int:
+        """Return the hash of the coordinates, without the confidence."""
         return hash((self.__x,
                      self.__y,
                      self.__w,
@@ -678,7 +718,7 @@ class sppasCoords:
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, item):
+    def __contains__(self, item: sppasCoords | tuple | list) -> bool:
         """Return True if the coords fully contains the given item.
 
         Notice that __contains__ does not mean overlaps...

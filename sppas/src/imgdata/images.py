@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from sppas.src.calculus.geometry.linear_fct import slope_intercept
 from sppas.src.calculus.geometry.linear_fct import linear_fct
 
@@ -55,20 +56,22 @@ class sppasExtendedImage(sppasImage):
 
     """
 
-    def __new__(cls, *args, **kwargs):
+    def __new__(cls, *args, **kwargs) -> sppasExtendedImage:
+        """Create a new instance, like for a sppasImage."""
         img = sppasImage(*args, **kwargs)
         return img.view(sppasExtendedImage)
 
     # -----------------------------------------------------------------------
 
-    def ioverlays(self, other, coord1, coord2, nb_img=0, blur=False):
+    def ioverlays(self, other: sppasImage, coord1: sppasCoords | tuple | list,
+                  coord2: sppasCoords | tuple | list, nb_img: int = 0, blur: bool = False) -> list:
         """Return a list of the image with other overlaid between coords.
 
         :param other: (sppasImage) Image to overlay
         :param coord1: (sppasCoords) Position and optionally size to overlay - src
         :param coord2: (sppasCoords) Position and optionally size to overlay - dest
-        :param nb_img: (int) Total number of images
-        :param blur: (bool)
+        :param nb_img: (int) Number of images between the ones at coord1 and coord2, if more than 2
+        :param blur: (bool) Add transparent and blurred copies of other to show its movement
         :return: (list of sppasImage)
 
         """
@@ -107,8 +110,10 @@ class sppasExtendedImage(sppasImage):
                     tr_step_x = (c.x - prev_c.x) // 3
                     tr_step_y = (c.y - prev_c.y) // 3
                     pimg = self.ioverlay(tr_other, (prev_c.x + tr_step_x, prev_c.y + tr_step_y, prev_c.w, prev_c.h))
-                    pimg = pimg.ioverlay(tr_other, (prev_c.x + 2*tr_step_x, prev_c.y + 2*tr_step_y, prev_c.w, prev_c.h))
-                    pimg = pimg.ioverlay(tr_other, (prev_c.x + 3*tr_step_x, prev_c.y + 3*tr_step_y, prev_c.w, prev_c.h))
+                    pimg = pimg.ioverlay(
+                        tr_other, (prev_c.x + 2*tr_step_x, prev_c.y + 2*tr_step_y, prev_c.w, prev_c.h))
+                    pimg = pimg.ioverlay(
+                        tr_other, (prev_c.x + 3*tr_step_x, prev_c.y + 3*tr_step_y, prev_c.w, prev_c.h))
 
                 # put other
                 pimg = pimg.ioverlay(other, c)
@@ -122,14 +127,15 @@ class sppasExtendedImage(sppasImage):
 
     # -----------------------------------------------------------------------
 
-    def irotates(self, angle1, angle2, center=None, scale=1.0, nb_img=0):
+    def irotates(self, angle1: float, angle2: float, center: tuple | None = None, scale: float = 1.0,
+                 nb_img: int = 0) -> list:
         """Return a list of the image rotated ranging the given angles.
 
         :param angle1: (float) Angle start
         :param angle2: (float) Angle end
         :param center: (tuple) (x,y) position of the rotating center
         :param scale: (float) Scale value
-        :param nb_img: (int) Total number of images
+        :param nb_img: (int) Number of images between the first and the last ones, if more than 2
         :return: (list of sppasImage)
 
         """
@@ -160,11 +166,11 @@ class sppasExtendedImage(sppasImage):
 
     # -----------------------------------------------------------------------
 
-    def iscales(self, scale=1.0, nb_img=0):
+    def iscales(self, scale: float = 1.0, nb_img: int = 0) -> list:
         """Return a list of the image scaled ranging from 1 to the value.
 
         :param scale: (float) Scale value
-        :param nb_img: (int) Total number of images
+        :param nb_img: (int) Number of images between the first and the last ones, if more than 2
         :return: (list of sppasImage)
 
         """
@@ -172,8 +178,10 @@ class sppasExtendedImage(sppasImage):
 
     # -----------------------------------------------------------------------
 
-    def ifade_in(self, nb_img=0, color=(255, 255, 255)):
+    def ifade_in(self, nb_img: int = 0, color: tuple = (255, 255, 255)) -> list:
         """Fade in the image in nb times from the given color.
+
+        The first image is the color, and the last one is the image.
 
         :param nb_img: (int) Total number of images of the sequence
         :param color: BGR of the color
@@ -181,16 +189,13 @@ class sppasExtendedImage(sppasImage):
 
         """
         images = list()
-        img = self.__back.ialpha(value=0, direction=-1)
-        w, h = img.size()
-        colored_img = sppasImage(0).blank_image(w, h, white=False, alpha=0)
-        colored_img = colored_img.iblue(color[0])
-        colored_img = colored_img.igreen(color[1])
-        colored_img = colored_img.ired(color[2])
+        colored_img = self.blank_image().ibgr(color)
 
         for i in range(nb_img):
-            alpha_color = colored_img.ialpha(i * (255//nb_img))
-            trimg = img.ioverlay(alpha_color, (0, 0, w, h))
-            images.append(trimg)
+            # from the color to the image
+            weight = 1.
+            if nb_img > 1:
+                weight = float(i) / float(nb_img - 1)
+            images.append(colored_img.iblend(self, weight1=1.-weight, weight2=weight))
 
         return images

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 import cv2
@@ -66,7 +67,7 @@ class sppasImage(numpy.ndarray):
         >>> # construct from an existing ndarray
         >>> img3 = sppasImage(input_array=img1)
         >>> # construct a blank image
-        >>> black = sppasImage(0).blank(w=100, h=100, white=False)
+        >>> black = sppasImage(0).blank_image(w=100, h=100, white=False)
 
     An image of width=320 and height=200 is represented by len(img)=200;
     each of these 200 rows contains 320 lists of [b,g,r] values.
@@ -76,12 +77,13 @@ class sppasImage(numpy.ndarray):
     the order of colors is BGR (blue, green, red), and the same with
     imwrite. This class is then using BGR colors in a ndarray.
 
-    It ignores alpha values even if specified in the original image.
+    If the original image has alpha values, colors are BGRA.
 
     """
 
-    def __new__(cls, shape=0, dtype=numpy.uint8, buffer=None, offset=0,
-                strides=None, order=None, input_array=None, filename=None):
+    def __new__(cls, shape: int | tuple = 0, dtype: type = numpy.uint8, buffer: object = None, offset: int = 0,
+                strides: tuple | None = None, order: str | None = None, input_array: numpy.ndarray | None = None,
+                filename: str | None = None) -> sppasImage:
         """Return the instance of this class.
 
         Image is created either with the given input array, or with the
@@ -141,7 +143,7 @@ class sppasImage(numpy.ndarray):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _to_image(entry):
+    def _to_image(entry: numpy.ndarray) -> sppasImage:
         """Return a sppasImage from the given entry.
 
         :param entry: (numpy.ndarray or filename)
@@ -159,7 +161,7 @@ class sppasImage(numpy.ndarray):
     # -----------------------------------------------------------------------
 
     @property
-    def width(self):
+    def width(self) -> int:
         """Return the width (int) of the image."""
         w = self.shape[1]
         return w
@@ -167,7 +169,7 @@ class sppasImage(numpy.ndarray):
     # -----------------------------------------------------------------------
 
     @property
-    def height(self):
+    def height(self) -> int:
         """Return the height (int) of the image."""
         h = self.shape[0]
         return h
@@ -175,7 +177,7 @@ class sppasImage(numpy.ndarray):
     # -----------------------------------------------------------------------
 
     @property
-    def channel(self):
+    def channel(self) -> int:
         """Return the number of channels (int) of the image."""
         if len(self.shape) > 2:
             _, _, c = self.shape
@@ -184,16 +186,16 @@ class sppasImage(numpy.ndarray):
         return c
 
     # -----------------------------------------------------------------------
-    
+
     @property
-    def center(self):
+    def center(self) -> tuple:
         """Return the position tuple(x, y) of the center of the image."""
         (w, h) = self.size()
         return w // 2, h // 2
 
     # -----------------------------------------------------------------------
 
-    def size(self):
+    def size(self) -> tuple:
         """Return the size of the image as tuple(width, height)."""
         # grab the dimensions of the image
         (h, w) = self.shape[:2]
@@ -202,19 +204,21 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def euclidian_distance(self, other):
+    def euclidian_distance(self, other: sppasImage) -> float:
         """Return the euclidian distance with the image.
 
         :param other: (sppasImage) an image with the same shape
 
         """
         w, h = self.size()
-        d = numpy.linalg.norm(self - other, axis=1)
+        # the colors are unsigned: a negative difference can't be represented
+        diff = numpy.asarray(self, dtype=float) - numpy.asarray(other, dtype=float)
+        d = numpy.linalg.norm(diff, axis=1)
         return sum(sum(d)) / (w * h * 3)
 
     # ------------------------------------------------------------------------
 
-    def get_proportional_size(self, width=0, height=0):
+    def get_proportional_size(self, width: int = 0, height: int = 0) -> tuple:
         """Return the size of the image or a proportional size.
 
         :param width: (int) Force the image to the width
@@ -244,15 +248,15 @@ class sppasImage(numpy.ndarray):
             prop_height = height
             proph = float(height) / float(h)
         if width == 0:
-            prop_width = int(float(w) * proph)
+            prop_width = max(1, int(float(w) * proph))
         if height == 0:
-            prop_height = int(float(h) * propw)
+            prop_height = max(1, int(float(h) * propw))
 
         return prop_width, prop_height
 
     # -----------------------------------------------------------------------
 
-    def surround_coord(self, coord, color, thickness, text=""):
+    def surround_coord(self, coord: sppasCoords | tuple | list, color: tuple, thickness: int, text: str = "") -> None:
         """Add a square surrounding the given coordinates.
 
         :param coord: (sppasCoords) Area to surround
@@ -291,7 +295,7 @@ class sppasImage(numpy.ndarray):
 
     # ----------------------------------------------------------------------------
 
-    def put_text(self, coord, color, thickness, text):
+    def put_text(self, coord: sppasCoords | tuple | list, color: tuple, thickness: int, text: str) -> None:
         """Put a text at the given coords.
 
         :param coord: (sppasCoords) Area to put the text
@@ -313,11 +317,12 @@ class sppasImage(numpy.ndarray):
             g = (g + 128) % 255
             b = (b + 128) % 255
             color = (r, g, b)
-        cv2.putText(self, text, (coord.x, coord.y), cv2.FONT_HERSHEY_DUPLEX, font_scale, color, thickness)
+        cv2.putText(self, text, (coord.x, coord.y), cv2.FONT_HERSHEY_DUPLEX, font_scale, color, abs(thickness))
 
     # ----------------------------------------------------------------------------
 
-    def surround_point(self, point, color, thickness, radius=None):
+    def surround_point(self, point: sppasCoords | tuple | list, color: tuple, thickness: int,
+                       radius: int | None = None) -> None:
         """Add a circle surrounding the given point.
 
         :param point: (sppasCoords, list, tuple) (x,y) values to surround
@@ -335,11 +340,12 @@ class sppasImage(numpy.ndarray):
                 except Exception:
                     pass
         if isinstance(point, sppasCoords) is False:
-            sppasTypeError(point, "sppasCoords, tuple, list")
+            raise sppasTypeError(point, "sppasCoords, tuple, list")
 
-        thickness = max(2, thickness)
+        if thickness >= 0:
+            thickness = max(2, thickness)
         if radius is None:
-            radius = thickness // 2
+            radius = max(1, abs(thickness) // 2)
 
         cv2.circle(self, (point.x, point.y), radius, color, thickness)
 
@@ -347,7 +353,8 @@ class sppasImage(numpy.ndarray):
     # Return a copy of the image. Do not change the image itself.
     # -----------------------------------------------------------------------
 
-    def blank_image(self, w=0, h=0, white=False, alpha=None, dtype=numpy.uint8):
+    def blank_image(self, w: int = 0, h: int = 0, white: bool = False, alpha: int | None = None,
+                    dtype: type = numpy.uint8) -> sppasImage:
         """Create and return an image with black pixels only.
 
         :param w: (int) Image width. 0 means to use the current image width.
@@ -381,52 +388,52 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def ired(self, value=0):
+    def ired(self, value: int = 0) -> sppasImage:
         """Return a copy of the image in red-color.
-        
+
         :param value: (int) Fixed red value ranging (0, 255)
         :return: (sppasImage)
-        
+
         """
         value = int(value)
-        value = value % 255
+        value = value % 256
         img = self.copy()
         img[:, :, (0, 1)] = value
         return sppasImage(input_array=img)
 
     # -----------------------------------------------------------------------
-    
-    def igreen(self, value=0):
+
+    def igreen(self, value: int = 0) -> sppasImage:
         """Return a copy of the image in green-color.
-        
+
         :param value: (int) Fixed green value ranging (0, 255)
         :return: (sppasImage)
-        
+
         """
         value = int(value)
-        value = value % 255
+        value = value % 256
         img_green = self.copy()
         img_green[:, :, (0, 2)] = value
         return sppasImage(input_array=img_green)
 
     # -----------------------------------------------------------------------
 
-    def iblue(self, value=0):
+    def iblue(self, value: int = 0) -> sppasImage:
         """Return a copy of the image in blue-color.
-        
+
         :param value: (int) Fixed blue value ranging (0, 255)
         :return: (sppasImage)
-        
+
         """
         value = int(value)
-        value = value % 255
+        value = value % 256
         img = self.copy()
         img[:, :, (1, 2)] = value
         return sppasImage(input_array=img)
 
     # -----------------------------------------------------------------------
 
-    def ialpha(self, value=0, direction=0):
+    def ialpha(self, value: int = 0, direction: int = 0) -> sppasImage:
         """Return a copy of the image in RGBA colors.
 
         Do nothing if no channel defined.
@@ -446,7 +453,7 @@ class sppasImage(numpy.ndarray):
 
         if imga.channel == 4:
             value = int(value)
-            value = value % 255
+            value = value % 256
             if direction == 0:
                 imga[:, :, 3] = value
             elif direction < 0:
@@ -458,7 +465,7 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def ibgr(self, bgr):
+    def ibgr(self, bgr: tuple) -> sppasImage:
         """Return a copy of the image with given in BGR/BGRA color values.
 
         :param bgr: (tuple) A tuple(b, g, r) or tuple(b, g, r, a) color.
@@ -470,15 +477,15 @@ class sppasImage(numpy.ndarray):
         img = self.copy()
         # Blue
         value = int(bgr[0])
-        value = value % 255
+        value = value % 256
         img[:, :, 0] = value
         # Green
         value = int(bgr[1])
-        value = value % 255
+        value = value % 256
         img[:, :, 1] = value
         # Red
         value = int(bgr[2])
-        value = value % 255
+        value = value % 256
         img[:, :, 2] = value
         # Alpha
         if len(bgr) == 4:
@@ -488,7 +495,7 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def ibgra_to_bgr(self):
+    def ibgra_to_bgr(self) -> sppasImage:
         """Return a copy of the image without the alpha channel.
 
         :return: (sppasImage)
@@ -498,20 +505,17 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def igray(self):
+    def igray(self) -> sppasImage:
         """Return a copy of the image in grayscale.
 
         :return: (sppasImage)
 
         """
         # The formula is Y = 0.2989 R + 0.5870 G + 0.1140 B
-        # Reminder: our image is BGR or BGRA
-        if self.channel == 4:
-            avg = numpy.average(self, weights=[0.114, 0.587, 0.2989, 1], axis=2)
-        elif self.channel == 3:
-            avg = numpy.average(self, weights=[0.114, 0.587, 0.2989], axis=2)
-        else:
+        # Reminder: our image is BGR or BGRA. The alpha channel is not a color.
+        if self.channel not in (3, 4):
             return self.copy()
+        avg = numpy.average(self[:, :, 0:3], weights=[0.114, 0.587, 0.2989], axis=2)
 
         gray = self.copy()
         gray[:, :, 0] = avg
@@ -522,35 +526,41 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def inegative(self):
+    def inegative(self) -> sppasImage:
         """Return a copy of the image in negative/positive colors.
+
+        The alpha channel is un-changed.
 
         :return: (sppasImage)
 
         """
         img = 255 - self
+        if self.channel == 4:
+            img[:, :, 3] = self[:, :, 3]
         return sppasImage(input_array=img)
 
     # -----------------------------------------------------------------------
 
-    def ireduction(self, value=128):
+    def ireduction(self, value: int = 128) -> sppasImage:
         """Return a copy of the image with a color-reduction applied.
 
-        :param value: (int) Reduction value in range(0, 255)
+        :param value: (int) Reduction value in range(0, 255). 0=no reduction.
         :return: (sppasImage)
 
         """
         value = int(value)
-        if value < 0:
+        coeff = value % 256
+        if value < 0 or coeff == 0:
             return self.copy()
-        coeff = value % 255
         img = self // coeff * coeff
         return sppasImage(input_array=img)
 
     # -----------------------------------------------------------------------
 
-    def igamma(self, coeff=1.0):
+    def igamma(self, coeff: float = 1.0) -> sppasImage:
         """Return a copy of the image with lightness changed.
+
+        The alpha channel is un-changed.
 
         :param coeff: (float) Set a value in range (0, 1) to increase
             lightness, or a value > 1 to increase darkness.
@@ -559,12 +569,15 @@ class sppasImage(numpy.ndarray):
         """
         if coeff < 0.:
             coeff = 0.
-        img = 255.0 * (self / 255.0) ** coeff
-        return sppasImage(input_array=img)
+        values = numpy.rint(255.0 * (numpy.asarray(self) / 255.0) ** coeff)
+        img = sppasImage(input_array=values.astype(self.dtype))
+        if self.channel == 4:
+            img[:, :, 3] = self[:, :, 3]
+        return img
 
     # -----------------------------------------------------------------------
 
-    def ito_rgb(self):
+    def ito_rgb(self) -> sppasImage:
         """Return a copy of the image representing RGB colors.
 
         Remove alpha channel if any.
@@ -581,7 +594,7 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def ishadow(self, x=5, y=20):
+    def ishadow(self, x: int = 5, y: int = 20) -> sppasImage:
         """Return a copy of image with a shadow added.
 
         :param x: (int) Shadow width
@@ -598,7 +611,7 @@ class sppasImage(numpy.ndarray):
     # Modify size
     # -----------------------------------------------------------------------
 
-    def icrop(self, coord):
+    def icrop(self, coord: sppasCoords | tuple | list) -> sppasImage:
         """Return a trimmed part of the image at given coordinates.
 
         :param coord: (sppasCoords) crop to these x, y, w, h values.
@@ -616,7 +629,7 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def itrim(self, coord):
+    def itrim(self, coord: sppasCoords | tuple | list) -> sppasImage:
         """Return a cropped part of the image.
 
         :param coord: (tuple or sppasCoords)
@@ -627,7 +640,7 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def iresize(self, width=0, height=0):
+    def iresize(self, width: int = 0, height: int = 0) -> sppasImage:
         """Return a copy of the image with the specified width and height.
 
         :param width: (int) The width to resize to (0=proportional to height)
@@ -652,7 +665,7 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def izoom(self, width, height):
+    def izoom(self, width: int, height: int) -> sppasImage:
         """Return a zoomed copy of the image.
 
         Resize and crop the image to zoom it to the given size.
@@ -690,7 +703,7 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def icenter(self, width, height):
+    def icenter(self, width: int, height: int) -> sppasImage:
         """Return a copy of the image centered in an image of given size.
 
         Center the image into a blank image of the given size.
@@ -729,7 +742,7 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def iextend(self, width, height):
+    def iextend(self, width: int, height: int) -> sppasImage:
         """Return an extended copy of the image of given size.
 
         Scale the image to match the given size, keeping aspect ratio.
@@ -759,7 +772,8 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def irotate(self, angle, center=None, scale=1.0, redimension=True):
+    def irotate(self, angle: float, center: tuple | None = None, scale: float = 1.0,
+                redimension: bool = True) -> sppasImage:
         """Return a rotated copy of the image with the given angle.
 
         This method is part of imutils under the terms of the MIT License (MIT)
@@ -804,7 +818,7 @@ class sppasImage(numpy.ndarray):
     # move content
     # ------------------------------------------------------------------------
 
-    def ishift(self, x, y):
+    def ishift(self, x: int, y: int) -> sppasImage:
         """Return a shifted copy of the image at given coordinates.
 
         Shift the content at left/right and/or top/bottom.
@@ -828,7 +842,7 @@ class sppasImage(numpy.ndarray):
 
     # ------------------------------------------------------------------------
 
-    def iflip(self, flip_code=-1):
+    def iflip(self, flip_code: int = -1) -> sppasImage:
         """Return a flipped copy of the image.
 
         flip_code = 0: flip vertically
@@ -852,7 +866,7 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def imask(self, other):
+    def imask(self, other: sppasImage) -> sppasImage:
         """Return a copy of the image masked with the other given image.
 
         :param other: (sppasImage) Image to mask (black areas)
@@ -861,17 +875,22 @@ class sppasImage(numpy.ndarray):
         """
         w, h = self.size()
         other = other.iresize(w, h)
-        dst = self * other / 255
-        dst.astype(numpy.uint8)
 
-        return sppasImage(input_array=dst)
+        # The mask is applied on the colors. The product of two colors is
+        # higher than the values they can represent, so float are used.
+        img = self.copy()
+        colors = numpy.asarray(self[:, :, 0:3], dtype=float)
+        mask = numpy.asarray(other[:, :, 0:3], dtype=float)
+        img[:, :, 0:3] = numpy.rint(colors * mask / 255.)
+
+        return img
 
     # -----------------------------------------------------------------------
 
-    def iblur(self, value=51, method="gaussian"):
+    def iblur(self, value: int = 51, method: str | None = "gaussian") -> sppasImage:
         """Return a copy of the image with smoothed borders.
 
-        :param value: (int) Kernel value, from 0 to 51.
+        :param value: (int) Kernel value, an odd number from 1 to 51.
         :param method: (str) One of: None, "gaussian" or "median"
         :return: (sppasImage)
 
@@ -887,7 +906,7 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def icontours(self, threshold=128, color=(0, 255, 0)):
+    def icontours(self, threshold: int = 128, color: tuple = (0, 255, 0)) -> sppasImage:
         """Return a blank image with the contours of the image in color.
 
         :param threshold: (int) value which is used to classify the pixel values (0-255)
@@ -909,7 +928,10 @@ class sppasImage(numpy.ndarray):
         contours, _ = cv2.findContours(thresh_img, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
 
         # create an empty image for contours
-        img_contours = numpy.zeros(self.shape)
+        img_contours = numpy.zeros(self.shape, dtype=numpy.uint8)
+        if self.channel == 4 and len(color) == 3:
+            # the contours are not transparent
+            color = tuple(color) + (255,)
         # draw the contours on the empty image
         cv2.drawContours(img_contours, contours, -1, color, 3)
 
@@ -919,10 +941,11 @@ class sppasImage(numpy.ndarray):
     # Tag the image at coords
     # -----------------------------------------------------------------------
 
-    def ipaste(self, other, coord):
+    def ipaste(self, other: sppasImage, coord: sppasCoords | tuple | list) -> sppasImage:
         """Return a copy of the image with other paste on it at given coords.
 
         Replace the current image with the given one at given coords.
+        If only one of the images has an alpha channel, the other one is opaque.
 
         :param other: (sppasImage) Image to paste
         :param coord: (sppasCoords) Position and optionally size to paste
@@ -931,15 +954,16 @@ class sppasImage(numpy.ndarray):
         """
         img = self.copy()
         other = sppasImage(input_array=other)
-        coord = sppasCoords.to_coords(coord)
+        # Do not change the given coordinates
+        coord = sppasCoords.to_coords(coord).copy()
 
         if other.channel != self.channel:
             if other.channel == 3 and self.channel == 4:
-                # Add alpha channel to other
-                other = other.ialpha(0)
+                # Add alpha channel to other, which is opaque
+                other = other.ialpha(255)
             if other.channel == 4 and self.channel == 3:
-                # Add alpha channel to the self-copied image
-                img = self.ialpha(0)
+                # Add alpha channel to the self-copied image, which is opaque
+                img = self.ialpha(255)
 
         # Create the image to paste -- resize
         if coord.w > 0 and coord.h > 0:
@@ -950,8 +974,12 @@ class sppasImage(numpy.ndarray):
             coord.w = w
             coord.h = h
 
-        # Create the image to paste -- crop to the appropriate size
+        # Nothing to paste if the coordinates are outside of the image
         w, h = self.size()
+        if coord.x >= w or coord.y >= h:
+            return img
+
+        # Create the image to paste -- crop to the appropriate size
         to_crop = False
         if coord.x + coord.w > w:
             new_w = w - coord.x
@@ -975,7 +1003,8 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def iblend(self, other, coord=None, weight1=0.5, weight2=0.5):
+    def iblend(self, other: sppasImage, coord: sppasCoords | tuple | list | None = None, weight1: float = 0.5,
+               weight2: float = 0.5) -> sppasImage:
         """Return a copy of the image with the other image added or blended.
 
         :param other: (sppasImage) Image to blend with
@@ -998,12 +1027,18 @@ class sppasImage(numpy.ndarray):
             if self.channel == 3:
                 img = self.ialpha(254)
 
+        # Both images must have the same number of channels
+        if img.channel == 3 and other.channel == 4:
+            img = img.ialpha(254)
+        if img.channel == 4 and other.channel == 3:
+            other = other.ialpha(254)
+
         blended = cv2.addWeighted(img, weight1, other, weight2, 0)
         return sppasImage(input_array=blended)
 
     # -----------------------------------------------------------------------
 
-    def ioverlay(self, other, coord):
+    def ioverlay(self, other: sppasImage, coord: sppasCoords | tuple | list) -> sppasImage:
         """Return a copy of the image with the other image added.
 
         :param other: (sppasImage) Image to blend with
@@ -1064,7 +1099,8 @@ class sppasImage(numpy.ndarray):
 
     # -----------------------------------------------------------------------
 
-    def isurround(self, coords, color=(50, 100, 200), thickness=2, score=False):
+    def isurround(self, coords: list, color: tuple = (50, 100, 200), thickness: int = 2,
+                  score: bool = False) -> sppasImage:
         """Return a new image with a square surrounding all the given coords.
 
         :param coords: (List of sppasCoords) Areas to surround
@@ -1094,7 +1130,7 @@ class sppasImage(numpy.ndarray):
     # Tag the image in a range of coords
     # -----------------------------------------------------------------------
 
-    def icartoon(self, colorize=True):
+    def icartoon(self, colorize: bool = True) -> sppasImage:
         """Applied a filter on the image to create a cartoon effect.
 
         :param colorize: (bool) If we want our image in only black and
@@ -1177,7 +1213,7 @@ class sppasImage(numpy.ndarray):
 
     # ---------------------------------------------------------------------------
 
-    def iquantization_color(self, nb_down_samp=2):
+    def iquantization_color(self, nb_down_samp: int = 2) -> sppasImage:
         """Smooth colors, down-sample and Up-sample the original image colors.
 
         :param nb_down_samp: (int) number of downscaling steps
@@ -1185,10 +1221,17 @@ class sppasImage(numpy.ndarray):
         :return: (sppasImage) The image with the filter applied on it
 
         """
-        img_color = self.copy()
+        if self.channel == 4:
+            # the bilateral filter can't be applied to a transparency channel
+            img_color = self.ibgra_to_bgr()
+        else:
+            img_color = self.copy()
 
         # downsample image using Gaussian pyramid
+        sizes = list()
         for _ in range(nb_down_samp):
+            (h, w) = img_color.shape[:2]
+            sizes.append((w, h))
             img_color = cv2.pyrDown(img_color)
 
         # repeatedly apply small bilateral filter instead of applying one large filter
@@ -1196,14 +1239,19 @@ class sppasImage(numpy.ndarray):
             img_color = cv2.bilateralFilter(img_color, 9, 9, 7)
 
         # upsample image to original size
-        for _ in range(nb_down_samp):
-            img_color = cv2.pyrUp(img_color)
+        for size in reversed(sizes):
+            img_color = cv2.pyrUp(img_color, dstsize=size)
 
-        return sppasImage(input_array=img_color)
+        img = sppasImage(input_array=img_color)
+        if self.channel == 4:
+            # restore original image alpha
+            img = img.ialpha(254)
+            img[:, :, 3] = self[:, :, 3]
+        return img
 
     # ---------------------------------------------------------------------------
 
-    def iinvert(self):
+    def iinvert(self) -> sppasImage:
         """Applied an invert filter on the image.
 
         :return: (sppasImage) The image with the filter applied on it
@@ -1229,15 +1277,18 @@ class sppasImage(numpy.ndarray):
             # create alpha channel and restore original image alpha
             img = sppasImage(input_array=invert_array).ialpha(254)
             img[:, :, 3] = alpha_image * 255
-        
+
         return img
         """
-        invert_array = cv2.bitwise_not(self.copy())
-        return sppasImage(input_array=invert_array)
+        img = sppasImage(input_array=cv2.bitwise_not(self.copy()))
+        if self.channel == 4:
+            # the transparency is not a color
+            img[:, :, 3] = self[:, :, 3]
+        return img
 
     # ----------------------------------------------------------------------------
 
-    def ioverlay_color(self, color_overlay, intensity=0.2):
+    def ioverlay_color(self, color_overlay: tuple | list, intensity: float = 0.2) -> sppasImage:
         """Applied an overlay with a specified color on the image.
 
         :param color_overlay: (tuple[int, int, int]) The color of the overlay on the rgb format
@@ -1251,7 +1302,7 @@ class sppasImage(numpy.ndarray):
         image_height, image_width, _ = image.shape
 
         # reverse color to transform rgb to bgr and add alpha value
-        color_bgra = color_overlay[::-1] + (1,)
+        color_bgra = tuple(color_overlay[::-1]) + (1,)
 
         # create and applied the overlay
         overlay = numpy.full((image_height, image_width, 4), color_bgra, dtype="uint8")
@@ -1262,8 +1313,14 @@ class sppasImage(numpy.ndarray):
 
     # ----------------------------------------------------------------------------
 
-    def iuint8(self):
-        """Return a copy of the image with dtype=numpy.uint8."""
+    def iuint8(self) -> sppasImage:
+        """Return a copy of the image with dtype=numpy.uint8.
+
+        The highest value of the image is turned into 255.
+
+        """
+        if self.max() == 0:
+            return self.astype(numpy.uint8)
         img = self / self.max()
         img = 255 * img
         return img.astype(numpy.uint8)
@@ -1272,7 +1329,7 @@ class sppasImage(numpy.ndarray):
     # Save image on disk
     # -----------------------------------------------------------------------
 
-    def write(self, filename):
+    def write(self, filename: str) -> None:
         """Write the image on disk.
 
         :param filename: (str) Name of the image file
@@ -1280,35 +1337,45 @@ class sppasImage(numpy.ndarray):
 
         """
         try:
-            cv2.imwrite(filename, self)
+            success = cv2.imwrite(filename, self)
         except cv2.error as e:
             logging.error("Error when writing file {}: {}"
                           "".format(filename, str(e)))
+            raise ImageWriteError(filename)
+        if success is False:
             raise ImageWriteError(filename)
 
     # -----------------------------------------------------------------------
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __eq__(self, other):
-        """Allows to write img1 == img2."""
-        if len(self) != len(other):
-            return False
-        for l1, l2 in zip(self, other):
-            if len(l1) != len(l2):
-                return False
-            # the color of the pixel
-            for c1, c2 in zip(l1, l2):
-                if len(c1) != len(c2):
-                    return False
-                r1, g1, b1 = c1
-                r2, g2, b2 = c2
-                if r1 != r2 or g1 != g2 or b1 != b2:
-                    return False
-        return True
+    def __str__(self) -> str:
+        """Return the string representation of the pixels of the image."""
+        # The size() method overrides the attribute numpy needs to print an array
+        return str(numpy.asarray(self))
 
     # -----------------------------------------------------------------------
 
-    def __ne__(self, other):
-        """Allows to write img1 != img2."""
+    def __repr__(self) -> str:
+        """Return the string representation of the pixels of the image."""
+        return repr(numpy.asarray(self))
+
+    # -----------------------------------------------------------------------
+
+    def __eq__(self, other: object) -> bool:
+        """Allows to write img1 == img2.
+
+        :param other: (sppasImage) The other image
+
+        """
+        return bool(numpy.array_equal(self, other))
+
+    # -----------------------------------------------------------------------
+
+    def __ne__(self, other: object) -> bool:
+        """Allows to write img1 != img2.
+
+        :param other: (sppasImage) The other image
+
+        """
         return not self.__eq__(other)

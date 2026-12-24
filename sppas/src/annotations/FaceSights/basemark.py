@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,6 +41,7 @@
 import numpy
 
 from sppas.core.coreutils import sppasTypeError
+from sppas.src.imgdata import sppasCoords
 from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasSights
 
@@ -178,7 +179,7 @@ class BaseFaceMark(object):
         sppasSights are internally stored. Get access with an iterator or getters.
 
         :param image: (sppasImage or numpy.ndarray or None) The image to be processed.
-        :param coords: (sppasCoords) Coordinates of a detected face, or None.
+        :param coords: (sppasCoords) Coordinates of a detected face, or None for the full image.
         :raises: sppasTypeError: Invalid image type.
 
         """
@@ -205,6 +206,19 @@ class BaseFaceMark(object):
 
         """
         raise NotImplementedError
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _full_image_coords(image):
+        """Return the coordinates of the full image.
+
+        :param image: (sppasImage) The image to be processed.
+        :return: (sppasCoords)
+
+        """
+        w, h = image.size()
+        return sppasCoords(0, 0, w, h)
 
     # -----------------------------------------------------------------------
 
@@ -294,10 +308,12 @@ class BasicFaceMark(BaseFaceMark):
         sppasSights are internally stored. Get access with an iterator or getters.
 
         :param image: (sppasImage or numpy.ndarray) The image to be processed.
-        :param coords: Coordinates of the face in the image.
+        :param coords: (sppasCoords) Coordinates of the face in the image or None for the full image
         :return: (bool) True
 
         """
+        if coords is None:
+            coords = self._full_image_coords(img)
         self._sights = BasicFaceMark.basic_sights(img, coords)
         return True
 

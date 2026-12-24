@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -277,3 +277,156 @@ class TestSights(unittest.TestCase):
         self.assertEqual([15, 15, 15, 15, 15], intermediate_sights.get_y())
         self.assertEqual([15, 15, 15, 15, 15], intermediate_sights.get_z())
         self.assertEqual([0.75, 0.75, 0.75, 0.75, 0.75], intermediate_sights.get_score())
+
+    # -----------------------------------------------------------------------
+    # Index
+    # -----------------------------------------------------------------------
+
+    def test_index_limits(self):
+        self.assertEqual(4, self.sights.check_index(4))
+        for getter in (self.sights.x, self.sights.y, self.sights.z, self.sights.score, self.sights.get_sight):
+            with self.assertRaises(IndexRangeException):
+                getter(5)
+        with self.assertRaises(IndexRangeException):
+            self.sights.set_sight(5, 1, 1)
+        with self.assertRaises(IndexRangeException):
+            self.sights.set_sight_z(5, 1)
+        with self.assertRaises(IndexRangeException):
+            self.sights.set_sight_score(5, 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_init_number(self):
+        self.assertEqual(68, len(sppasSights()))
+        sights = sppasSights(5.)
+        self.assertEqual([0, 0, 0, 0, 0], sights.get_x())
+        self.assertEqual(5, len(sights.get_y()))
+        with self.assertRaises(sppasTypeError):
+            sppasSights("5")
+
+    # -----------------------------------------------------------------------
+    # Only some of the sights have a z and a score
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def create_sights():
+        sights = sppasSights(3)
+        sights.set_sight(0, 1, 2, 4, 0.5)
+        sights.set_sight(1, 5, 6)
+        sights.set_sight(2, 10, 9, 8)
+        return sights
+
+    # -----------------------------------------------------------------------
+
+    def test_str(self):
+        self.assertEqual("sppasSights[(0,0), (0,0)]", str(sppasSights(2)))
+        self.assertEqual("sppasSights[]", str(sppasSights(0)))
+        self.assertEqual("sppasSights[(1,2,4: 0.5), (5,6,None), (10,9,8)]", str(self.create_sights()))
+        self.assertEqual("sppasSights[(0,0)]", "{}".format(sppasSights(1)))
+
+    # -----------------------------------------------------------------------
+
+    def test_center(self):
+        self.assertEqual((5, 5, 6), self.create_sights().center())
+        sights = sppasSights(2)
+        sights.set_sight(1, 10, 20)
+        self.assertEqual((5, 10), sights.center())
+        # the z values are cleared
+        sights.set_sight_z(1, 5)
+        self.assertEqual((5, 10, 5), sights.center())
+        sights.set_sight_z(1, None)
+        self.assertEqual((5, 10), sights.center())
+
+    # -----------------------------------------------------------------------
+
+    def test_scale(self):
+        sights = self.create_sights()
+        sights.scale(0)
+        self.assertEqual([1, 9, 19], sights.get_x())
+        self.assertEqual([2, 10, 16], sights.get_y())
+        self.assertEqual([4, None, 12], sights.get_z())
+        # the center has no z value
+        sights = self.create_sights()
+        sights.scale(1, 0.5)
+        self.assertEqual([3, 5, 7], sights.get_x())
+        self.assertEqual([4, 6, 7], sights.get_y())
+        self.assertEqual([4, None, 8], sights.get_z())
+        with self.assertRaises(IndexRangeException):
+            sights.scale(3)
+
+    # -----------------------------------------------------------------------
+
+    def test_copy_after_scale(self):
+        """A point can be moved before the border of the image."""
+        sights = self.create_sights()
+        sights.scale(2, 3.)
+        copied = sights.copy()
+        self.assertEqual([-17, -5, 10], copied.get_x())
+        self.assertEqual([-12, 0, 9], copied.get_y())
+        self.assertEqual([-4, None, 8], copied.get_z())
+        self.assertEqual([0.5, None, None], copied.get_score())
+        copied.set_sight(0, 1, 1)
+        self.assertEqual(-17, sights.x(0))
+
+    # -----------------------------------------------------------------------
+
+    def test_contains(self):
+        sights = self.create_sights()
+        self.assertTrue((5, 6) in sights)
+        self.assertTrue([1, 2, 4] in sights)
+        self.assertFalse((1, 2, 5) in sights)
+        self.assertFalse((5, 7) in sights)
+        self.assertFalse((-1, 2) in sights)
+        self.assertFalse(("a", 2) in sights)
+        self.assertFalse((5, ) in sights)
+        self.assertFalse(5 in sights)
+
+    # -----------------------------------------------------------------------
+
+    def test_browse(self):
+        sights = self.create_sights()
+        self.assertEqual([(1, 2, 4, 0.5), (5, 6, None, None), (10, 9, 8, None)], list(sights))
+        self.assertEqual((10, 9, 8, None), sights[2])
+        self.assertEqual([(5, 6, None, None), (10, 9, 8, None)], sights[1:])
+
+    # -----------------------------------------------------------------------
+
+    def test_mean_score(self):
+        sights = self.create_sights()
+        self.assertEqual(0.5, sights.get_mean_score())
+        sights.set_sight_score(1, 1.)
+        self.assertEqual(0.75, sights.get_mean_score())
+        sights.set_sight_score(0, None)
+        sights.set_sight_score(1, None)
+        self.assertIsNone(sights.get_mean_score())
+        self.assertIsNone(sppasSights(2).get_mean_score())
+
+    # -----------------------------------------------------------------------
+
+    def test_intermediate_missing_values(self):
+        inter = self.create_sights().intermediate(self.create_sights())
+        self.assertEqual([4, None, 8], inter.get_z())
+        self.assertEqual([0.5, None, None], inter.get_score())
+        with self.assertRaises(sppasTypeError):
+            inter.intermediate([1, 2, 3])
+        with self.assertRaises(ValueError):
+            inter.intermediate(sppasSights(2))
+
+    # -----------------------------------------------------------------------
+
+    def test_negative_values(self):
+        """Only the z value can be negative."""
+        sights = sppasSights(1)
+        for x, y in ((-1, 2), (2, -1)):
+            with self.assertRaises(sppasTypeError):
+                sights.set_sight(0, x, y)
+        sights.set_sight(0, 1, 2, -3)
+        self.assertEqual((1, 2, -3, None), sights.get_sight(0))
+
+    # -----------------------------------------------------------------------
+
+    def test_intermediate_one_value(self):
+        """There is no intermediate z nor score if one of them is missing."""
+        inter = self.create_sights().intermediate(sppasSights(3))
+        self.assertIsNone(inter.get_z())
+        self.assertIsNone(inter.get_score())

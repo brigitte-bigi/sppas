@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,12 +39,19 @@
 """
 
 import os
+import shutil
+import tempfile
 import unittest
 
 from sppas.core.config import paths
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasExtensionReadError
+from sppas.src.anndata import sppasLabel
+from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasXRA
 
 from sppas.src.imgdata import sppasSights
 from sppas.src.imgdata import sppasImageSightsReader
@@ -103,3 +110,99 @@ class TestImageSightsReader(unittest.TestCase):
 
         for current_sight in image_sights.sights:
             self.assertIsInstance(current_sight, sppasSights)
+
+# ---------------------------------------------------------------------------
+
+
+class TestSightsFiles(unittest.TestCase):
+    """Read files with the format of the writers of sights."""
+
+    def setUp(self):
+        self.temp = tempfile.mkdtemp()
+
+    # -----------------------------------------------------------------------
+
+    def tearDown(self):
+        shutil.rmtree(self.temp)
+
+    # -----------------------------------------------------------------------
+
+    def read_csv(self, content, separator=";"):
+        """Return the sights of a CSV file with the given content."""
+        filename = os.path.join(self.temp, "sights.csv")
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(content)
+        return sppasImageSightsReader(filename, separator).sights
+
+    # -----------------------------------------------------------------------
+
+    def read_xra(self, *keys):
+        """Return the sights of an XRA file with the given keys of labels."""
+        trs = sppasXRA("Sights")
+        tier = trs.create_tier("Tier")
+        labels = list()
+        for i, key in enumerate(keys):
+            label = sppasLabel(sppasTag((10 + i, 20 + i), tag_type="point"), 0.5)
+            label.set_key(key)
+            labels.append(label)
+        tier.create_annotation(sppasLocation(sppasPoint(1)), labels)
+        filename = os.path.join(self.temp, "sights.xra")
+        trs.write(filename)
+        return sppasImageSightsReader(filename).sights
+
+    # -----------------------------------------------------------------------
+
+    def test_csv(self):
+        sights = self.read_csv("1;1;1;2;10;11;20;21;été.png;\n1;0.5;1;1;5;6;\n")
+        self.assertEqual(["sppasSights[(10,20), (11,21)]", "sppasSights[(5,6)]"], [str(s) for s in sights])
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_z(self):
+        sights = self.read_csv("1,1,1,2,10,11,20,21,30,31,a.png,\n", ",")
+        self.assertEqual("sppasSights[(10,20,30), (11,21,31)]", str(sights[0]))
+        # the columns are the scores
+        sights = self.read_csv("1;1;1;2;10;11;20;21;0.5;0.6;a.png;\n")
+        self.assertEqual("sppasSights[(10,20), (11,21)]", str(sights[0]))
+        # a single sight: the next column is the image name
+        sights = self.read_csv("1;1;1;1;10;20;a.png;\n")
+        self.assertEqual("sppasSights[(10,20)]", str(sights[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_no_sights(self):
+        self.assertEqual([], self.read_csv(""))
+        self.assertEqual([], self.read_csv("\n1;1\n1;1;0;2;10;11;20;21;a.png;\n"))
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_wrong_values(self):
+        for content in ("1;1;1;a;10;20", "1;1;1;1;a;20", "1;1;1;1;10;a", "1;1;1;2;10;11;20"):
+            with self.assertRaises(sppasTypeError):
+                self.read_csv(content)
+
+    # -----------------------------------------------------------------------
+
+    def test_xra(self):
+        """The formats of the keys are the ones of the writers."""
+        for keys in (("sight 1", "sight 0"), ("0_sight01", "0_sight00"), ("1_0_sight01", "1_0_sight00")):
+            sights = self.read_xra(*keys)
+            self.assertEqual(1, len(sights))
+            self.assertEqual([11, 10], sights[0].get_x())
+            self.assertEqual([21, 20], sights[0].get_y())
+            self.assertEqual([0.5, 0.5], sights[0].get_score())
+
+    # -----------------------------------------------------------------------
+
+    def test_xra_many_sights(self):
+        """The index can have more than 2 digits, like the ones of a face mesh."""
+        sights = self.read_xra(*["sight{:d}".format(i) for i in range(120)])
+        self.assertEqual(list(range(10, 130)), sights[0].get_x())
+
+    # -----------------------------------------------------------------------
+
+    def test_xra_wrong_keys(self):
+        """The sight is ignored if its key is not valid."""
+        for key in (None, "sight", "sight2"):
+            sights = self.read_xra("sight0", key)
+            self.assertEqual([10, 0], sights[0].get_x())

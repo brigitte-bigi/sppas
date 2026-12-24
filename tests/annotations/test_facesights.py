@@ -111,6 +111,20 @@ class TestBasicFaceMark(unittest.TestCase):
         w.set_options(tag=True)
         w.write(img, [c for c in fl.get_sights()], fn)
 
+    # ------------------------------------------------------------------------
+
+    def test_detection_without_coords(self):
+        # The face is the whole image
+        img = sppasImage(filename=os.path.join(DATA, "BrigitteBigiSlovenie2016-portrait.jpg"))
+        w, h = img.size()
+        expected = BasicFaceMark()
+        self.assertTrue(expected.detect_sights(img, sppasCoords(0, 0, w, h)))
+
+        fl = BasicFaceMark()
+        self.assertTrue(fl.detect_sights(img))
+        self.assertEqual(expected.get_sights().get_x(), fl.get_sights().get_x())
+        self.assertEqual(expected.get_sights().get_y(), fl.get_sights().get_y())
+
 # ---------------------------------------------------------------------------
 
 
@@ -196,6 +210,17 @@ class TestOpenCVFaceMark(unittest.TestCase):
         w.set_options(tag=True)
         w.write(self.img, [c for c in fl.get_sights()], fn)
 
+    def test_detection_without_coords(self):
+        # The face is the whole image
+        w, h = self.img.size()
+        expected = OpenCVFaceMark(MODEL_LBF68)
+        self.assertTrue(expected.detect_sights(self.img, sppasCoords(0, 0, w, h)))
+
+        fl = OpenCVFaceMark(MODEL_LBF68)
+        self.assertTrue(fl.detect_sights(self.img))
+        self.assertEqual(expected.get_sights().get_x(), fl.get_sights().get_x())
+        self.assertEqual(expected.get_sights().get_y(), fl.get_sights().get_y())
+
     def test_detection_dat(self):
         fl = OpenCVFaceMark(MODEL_DAT)
         success = fl.detect_sights(self.img, self.coords)
@@ -278,6 +303,44 @@ class TestImageFaceLandmark(unittest.TestCase):
         w = sppasFaceSightsImageWriter()
         w.set_options(tag=True)
         w.write(img, [c for c in fl], fn)
+
+    # ------------------------------------------------------------------------
+
+    def test_mark_without_coords(self):
+        # The face is searched in the whole image
+        img = sppasImage(filename=os.path.join(DATA, "BrigitteBigiSlovenie2016-portrait.jpg"))
+        expected = MediaPipeFaceMesh(MODEL_TASK)
+        self.assertTrue(expected.detect_sights(img))
+
+        fl = ImageFaceLandmark()
+        fl.add_model(MODEL_TASK)
+        self.assertTrue(fl.detect_sights(img))
+        self.assertEqual(expected.get_sights().get_x(), fl.get_sights().get_x())
+        self.assertEqual(expected.get_sights().get_y(), fl.get_sights().get_y())
+
+        # No face in the image
+        img = sppasImage(filename=os.path.join(DATA, "Slovenia2016Sea.jpg"))
+        self.assertFalse(fl.detect_sights(img))
+
+    # ------------------------------------------------------------------------
+
+    def test_mark_without_coords_several_detectors(self):
+        img = sppasImage(filename=os.path.join(DATA, "BrigitteBigiSlovenie2016-portrait.jpg"))
+        w, h = img.size()
+        fl = ImageFaceLandmark()
+        fl.add_model(MODEL_LBF68)
+        fl.enable_empirical_predictor(True)
+        self.assertTrue(fl.detect_sights(img, sppasCoords(0, 0, w, h)))
+        expected = fl.get_sights()
+        self.assertTrue(fl.detect_sights(img))
+        self.assertEqual(expected.get_x(), fl.get_sights().get_x())
+        self.assertEqual(expected.get_y(), fl.get_sights().get_y())
+
+        # All the detectors
+        fl.add_model(MODEL_TASK)
+        self.assertEqual(3, fl.get_nb_recognizers())
+        self.assertTrue(fl.detect_sights(img))
+        self.assertNotIn(None, fl.get_sights().get_x())
 
     # ------------------------------------------------------------------------
 

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -113,10 +113,13 @@ class OpenCVFaceMark(BaseFaceMark):
         """Detect sights on an image with the coords of the face.
 
         :param image: (sppasImage or numpy.ndarray) The image to be processed.
-        :param coords: (sppasCoords) Coordinates of the face in the image
+        :param coords: (sppasCoords) Coordinates of the face in the image or None for the full image
         :return: (bool) True if sights were estimated properly
 
         """
+        if coords is None:
+            coords = self._full_image_coords(image)
+
         # The face-markers requires the face coordinates in a numpy array
         rects = numpy.array([[coords.x, coords.y, coords.w, coords.h]], dtype=numpy.int32)
         try:

@@ -42,6 +42,7 @@ fusion system to get a better result than using a single model.
 
 """
 
+from __future__ import annotations
 import logging
 import os
 import numpy
@@ -122,25 +123,25 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def invalidate(self):
+    def invalidate(self) -> None:
         """Invalidate current list of detected object coordinates."""
         self._coords = list()
 
     # -----------------------------------------------------------------------
 
-    def get_extension(self):
+    def get_extension(self) -> str:
         """Return the expected extension of the model filename."""
         return self._extension
 
     # -----------------------------------------------------------------------
 
-    def get_min_ratio(self):
+    def get_min_ratio(self) -> float:
         """Return the minimum ratio of an object compared to the image."""
         return self.__min_ratio
 
     # -----------------------------------------------------------------------
 
-    def set_min_ratio(self, value):
+    def set_min_ratio(self, value: float) -> None:
         """Set the minimum ratio of an object compared to the image.
 
         It means that width and height of a detected object must be at
@@ -157,13 +158,13 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_min_score(self):
+    def get_min_score(self) -> float:
         """Return the minimum score of a detected object to consider it."""
         return self.__min_score
 
     # -----------------------------------------------------------------------
 
-    def set_min_score(self, value):
+    def set_min_score(self, value: float) -> None:
         """Set the minimum score of a detected object to consider it.
 
         It means that any detected object with a score lesser than the given
@@ -181,7 +182,7 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_best(self, nb=1):
+    def get_best(self, nb: int = 1) -> sppasCoords | list | None:
         """Return a copy of the coordinates with the n-best scores.
 
         Add "None" if more objects are requested than those detected.
@@ -197,7 +198,7 @@ class BaseObjectsDetector(object):
         # Only the best face is requested.
         nb = BaseObjectsDetector.to_dtype(nb)
         if nb == 1:
-            return self._coords[0]
+            return self._coords[0].copy()
 
         # Make a copy of the detected coords and select n-best
         nbest = [c.copy() for c in self._coords[:nb]]
@@ -210,7 +211,7 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_confidence(self, confidence=0.2):
+    def get_confidence(self, confidence: float = 0.2) -> list | None:
         """Return a copy of the coordinate objects with the better scores.
 
         :param confidence: (float) Minimum confidence score ranging [0., 1.]
@@ -229,14 +230,14 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def load_model(self, model, *args):
+    def load_model(self, model: str, *args) -> None:
         """Load at least a model to instantiate a detector.
 
         :param model: Filename of a model (DNN, HaarCascade, ...)
         :raise: IOError if model is not loaded.
 
         """
-        if model.endswith(self._extension) is False:
+        if model.lower().endswith(self._extension) is False:
             raise IOExtensionError(model)
 
         if os.path.exists(model) is False:
@@ -247,7 +248,7 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def detect(self, image):
+    def detect(self, image: sppasImage | numpy.ndarray) -> None:
         """Determine the coordinates of all the detected objects.
 
         :param image: (sppasImage or numpy.ndarray)
@@ -291,7 +292,7 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def sort_by_score(self):
+    def sort_by_score(self) -> None:
         """Sort the detected objects by their confidence score.
 
         The highest the better.
@@ -314,7 +315,7 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def filter_best(self, nb=1):
+    def filter_best(self, nb: int = 1) -> None:
         """Filter the coordinates to select only the n-best scores.
 
         If there are less coordinates than those requested, nothing is
@@ -333,7 +334,7 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def filter_confidence(self, confidence=0.2):
+    def filter_confidence(self, confidence: float = 0.2) -> None:
         """Filter the coordinates to select only the highest scores.
 
         :param confidence: (float) Minimum confidence score
@@ -353,7 +354,7 @@ class BaseObjectsDetector(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def to_dtype(value, dtype=int):
+    def to_dtype(value: object, dtype: type = int) -> object:
         """Convert a value to dtype or raise the appropriate exception.
 
         :param value: (any type)
@@ -366,7 +367,7 @@ class BaseObjectsDetector(object):
             value = dtype(value)
             if isinstance(value, dtype) is False:
                 raise sppasTypeError(value, str(dtype))
-        except ValueError:
+        except (TypeError, ValueError):
             raise sppasTypeError(value, str(dtype))
 
         return value
@@ -375,30 +376,36 @@ class BaseObjectsDetector(object):
     # Methods to be overridden to create an object detector
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Really load the model and instantiate the detector.
 
         To be overridden.
 
+        :param model: (str) Filename of the model
+
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def _detection(self, image):
+    def _detection(self, image: sppasImage | numpy.ndarray) -> None:
         """Determine the coordinates of the detected objects.
 
         To be overridden.
 
+        :param image: (sppasImage or numpy.ndarray) The image to analyze
+
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def filter_overlapped(self, overlap=50.):
+    def filter_overlapped(self, overlap: float = 50.) -> None:
         """Remove overlapping detected objects.
 
         To be overridden.
+
+        :param overlap: (float) Minimum percentage of the overlapped area
 
         """
         pass
@@ -407,24 +414,36 @@ class BaseObjectsDetector(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
+        """Return the number of detected objects."""
         return len(self._coords)
 
     # -----------------------------------------------------------------------
 
     def __iter__(self):
+        """Browse the coordinates of the detected objects."""
         for coordinates in self._coords:
             yield coordinates
 
     # ----------------------------------------------------------------------
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int | slice) -> sppasCoords | list:
+        """Return the coordinates of a detected object.
+
+        :param i: (int or slice) Index of the detected object
+        :return: (sppasCoords or list)
+
+        """
         return self._coords[i]
 
     # ----------------------------------------------------------------------
 
-    def __contains__(self, value):
-        """Return true if value in self.__coordinates."""
+    def __contains__(self, value: sppasCoords | tuple | list) -> bool:
+        """Return true if value in self.__coordinates.
+
+        :param value: (sppasCoords, list, tuple)
+
+        """
         for c in self._coords:
             if c == value:
                 return True
@@ -432,17 +451,25 @@ class BaseObjectsDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the string representation of the detected objects."""
         return "\n".join([str(c) for c in self._coords])
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the string representation of the detected objects."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Format the string representation.
+
+        :param fmt: (str) Format of the string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
 # ---------------------------------------------------------------------------
@@ -464,12 +491,13 @@ class HaarCascadeDetector(BaseObjectsDetector):
     """
 
     def __init__(self):
+        """Create a new instance."""
         super(HaarCascadeDetector, self).__init__()
         self._extension = ".xml"
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Initialize the detector with the given file.
 
         :param model: (str) Filename of the XML Haar Cascade file
@@ -478,13 +506,13 @@ class HaarCascadeDetector(BaseObjectsDetector):
         """
         try:
             self._detector = cv2.CascadeClassifier(model)
-        except cv2.error as e:
+        except (cv2.error, SystemError) as e:
             logging.error("Loading the XML Haar Cascade model failed.")
             raise sppasError(str(e))
 
     # -----------------------------------------------------------------------
 
-    def _detection(self, image):
+    def _detection(self, image: sppasImage | numpy.ndarray) -> None:
         """Determine the coordinates of the detected objects.
 
         :param image: (sppasImage or numpy.ndarray)
@@ -521,7 +549,7 @@ class HaarCascadeDetector(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def __haar_detections(self, image, scale_factor=1.06):
+    def __haar_detections(self, image: sppasImage, scale_factor: float = 1.06) -> tuple:
         """Detect objects using the Haar Cascade classifier.
 
         This classifier already delete overlapped detections and too small
@@ -562,7 +590,7 @@ class HaarCascadeDetector(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def normalize_weights(self, dataset):
+    def normalize_weights(self, dataset: list | tuple) -> list:
         """Return the normalized list of values.
 
         Use the Unity-based normalization, slightly adapted.
@@ -575,7 +603,10 @@ class HaarCascadeDetector(BaseObjectsDetector):
         b = 0.998
         coeff = b-a
         norm_list = list()
-        if isinstance(dataset, list):
+        if isinstance(dataset, (list, tuple)) and len(dataset) > 0:
+            if min(dataset) == 0. and max(dataset) == 0.:
+                # null weights are normalized like any other identical ones
+                dataset = [1.] * len(dataset)
             min_value = min(dataset) * b     # multiplying by b = custom
             max_value = max(dataset) * 1.01  # multiplying by 1.01 = custom
 
@@ -601,11 +632,12 @@ class BaseNeuralNetDetector(BaseObjectsDetector):
     """
 
     def __init__(self):
+        """Create a new instance."""
         super(BaseNeuralNetDetector, self).__init__()
 
     # -----------------------------------------------------------------------
 
-    def _detection(self, image):
+    def _detection(self, image: sppasImage | numpy.ndarray) -> None:
         """Determine the coordinates of the detected objects.
 
         :param image: (sppasImage or numpy.ndarray)
@@ -622,21 +654,25 @@ class BaseNeuralNetDetector(BaseObjectsDetector):
         w, h = image.size()
         self._coords = list()
         for i in range(detections.shape[2]):
-            # Sets the confidence score of the current object
-            confidence = detections[0, 0, i, 2]
+            # Sets the confidence score of the current object. It can be
+            # slightly higher than 1. because of the rounding errors.
+            confidence = min(1., float(detections[0, 0, i, 2]))
 
             # Filter out weak detections by ignoring too small objects,
             # i.e. less than 5% of the image size.
             new_coords = self.__to_coords(detections, i, w, h, confidence)
+            if new_coords is None:
+                continue
             if new_coords.w > int(float(w) * self.get_min_ratio()) and new_coords.h > int(
                     float(h) * self.get_min_ratio()):
                 self._coords.append(new_coords)
 
     # -----------------------------------------------------------------------
 
-    def _net_detections(self, image):
+    def _net_detections(self, image: sppasImage | numpy.ndarray) -> numpy.ndarray:
         """To be overridden. Initialize net and blob for the processing.
 
+        :param image: (sppasImage or numpy.ndarray) The image to analyze
         :returns: detections.
 
         """
@@ -644,7 +680,7 @@ class BaseNeuralNetDetector(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def filter_overlapped(self, overlap=50.):
+    def filter_overlapped(self, overlap: float = 50.) -> None:
         """Remove overlapping detected objects.
 
         :param overlap: (float) Minimum percentage of the overlapped area
@@ -675,15 +711,22 @@ class BaseNeuralNetDetector(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def __to_coords(self, detections, index, width, height, confidence):
-        """Convert net detections into a list of sppasCoords.
+    def __to_coords(self, detections: numpy.ndarray, index: int, width: int, height: int,
+                    confidence: float) -> sppasCoords | None:
+        """Convert a net detection into a sppasCoords.
 
-        :returns: A list of coordinates objects.
+        :param detections: (numpy.ndarray) Result of the network
+        :param index: (int) Index of a detected object
+        :param width: (int) Width of the image
+        :param height: (int) Height of the image
+        :param confidence: (float) Score of the detected object
+        :return: (sppasCoords or None) None if the area of the object is not valid
 
         """
-        # Determines the hitbox of the current object
-        x = int(detections[0, 0, index, 3] * width)
-        y = int(detections[0, 0, index, 4] * height)
+        # Determines the hitbox of the current object. It can start before
+        # the border of the image.
+        x = max(0, int(detections[0, 0, index, 3] * width))
+        y = max(0, int(detections[0, 0, index, 4] * height))
         w = int(detections[0, 0, index, 5] * width) - x
         h = int(detections[0, 0, index, 6] * height) - y
         # or:
@@ -692,10 +735,8 @@ class BaseNeuralNetDetector(BaseObjectsDetector):
         # x, y, w, h = startX, startY, endX - startX, endY - startY
 
         # check if values are correct
-        if x < 0:
-            x = 0
-        if y < 0:
-            y = 0
+        if w < 0 or h < 0:
+            return None
 
         # Then creates a sppasCoords object with these values
         return sppasCoords(x, y, w, h, confidence)
@@ -709,12 +750,13 @@ class NeuralNetCaffeDetector(BaseNeuralNetDetector):
     """
 
     def __init__(self):
+        """Create a new instance."""
         super(NeuralNetCaffeDetector, self).__init__()
         self._extension = ".caffemodel"
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Initialize the model with the given file.
 
         :param model: (str) Filename of the Caffe model file
@@ -735,9 +777,10 @@ class NeuralNetCaffeDetector(BaseNeuralNetDetector):
 
     # -----------------------------------------------------------------------
 
-    def _net_detections(self, image):
+    def _net_detections(self, image: sppasImage | numpy.ndarray) -> numpy.ndarray:
         """Initialize net and blob for the processing.
 
+        :param image: (sppasImage or numpy.ndarray) The image to analyze
         :returns: detections.
 
         """
@@ -772,12 +815,13 @@ class NeuralNetTensorFlowDetector(BaseNeuralNetDetector):
     """
 
     def __init__(self):
+        """Create a new instance."""
         super(NeuralNetTensorFlowDetector, self).__init__()
         self._extension = ".pb"
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Initialize the model with the given file.
 
         :param model: (str) Filename of the Caffe model file
@@ -798,9 +842,10 @@ class NeuralNetTensorFlowDetector(BaseNeuralNetDetector):
 
     # -----------------------------------------------------------------------
 
-    def _net_detections(self, image):
+    def _net_detections(self, image: sppasImage | numpy.ndarray) -> numpy.ndarray:
         """Initialize net and blob for the processing.
 
+        :param image: (sppasImage or numpy.ndarray) The image to analyze
         :returns: detections.
 
         """
@@ -828,12 +873,13 @@ class NeuralNetONNXDetector(BaseNeuralNetDetector):
     """
 
     def __init__(self):
+        """Create a new instance."""
         super(NeuralNetONNXDetector, self).__init__()
         self._extension = ".onnx"
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Initialize the model with the given file.
 
         :param model: (str) Filename of the Caffe model file
@@ -849,9 +895,10 @@ class NeuralNetONNXDetector(BaseNeuralNetDetector):
 
     # -----------------------------------------------------------------------
 
-    def _net_detections(self, image):
+    def _net_detections(self, image: sppasImage | numpy.ndarray) -> numpy.ndarray:
         """Initialize net and blob for the processing.
 
+        :param image: (sppasImage or numpy.ndarray) The image to analyze
         :returns: detections.
 
         """
@@ -918,7 +965,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def get_nb_recognizers(self):
+    def get_nb_recognizers(self) -> int:
         """Return the number of initialized object recognizers."""
         if self._detector is None:
             return 0
@@ -926,7 +973,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def get_nb_enabled_recognizers(self):
+    def get_nb_enabled_recognizers(self) -> int:
         """Return the number of enabled object recognizers."""
         nb = 0
         if self._detector is not None:
@@ -937,7 +984,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def get_recognizer_names(self):
+    def get_recognizer_names(self) -> list:
         """Return the name of all the initialized recognizers."""
         if self._detector is None:
             return list()
@@ -945,8 +992,8 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def get_enabled_recognizer_names(self):
-        """Return the name of all the initialized recognizers. """
+    def get_enabled_recognizer_names(self) -> list:
+        """Return the name of all the enabled recognizers."""
         r = list()
         if self._detector is not None:
             for d in self._detector:
@@ -956,7 +1003,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def get_recognizer(self, name):
+    def get_recognizer(self, name: str) -> BaseObjectsDetector | None:
         """Return the recognizer of the given name or None.
 
         :param name: (str) Name of a recognizer.
@@ -971,7 +1018,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def enable_recognizer(self, name, value=True):
+    def enable_recognizer(self, name: str, value: bool = True) -> bool:
         """Enable or disable a recognizer.
 
         :param name: (str) Name of a recognizer.
@@ -990,7 +1037,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
     # -----------------------------------------------------------------------
 
     @classmethod
-    def extensions(cls):
+    def extensions(cls) -> list:
         """Return the whole list of supported extensions in lower case.
 
         The registry of detectors is inheritable: a subclass can declare
@@ -1001,7 +1048,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def load_model(self, model, *args):
+    def load_model(self, model: str, *args) -> None:
         """Instantiate detector(s) from the given models.
 
         Calling this method invalidates the existing detectors.
@@ -1035,7 +1082,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
     # -----------------------------------------------------------------------
 
     @classmethod
-    def create_recognizer_from_extension(cls, filename):
+    def create_recognizer_from_extension(cls, filename: str) -> BaseObjectsDetector:
         """Return an object detector according to a given filename.
 
         Only the extension of the filename is used. The detector is
@@ -1056,7 +1103,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def _detection(self, image):
+    def _detection(self, image: sppasImage | numpy.ndarray) -> None:
         """Determine the coordinates of all the detected objects.
 
         No filter nor sort is applied. Results are "as it".
@@ -1079,7 +1126,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
-    def filter_overlapped(self, overlap=50., norm_score=True):
+    def filter_overlapped(self, overlap: float = 50., norm_score: bool = True) -> None:
         """Remove overlapping detected objects and too small scores.
 
         It is supposed that the scores are already sorted by scores.
@@ -1124,7 +1171,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
                         other.set_confidence(0.)
                     """
                     # reject "i" object if more than 50% of its area is
-                    # overlapping "j" and "j" has a significant bigger 
+                    # overlapping "j" and "j" has a significant bigger
                     # dimension, either w or h or both
                     if area_s > overlap and (coord.w < other.w or coord.h < other.h):
                         c = min(1., other.get_confidence() + coord.get_confidence())

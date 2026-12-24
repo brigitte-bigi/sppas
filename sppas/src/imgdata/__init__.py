@@ -56,6 +56,7 @@ when a class is instantiated.
 
 """
 
+from __future__ import annotations
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.core.coreutils import sppasPackageFeatureError
@@ -70,7 +71,10 @@ from .imgsightsreader import sppasImageSightsReader
 
 
 class sppasImageDataError(object):
+    """Base of the classes which can't be used without the feature "video"."""
+
     def __init__(self, *args, **kwargs):
+        """Raise an exception: the feature is not enabled."""
         raise sppasEnableFeatureError("video")
 
 # ---------------------------------------------------------------------------
@@ -84,7 +88,10 @@ if cfg.feature_installed("video") is True:
         cfg.set_feature("video", False)
 
     class sppasImageDataError(object):
+        """Base of the classes which can't be used with the installed opencv."""
+
         def __init__(self, *args, **kwargs):
+            """Raise an exception: opencv is not the expected one."""
             if v != '4':
                 raise sppasPackageUpdateFeatureError("cv2", "video")
             else:
@@ -117,7 +124,7 @@ if cfg.feature_installed("video") is True:
     # Image similarity -- for image clustering or recognition
     from .imgsimilarity import sppasImagesSimilarity
 
-    def opencv_extensions():
+    def opencv_extensions() -> tuple:
         """Return the list of supported file extensions in lower case.
 
             Windows bitmaps - *.bmp, *.dib (always supported)
@@ -127,10 +134,11 @@ if cfg.feature_installed("video") is True:
             Portable image format - *.pbm, *.pgm, *.ppm (always supported)
             Sun rasters - *.sr, *.ras (always supported)
             TIFF files - *.tiff, *.tif (see the Notes section)
+            WebP - *.webp (see the Notes section)
 
         """
         return (".png", ".PNG", ".jpg", ".bmp", ".dib", ".jpeg", ".jpe", ".jp2",
-                ".pbm", ".pgm", ".sr", ".ras", ".tiff", ".tif", "webp")
+                ".pbm", ".pgm", ".ppm", ".sr", ".ras", ".tiff", ".tif", ".webp")
 
     image_extensions.extend(opencv_extensions())
 

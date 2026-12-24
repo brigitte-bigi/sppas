@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import cv2
 import numpy
 import logging
@@ -55,13 +56,19 @@ class sppasCoordsCompare(object):
     """Very basic scoring to compare coordinates.
 
     """
-    def __init__(self, coords1, coords2):
+    def __init__(self, coords1: sppasCoords | None, coords2: sppasCoords | None):
+        """Create a new instance.
+
+        :param coords1: (sppasCoords or None)
+        :param coords2: (sppasCoords or None)
+
+        """
         self.__coords1 = coords1
         self.__coords2 = coords2
 
     # -----------------------------------------------------------------------
 
-    def compare_coords(self):
+    def compare_coords(self) -> float:
         """Return a score on how image coordinates are similar.
 
         :return: (float) value between 0. and 1. The highest the closer.
@@ -78,6 +85,10 @@ class sppasCoordsCompare(object):
         area1 = self.__coords1.area()
         area2 = self.__coords2.area()
 
+        # Two points: there is no area to compare
+        if area1 + area2 == 0:
+            return 0.
+
         # Use the positions represented by (x,y) of the coords
         intersec = self.__coords1.intersection_area(self.__coords2)
 
@@ -87,7 +98,7 @@ class sppasCoordsCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_areas(self):
+    def compare_areas(self) -> float:
         """Return a score on how image areas are similar.
 
         :return: (float) value between 0. and 1.
@@ -104,7 +115,7 @@ class sppasCoordsCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_sizes(self):
+    def compare_sizes(self) -> float:
         """Return a score on how image sizes are similar.
 
         :return: (float) value between 0. and 1.
@@ -138,7 +149,13 @@ class sppasImageCompare(object):
 
     """
 
-    def __init__(self, img1, img2):
+    def __init__(self, img1: sppasImage, img2: sppasImage):
+        """Create a new instance.
+
+        :param img1: (sppasImage)
+        :param img2: (sppasImage)
+
+        """
         # if img1.shape != img2.shape:
         #    raise Exception("Can't compare images: shapes must be identical")
         self.__img1 = img1
@@ -146,10 +163,10 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_with_distance(self):
+    def compare_with_distance(self) -> float:
         """Return a score based on the Euclidian distance.
 
-        DOES NOT WORK: can't get the max distance !!!!
+        :return: (float) value between 0. and 1.
 
         """
         # resize to get both images the same size
@@ -168,7 +185,7 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def score(self):
+    def score(self) -> float:
         """Mix all comparison scores to return a single one.
 
         Linear interpolation with empirically fixed weights.
@@ -184,7 +201,7 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_areas(self):
+    def compare_areas(self) -> float:
         """Return a score on how image areas are similar.
 
         :return: (float) value between 0. and 1.
@@ -203,7 +220,7 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_sizes(self):
+    def compare_sizes(self) -> float:
         """Return a score on how image sizes are similar.
 
         :return: (float) value between 0. and 1.
@@ -228,7 +245,7 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_with_mse(self):
+    def compare_with_mse(self) -> float:
         """Return a score to compare images with the Mean Squared Error.
 
         :return: (float) value between 0. and 1.
@@ -245,11 +262,18 @@ class sppasImageCompare(object):
         if round(total, 2) == 0.:
             return 1.
 
-        return min(1., max(0., 1. - (self.mse() / mini)))
+        err = self.mse()
+        if mini == 0.:
+            # At least one of the images is made of a single color
+            if err == 0.:
+                return 1.
+            return 0.
+
+        return min(1., max(0., 1. - (err / mini)))
 
     # -----------------------------------------------------------------------
 
-    def mse(self):
+    def mse(self) -> float:
         """Return the Mean Squared Error between the two images.
 
         :return: (float) The lower the error, the more similar the images are
@@ -267,7 +291,9 @@ class sppasImageCompare(object):
 
         # the 'Mean Squared Error' between the two images is the
         # sum of the squared difference between the two images
-        err = numpy.sum((img1.astype("float") - img2.astype("float")) ** 2)
+        # -- the alpha channel, if any, is not a color
+        diff = img1[:, :, 0:3].astype("float") - img2[:, :, 0:3].astype("float")
+        err = numpy.sum(diff ** 2)
         err /= float(img1.shape[0] * img2.shape[1])
 
         # return the MSE, the lower the error, the more "similar"
@@ -276,7 +302,7 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_with_kld(self):
+    def compare_with_kld(self) -> float:
         """Return a score to compare images with the Kullback-Leibler Dist.
 
         :return: (float) value between 0. and 1.
@@ -335,7 +361,7 @@ class sppasImageCompare(object):
 
     # -----------------------------------------------------------------------
 
-    def kld(self):
+    def kld(self) -> float:
         """Return the Kullback-Leibler Distance between the two images.
 
         :return: (float) The lower the distance, the more similar the images are
@@ -345,7 +371,7 @@ class sppasImageCompare(object):
         img1 = self.__img1 // 16
         img2 = self.__img2 // 16
         w1, h1 = img1.size()
-        w2, h2 = img1.size()
+        w2, h2 = img2.size()
 
         # Fix a "model" of img1
         model = self.img_to_rgb_dict(img1)
@@ -363,7 +389,13 @@ class sppasImageCompare(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def img_to_rgb_dict(img):
+    def img_to_rgb_dict(img: numpy.ndarray) -> dict:
+        """Return the frequency of each value.
+
+        :param img: (numpy.ndarray) One value for each of the pixels
+        :return: (dict) key=value of a pixel, value=its relative frequency
+
+        """
         if isinstance(img, sppasImage):
             rgb = sppasImageCompare.img_to_rgb_values(img)
         else:
@@ -380,7 +412,7 @@ class sppasImageCompare(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def img_to_rgb_values(img):
+    def img_to_rgb_values(img: sppasImage) -> numpy.ndarray:
         """Return a numpy.array representing a unique value of the colors.
 
         :param img: (sppasImage)
@@ -388,16 +420,23 @@ class sppasImageCompare(object):
         """
         b = numpy.array(img[:, :, 0], dtype=int).reshape(-1)
         g = numpy.array(img[:, :, 1], dtype=int).reshape(-1)
-        g = g * 0xFF
+        g = g * 0x100
         r = numpy.array(img[:, :, 2], dtype=int).reshape(-1)
-        r = r * 0xFFFF
+        r = r * 0x10000
 
         return r + g + b
 
 # ----------------------------------------------------------------------------
 
 
-def rotate_bound(image, angle):
+def rotate_bound(image: numpy.ndarray, angle: float) -> numpy.ndarray:
+    """Rotate an image without cutting its corners.
+
+    :param image: (sppasImage or numpy.ndarray)
+    :param angle: (float) Clockwise angle in degrees
+    :return: (numpy.ndarray)
+
+    """
     # grab the dimensions of the image and then determine the
     # center
     (h, w) = image.shape[:2]
@@ -424,7 +463,7 @@ def rotate_bound(image, angle):
 # ----------------------------------------------------------------------------
 
 
-def overlay(back_image, over_image, x, y, w, h):
+def overlay(back_image: numpy.ndarray, over_image: numpy.ndarray, x: int, y: int, w: int, h: int) -> sppasImage:
     """Overlay an image on another one at given coordinates.
 
     :param back_image: (numpy.ndarray) The image to be overlaid.
@@ -458,10 +497,10 @@ def overlay(back_image, over_image, x, y, w, h):
         rows = w_im - x
     if y + cols > h_im:
         cols = h_im - y
-    hand = over.crop(sppasCoords(0, 0, rows, cols))
+    hand = over.icrop(sppasCoords(0, 0, rows, cols))
 
     # Crop the part of the image where the overlay image takes place
-    roi = back_image.crop(sppasCoords(x, y, rows, cols))
+    roi = back_image.icrop(sppasCoords(x, y, rows, cols))
 
     # Now create a mask of overlay image and create its inverse mask also
     # If an error occurs with cv2.cvtColor it's because of the crop of the hand
