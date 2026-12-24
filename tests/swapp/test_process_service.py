@@ -60,6 +60,9 @@ from sppas.core.coreutils import sppasBaseProgress
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
 from sppas.ui.swapp.app_dashboard.dashboard_maker import swappDashboardResponseRecipe
+from sppas.ui.swapp.app_test import tests_page_process
+from sppas.ui.swapp.app_test.tests_model import swappTestsModel
+from sppas.ui.swapp.app_test.tests_page_process import swappTestProcessResponseRecipe
 from sppas.ui.swapp.pages.configuration_maker import swappConfigurationResponseRecipe
 from sppas.ui.swapp.pages.configuration_maker import MSG_DURATIONS_REFUSED
 from sppas.ui.swapp.pages.configuration_maker import MSG_SAVED
@@ -615,3 +618,95 @@ class TestDialog(ProcessTestCase):
         _page = self.dialog_of(_file).serialize()
         self.assertIn("a &lt;b&gt; &amp; c", _page)
         self.assertNotIn("<i>", _page)
+
+# ---------------------------------------------------------------------------
+
+
+class TestPageOfTheService(ProcessTestCase):
+    """The page test_process.html of app_test, on which the service is tried alone."""
+
+    def setUp(self):
+        super().setUp()
+        # A step of the process lasts less than the one of the page.
+        _sleep = time.sleep
+        _time = mock.patch.object(tests_page_process, "time", mock.Mock(sleep=lambda seconds: _sleep(0.05)))
+        _time.start()
+        self.addCleanup(_time.stop)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def answered(task, name=""):
+        """Return what the page answers to its script."""
+        _events = {"test_process_task": task}
+        if len(name) > 0:
+            _events[PROCESS_FIELD] = name
+        _recipe = swappTestProcessResponseRecipe()
+        _recipe.bake(_events, {})
+        return json.loads(_recipe.get_data())
+
+    # -----------------------------------------------------------------------
+
+    def start_task(self, task):
+        """Start a process as the page does, and return it with the dialog which is answered."""
+        _answered = self.answered(task)
+        self.assertIn('id="progress_dialog"', _answered["progress"])
+        _field = re.search(r'<input[^>]*name="' + PROCESS_FIELD + '"[^>]*>', _answered["progress"]).group()
+        self.assertIn('form="test_process_form"', _field)
+        _process = swappProcess(re.search(r'value="([^"]+)"', _field).group(1))
+        return _process, _answered["progress"]
+
+    # -----------------------------------------------------------------------
+
+    def test_the_page_is_declared(self):
+        """The app of the tests knows the page, which is asked for without any process."""
+        self.assertIn(swappTestProcessResponseRecipe, swappTestsModel().tests())
+        _page = swappTestProcessResponseRecipe().bake({}, {})
+        for _task in ("completed", "failed", "interrupted"):
+            self.assertIn('value="' + _task + '"', _page)
+        self.assertIn(tests_page_process.MSG_NO_PROCESS, _page)
+        self.assertNotIn('id="progress_dialog"', _page)
+        self.assertEqual([], os.listdir(self.folder))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_process_which_ends(self):
+        """What the app receives at the end is what the process said last, whether it failed or not."""
+        for _task, _text in (("completed", "Step 10 of 10"), ("failed", "Step 3 of 10")):
+            with self.subTest(task=_task):
+                _process, _dialog = self.start_task(_task)
+                self.wait_for_the_end(_process)
+                _result = self.answered("result", _process.get_name())["result"]
+                self.assertIn(tests_page_process.MSG_HAS_ENDED, _result)
+                self.assertIn(_text, _result)
+
+    # -----------------------------------------------------------------------
+
+    def test_a_process_which_is_interrupted(self):
+        """The steps which are done are in the dialog, then the result says that it was interrupted."""
+        _process, _dialog = self.start_task("interrupted")
+        self.assertEqual(3, _dialog.count("is done."))
+        self.assertTrue(_process.is_running())
+        self.assertEqual(3, self.answered("done", _process.get_name())["done"].count("is done."))
+
+        # The page asked for with the name of a process which goes shows it,
+        # and no other process is started.
+        _page = swappTestProcessResponseRecipe().bake({"test_process_task": "completed",
+                                                       PROCESS_FIELD: _process.get_name()}, {})
+        self.assertIn('value="' + _process.get_name() + '"', _page)
+        self.assertEqual(1, len(os.listdir(self.folder)))
+
+        _later = time.time() + swappProcessSettings.get_interrupted_after() + 1
+        with mock.patch("sppas.ui.swapp.services.process.process.time.time", return_value=_later):
+            self.assertTrue(_process.is_interrupted())
+            _answered = self.answered("result", _process.get_name())
+        self.assertEqual(["result"], list(_answered))
+        self.assertIn(tests_page_process.MSG_WAS_INTERRUPTED, _answered["result"])
+        self.assertIn("Step 3 of 10", _answered["result"])
+
+    # -----------------------------------------------------------------------
+
+    def test_the_duration_of_configuration(self):
+        """The page says after how long an interruption is said, as Configuration holds it."""
+        swapp_settings.set("process_interrupted_after", 77)
+        self.assertEqual(2, swappTestProcessResponseRecipe().bake({}, {}).count("after 77 seconds"))

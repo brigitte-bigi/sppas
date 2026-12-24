@@ -1053,6 +1053,15 @@
 			<li>It asks it whether the process the request names goes: the help is not shown while it does.</li>
 		</ol>
 
+		<h4>Where the service is tried alone</h4>
+
+		<p>
+			On the page <code>test_process.html</code> of <code>app_test/</code>: it starts a process which
+			reaches its end, one which fails, and one which is interrupted. In each dialog, the steps which are
+			already done stand in the place of the app. Stopping SPPAS while a dialog is shown
+			lets the page say that SPPAS does not answer any more.
+		</p>
+
 	</section>
 
 	<!-- ----------------------------------------------------------- -->
@@ -1470,7 +1479,8 @@
 		<p>
 			What the script does in the page: showing the dialog, refusing what dismisses it,
 			asking again when the server did not answer, saying that SPPAS does not answer any more, closing the dialog, and the focus
-			([201] to [203], [302], [305], C5, C11 to C13). The unit tests have no browser.
+			([201] to [203], [302], [305], C5, C11 to C13). The unit tests have no browser: it is
+			verified on the page <code>test_process.html</code>.
 		</p>
 
 	</section>

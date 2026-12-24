@@ -42,6 +42,7 @@ from .tests_page_swapp import swappTestSwappResponseRecipe
 from .tests_page_files import swappTestFilesResponseRecipe
 from .tests_page_options import swappTestOptionsResponseRecipe
 from .tests_page_filters import swappTestFiltersResponseRecipe
+from .tests_page_process import swappTestProcessResponseRecipe
 
 # ---------------------------------------------------------------------------
 
@@ -60,7 +61,8 @@ class swappTestsModel:
         self.__recipes = [swappTestSwappResponseRecipe,
                           swappTestFilesResponseRecipe,
                           swappTestOptionsResponseRecipe,
-                          swappTestFiltersResponseRecipe]
+                          swappTestFiltersResponseRecipe,
+                          swappTestProcessResponseRecipe]
 
     # -----------------------------------------------------------------------
 

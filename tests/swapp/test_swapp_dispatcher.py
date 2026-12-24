@@ -76,7 +76,8 @@ class TestAppInDevelopment(unittest.TestCase):
                 with mock.patch.object(swapp_settings, "served_locally", local), \
                         mock.patch.object(self.entry, "show", False):
                     dispatcher = swappDispatcher()
-                    for page_name in ("test.html", "test_files.html", "test_options.html", "test_filters.html"):
+                    for page_name in ("test.html", "test_files.html", "test_options.html", "test_filters.html",
+                                      "test_process.html"):
                         self.assertFalse(dispatcher.is_page(page_name))
                         self.assertNotIsInstance(dispatcher.bake_response(page_name), swappTestsResponseRecipe)
                     self.assertNotIn("test.html", dispatcher.create_pages())

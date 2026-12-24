@@ -68,7 +68,8 @@ written. A place is kept that way, and nothing is patched in later.
 
 A service has no page of its own: it is tried alone on a page of `app_test/`,
 `test_files.html` for the provision of files, `test_options.html` for the
-options and `test_filters.html` for the filters.
+options, `test_filters.html` for the filters and `test_process.html` for the
+long processes.
 
 The unit tests are in `tests/swapp/`. The ones of what is not written yet
 fail: a failure there is expected, not a regression. The ones of the options
