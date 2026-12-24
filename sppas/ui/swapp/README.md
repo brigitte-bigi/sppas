@@ -23,9 +23,10 @@ package.
 - `swapp_base/` holds the base classes common to every app: `swapp_bakery.py`,
   `swapp_response.py`, `swapp_view.py`, `swapp_head.py`, and `swapp_help.py`
   and `swapp_help_button.py`, the view of the help of any app and the button
-  of its nav, and `swapp_process.py` and `swapp_process_progress.py`, the long
-  process of Tailorphon and the progress it is given, and `swapp_redirect.py`,
-  the page which leads to a secret name of an app online, and
+  of its nav, and `swapp_process.py` and `swapp_process_progress.py`, a long
+  process and the progress it is given, unused since every app has the ones of
+  `services/process/`, and `swapp_redirect.py`, the page which leads to a
+  secret name of an app online, and
   `swapp_provision.py`, the base of the only class of an app which calls the
   provision of files;
 - `panels/` is a leftover and holds no composite panel: `links_panel.py`
@@ -61,10 +62,11 @@ written. A place is kept that way, and nothing is patched in later.
   a refused value, and the file of an option where SPPAS answers from a
   server, are designed and not written;
 - `app_wkps/` is being reworked;
-- `app_tailorphon/`: its long process is not connected to `services/process/`.
-  It is a `swappProcess` of `swapp_base/swapp_process.py`, its progress is in
-  the page, and `statics/js/swapp_process.js` follows it. The boot makes the
-  items of the nav `inert` while the progress bar is in the page;
+- `app_tailorphon/`: holds the code which opens, imports and saves a
+  dictionary, searches in it, syllabifies it, finds its suspicious
+  pronunciations, changes its entries one by one, and saves a result. Its long
+  processes are the ones of `services/process/`. Its other treatments are
+  designed and not written;
 - `app_analyze/`: is designed, and its code is to be written: its page says
   that it is under construction, and its help shows its design document. It is
   declared as an app in development, with `Test` and `Wkps`.
@@ -401,10 +403,11 @@ its bakery is not a `swappBaseResponse`.
 ### How a long process of an app is followed
 
 A process of an app lasts longer than the request which started it: the
-conversion of Convert, the run of Annotate, the runs of Plugins, the
-installation of Setup, the emptying of the trash. `services/process/` starts
-it, says where it stands, and shows its progress; its design document is
-`process.html`. The process is a `swappProcess`, the same for every app. It
+conversion of Convert, the loading, the syllabification and the searches of
+Tailorphon, the run of Annotate, the runs of Plugins, the installation of
+Setup, the emptying of the trash. `services/process/` starts it, says where it
+stands, and shows its progress; its design document is `process.html`. The
+process is a `swappProcess`, the same for every app. It
 performs what the app gives it in a thread, and where it stands is written in
 a file of the folder of the logs of SPPAS, and nowhere else: the file is
 written again at once each time, and whatever answers a request reads it

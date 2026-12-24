@@ -181,6 +181,9 @@ ID_OPEN_LANGUAGE = FIELD_OPEN_LANGUAGE
 # it under, which is also the identifier of the field.
 ID_CREATE_CHOICE = "tailorphon_create_choice"
 
+# The legend of the action to create a dictionary, which names its field.
+ID_CREATE_LEGEND = "tailorphon_create_legend"
+
 MSG_MENU = _("Menu of Tailorphon")
 MSG_IMPORT_DICTIONARY = _("Import a dictionary")
 MSG_OPEN_DICTIONARY = _("Open a dictionary")
@@ -196,7 +199,6 @@ MSG_OPEN = _("Open")
 MSG_CREATE = _("Create")
 MSG_SAVE = _("Save")
 MSG_EXPORT = _("Export")
-MSG_NEW_DICTIONARY = _("A new dictionary")
 MSG_PRONUNCIATIONS = _("The tokens and their pronunciations")
 MSG_SYLLABIFIED = _("The tokens and their pronunciations, syllabified")
 MSG_TOKEN = _("Token")
@@ -207,15 +209,16 @@ MSG_SYLLABLE_STRUCTURES = _("Syllable structures")
 MSG_SAVED = _("{:s} — what you see is saved")
 MSG_NOT_SAVED = _("{:s} — what you see is not saved")
 
-# What a new dictionary is created from, in the order of the choice.
-MSG_NEW_DICTIONARIES = (
-    _("empty"),
-    _("with the fillers only"),
-    _("from the dictionary of a language"),
-    _("by merging two languages"),
-    _("by merging several dictionaries"),
-    _("by importing a dictionary in IPA"),
-    _("from a phonetized corpus")
+# What a new dictionary is created from, in the order of the choice, each with
+# the number of languages SPPAS has to provide a dictionary for.
+NEW_DICTIONARIES = (
+    (_("empty"), 0),
+    (_("with the fillers only"), 0),
+    (_("from the dictionary of a language"), 1),
+    (_("by merging two languages"), 2),
+    (_("by merging several dictionaries"), 1),
+    (_("by importing a dictionary in IPA"), 0),
+    (_("from a phonetized corpus"), 0)
 )
 
 MSG_ACTION_BAR = _("Actions on the dictionary")
@@ -666,16 +669,18 @@ class swappOpenDictionaryPanel(TagNode):
 class swappCreateDictionaryPanel(TagNode):
     """The action to create a dictionary.
 
-    What the new dictionary is created from, and the button. Its field
-    belongs to the form which carries the record of Tailorphon. It is hidden
-    until the user asks for it with the menu.
+    What the new dictionary is created from, and the button. The legend names
+    the field, which belongs to the form which carries the record of
+    Tailorphon. What requires more dictionaries than SPPAS provides is
+    disabled. It is hidden until the user asks for it with the menu.
 
     """
 
-    def __init__(self, parent: str, shown: bool):
+    def __init__(self, parent: str, languages: list, shown: bool):
         """Create the action to create a dictionary.
 
         :param parent: (str) Identifier of the node the panel is appended to
+        :param languages: (list of str) The languages SPPAS provides a dictionary for
         :param shown: (bool) The user asked for it with the menu
 
         """
@@ -683,15 +688,18 @@ class swappCreateDictionaryPanel(TagNode):
                                                          attributes={"id": ID_CREATE_PANEL})
         if shown is False:
             self.add_attribute("hidden", None)
-        self.append_child(HTMLNode(self.identifier, None, "legend", value=MSG_CREATE_DICTIONARY))
+        self.append_child(HTMLNode(self.identifier, None, "legend", value=MSG_CREATE_DICTIONARY,
+                                   attributes={"id": ID_CREATE_LEGEND}))
 
-        self.append_child(HTMLNode(self.identifier, None, "label", value=MSG_NEW_DICTIONARY,
-                                   attributes={"for": ID_CREATE_CHOICE}))
         _choice = TagNode(self.identifier, ID_CREATE_CHOICE, "select",
-                          attributes={"id": ID_CREATE_CHOICE, "name": ID_CREATE_CHOICE, "form": ID_FORM})
+                          attributes={"id": ID_CREATE_CHOICE, "name": ID_CREATE_CHOICE, "form": ID_FORM,
+                                      "aria-labelledby": ID_CREATE_LEGEND})
         self.append_child(_choice)
-        for _text in MSG_NEW_DICTIONARIES:
-            _choice.append_child(HTMLNode(_choice.identifier, None, "option", value=_text))
+        for _text, _required in NEW_DICTIONARIES:
+            _option = HTMLNode(_choice.identifier, None, "option", value=_text)
+            if len(languages) < _required:
+                _option.add_attribute("disabled", None)
+            _choice.append_child(_option)
 
         self.append_child(HTMLNode(self.identifier, None, "button", value=MSG_CREATE,
                                    attributes={"type": "submit", "form": ID_FORM}))

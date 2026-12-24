@@ -79,8 +79,6 @@ class swappModelVerification:
     def get_suspicious_pronunciations(self, thresholds: dict) -> list:
         """Find the suspicious pronunciations, according to the thresholds.
 
-        The fillers are not tokens: they are not verified.
-
         :param thresholds: (dict) The values of FEWER, MORE and FAR_MORE, as get_default_thresholds() gives them
         :return: (list of tuple) A token, its pronunciation, its number of phonemes, the number of characters
             of the token, and the threshold which is exceeded each

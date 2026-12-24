@@ -176,6 +176,7 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CREATE_PANEL
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_IMPORT_LANGUAGE
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_OPEN_LANGUAGE
 from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CREATE_CHOICE
+from sppas.ui.swapp.app_tailorphon.tailorphon_panels import ID_CREATE_LEGEND
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_DICTIONARY
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import FIELD_DEPOSIT_FOLDER
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import DICTIONARY_OPEN
@@ -704,21 +705,17 @@ class TestTailorphonConsultation(unittest.TestCase):
     # The dictionary the mockup of the dossier draws.
     ENTRIES = (("bol", "b-O-l"), ("petit", "p-@-t-i"), ("petit", "p-t-i"), ("vil", "v-i-l"), ("vol", "v-O-l"))
 
-    # The entries SPPAS provides which are not tokens.
-    FILLERS = (("#", "sil"), ("+", "sil"), ("*", "noise"), ("@", "laugh"), ("dummy", "dummy"))
-
     def setUp(self):
-        self.folder = FolderInMemory(self.FILLERS + self.ENTRIES)
+        self.folder = FolderInMemory(self.ENTRIES)
         self.consultation = swappModelConsultation(self.folder)
 
     # -----------------------------------------------------------------------
 
     def test_look_up(self):
-        """The token with all its pronunciations, whatever its case, or nothing; a filler is found by its name."""
+        """The token with all its pronunciations, whatever its case, or nothing."""
         self.assertEqual(list(), self.consultation.look_up("petiit"))
         self.assertEqual([("petit", "p-@-t-i"), ("petit", "p-t-i")], self.consultation.look_up(" Petit "))
-        self.assertEqual([("dummy", "dummy")], self.consultation.look_up("dummy"))
-        self.assertEqual(9, len(self.folder.entries()))
+        self.assertEqual(4, len(self.folder.entries()))
 
     # -----------------------------------------------------------------------
 
@@ -727,7 +724,7 @@ class TestTailorphonConsultation(unittest.TestCase):
         expected = [("O-l", 2), ("t-i", 2), ("b-O", 1), ("p-@", 1), ("@-t", 1), ("p-t", 1), ("v-i", 1), ("i-l", 1),
                     ("v-O", 1)]
         self.assertEqual(expected, self.consultation.get_distribution(2, UNIT_PHONEMES))
-        self.assertEqual(9, len(self.folder.entries()))
+        self.assertEqual(4, len(self.folder.entries()))
 
         # A pronunciation shorter than n has no n-gram.
         self.assertEqual([("p-@-t-i", 1)], self.consultation.get_distribution(4, UNIT_PHONEMES))
@@ -746,15 +743,14 @@ class TestTailorphonConsultation(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_homophones(self):
-        """They are grouped by pronunciation, the fillers too."""
-        self.assertEqual([("sil", "#"), ("sil", "+")], self.consultation.get_homophones())
-        self.assertEqual(9, len(self.folder.entries()))
+        """They are grouped by pronunciation."""
+        self.assertEqual(list(), self.consultation.get_homophones())
+        self.assertEqual(4, len(self.folder.entries()))
 
-        folder = FolderInMemory(self.FILLERS + (("ver", "v-E-R"), ("vers", "v-E-R-s"), ("verre", "v-E-R"),
-                                                ("vers", "v-E-R"), ("os", "O-s"), ("eau", "o"), ("os", "o")))
+        folder = FolderInMemory((("ver", "v-E-R"), ("vers", "v-E-R-s"), ("verre", "v-E-R"), ("vers", "v-E-R"),
+                                 ("os", "O-s"), ("eau", "o"), ("os", "o")))
         homophones = swappModelConsultation(folder).get_homophones()
-        self.assertEqual([("sil", "#"), ("sil", "+"), ("o", "eau"), ("o", "os"), ("v-E-R", "ver"),
-                          ("v-E-R", "verre"), ("v-E-R", "vers")],
+        self.assertEqual([("o", "eau"), ("o", "os"), ("v-E-R", "ver"), ("v-E-R", "verre"), ("v-E-R", "vers")],
                          homophones)
 
         # The dictionary does not change.
@@ -766,7 +762,7 @@ class TestTailorphonConsultation(unittest.TestCase):
         """The pairs of the mockup; neither the variants of a token, nor a phoneme added or removed."""
         self.assertEqual([("bol", "b-O-l", "vol", "v-O-l"), ("vil", "v-i-l", "vol", "v-O-l")],
                          self.consultation.get_minimal_pairs())
-        self.assertEqual(9, len(self.folder.entries()))
+        self.assertEqual(4, len(self.folder.entries()))
 
         folder = FolderInMemory((("les", "l-e"), ("les", "l-E"), ("l", "l"), ("lait", "l-E"), ("chat", "S-a"),
                                  ("achat", "a-S-a"), ("a", "a")))
@@ -791,8 +787,7 @@ class TestTailorphonConsultation(unittest.TestCase):
         self.assertEqual([("petit", "p-@-t-i"), ("petit", "p-t-i")],
                          self.consultation.get_orthographic_neighbors("petiz"))
         self.assertEqual(list(), self.consultation.get_orthographic_neighbors("vols"))
-        self.assertEqual([("dummy", "dummy")], self.consultation.get_orthographic_neighbors("mummy"))
-        self.assertEqual(9, len(self.folder.entries()))
+        self.assertEqual(4, len(self.folder.entries()))
 
     # -----------------------------------------------------------------------
 
@@ -801,11 +796,7 @@ class TestTailorphonConsultation(unittest.TestCase):
         with self.assertRaises(sppasKeyError):
             self.consultation.get_pronunciation_neighbors("val")
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.consultation.get_pronunciation_neighbors("Vol"))
-        self.assertEqual(9, len(self.folder.entries()))
-
-        # A filler has none.
-        folder = FolderInMemory((("#", "sil"), ("a", "a"), ("eau", "o")))
-        self.assertEqual(list(), swappModelConsultation(folder).get_pronunciation_neighbors("#"))
+        self.assertEqual(4, len(self.folder.entries()))
 
         folder = FolderInMemory((("les", "l-e"), ("les", "l-E"), ("des", "d-e"), ("des", "d-E"), ("des", "d-e-z")))
         self.assertEqual([("des", "d-e"), ("des", "d-E"), ("des", "d-e-z")],
@@ -854,7 +845,7 @@ class TestTailorphonSyllables(unittest.TestCase):
             fd.write("PHONCLASS O V\nPHONCLASS l N\nPHONCLASS b P\n")
         self.resources = mock.patch.object(type(paths), "resources", mock.PropertyMock(return_value=self.root))
         self.resources.start()
-        self.folder = FolderInMemory((("@", "laugh"),) + self.ENTRIES)
+        self.folder = FolderInMemory((("pst", "p-s-t"),) + self.ENTRIES)
         self.consultation = swappModelConsultation(self.folder)
 
     def tearDown(self):
@@ -902,14 +893,14 @@ class TestTailorphonSyllables(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_syllabify(self):
-        """The table of the mockup; a filler has no syllable; the dictionary does not change."""
+        """The table of the mockup; no vowel makes no syllable; the dictionary does not change."""
         self.assertTrue(self.consultation.can_syllabify())
         self.assertEqual(["eng", "fra"], sorted(self.consultation.get_syll_langlist()))
         expected = [
-            ("@", "laugh", "", "", ""),
             ("bol", "b-O-l", "b-O-l", "P-V-L", "C-V-C"),
             ("petit", "p-@-t-i", "p-@.t-i", "P-V.P-V", "C-V.C-V"),
             ("petit", "p-t-i", "p-t-i", "P-P-V", "C-C-V"),
+            ("pst", "p-s-t", "", "", ""),
             ("vil", "v-i-l", "v-i-l", "F-V-L", "C-V-C"),
             ("vol", "v-O-l", "v-O-l", "F-V-L", "C-V-C")
         ]
@@ -999,11 +990,11 @@ class TestTailorphonSyllables(unittest.TestCase):
             self.consultation.get_syllabified(["petit"])
 
         rows = self.syllabify(self.consultation, self.folder, "fra")
-        self.assertEqual(rows[2:4], self.consultation.get_syllabified(["petit"]))
+        self.assertEqual(rows[1:3], self.consultation.get_syllabified(["petit"]))
 
         self.folder.read_dictionary().add_pron("petit", "p-i")
         self.folder.read_dictionary().add_pron("pot", "p-O")
-        self.assertEqual(rows[2:4] + [("petit", "p-i", "", "", ""), ("pot", "p-O", "", "", "")],
+        self.assertEqual(rows[1:3] + [("petit", "p-i", "", "", ""), ("pot", "p-O", "", "", "")],
                          self.consultation.get_syllabified(["petit", "pot"]))
 
         # The rules which were applied are no longer there.
@@ -1040,9 +1031,9 @@ class TestTailorphonVerification(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_suspicious(self):
-        """Those of the mockup, and why; a pronunciation at a threshold is not suspicious, nor is a filler."""
-        folder = FolderInMemory((("@", "a-b-c-d"), ("eaux", "o"), ("eaux", "o-z"), ("ok", "o-k-e"), ("ok", "o-k"),
-                                 ("y", "i-g-R-E-k"), ("abcde", "a-b-c-d-e-f-g"), ("fghij", "a-b-c-d-e-f-g-h-i")))
+        """Those of the mockup, and why; a pronunciation at a threshold is not suspicious."""
+        folder = FolderInMemory((("eaux", "o"), ("eaux", "o-z"), ("ok", "o-k-e"), ("ok", "o-k"), ("y", "i-g-R-E-k"),
+                                 ("abcde", "a-b-c-d-e-f-g"), ("fghij", "a-b-c-d-e-f-g-h-i")))
         expected = [
             ("eaux", "o", 1, 4, FEWER),
             ("fghij", "a-b-c-d-e-f-g-h-i", 9, 5, MORE),
@@ -1051,7 +1042,7 @@ class TestTailorphonVerification(unittest.TestCase):
         ]
         verification = swappModelVerification(folder)
         self.assertEqual(expected, verification.get_suspicious_pronunciations(DEFAULT_THRESHOLDS))
-        self.assertEqual(6, len(folder.entries()))
+        self.assertEqual(5, len(folder.entries()))
 
         # The user adjusts the thresholds.
         self.assertEqual([("y", "i-g-R-E-k", 5, 1, MORE)],
@@ -1130,8 +1121,8 @@ class TestTailorphonFacade(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_whether_the_dictionary_is_syllabified(self):
-        """Every pronunciation of every token has its syllables; the fillers are not looked at."""
-        folder = FolderInMemory(TestTailorphonConsultation.FILLERS + TestTailorphonConsultation.ENTRIES)
+        """Every pronunciation of every token has its syllables."""
+        folder = FolderInMemory(TestTailorphonConsultation.ENTRIES)
         with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_model.swappModelFolder", return_value=folder):
             model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
         self.assertFalse(model.is_syllabified())
@@ -1161,7 +1152,7 @@ class TestTailorphonModification(unittest.TestCase):
         self.folder = swappModelFolder("")
         self.folder.make()
         dictionary = sppasDictPron()
-        for token, pronunciation in TestTailorphonConsultation.FILLERS + TestTailorphonConsultation.ENTRIES:
+        for token, pronunciation in TestTailorphonConsultation.ENTRIES:
             dictionary.add_pron(token, pronunciation)
         self.folder.write_dictionary(dictionary, "/a/fra.dict", True, "fra", "")
         self.modification = swappModelModification(self.folder)
@@ -1219,7 +1210,7 @@ class TestTailorphonModification(unittest.TestCase):
         for token in ("a)b", "l'été", "a-b", "a|b", "2", "a{b", "œuf", "a:b", "@home"):
             self.modification.add_token(token, ["a-b", "b-{-@"])
             self.assertEqual("a-b|b-{-@", self.read().get(token))
-        self.assertEqual(18, len(self.read()))
+        self.assertEqual(13, len(self.read()))
 
     # -----------------------------------------------------------------------
 
@@ -1296,30 +1287,8 @@ class TestTailorphonModification(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_a_filler_is_an_entry_like_any_other_one(self):
-        """The user adds, changes, removes and restores it."""
-        for filler, pronunciation in TestTailorphonConsultation.FILLERS:
-            self.modification.add_pronunciation(filler, "a-b")
-            self.assertEqual((filler, pronunciation, "s-p"),
-                             self.modification.change_pronunciation(filler, pronunciation, "s-p"))
-            self.modification.remove_pronunciation(filler, "s-p")
-            self.assertEqual("a-b", self.read().get(filler))
-            self.modification.remove_token(filler)
-            self.assertNotIn(filler, self.read())
-
-            # The history holds it twice: with its two pronunciations, then with the last one.
-            self.modification.restore(1)
-            self.assertEqual("s-p|a-b", self.read().get(filler))
-            self.modification.remove_token(filler)
-            self.modification.add_token(filler, [pronunciation])
-            self.assertEqual(pronunciation, self.read().get(filler))
-            while len(self.folder.read_history()) > 0:
-                self.modification.restore(1)
-
-    # -----------------------------------------------------------------------
-
     def test_the_phonemes_of_the_dictionary(self):
-        """Each one once, and not what a filler is represented by."""
+        """Each one once."""
         self.assertEqual(["@", "b", "i", "l", "O", "p", "t", "v"],
                          swappModelConsultation(self.folder).get_dictionary_phonemes())
 
@@ -1909,19 +1878,34 @@ class TestTailorphonViewController(unittest.TestCase):
 
     def test_the_action_to_create_a_dictionary(self):
         """What the new dictionary is created from, and the button; its field belongs to the form."""
-        panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, True).serialize()
+        panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, ["eng", "fra"], True).serialize()
         self.assertTrue(panel.strip().startswith('<fieldset id="{}">'.format(ID_CREATE_PANEL)))
-        self.assertIn("Create a dictionary", panel)
-        self.assertIn('<label for="{}">'.format(ID_CREATE_CHOICE), panel)
-        self.assertIn('<select id="{0}" name="{0}" form="{1}">'.format(ID_CREATE_CHOICE, ID_FORM), panel)
+        self.assertEqual("Create a dictionary",
+                         panel.split('<legend id="{}">'.format(ID_CREATE_LEGEND))[1].split("</legend>")[0].strip())
+        self.assertIn('<select id="{0}" name="{0}" form="{1}" aria-labelledby="{2}">'.format(
+            ID_CREATE_CHOICE, ID_FORM, ID_CREATE_LEGEND), panel)
+        self.assertNotIn("<label", panel)
         self.assertEqual(7, panel.count("<option>"))
         self.assertIn("empty", panel)
         self.assertIn("from a phonetized corpus", panel)
         self.assertIn('<button type="submit" form="{}">'.format(ID_FORM), panel)
 
         # Hidden until the user asks for it with the menu.
-        panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, False).serialize()
+        panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, list(), False).serialize()
         self.assertTrue(panel.strip().startswith('<fieldset id="{}" hidden>'.format(ID_CREATE_PANEL)))
+
+    # -----------------------------------------------------------------------
+
+    def test_what_a_dictionary_can_be_created_from(self):
+        """What requires more dictionaries than SPPAS provides is disabled."""
+        language = "from the dictionary of a language"
+        two = "by merging two languages"
+        several = "by merging several dictionaries"
+        for languages, expected in ((list(), [language, two, several]), (["fra"], [two]), (["eng", "fra"], list())):
+            panel = swappCreateDictionaryPanel(self.tree.body_main.identifier, languages, True).serialize()
+            disabled = [option.split("</option>")[0].strip() for option in panel.split("<option disabled>")[1:]]
+            self.assertEqual(expected, disabled)
+            self.assertEqual(7, panel.count("</option>"))
 
     # -----------------------------------------------------------------------
 
@@ -2846,38 +2830,21 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_a_filler_is_changed(self):
-        """The page takes a filler as any other entry."""
+    def test_the_homophones_and_the_neighbors(self):
+        """The page shows them, once tokens which have some were added."""
         page = self.open("fra")
-        given = {FIELD_TOKEN: "*", FIELD_PRONUNCIATIONS.format(1): "noise"}
-        answered = self.change(page, TASK_ADD_TOKEN, given)
-        self.assertEqual('<tr><th scope="row">*</th><td>noise</td></tr>', answered["rows"][0]["rows"])
-        page = self.assert_changed(page, answered)
-
-        events = swappPageFields(page).fields_of(ID_FORM)
-        events[FIELD_TOKEN] = "*"
-        events["event_name"] = TASKS_WITH_NEXT_FORM[TASK_REMOVE_PRONUNCIATION]
-        self.assertIn('<option value="noise">', self.send(events)["form"])
-
-        self.assert_changed(page, self.change(page, TASK_REMOVE_TOKEN, {FIELD_TOKEN: "*"}))
-
-    # -----------------------------------------------------------------------
-
-    def test_a_filler_is_found(self):
-        """The page shows a filler among the homophones and the orthographic neighbors, as any other entry."""
-        page = self.open("fra")
-        for filler in ("#", "+"):
-            given = {FIELD_TOKEN: filler, FIELD_PRONUNCIATIONS.format(1): "sil"}
+        for token in ("pot", "pos"):
+            given = {FIELD_TOKEN: token, FIELD_PRONUNCIATIONS.format(1): "p-o"}
             page = self.assert_changed(page, self.change(page, TASK_ADD_TOKEN, given))
 
         shown = self.ask(page, TASK_HOMOPHONES, dict())["dialog"]
-        self.assertIn("<td>#</td>", shown)
-        self.assertIn("<td>+</td>", shown)
+        self.assertIn("<td>pot</td>", shown)
+        self.assertIn("<td>pos</td>", shown)
 
-        shown = self.ask(page, TASK_ORTHOGRAPHIC_NEIGHBORS, {FIELD_TOKEN: "#"})["dialog"]
-        self.assertIn('<th scope="row">+</th><td>sil</td>', shown)
+        shown = self.ask(page, TASK_ORTHOGRAPHIC_NEIGHBORS, {FIELD_TOKEN: "pot"})["dialog"]
+        self.assertIn('<th scope="row">pos</th><td>p-o</td>', shown)
 
-        shown = self.ask(page, TASK_PRONUNCIATION_NEIGHBORS, {FIELD_TOKEN: "#"})["dialog"]
+        shown = self.ask(page, TASK_PRONUNCIATION_NEIGHBORS, {FIELD_TOKEN: "pot"})["dialog"]
         self.assertIn("Nothing was found.", shown)
 
     # -----------------------------------------------------------------------
@@ -3501,6 +3468,10 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual(dict(), self.send({"event_name": TASK_OPEN}))
             page = self.recipe.bake({"event_bake": TASK_OPEN})
             self.assertTrue(" hidden" in page.split('id="{}"'.format(ID_OPEN_PANEL))[1].split(">")[0])
+
+            # What requires a dictionary of SPPAS is disabled in the form to create one, in the page and alone.
+            self.assertEqual(3, self.recipe.bake({"event_bake": TASK_CREATE}).count("<option disabled>"))
+            self.assertEqual(3, self.send({"event_name": TASK_CREATE})["form"].count("<option disabled>"))
 
         page = self.recipe.bake(dict())
         self.assertNotIn(" disabled", page.split('value="{}"'.format(TASK_OPEN))[1].split(">")[0])

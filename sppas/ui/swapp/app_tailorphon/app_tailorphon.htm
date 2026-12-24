@@ -398,8 +398,8 @@
 			produces tokens, but a token does not necessarily come from it.</dd>
 
 			<dt>D10. Pronunciation</dt>
-			<dd>What a dictionary gives for an entry, which has one or more: for a token, a
-			sequence of phonemes; for a filler, a label that represents no phoneme (D13).</dd>
+			<dd>What a dictionary gives for an entry, which has one or more: a sequence of
+			phonemes.</dd>
 
 			<dt>D11. Variant</dt>
 			<dd>One of the pronunciations of an entry that has several.</dd>
@@ -409,9 +409,9 @@
 
 			<dt>D13. Filler</dt>
 			<dd>A dictionary entry like any other, which is not a token: a laugh, a noise, a silence, a dummy, etc.
-			Its pronunciation is a label, which the dictionary gives in the same way as a phoneme,
-			and which represents no phoneme. What the user does with a token, they do with a filler.
-			The resources of SPPAS provide some fillers, with their representations.</dd>
+			The dictionary gives its pronunciation in the same way as the one of a token, and
+			every treatment applies to it in the same way: nothing distinguishes it. The resources
+			of SPPAS provide some fillers, with their representations.</dd>
 
 			<dt>D14. Lexicon</dt>
 			<dd>The list of words used by text normalization.</dd>
@@ -860,7 +860,7 @@
 				<tr><td>ENTRY</td><td># dictionary, # spelling</td><td>A dictionary entry: a token or a filler (D12)</td></tr>
 				<tr><td>TOKEN</td><td># dictionary, # spelling</td><td>An entry that is a token (D9)</td></tr>
 				<tr><td>FILLER</td><td># dictionary, # spelling</td><td>An entry that is a filler (D13) [202]</td></tr>
-				<tr><td>PRONUNCIATION</td><td># pronunciation</td><td>A pronunciation of an entry: a sequence of phonemes for a token, a label for a filler (D10, D13)</td></tr>
+				<tr><td>PRONUNCIATION</td><td># pronunciation</td><td>A pronunciation of an entry: a sequence of phonemes (D10)</td></tr>
 				<tr><td>PHONEME</td><td># phoneme, X-SAMPA, IPA, Praat code, class, height, backness, roundness, manner of articulation, place of articulation, phonation, location, position, airstream</td><td>A phoneme (D2), with its X-SAMPA (D3), IPA (D4) and Praat (D35) representations, and its phonetic features (D36) [206], [315], [316], [903]</td></tr>
 				<tr><td>PHONEME OF A PRONUNCIATION</td><td># pronunciation, # rank</td><td>A phoneme at its rank in the sequence of a pronunciation (D10)</td></tr>
 				<tr><td>SYLLABLE</td><td># pronunciation, # rank</td><td>A syllable of a pronunciation, at its rank (D5, D8) [304]</td></tr>
@@ -882,14 +882,14 @@
 				<tr><td>R2</td><td>is the reference dictionary of</td><td>DICTIONARY (0,1)</td><td>LANGUAGE (0,1)</td><td></td></tr>
 				<tr><td>R3</td><td>belongs to</td><td>ENTRY (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
 				<tr><td>R4</td><td>belongs to</td><td>PRONUNCIATION (1,1)</td><td>ENTRY (1,n)</td><td></td></tr>
-				<tr><td>R5</td><td>belongs to</td><td>PHONEME OF A PRONUNCIATION (1,1)</td><td>PRONUNCIATION (0,n)</td><td></td></tr>
+				<tr><td>R5</td><td>belongs to</td><td>PHONEME OF A PRONUNCIATION (1,1)</td><td>PRONUNCIATION (1,n)</td><td></td></tr>
 				<tr><td>R6</td><td>is</td><td>PHONEME OF A PRONUNCIATION (1,1)</td><td>PHONEME (0,n)</td><td></td></tr>
 				<tr><td>R7</td><td>belongs to</td><td>SYLLABLE (1,1)</td><td>PRONUNCIATION (0,n)</td><td></td></tr>
 				<tr><td>R8</td><td>is grouped into</td><td>PHONEME OF A PRONUNCIATION (0,1)</td><td>SYLLABLE (1,n)</td><td></td></tr>
 				<tr><td>R9</td><td>is written for</td><td>PHONOLOGICAL RULE (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
 				<tr><td>R10</td><td>is kept in the history of</td><td>REMOVED ENTRY (1,1)</td><td>DICTIONARY (0,n)</td><td></td></tr>
 				<tr><td>R11</td><td>belongs to</td><td>REMOVED PRONUNCIATION (1,1)</td><td>REMOVED ENTRY (1,n)</td><td></td></tr>
-				<tr><td>R12</td><td>belongs to</td><td>PHONEME OF A REMOVED PRONUNCIATION (1,1)</td><td>REMOVED PRONUNCIATION (0,n)</td><td></td></tr>
+				<tr><td>R12</td><td>belongs to</td><td>PHONEME OF A REMOVED PRONUNCIATION (1,1)</td><td>REMOVED PRONUNCIATION (1,n)</td><td></td></tr>
 				<tr><td>R13</td><td>is</td><td>PHONEME OF A REMOVED PRONUNCIATION (1,1)</td><td>PHONEME (0,n)</td><td></td></tr>
 				<tr><td>R14</td><td>is syllabified with the rules of</td><td>DICTIONARY (0,1)</td><td>LANGUAGE (0,n)</td><td></td></tr>
 			</tbody>
@@ -934,11 +934,10 @@
 			</p>
 
 			<p>
-				<b>The pronunciation of a token is a sequence of phonemes</b> (D10), and the same
+				<b>The pronunciation of an entry is a sequence of phonemes</b> (D10), and the same
 				phoneme can occur in it several times: its rank identifies it within the pronunciation.
-				<b>The one of a filler is a label</b>, which represents no phoneme (D13): R5 reads
-				(0,n) on the pronunciation side, and so does R12 for a removed one. An entry does not
-				have the same pronunciation twice (R4).
+				R5 reads (1,n) on the pronunciation side, and so does R12 for a removed one. An entry
+				does not have the same pronunciation twice (R4).
 			</p>
 
 			<p>
@@ -1102,16 +1101,8 @@
 
 			<p>
 				<b>A filler is an entry like any other</b> (D13). What a treatment says of a token
-				holds for a filler too: the user looks it up, extracts it, finds it among the
-				homophones and the orthographic neighbors, creates a dictionary with it, adds it,
-				removes it, restores it, and adds, changes or removes its pronunciations.
-			</p>
-
-			<p>
-				<b>The label of a filler represents no phoneme</b> (D13): what counts, compares or
-				groups phonemes finds none in it. A filler has no syllable (T06), adds nothing to a
-				distribution (T07), forms no minimal pair (T10, T12), and its pronunciation is not
-				suspicious (T21).
+				holds for a filler too: every treatment works on the entries of the dictionary, and
+				none distinguishes a filler from a token.
 			</p>
 
 			<p>
@@ -1169,7 +1160,8 @@
 			that frequency (F29).</li>
 			<li><strong>Outputs</strong>: LANGUAGE, DICTIONARY, TOKEN, FILLER, PRONUNCIATION,
 			PHONEME OF A PRONUNCIATION.</li>
-			<li><strong>Preconditions</strong>: for [209], a criterion on the frequency of a
+			<li><strong>Preconditions</strong>: for [203] and [205], A2 provides the reference
+			dictionary of at least one language, and for [204], of at least two; for [209], a criterion on the frequency of a
 			pronunciation requires that the user has given a corpus (D34); for [210], T03, T04, T11, T12
 			or T21 has run, has found something, and its result is shown; when the dictionary that is open has changes that are not
 			saved, the user has answered yes to the question whether it is replaced (F16).</li>
@@ -1417,8 +1409,7 @@
 			<li><strong>Rules</strong>:
 				<ul>
 				<li>the entry is a token (TOKEN) or a filler (FILLER);</li>
-				<li>the pronunciation of a token is a sequence of phonemes written in X-SAMPA (D3, D10);
-				the one of a filler is a label that represents no phoneme (D13);</li>
+				<li>a pronunciation is a sequence of phonemes written in X-SAMPA (D3, D10);</li>
 				<li>a phoneme that A2 does not provide is not refused: the dictionary can be the one of a
 				new language, or an empty one.</li>
 				</ul>
@@ -1791,8 +1782,7 @@
 				<ul>
 				<li>the file is written in the HTK-ASCII format, with the entries, tokens and fillers,
 				and their pronunciations (ENTRY, PRONUNCIATION);</li>
-				<li>in IPA, each phoneme is written with its IPA representation (PHONEME); the label of a
-				filler represents no phoneme, and stays as it is (D13).</li>
+				<li>in IPA, each phoneme is written with its IPA representation (PHONEME).</li>
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F27, the progress [1001]; then F23 and F28, the exported dictionary; in IPA, only
@@ -1810,7 +1800,7 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>the spellings of the tokens (TOKEN), not those of the fillers (D13, D14);</li>
+				<li>the spellings of the entries (ENTRY, D14);</li>
 				<li>locally, the lexicon is written where the lexicons of A2 stand, under the code of
 				the language of the dictionary; when the user answers no to the warning, nothing is written.</li>
 				</ul>
@@ -1831,8 +1821,7 @@
 			<li><strong>Rules</strong>:
 				<ul>
 				<li>each phoneme of a pronunciation is replaced by its representation or by its
-				phonetic feature (PHONEME); the label of a filler represents no phoneme, and stays as it
-				is (D13);</li>
+				phonetic feature (PHONEME);</li>
 				<li>the separators of the pronunciation are kept: between two phonemes, and
 				between two syllables (C1).</li>
 				</ul>
@@ -2131,13 +2120,13 @@
 			<tr><th scope="col">No.</th><th scope="col">Constraint</th><th scope="col">Imposed by</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>C1</td><td>The dictionary is shown as entries, tokens and fillers, and their pronunciations, the one of a token as a sequence of phonemes, and never as a file.</td><td>Problem statement and objectives, Seeing tokens and pronunciations</td></tr>
+			<tr><td>C1</td><td>The dictionary is shown as entries, tokens and fillers, and their pronunciations, each one a sequence of phonemes, and never as a file.</td><td>Problem statement and objectives, Seeing tokens and pronunciations</td></tr>
 			<tr><td>C2</td><td>Reaching a token does not require going through the others.</td><td>Seeing tokens and pronunciations, [301], T03</td></tr>
 			<tr><td>C3</td><td>Tailorphon suggests, points out and counts; the decision always remains the user's: whether a pronunciation pointed out is an error, which suggested pronunciations are kept, which faked spellings are added.</td><td>Problem statement and objectives, Verifying what is listed, [602], [802], T24, T28</td></tr>
 			<tr><td>C4</td><td>A dictionary contains a spelling only once: a spelling that appears in several merged dictionaries is a single entry, an entry is added only when the dictionary does not contain its spelling, and a restored entry is not added twice.</td><td>D12, T02, T13, T20</td></tr>
-			<tr><td>C5</td><td>An entry is either a token or a filler, never both. A filler is an entry like any other: what the user does with a token, they do with a filler. The pronunciation of a filler is a label that represents no phoneme. The resources of SPPAS provide some fillers, with their representations.</td><td>D10, D13, [202], [301] to [314], [401] to [408], R4, R5, T02 to T21</td></tr>
+			<tr><td>C5</td><td>An entry is either a token or a filler, never both. A filler is an entry like any other: no treatment distinguishes it from a token. The resources of SPPAS provide some fillers, with their representations.</td><td>D13, [202], R4, T01 to T35</td></tr>
 			<tr><td>C6</td><td>An entry has at least one pronunciation: an entry that loses its last pronunciation is removed from the dictionary, and a word of a lexicon that has no pronunciation is not added.</td><td>R4, T02, T18</td></tr>
-			<tr><td>C7</td><td>The pronunciation of a token is a sequence of phonemes written in X-SAMPA, and the one of a filler a label that represents no phoneme; a dictionary in IPA is imported with each phoneme written in X-SAMPA. A phoneme SPPAS does not provide is not refused: the dictionary can be the one of a new language, or an empty one.</td><td>D3, D10, D13, [201], [206], T02, T13, T16, T17, T24</td></tr>
+			<tr><td>C7</td><td>A pronunciation is a sequence of phonemes written in X-SAMPA; a dictionary in IPA is imported with each phoneme written in X-SAMPA. A phoneme SPPAS does not provide is not refused: the dictionary can be the one of a new language, or an empty one.</td><td>D3, D10, [201], [206], T02, T13, T16, T17, T24</td></tr>
 			<tr><td>C8</td><td>Every treatment works on the dictionary of the page. There is one, and only one: another one takes its place, and the syllables, the history and the phonological rules of the first go with it. The homophones, the minimal pairs and the neighbors of a token are sought among its entries. A search changes nothing in it; the dictionary created with what a search found takes its place.</td><td>F13, R7, R9, R10, [210], T01, T02, T09 to T12</td></tr>
 			<tr><td>C9</td><td>What the user tailors is written in the folder of the session, and in the file of the dictionary only when the user saves it.</td><td>[101], RO1, RO3</td></tr>
 			<tr><td>C10</td><td>A dictionary is written for one language. The code is the one of the language: a dictionary has none. The user gives the language of a dictionary they import: one that SPPAS provides, once its Setup app has been run, or a new one. A dictionary they create is always written for a new one. A new language, which the dictionary adds, has the code the user gives, and nothing else. This code is not the one of a language of SPPAS, and two codes which differ only by the case are the same one: their files can be the same file.</td><td>D1, R1, F10, T01, T02</td></tr>
@@ -2153,7 +2142,7 @@
 			<tr><td>C20</td><td>A phonological rule is written for the dictionary open in Tailorphon, and it produces, from a pronunciation of a token, another pronunciation of the same token.</td><td>D33, R9, [701], [702], T25, T26</td></tr>
 			<tr><td>C21</td><td>A pronunciation is suspicious when it has far fewer or far more phonemes than its token has characters, according to thresholds the user can adjust: by default, fewer than 0.5 times as many phonemes as characters, more than 1.4 times as many and, at a second level, more than 1.8 times as many.</td><td>D31, [501], [502], [504], T21</td></tr>
 			<tr><td>C22</td><td>An added faked spelling becomes a token. Its pronunciation comes from its phonetization in the corpus, when the corpus is phonetized, from its pronunciation in the dictionary, or from the pronunciation SPPAS produces for it.</td><td>[802], T28</td></tr>
-			<tr><td>C23</td><td>The lexicon is created from the spellings of the tokens, and not from those of the fillers.</td><td>D13, D14, [904], T32</td></tr>
+			<tr><td>C23</td><td>The lexicon is created from the spellings of the entries of the dictionary.</td><td>D14, [904], T32</td></tr>
 			<tr><td>C25</td><td>The dictionary being worked on, its history and its phonological rules are written on the server, in the folder of the session, a deposit folder which Tailorphon asks the deposit of SPPAS for, and gives to the provision of files.</td><td>RO1</td></tr>
 			<tr><td>C26</td><td>The files the user gives reach Tailorphon through the provision of files of SPPAS. Those the user sends stand in the same folder of the session; those the user chooses on their machine, locally, stay where they are.</td><td>RO2</td></tr>
 			<tr><td>C27</td><td>Locally, the dictionary is saved in the file being edited, or exported in the file whose path and name the user gives, and so are the extracted entries, a result and the table of the pronunciations written in the representations and by the phonetic features; the file of a created dictionary stands among the dictionaries of SPPAS, under the code of its language, and the lexicon where the lexicons of SPPAS stand. Online, all are downloads. The dictionary and the other files Tailorphon produces for the user are given back to the provision of files of SPPAS, which keeps them downloadable online as long as the workspace exists.</td><td>[905], RO2, T05, T08, T30, T31, T32, T34</td></tr>
@@ -2229,8 +2218,7 @@
 		<b>TOKEN and FILLER are one table: ENTRY.</b> The specialization is a partition, and the
 		dictionary and the spelling identify an entry, whether it is a token or a filler: one
 		table holds that key once, and C4 holds with it. Both have their pronunciations in
-		PRONUNCIATION (R4): the one of a filler has no row in PHONEME OF A PRONUNCIATION, since it
-		is a label that represents no phoneme (C5, D13).
+		PRONUNCIATION (R4), and the phonemes of these in PHONEME OF A PRONUNCIATION (R5).
 		</p>
 
 		<p>
@@ -2512,6 +2500,13 @@
 		</p>
 
 		<p>
+		In the action to create a dictionary, the legend names the choice of what it is created
+		from: there is no other label. What can't be done is disabled in this choice: from the
+		dictionary of a language, and by merging several dictionaries, while SPPAS provides no
+		dictionary; by merging two languages, while it provides fewer than two.
+		</p>
+
+		<p>
 		The user gives the language of a dictionary they import: one of those SPPAS provides, none
 		being chosen beforehand, or a new one, with its
 		code. They then choose its file: the button "Browse" opens the window of the machine which
@@ -2574,8 +2569,7 @@
 		adding a pronunciation (PF16), changing a pronunciation (PF17), and writing their own
 		pronunciation in place of the suggested ones (PF24). It is the KeyPiano of Whakerexa,
 		with one key per phoneme, written as in the dictionary, in X-SAMPA: a key appends its
-		phoneme to the field, with <code>-</code> between two phonemes (C1). The label of a
-		filler is not one of these phonemes: the user writes it in the field (D13). The page loads the script and the
+		phoneme to the field, with <code>-</code> between two phonemes (C1). The page loads the script and the
 		stylesheet of this extra of Whakerexa.
 		</p>
 
@@ -2658,8 +2652,8 @@
 		<tbody>
 			<tr><td>LANGUAGE</td><td>The resources of SPPAS: a language is one whose dictionary, <code>resources/dict/&lt;code&gt;.dict</code>, the Setup app installed. A new language stands with its dictionary in the folder of the session</td><td>Its own</td><td>The languages</td></tr>
 			<tr><td>DICTIONARY</td><td>The dictionary being worked on: a file of the folder of the session, in the HTK-ASCII format that <code>sppasDictPron</code> reads and writes; the name of its file, the language it is written for when
-		it is one of SPPAS, the code of a new one, and whether it is saved or not, stand in another file of that folder. The reference dictionary of a language: <code>resources/dict/&lt;code&gt;.dict</code>, read when it is opened and, locally, replaced when it is saved. Locally, the file of a created dictionary: <code>resources/dict/&lt;code&gt;.dict</code>, under the code of its language, written when it is saved</td><td>The file</td><td>The name of its file [1002]</td></tr>
-			<tr><td>ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td>The same file. A filler is written in it as a token is, with its label in place of the phonemes. The fillers SPPAS provides, with their representations, are those of <code>sppasSymbolSettings</code>, in <code>sppas.core.config.settings</code> [202]</td><td>The file</td><td>The tokens and the fillers, with their pronunciations: a sequence of phonemes for a token, a label for a filler</td></tr>
+		it is one of SPPAS, the code of a new one, and whether it is saved or not, stand in another file of that folder. The reference dictionary of a language: <code>resources/dict/&lt;code&gt;.dict</code>, read when it is opened and, locally, replaced when it is saved. Locally, the file of a created dictionary: <code>resources/dict/&lt;code&gt;.dict</code>, under the code of its language, written when it is saved. When <code>sppasDictPron</code> reads a reference dictionary or an imported one, it writes beside it a binary version of it, whose extension is <code>.dump</code>, which is loaded faster the next time; without it, the dictionary is loaded all the same</td><td>The file</td><td>The name of its file [1002]</td></tr>
+			<tr><td>ENTRY, PRONUNCIATION, PHONEME OF A PRONUNCIATION</td><td>The same file. A filler is written in it as a token is. The fillers SPPAS provides, with their representations, are those of <code>sppasSymbolSettings</code>, in <code>sppas.core.config.settings</code> [202]</td><td>The file</td><td>The tokens and the fillers, with their pronunciations, each one a sequence of phonemes</td></tr>
 			<tr><td>SYLLABLE</td><td>A file of the folder of the session, with the language whose rules were applied</td><td>The file</td><td>The syllables of the pronunciations</td></tr>
 			<tr><td>PHONEME</td><td><code>resources/phonemes.csv</code> gives their X-SAMPA, IPA and Praat representations and their phonetic features. It is outside the sppas package, and may be missing: sppas can be used outside SPPAS (F26)</td><td>Its own</td><td>The phonemes, in X-SAMPA, in IPA, in Praat code, or by a phonetic feature</td></tr>
 			<tr><td>PHONOLOGICAL RULE</td><td>A file of the folder of the session</td><td>The file</td><td>The rules of the dictionary</td></tr>
@@ -3035,7 +3029,7 @@
 		</thead>
 		<tbody>
 			<tr><td>PF1</td><td>The language: for [101], the one whose dictionary is opened; for [102], the one the dictionary is written for, one of those SPPAS provides, or the code of a new one, the file being handed by the provision of files; yes or no, when the question was asked (C35)</td><td>For [102], locally (RO4), a dictionary has been given, with its language (F1), and no language of SPPAS has the code of a new one (C10); the open dictionary has no change that is not saved, or the user answered yes (C35)</td></tr>
-			<tr><td>PF2</td><td>The code of the new language, what the dictionary is created from, and the criteria for [209]; for [210], the procedure which found the result, and what it was given: the token, the criteria or the thresholds; yes or no, when the question was asked (C35)</td><td>The open dictionary has no change that is not saved, or the user answered yes (C35); no language of SPPAS has the code of the new one (C10); for [206], the phonemes (C11); for [210], PF3, PF4, PF11, PF12 or PF21 has run, and found something; for a criterion on the frequency of a pronunciation, a corpus (C14)</td></tr>
+			<tr><td>PF2</td><td>The code of the new language, what the dictionary is created from, and the criteria for [209]; for [210], the procedure which found the result, and what it was given: the token, the criteria or the thresholds; yes or no, when the question was asked (C35)</td><td>The open dictionary has no change that is not saved, or the user answered yes (C35); no language of SPPAS has the code of the new one (C10); for [203] and [205], SPPAS provides at least one dictionary, and for [204], at least two; for [206], the phonemes (C11); for [210], PF3, PF4, PF11, PF12 or PF21 has run, and found something; for a criterion on the frequency of a pronunciation, a corpus (C14)</td></tr>
 			<tr><td>PF3</td><td>A token</td><td>A dictionary is open (C8)</td></tr>
 			<tr><td>PF4</td><td>The criteria</td><td>C8; for a criterion on syllables, the dictionary is syllabified (C13); for a criterion on the frequency of a pronunciation, a corpus (C14); for a criterion on a representation or a phonetic feature, the phonemes (C11)</td></tr>
 			<tr><td>PF5</td><td>The criteria PF4 was given; the path and the name of the file; online, the name only</td><td>PF4 has run (C16)</td></tr>
@@ -3201,7 +3195,8 @@
 		</p>
 
 		<p>
-		<code>export_result()</code> writes as CSV the result the dialog shows (T08): the façade reads
+		<code>export_result()</code> writes as CSV the result the dialog shows (T08), with a semicolon
+		between two columns, as <code>export_minimal_pairs()</code> does: the façade reads
 		it in the folder of the session (3.12), and gives it to <code>export_result()</code>.
 		It does so for the extracted entries, which it gives to <code>export_tokens()</code> (T05),
 		and for the result a dictionary is created with, which it gives to <code>create()</code> as
@@ -3383,7 +3378,7 @@
 			<tr><td>ActionBar</td><td>&mdash;</td><td>The actions that are relevant, and the domain of the one the user asked for</td><td>The action bar, just above the table: one button for each of its functional domains, and the actions of the domain the user clicked, which are hidden until then. The action bar is hidden until a dictionary is open. An action that is not relevant is disabled (3.11)</td></tr>
 			<tr><td>ImportDictionaryPanel</td><td>&mdash;</td><td>The languages, whether the user asked for it, the language they gave, and whether the machine has a window to choose a file</td><td>The action to import a dictionary: the language the dictionary is written for, one of those SPPAS provides, none being chosen beforehand, or the code of a new one (C10); and the button "Browse", which opens the window of the machine where the user chooses the file of the dictionary, loaded as soon as it is chosen (RO2) (PF1). The button is disabled until the language is given, and the text before it says so. When the machine has no such window, the user gives the file in the section of the service of the files, over this action, and the button is "Import", which loads it. It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td>OpenDictionaryPanel</td><td>&mdash;</td><td>The languages, and whether the user asked for it</td><td>The action to open a dictionary: the language whose reference dictionary is opened, and the button "Open" (PF1). It is hidden until the user asks for it with the menu</td></tr>
-			<tr><td>CreateDictionaryPanel</td><td>&mdash;</td><td>The languages, whether the phonemes are provided [206], and whether the user asked for it</td><td>The action to create a dictionary: the code of the new language it is written for (C10); what it is created from, what that choice requires, and the button "Create" (PF2). It is hidden until the user asks for it with the menu</td></tr>
+			<tr><td>CreateDictionaryPanel</td><td>&mdash;</td><td>The languages, whether the phonemes are provided [206], and whether the user asked for it</td><td>The action to create a dictionary: the code of the new language it is written for (C10); what it is created from, a choice the legend names and in which what can't be done is disabled (3.11); what that choice requires; and the button "Create" (PF2). It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td><code>swappProgressDialog</code>, given by swapp</td><td>&mdash;</td><td>What the page says while the process goes, and the name of the process</td><td>The progress of a long process, in a modal dialog over the page (C28): what is done, which names the dialog; the progress bar, named for a screen reader by what it measures, the loading of the file it names, the syllabification of the dictionary, or what the user asked for; the name of the process, which the page follows [1001]</td></tr>
 			<tr><td>CriteriaSection</td><td>&mdash;</td><td>The action the criteria serve, what a criterion can bear on, the criteria the user gave, and whether the user asked for it</td><td>The section of the criteria, hidden until the user asks for it: the name of the action they serve, to create a dictionary, to extract the entries, to remove the tokens or to remove the pronunciations; the criteria, one line each; the action to add a criterion; and the two buttons that apply them, "Apply all" and "Apply any", which give <code>logic_bool</code></td></tr>
 			<tr><td>CriterionLine</td><td>&mdash;</td><td>What a criterion can bear on, what is relevant of it, and the criterion the user gave, if any</td><td>One criterion: what it bears on, named as the column of a table, a column that is not relevant being disabled (C11, C13, C14); the function, in words, "is exactly" by default; its negation, by a switch; and the value</td></tr>
@@ -3757,17 +3752,18 @@
 
 		<p>The classes of Tailorphon extend those of swapp, the web application of sppas: what sppas
 		already does is not programmed again, and what is inherited from sppas is tested in sppas.
-		This annex lists what Tailorphon expects of sppas, and what sppas does not provide yet.</p>
+		This annex lists what Tailorphon expects of sppas, with what provides it, and what sppas
+		does not provide yet.</p>
 
 		<ul>
 			<li><code>sppasDictPron</code>: remove a token, with its pronunciations [402], [403]
-			(T14, T15). It adds a pronunciation to a token, with <code>add_pron()</code>, and
-			removes none.</li>
+			(T14, T15). <code>remove()</code> does it.</li>
 			<li><code>sppasDictPron</code>: remove a pronunciation of a token [406], [407] (T18,
-			T19). It holds the pronunciations of a token in one string, the variants separated by
-			<code>|</code>.</li>
+			T19). <code>remove_pron()</code> does it, and removes the token when it loses its last
+			pronunciation. <code>sppasDictPron</code> holds the pronunciations of a token in one
+			string, the variants separated by <code>|</code>.</li>
 			<li><code>sppasDictPron</code>: replace a pronunciation of a token by another [405]
-			(T17).</li>
+			(T17). <code>replace_pron()</code> does it, at the same rank.</li>
 			<li>The package <code>sppas.src.filters</code>: compare a string, and compare a number,
 			without a <code>sppasTag</code>, and match a value against the functions of a criterion
 			in the comparator itself [209], [302], [305], [403], [407], [804] (T02, T04, T15, T19).
@@ -3776,17 +3772,17 @@
 			<code>sppasNumericComparator</code> do it, with <code>match()</code>, which they inherit
 			from <code>sppasBaseComparator</code>.</li>
 			<li><code>sppasDictPronStats</code>: find the homophones and the orthographic neighbors
-			among all the entries of the dictionary, the fillers too [311], [313] (T09, T11).</li>
+			among all the entries of the dictionary, the fillers too [311], [313] (T09, T11).
+			<code>get_homophones()</code> and <code>get_orthographic_neighbors()</code> do it.</li>
 			<li><code>sppasDictPronStats</code>: give a minimal pair once, whatever the number of
 			pronunciations of its two tokens that differ by a single phoneme [312] (T10).
-			<code>get_minimal_pairs()</code> gives it once for each of these pronunciations. It is
-			still a token, its pronunciations, the other token and its pronunciations, the
+			<code>get_minimal_pairs()</code> does it. A minimal pair is a token, its pronunciations, the other token and its pronunciations, the
 			pronunciations of a token being in one string, separated by <code>|</code>.</li>
 			<li><code>sppasDictPronStats</code>: give the minimal pairs one after the other, without
 			holding them all, for them to be counted, and written in a file, whatever their number
-			[312], [320] (T08, T10).</li>
-			<li>A grapheme-to-phoneme converter, if the phonological rules are kept: sppas
-			implements none, and the content of a phonological rule waits for it [701], [702]
+			[312], [320] (T08, T10). <code>iter_minimal_pairs()</code> does it.</li>
+			<li>A grapheme-to-phoneme converter, if the phonological rules are kept: sppas does not
+			provide it yet, and the content of a phonological rule waits for it [701], [702]
 			(the open question of the phonological rule).</li>
 			<li>The deposit API, in <code>swappDepositSpace</code>: replace a file of a deposit
 			folder, whole or not at all (RO1). Tailorphon writes its dictionary there at each
@@ -3795,7 +3791,8 @@
 			<li>The deposit API, in <code>swappDepositSpace</code>: served locally, give the name of the
 			deposit folder used last which holds a file of a given name, or nothing when there is none
 			(RO7, C38). Tailorphon finds there the dictionary the user left [1004] (T35). Asking is not
-			a use of the folder.</li>
+			a use of the folder. <code>deposit_folders_with()</code> gives these folders, the last
+			used one first.</li>
 		</ul>
 
 	</section>

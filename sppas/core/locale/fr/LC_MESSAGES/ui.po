@@ -1331,11 +1331,11 @@ msgstr "Tout retirer"
 msgid "Tailorphon"
 msgstr "Tailorphon"
 
-msgid "Tailors the pronunciations of the tokens of a pronunciation dictionary."
-msgstr "Adapte les prononciations des tokens d'un dictionnaire de prononciation."
+msgid "Looks up, creates and modifies a pronunciation dictionary."
+msgstr "Consulte, crée et modifie un dictionnaire de prononciation."
 
 msgid "Tailorphon shows a pronunciation dictionary as tokens and their pronunciations, and lets you tailor them: check those already listed, choose among suggested ones, and adapt the dictionary to your corpus."
-msgstr "Tailorphon montre un dictionnaire de prononciation sous la forme de tokens et de leurs prononciations, et permet de les adapter : vérifier celles qui y sont déjà, choisir parmi celles qui sont suggérées, et adapter le dictionnaire à votre corpus."
+msgstr "Tailorphon montre les tokens d'un dictionnaire et leurs prononciations. Vous pouvez les vérifier, choisir parmi celles qui sont suggérées, et adapter le dictionnaire à votre corpus."
 
 msgid "Menu of Tailorphon"
 msgstr "Menu de Tailorphon"

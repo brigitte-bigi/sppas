@@ -254,7 +254,8 @@ class swappTailorphonView(swappBaseView):
                                                       _shown.get("given", dict()), _shown.get("browsing", True)))
         _main.append_child(swappOpenDictionaryPanel(_main.identifier, _shown.get("languages", list()),
                                                     _shown.get("opening", False)))
-        _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("creating", False)))
+        _main.append_child(swappCreateDictionaryPanel(_main.identifier, _shown.get("languages", list()),
+                                                      _shown.get("creating", False)))
         _main.append_child(swappCriteriaSection(_main.identifier))
         if "proposed" in _shown:
             _main.append_child(swappActionForm(_main.identifier, _shown["asked"], _shown["proposed"]))
@@ -352,7 +353,7 @@ class swappTailorphonView(swappBaseView):
         if _shown["asked"] == TASK_OPEN:
             return swappOpenDictionaryPanel(_parent, _shown["languages"], True)
         if _shown["asked"] == TASK_CREATE:
-            return swappCreateDictionaryPanel(_parent, True)
+            return swappCreateDictionaryPanel(_parent, _shown["languages"], True)
 
         return swappActionForm(_parent, _shown["asked"], _shown["proposed"])
 

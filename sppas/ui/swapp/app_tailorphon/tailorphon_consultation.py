@@ -98,10 +98,7 @@ class swappModelConsultation:
     searched or counted in the dictionary is what sppasDictPronStats finds.
 
     Every treatment works on the dictionary of the page, and a search changes
-    nothing in it. A filler is an entry like any other one: it is looked up,
-    and found among the homophones and the orthographic neighbors. What
-    represents it is not a phoneme: it has no syllable, and it is neither in a
-    distribution, nor in a minimal pair.
+    nothing in it.
 
     """
 
@@ -178,8 +175,7 @@ class swappModelConsultation:
         """Return True if every pronunciation has its syllables.
 
         A pronunciation which was added or changed since the dictionary was
-        syllabified has none. The fillers are not tokens: they are not looked
-        at, as in a distribution.
+        syllabified has none.
 
         :raises: IOError: The dictionary or its syllables cannot be read
         :return: (bool)
@@ -327,7 +323,7 @@ class swappModelConsultation:
     # -----------------------------------------------------------------------
 
     def get_homophones(self) -> list:
-        """Find the homophones: the entries which share a pronunciation.
+        """Find the homophones: the tokens which share a pronunciation.
 
         :return: (list of tuple) A pronunciation and one of its entries each, grouped by pronunciation
 
@@ -399,11 +395,10 @@ class swappModelConsultation:
     def get_orthographic_neighbors(self, token: str) -> list:
         """Find the orthographic neighbors of a token.
 
-        They are the entries which differ from the token only by the
-        substitution of a single letter. The dictionary may not contain the
-        token.
+        They are the tokens which differ from it only by the substitution of a
+        single letter. The dictionary may not contain the token.
 
-        :param token: (str) The token, or the name of a filler
+        :param token: (str) The token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
@@ -415,9 +410,9 @@ class swappModelConsultation:
         """Find the pronunciation neighbors of a token.
 
         They form a minimal pair with the token, and are given with all their
-        pronunciations. A filler has none.
+        pronunciations.
 
-        :param token: (str) The token, or the name of a filler
+        :param token: (str) The token
         :raises: sppasKeyError: The dictionary does not contain the token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 

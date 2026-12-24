@@ -136,8 +136,7 @@ class swappHistory:
 class swappModelModification:
     """The domain Modification: the treatments T13 to T20.
 
-    What is removed goes into the history, and comes back from it. A filler
-    is an entry of the dictionary like any other one.
+    What is removed goes into the history, and comes back from it.
 
     """
 

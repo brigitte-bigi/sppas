@@ -53,7 +53,7 @@ from .tailorphon_maker import swappTailorphonResponseRecipe
 # ---------------------------------------------------------------------------
 
 MSG_NAME = _("Tailorphon")
-MSG_DESCR = _("Tailors the pronunciations of the tokens of a pronunciation dictionary.")
+MSG_DESCR = _("Looks up, creates and modifies a pronunciation dictionary.")
 
 # ---------------------------------------------------------------------------
 

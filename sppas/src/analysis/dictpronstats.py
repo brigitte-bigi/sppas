@@ -43,7 +43,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from sppas.core.config import separators
-from sppas.core.config import symbols
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasValueError
 from sppas.src.calculus.infotheory.utilit import symbols_to_items
@@ -64,10 +63,7 @@ DEFAULT_THRESHOLDS = {FEWER: 0.5, MORE: 1.4, FAR_MORE: 1.8}
 class sppasDictPronStats:
     """Estimate statistics and search among the pronunciations of a dictionary.
 
-    The dictionary is never changed. A filler is an entry like any other one:
-    it is found among the homophones and the orthographic neighbors. What
-    represents it is not a phoneme: it is neither in a distribution, nor in a
-    minimal pair, nor in a suspicious pronunciation.
+    The dictionary is never changed.
 
     :example:
     >>> dictionary = sppasDictPron()
@@ -94,9 +90,9 @@ class sppasDictPronStats:
     # ------------------------------------------------------------------
 
     def get_pronunciations(self, token: str) -> list:
-        """Return the pronunciations of an entry of the dictionary.
+        """Return the pronunciations of a token.
 
-        :param token: (str) The token, or the name of a filler
+        :param token: (str) The token
         :raises: sppasKeyError: The dictionary does not contain the token
         :return: (list of tuple) The token and one of its pronunciations each
 
@@ -114,15 +110,14 @@ class sppasDictPronStats:
     # ------------------------------------------------------------------
 
     def get_tokens(self) -> list:
-        """Return the tokens of the dictionary, and not its fillers.
+        """Return the tokens of the dictionary.
 
         :return: (list of tuple) A token and one of its pronunciations each
 
         """
         tokens = list()
-        for entry, pronunciation in self.__get_entries():
-            if (entry in symbols.ortho) is False:
-                tokens.append((entry, pronunciation))
+        for token in self.__dictionary:
+            tokens.extend(self.get_pronunciations(token))
 
         return tokens
 
@@ -170,22 +165,22 @@ class sppasDictPronStats:
     # ------------------------------------------------------------------
 
     def get_homophones(self) -> list:
-        """Find the homophones: the entries which share a pronunciation.
+        """Find the homophones: the tokens which share a pronunciation.
 
-        :return: (list of tuple) A pronunciation and one of its entries each, grouped by pronunciation
+        :return: (list of tuple) A pronunciation and one of its tokens each, grouped by pronunciation
 
         """
-        entries = dict()
-        for entry, pronunciation in self.__get_entries():
-            if (pronunciation in entries) is False:
-                entries[pronunciation] = list()
-            entries[pronunciation].append(entry)
+        tokens = dict()
+        for token, pronunciation in self.get_tokens():
+            if (pronunciation in tokens) is False:
+                tokens[pronunciation] = list()
+            tokens[pronunciation].append(token)
 
         homophones = list()
-        for pronunciation in entries:
-            if len(entries[pronunciation]) > 1:
-                for entry in entries[pronunciation]:
-                    homophones.append((pronunciation, entry))
+        for pronunciation in tokens:
+            if len(tokens[pronunciation]) > 1:
+                for token in tokens[pronunciation]:
+                    homophones.append((pronunciation, token))
 
         return homophones
 
@@ -254,17 +249,16 @@ class sppasDictPronStats:
     def get_orthographic_neighbors(self, token: str) -> list:
         """Find the orthographic neighbors of a token.
 
-        They are the entries which differ from the token only by the
-        substitution of a single letter. The dictionary may not contain the
-        token.
+        They are the tokens which differ from it only by the substitution of a
+        single letter. The dictionary may not contain the token.
 
-        :param token: (str) The token, or the name of a filler
+        :param token: (str) The token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
         spelling = sppasDictPron.format_token(token)
         found = list()
-        for other, pronunciation in self.__get_entries():
+        for other, pronunciation in self.get_tokens():
             if sppasDictPronStats.__is_one_substitution(spelling, other) is True:
                 found.append((other, pronunciation))
 
@@ -276,9 +270,9 @@ class sppasDictPronStats:
         """Find the pronunciation neighbors of a token.
 
         They form a minimal pair with the token, and are given with all their
-        pronunciations. A filler has none.
+        pronunciations.
 
-        :param token: (str) The token, or the name of a filler
+        :param token: (str) The token
         :raises: sppasKeyError: The dictionary does not contain the token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
@@ -287,9 +281,6 @@ class sppasDictPronStats:
         own = list()
         for entry, pronunciation in self.get_pronunciations(token):
             own.append(pronunciation.split(separators.phonemes))
-
-        if spelling in symbols.ortho:
-            return list()
 
         neighbors = list()
         for other, pronunciation in self.get_tokens():
@@ -341,20 +332,6 @@ class sppasDictPronStats:
 
     # ------------------------------------------------------------------
     # Private
-    # ------------------------------------------------------------------
-
-    def __get_entries(self) -> list:
-        """Return the entries of the dictionary: its tokens and its fillers.
-
-        :return: (list of tuple) An entry and one of its pronunciations each
-
-        """
-        entries = list()
-        for entry in self.__dictionary:
-            entries.extend(self.get_pronunciations(entry))
-
-        return entries
-
     # ------------------------------------------------------------------
 
     @staticmethod
