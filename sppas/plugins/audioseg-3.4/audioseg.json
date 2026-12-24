@@ -3,7 +3,7 @@
   "name": "AudioSegmenter",
   "descr": "AudioSegmenter is a tool to segment audio files into several tracks. Bounds of the tracks are indicated in an annotated file of any format supported by SPPAS (xra, TextGrid, eaf, ...). New in version 3: A video can also be segmented.",
   "icon": "audioseg.png",
-  "version": "3.3",
+  "version": "3.4",
 
   "commands": {
     "windows": "$PY PLUGIN_PATH\\\\audioseg.py",

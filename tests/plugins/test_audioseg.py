@@ -90,7 +90,7 @@ class TestAudioSegmenter(unittest.TestCase):
                                    sppasLabel(sppasTag(content)))
         sppasTrsRW(os.path.join(self.temp, "audio-ipus.xra")).write(trs)
 
-        script = os.path.join(paths.plugins, "audioseg-3.3", "audioseg.py")
+        script = os.path.join(paths.plugins, "audioseg-3.4", "audioseg.py")
         result = subprocess.run([sys.executable, script, "-i", self.audio, "-t", "IPUs", "-p", "ipus",
                                  "-e", ".xra"] + list(options),
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
@@ -134,4 +134,20 @@ class TestAudioSegmenter(unittest.TestCase):
         create_video(os.path.join(self.temp, "audio.mp4"), nb=10)
         printed = self.run_plugin(["#", "bonjour"], "--video")
         self.assertIn("video seek failed", printed)
+        self.assertIn("1 tracks were extracted", printed)
         self.assertEqual(["0001_bonjour.wav", "0001_bonjour.xra"], sorted(os.listdir(self.output)))
+
+    # -----------------------------------------------------------------------
+
+    def test_numbers_of_tracks(self):
+        """Each track has its own number, even if there is no video for some of them."""
+        create_video(os.path.join(self.temp, "audio.mp4"), nb=10)
+        printed = self.run_plugin(["bonjour", "salut", "merci"], "--video")
+        self.assertEqual(2, printed.count("video seek failed"))
+        self.assertIn("3 tracks were extracted", printed)
+        self.assertEqual(["0001_bonjour.mp4", "0001_bonjour.wav", "0001_bonjour.xra",
+                          "0002_salut.wav", "0002_salut.xra", "0003_merci.wav", "0003_merci.xra"],
+                         sorted(os.listdir(self.output)))
+        for number, name in (("0001", "bonjour"), ("0002", "salut"), ("0003", "merci")):
+            trs = sppasTrsRW(os.path.join(self.output, number + "_" + name + ".xra")).read()
+            self.assertEqual("IPUs-" + number, trs[0].get_name())

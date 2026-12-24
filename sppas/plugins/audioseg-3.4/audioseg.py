@@ -329,6 +329,9 @@ for i, ann in enumerate(tier):
         print("   - text: " + fn + args.e)
     parser.write(trs_output)
 
+    # the files of the track are created, even if its video can't be
+    nb += 1
+
     # create video output
     if vid_file is not None:
         # Seek the video at the first frame of the interval
@@ -351,17 +354,13 @@ for i, ann in enumerate(tier):
         vw.close()
         print("   - video: " + fn + vid_ext + " of %d images." % (end_frame - start_frame))
 
-    nb += 1
-
 # just to do things... properly!
 
 if vid_file is not None:
     vid_reader.close()
 
 if nb == 0:
-    # The directory is not empty if seeking the video of a track failed
-    if len(os.listdir(output_dir)) == 0:
-        os.rmdir(output_dir)
+    os.rmdir(output_dir)
     print("Done. No track extracted!\n")
 else:
     if not args.quiet:

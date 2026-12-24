@@ -3,8 +3,8 @@
 program:    audioseg
 author:     Brigitte Bigi
 contact:    contact@sppas.org
-date:       2026-12-18
-version:    3.3
+date:       2026-12-24
+version:    3.4
 copyright:  Copyright (C) 2017-2026 Brigitte Bigi
 license:    GNU Public License version 3 or any later version
 brief:      SPPAS plugin for AudioSegmenter.
@@ -24,6 +24,10 @@ The default pattern of the annotated file is "ipus". An output pattern
 can be given with option -P, quotes are replaced by '_' in the names of
 the tracks, and a track is skipped if seeking the video at its beginning
 fails.
+
+New in version 3.4: each track has its own number, even if its video can't
+be created because seeking the video at its beginning fails. The audio and
+the annotated files of such a track are created.
 
 Be careful: when defining the optional pattern, it must *not* start by its
 '-' which will automatically be added by the plugin.
