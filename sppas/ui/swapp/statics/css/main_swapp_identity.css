@@ -2,14 +2,13 @@
 :filename: statics/css/main_swapp_identity.css
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
-:summary:  What identifies SPPAS itself: its reading font, the colors naming
-           one of its things, whatever the theme, and the rules of the
-           elements which have an identifier.
+:summary:  What identifies SPPAS itself, whatever the theme: its reading
+           font, the colors of its links and the image of its footer.
 :note:     Loaded on every page and never registered as a theme: a color
-           naming a destination, a status or a step does not belong to the
-           look of the page, no more than the font the user reads. Whakerexa
-           asks for that split -- see its docs/themes.html: what must always
-           be there stays statically linked, only the theme is swapped.
+           naming a destination does not belong to the look of the page, no
+           more than the font the user reads. Whakerexa asks for that split
+           -- see its docs/themes.html: what must always be there stays
+           statically linked, only the theme is swapped.
 */
 
 /* ============================================================
@@ -97,45 +96,6 @@
        downloading is the color of the resources, the sources their own. */
     --link-download-border-color: var(--link-res-border-color);
     --link-source-border-color: var(--link-src-border-color);
-
-    /* Steps of the Setup: a pair per state, because a step is drawn on its
-       own ground, not on the one of the page. The arrow of a step is cut out
-       of its own color, so its shadow is the same in every mode. */
-    --breadcrumb-shadow-color: rgba(10, 10, 30, 0.5);
-    --breadcrumb-shadow-color-alt: rgba(240, 240, 255, 0.3);
-
-    /* Table of contents of a page */
-    --toc-shadow-color: rgba(0, 0, 0, 0.08);
-    --toc-border-color-hover: rgb(110, 168, 108);
-    --toc-outline-color: rgb(130, 60, 130);
-    --toc-label-color-hover: rgb(130, 60, 130);
-    --toc-num-fg-color: rgb(255, 255, 255);
-    --toc-num-bg-color: rgb(127, 195, 93);
-    --toc-num-bg-color-1: rgb(74, 127, 165);
-    --toc-num-bg-color-2: rgb(91, 67, 168);
-    --toc-num-bg-color-3: rgb(74, 141, 153);
-    --toc-num-bg-color-4: rgb(175, 122, 85);
-    --toc-num-bg-color-5: rgb(112, 145, 43);
-
-    /* Inline status words */
-    --text-success-color: rgb(10, 200, 10);
-    --text-error-color: rgb(200, 10, 10);
-
-    /* Error pages, served whatever the mode */
-    --error-page-fg-color: rgb(68, 68, 68);
-    --error-page-bg-color: rgb(255, 255, 255);
-    --error-block-fg-color: rgb(102, 102, 102);
-    --error-block-bg-color: rgb(249, 249, 249);
-    --error-block-border-color: rgb(239, 239, 239);
-    --error-footer-fg-color: rgb(153, 153, 153);
-    --status-2xx-bg-color: rgb(48, 64, 0);
-    --status-2xx-fg-color: rgb(255, 255, 255);
-    --status-3xx-bg-color: rgb(71, 80, 118);
-    --status-3xx-fg-color: rgb(255, 255, 255);
-    --status-4xx-bg-color: rgb(242, 232, 26);
-    --status-4xx-fg-color: rgb(0, 0, 0);
-    --status-5xx-bg-color: rgb(197, 80, 66);
-    --status-5xx-fg-color: rgb(255, 255, 255);
 }
 
 /* ── Light mode ───────────────────────────────────────────── */
@@ -150,14 +110,6 @@
     --link-award-bg-color: rgb(148, 130, 234);
     --link-download-bg-color: var(--link-res-bg-color);
     --link-source-bg-color: var(--link-src-bg-color);
-
-    --breadcrumb-bg-color-inactive: rgb(20, 30, 80);
-    --breadcrumb-fg-color-inactive: rgb(235, 240, 250);
-    --breadcrumb-bg-color-active: rgb(220, 230, 255);
-    --breadcrumb-fg-color-active: rgb(15, 20, 55);
-    --breadcrumb-bg-color-visited: rgb(190, 200, 215);
-    --breadcrumb-fg-color-visited: rgb(15, 20, 55);
-
 }
 
 /* ── Dark mode ────────────────────────────────────────────── */
@@ -173,30 +125,7 @@
         --link-award-bg-color: rgb(50, 30, 120);
         --link-download-bg-color: var(--link-res-bg-color);
         --link-source-bg-color: var(--link-src-bg-color);
-
-        --breadcrumb-bg-color-inactive: rgb(150, 180, 225);
-        --breadcrumb-fg-color-inactive: rgb(8, 20, 50);
-        --breadcrumb-bg-color-active: rgb(10, 30, 75);
-        --breadcrumb-fg-color-active: rgb(225, 236, 255);
-        --breadcrumb-bg-color-visited: rgb(35, 60, 110);
-        --breadcrumb-fg-color-visited: rgb(225, 236, 255);
-
     }
-}
-
-/* ── Elements ──────────────────────────────────────────────
-
-dialog {
-    background-color: var(--bg-color);
-}
-*/
-
-
-/* ── Exit dialog ─────────────────────────────────────────── */
-
-#exit_dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(2px);
 }
 
 /* ── Footer: the image of SPPAS ──────────────────────────── */
@@ -287,29 +216,4 @@ dialog {
 
 #source_text {
     background-color: var(--link-source-bg-color);
-}
-
-/* ── Actions of the Traces page: the buttons on a single line ── */
-
-#trace_actions {
-    display: flex;
-    gap: 1rem;
-}
-
-/* ── Panels of the Traces page: long lines scroll inside each panel ── */
-
-#trace_panels pre {
-    overflow-x: auto;
-}
-
-/* ── Table of the Trash page: the columns of the type, the size and the date ── */
-
-/* The column is as wide as its header, and no more. */
-.trash-type {
-    width: 1%;
-}
-
-.trash-size,
-.trash-date {
-    text-align: right;
 }

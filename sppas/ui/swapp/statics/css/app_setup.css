@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025 Brigitte Bigi
+    Copyright (C) 2011-2026 Brigitte Bigi
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -47,7 +47,58 @@
 
 }
 
-/* Colors of the Setup: see main_swapp_theme.css */
+/* ── Colors of the Setup, the same in every mode ───────────── */
+
+:root {
+    /* Steps of the Setup: a pair per state, because a step is drawn on its
+       own ground, not on the one of the page. The arrow of a step is cut out
+       of its own color, so its shadow is the same in every mode. */
+    --breadcrumb-shadow-color: rgba(10, 10, 30, 0.5);
+    --breadcrumb-shadow-color-alt: rgba(240, 240, 255, 0.3);
+
+    /* Setup: the caption of a table */
+    --table-caption-bg-color: rgb(230, 235, 245);
+    --table-caption-fg-color: rgb(30, 30, 40);
+    --wizard-legend-bg-color: rgb(70, 80, 150);
+    --wizard-legend-fg-color: rgb(245, 250, 255);
+    --install-button-bg-color: rgba(65, 107, 45, 0.65);
+    --select-disabled-bg-color: rgb(235, 238, 245);
+    --select-disabled-bg-image: linear-gradient(to top, rgb(216, 221, 232), rgb(235, 238, 245) 33%);
+    --scrollbar-thumb-color: rgb(102, 102, 102);
+    --scrollbar-track-color: rgb(34, 42, 68);
+}
+
+/* ── Colors of the Setup, light mode ───────────────────────── */
+
+:root:not(.dark) {
+    --wizard-fieldset-bg-image: linear-gradient(120deg, rgb(210, 210, 250) 0%, rgb(233, 233, 242) 50%, rgb(241, 223, 245) 100%);
+
+    --breadcrumb-bg-color-inactive: rgb(20, 30, 80);
+    --breadcrumb-fg-color-inactive: rgb(235, 240, 250);
+    --breadcrumb-bg-color-active: rgb(220, 230, 255);
+    --breadcrumb-fg-color-active: rgb(15, 20, 55);
+    --breadcrumb-bg-color-visited: rgb(190, 200, 215);
+    --breadcrumb-fg-color-visited: rgb(15, 20, 55);
+}
+
+/* ── Colors of the Setup, dark mode ────────────────────────── */
+
+@media screen {
+    .dark {
+        --wizard-fieldset-bg-image: linear-gradient(120deg, rgb(8, 16, 45) 0%, rgb(12, 28, 70) 50%, rgb(18, 40, 90) 100%);
+
+        /* The caption of a table: the pair of Whakerexa in this mode */
+        --table-caption-bg-color: rgb(14, 20, 38);
+        --table-caption-fg-color: rgb(168, 185, 218);
+
+        --breadcrumb-bg-color-inactive: rgb(150, 180, 225);
+        --breadcrumb-fg-color-inactive: rgb(8, 20, 50);
+        --breadcrumb-bg-color-active: rgb(10, 30, 75);
+        --breadcrumb-fg-color-active: rgb(225, 236, 255);
+        --breadcrumb-bg-color-visited: rgb(35, 60, 110);
+        --breadcrumb-fg-color-visited: rgb(225, 236, 255);
+    }
+}
 
 /* Make checkboxes and their labels perfectly aligned */
 

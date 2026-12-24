@@ -76,11 +76,55 @@
        button, whose height is its text and its padding. */
     --switch-height: calc(var(--font-size) * 1.3);
     --switch-width: calc(var(--font-size) * 2.4);
-
-    /* SPPAS color tokens: see main_swapp_theme.css */
 }
 
-/* Colors + light/dark/contrast theme extracted to main_swapp_theme.css (loaded right after this file). */
+/* ── Colors added to the ones of Whakerexa ───────────────── */
+
+/* Whakerexa does not declare these variables: each one has its value here,
+   so that a page is complete whatever its theme is. They are in @layer theme,
+   like the ones of wexa.css: a theme redefines the ones it wants, whatever
+   the selector it writes them with. Their values are variables of Whakerexa,
+   which follow the theme and the mode, except the numbers of the table of
+   contents. */
+
+@layer theme {
+
+    :root {
+        /* Side navigation */
+        --nav-bg-image: none;
+        --nav-item-bg-color: transparent;
+        --nav-item-bg-color-hover: transparent;
+        --nav-item-bg-color-current: transparent;
+        --nav-item-fg-color-current: var(--nav-fg-color);
+
+        /* Panels and cards */
+        --links-panel-bg-image: none;
+        --apps-panel-bg-image: none;
+        --app-bg-image: var(--card-bg-color);
+
+        --blockquote-border-color: var(--border-color-alt);
+
+        /* Inline status words */
+        --text-success-color: var(--success-color);
+        --text-error-color: var(--error-color);
+
+        /* Table of contents of a page */
+        --toc-shadow-color: var(--shadow-color);
+        --toc-border-color-hover: var(--a-color);
+        --toc-outline-color: var(--outline-color);
+        --toc-label-color-hover: var(--a-color);
+
+        /* Its numbers: a pair of its own, the same in every mode */
+        --toc-num-fg-color: rgb(255, 255, 255);
+        --toc-num-bg-color: rgb(127, 195, 93);
+        --toc-num-bg-color-1: rgb(74, 127, 165);
+        --toc-num-bg-color-2: rgb(91, 67, 168);
+        --toc-num-bg-color-3: rgb(74, 141, 153);
+        --toc-num-bg-color-4: rgb(175, 122, 85);
+        --toc-num-bg-color-5: rgb(112, 145, 43);
+    }
+
+}
 
 /* ── Responsive: mobile nav width ────────────────────────── */
 
@@ -189,10 +233,11 @@ nav#nav-content.nav-wexa.side {
     cursor: not-allowed;
 }
 
-/* The page being read: the veil of the bar, under the shape menu.css gives it. */
+/* The page being read: its own colors, under the shape menu.css gives it. */
 #nav-content [role='menuitem'][aria-current]:not([aria-current='false']),
 #nav-content .menuitem[aria-current]:not([aria-current='false']) {
     background: var(--nav-item-bg-color-current);
+    color: var(--nav-item-fg-color-current);
 }
 
 /* ── Card zones (layout.css override) ───────────────────── */
@@ -211,29 +256,37 @@ main > .panel-item:nth-child(2n) .card-footer {
     color: var(--card-fg-color);
 }
 
-/* What is done with the whole batch of results -- getting it back, and
-   starting again -- stands on one line, whatever the width: flex-panel of
-   layout.css turns into a column on a narrow screen, which is right for
-   panels and wrong for two controls which go together. The form holding
-   the second one is a box like the first, and both are of one height. */
+/* ── Centered panels and toggle groups ──────────────────── */
 
-/* ── Buttons ─────────────────────────────────────────────── */
+/* In layout.css, .panel is written after .center and both weigh the same:
+   its margin of 0 undoes the automatic margins that center a panel. */
+.panel.center {
+    margin-left: auto;
+    margin-right: auto;
+}
 
-/* The button carrying an action -- launching an app, sending a message,
-   answering a box -- wears the colors of SPPAS, so that it is found before
-   anything else is read. One dressing for all of them: what a page adds is
-   where its button sits, never how it looks. */
-button.action-button {
-    background: var(--buttons-bg-color);
-    color: var(--buttons-fg-color);
-    width: fit-content;
-    width: -moz-fit-content;
-    font-size: calc(var(--font-size) * 1.125);
-    font-variant: small-caps;
-    font-weight: var(--font-weight-semibold);
-    /*text-transform: uppercase;*/
-    border-radius: var(--border-radius);
-    box-shadow: none;
+/* .center centers a box by its automatic margins, which does nothing to a
+   flex container taking the whole width: what is centered here is what it
+   holds. */
+.toggle-group.center {
+    justify-content: center;
+}
+
+/* ── Switches: the slider, then what it is about, on one line ──
+   wexa.css lays out a label as a block, which sends the text of a switch
+   under it. The switch holds nothing but its slider -- it is of a fixed
+   width -- so what names it is a label of its own, beside it, and both
+   stand on the line, middle against middle. */
+
+label.switch,
+label.switch + label {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+label.switch + label {
+    width: auto;
+    margin-left: var(--typography-spacing-horizontal);
 }
 
 /* ── blockquote ──────────────────────────────────────────── */
@@ -249,18 +302,50 @@ dialog {
     border-radius: calc(var(--border-radius) * 2);
 }
 
-/* The exit waits for the answer of the Desktop: the page is still there to
-   be read, and out of reach until the answer comes. The dialog itself is
-   displayed in the top layer of the browser, which no filter of the page
-   reaches. */
+/* ── Message dialogs: a sign, a sentence, a button ─────────── */
 
-body.exit-waiting > header,
-body.exit-waiting > nav,
-body.exit-waiting > main,
-body.exit-waiting > footer {
-    filter: grayscale(1) brightness(0.7);
-    pointer-events: none;
-    user-select: none;
+/* The cross that closes a box is not the button that answers it. */
+dialog button[name="popup-close-btn"] {
+    align-self: flex-start;
+    background-color: var(--buttons-bg-color);
+    color: var(--buttons-fg-color);
+    border-color: var(--border-color);
+}
+
+/* ── Buttons of the alert dialogs: one single style, centered ── */
+
+/* Its look comes from button.action-button of this file, its color from the
+   kind of the box: the round and the button then answer each other. */
+dialog[role="alertdialog"] button {
+    align-self: center;
+    color: var(--dialog-icon-color, rgb(255, 255, 255));
+    opacity: 1;
+}
+
+dialog[role=alertdialog].info button:not([name="popup-close-btn"]) {
+    background-color: var(--info-color);
+    border-color: var(--info-color);
+}
+
+dialog[role=alertdialog].warning button:not([name="popup-close-btn"]) {
+    background-color: var(--warning-color);
+    border-color: var(--warning-color);
+}
+
+dialog[role=alertdialog].error button:not([name="popup-close-btn"]) {
+    background-color: var(--error-color);
+    border-color: var(--error-color);
+}
+
+dialog[role=alertdialog].success button:not([name="popup-close-btn"]) {
+    background-color: var(--success-color);
+    border-color: var(--success-color);
+}
+
+dialog[role="alertdialog"] button:hover {
+    text-decoration: none;
+    color: var(--dialog-icon-color, rgb(255, 255, 255));
+    background-image: none;
 }
 
 /* ── Progress with no value ──────────────────────────────── */
@@ -297,16 +382,6 @@ progress:not([value])::-moz-progress-bar {
     }
 }
 
-/* ── A long process holds the page ──────────────────────── */
-
-/* While a long process of an app runs, the page shows what holds its
-   progress and nothing else. The rest stays in the page, out of sight: the
-   form still carries what was decided when the results are asked for, and
-   they take the place of the progress. */
-#main-content:has(#progress_section) > :not(:has(#progress_section)):not(#progress_section):not(dialog) {
-    display: none;
-}
-
 /* ── Mobile: header padding to clear the nav toggle button ── */
 
 @media only screen and (max-width: 1023.98px) {
@@ -321,6 +396,35 @@ progress:not([value])::-moz-progress-bar {
    Custom classes and IDs specific to this application.
    Not present in wexa.css or layout.css.
    ============================================================ */
+
+/* ── Buttons ─────────────────────────────────────────────── */
+
+/* The button carrying an action -- launching an app, sending a message,
+   answering a box -- wears the colors of SPPAS, so that it is found before
+   anything else is read. One dressing for all of them: what a page adds is
+   where its button sits, never how it looks. */
+button.action-button {
+    background: var(--buttons-bg-color);
+    color: var(--buttons-fg-color);
+    width: fit-content;
+    width: -moz-fit-content;
+    font-size: calc(var(--font-size) * 1.125);
+    font-variant: small-caps;
+    font-weight: var(--font-weight-semibold);
+    /*text-transform: uppercase;*/
+    border-radius: var(--border-radius);
+    box-shadow: none;
+}
+
+/* ── A long process holds the page ──────────────────────── */
+
+/* While a long process of an app runs, the page shows what holds its
+   progress and nothing else. The rest stays in the page, out of sight: the
+   form still carries what was decided when the results are asked for, and
+   they take the place of the progress. */
+#main-content:has(#progress_section) > :not(:has(#progress_section)):not(#progress_section):not(dialog) {
+    display: none;
+}
 
 /* ── Footer ──────────────────────────────────────────────── */
 
@@ -419,20 +523,6 @@ section.logos-panel {
     border-radius: 1rem;
 }
 
-/* In layout.css, .panel is written after .center and both weigh the same:
-   its margin of 0 undoes the automatic margins that center a panel. */
-.panel.center {
-    margin-left: auto;
-    margin-right: auto;
-}
-
-/* .center centers a box by its automatic margins, which does nothing to a
-   flex container taking the whole width: what is centered here is what it
-   holds. */
-.toggle-group.center {
-    justify-content: center;
-}
-
 section.actions-panel {
     display: flex;
     flex-direction: row;
@@ -453,23 +543,6 @@ section.actions-panel {
 .extra-large-logo {
     width: 40rem;
     min-width: 15rem;
-}
-
-/* ── Switches: the slider, then what it is about, on one line ──
-   wexa.css lays out a label as a block, which sends the text of a switch
-   under it. The switch holds nothing but its slider -- it is of a fixed
-   width -- so what names it is a label of its own, beside it, and both
-   stand on the line, middle against middle. */
-
-label.switch,
-label.switch + label {
-    display: inline-block;
-    vertical-align: middle;
-}
-
-label.switch + label {
-    width: auto;
-    margin-left: var(--typography-spacing-horizontal);
 }
 
 /* ── The filters of tiers: the table of the time relations ───
@@ -848,6 +921,31 @@ label.switch + label {
     font-weight: bold;
 }
 
+/* ── Actions of the Traces page: the buttons on a single line ── */
+
+#trace_actions {
+    display: flex;
+    gap: 1rem;
+}
+
+/* ── Panels of the Traces page: long lines scroll inside each panel ── */
+
+#trace_panels pre {
+    overflow-x: auto;
+}
+
+/* ── Table of the Trash page: the columns of the type, the size and the date ── */
+
+/* The column is as wide as its header, and no more. */
+.trash-type {
+    width: 1%;
+}
+
+.trash-size,
+.trash-date {
+    text-align: right;
+}
+
 /* ── Header: the home button (logo, to the Dashboard) and the title ── */
 
 #link-title-header {
@@ -862,50 +960,25 @@ label.switch + label {
     padding-bottom: 0;
 }
 
-/* ── Message dialogs: a sign, a sentence, a button ─────────── */
+/* ── Exit dialog ─────────────────────────────────────────── */
 
-/* The cross that closes a box is not the button that answers it. */
-dialog button[name="popup-close-btn"] {
-    align-self: flex-start;
-    background-color: var(--buttons-bg-color);
-    color: var(--buttons-fg-color);
-    border-color: var(--border-color);
+#exit_dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(2px);
 }
 
-/* ── Buttons of the alert dialogs: one single style, centered ── */
+/* The exit waits for the answer of the Desktop: the page is still there to
+   be read, and out of reach until the answer comes. The dialog itself is
+   displayed in the top layer of the browser, which no filter of the page
+   reaches. */
 
-/* Its look comes from button.action-button of this file, its color from the
-   kind of the box: the round and the button then answer each other. */
-dialog[role="alertdialog"] button {
-    align-self: center;
-    color: var(--dialog-icon-color, rgb(255, 255, 255));
-    opacity: 1;
-}
-
-dialog[role=alertdialog].info button:not([name="popup-close-btn"]) {
-    background-color: var(--info-color);
-    border-color: var(--info-color);
-}
-
-dialog[role=alertdialog].warning button:not([name="popup-close-btn"]) {
-    background-color: var(--warning-color);
-    border-color: var(--warning-color);
-}
-
-dialog[role=alertdialog].error button:not([name="popup-close-btn"]) {
-    background-color: var(--error-color);
-    border-color: var(--error-color);
-}
-
-dialog[role=alertdialog].success button:not([name="popup-close-btn"]) {
-    background-color: var(--success-color);
-    border-color: var(--success-color);
-}
-
-dialog[role="alertdialog"] button:hover {
-    text-decoration: none;
-    color: var(--dialog-icon-color, rgb(255, 255, 255));
-    background-image: none;
+body.exit-waiting > header,
+body.exit-waiting > nav,
+body.exit-waiting > main,
+body.exit-waiting > footer {
+    filter: grayscale(1) brightness(0.7);
+    pointer-events: none;
+    user-select: none;
 }
 
 /* ── Provision of files: the container an app places in its page ──
@@ -944,6 +1017,13 @@ dialog[role="alertdialog"] button:hover {
     border: calc(3 * var(--border-width)) dashed var(--border-color);
     border-radius: var(--border-radius);
     padding: var(--typography-spacing-vertical) var(--typography-spacing-horizontal);
+}
+
+/* Files are dragged over the zone: its border is solid, in the color of the
+   buttons. The width does not change, so nothing moves in the page. */
+.dropzone.dragged-over {
+    border-style: solid;
+    border-color: var(--buttons-bg-color);
 }
 
 /* A button keeps a space under it: the one of a card does not touch its edge. */

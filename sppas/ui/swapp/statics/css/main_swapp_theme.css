@@ -2,172 +2,218 @@
 :filename: statics/css/main_swapp_theme.css
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
-:summary:  Colors and light/dark/contrast theme of the SPPAS web application.
+:summary:  Colors of the light and dark modes of the SPPAS web application.
 :note:     Must be loaded AFTER main_swapp.css so its declarations win the
            cascade (same convention as wexa_theme.css after wexa.css, and
-           acs-theme.css after acs.css). A downstream project supplies its
-           own theme instead; it never loads this file.
+           splics_theme.css after splics.css). A downstream project supplies
+           its own theme instead; it never loads this file.
+           A theme gives another value to variables which already have one,
+           in Whakerexa or in main_swapp.css. The only variables it adds are
+           its four pairs of colors, the color of its links and its
+           border: no other stylesheet reads them.
+           The rules this theme follows are in statics/swapp.html.
 */
 
-/* ── SPPAS color tokens ─────────────────────────────────── */
+/* ── The four pairs of colors, the links and the border ───── */
 
+/* A pair is a background and the text written on it:
+   1. the page;
+   2. the frame: header, side menu, footer, head and caption of a table;
+   3. the action: buttons;
+   4. the card: cards, dialogs, quotations; its background is translucent. */
+
+/* Light mode. It is also the one of a printed page, whatever the mode of
+   the screen is. */
 :root {
-    /* Items of the side menu: the bar is dark in both modes, so a white
-       veil lightens them the same way in both. */
-    --nav-item-bg-color: rgba(255, 255, 255, 0.05);
-    --nav-item-bg-color-hover: rgba(255, 255, 255, 0.12);
-    --nav-item-bg-color-current: rgba(255, 255, 255, 0.18);
-
-    /* Setup: the caption of a table */
-    --table-caption-bg-color: rgb(230, 235, 245);
-    --table-caption-fg-color: rgb(30, 30, 40);
-    --wizard-legend-bg-color: rgb(70, 80, 150);
-    --wizard-legend-fg-color: rgb(245, 250, 255);
-    --install-button-bg-color: rgba(65, 107, 45, 0.65);
-    --select-disabled-bg-color: rgb(235, 238, 245);
-    --select-disabled-bg-image: linear-gradient(to top, rgb(216, 221, 232), rgb(235, 238, 245) 33%);
-    --scrollbar-thumb-color: rgb(102, 102, 102);
-    --scrollbar-track-color: rgb(34, 42, 68);
+    --bg-color-1: rgb(238, 243, 247);
+    --fg-color-1: rgb(18, 40, 62);
+    --bg-color-2: rgb(154, 187, 210);
+    --fg-color-2: rgb(18, 40, 62);
+    --bg-color-3: rgb(97, 53, 136);
+    --fg-color-3: rgb(255, 255, 255);
+    --bg-color-4: rgba(255, 255, 255, 0.8);
+    --fg-color-4: rgb(18, 40, 62);
+    --link-color-1: rgb(22, 70, 110);
+    --border-color-1: rgb(27, 79, 122);
 }
 
-/* ── Light mode ───────────────────────────────────────────── */
-
-/* was: :root:not([data-theme=dark]), [data-theme=light] */
-:root:not(.dark) {
-    --bg-color: transparent; /*rgb(249, 250, 251);*/
-    --body-bg-color: linear-gradient(160deg,
-    rgb(226 230 250) 0%,
-    rgb(231 230 236) 55%,
-    rgb(242 235 214) 100%);
-
-    --bg-color-alt: rgb(235, 235, 240);
-    --fg-color: rgb(17, 17, 20);
-    --fg-color-alt: rgb(28, 28, 32);
-
-    --header-bg-color: linear-gradient(323deg, rgb(10, 40, 90) 0%, rgb(0, 0, 50) 100%);
-    --header-fg-color: rgb(220, 230, 255);
-    --footer-bg-color: linear-gradient(to bottom,
-        rgb(226 230 250) 0%,
-        rgb(231 230 236) 30%,
-        rgb(200, 200, 250) 40%,
-    rgb(197 209 239) 80%,
-    rgb(191 230 236) 100%);
-    --footer-fg-color: rgb(20, 10, 50);
-    /* The first shade of the gradient below: the bar is painted by the image,
-       but the hamburger button only takes a background-color. */
-    --nav-bg-color: rgb(0, 0, 50);
-    --nav-bg-image: linear-gradient(180deg,
-        rgb(0, 0, 50) 0%,
-        rgb(10, 10, 60) 20%,
-        rgb(10, 40, 90) 40%,
-        rgb(70, 70, 140) 60%,
-        rgb(20, 100, 110) 100%);
-    --nav-fg-color: rgb(220, 230, 255);
-    --app-bg-image: linear-gradient(0deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
-
-    --wizard-fieldset-bg-image: linear-gradient(120deg, rgb(210, 210, 250) 0%, rgb(233, 233, 242) 50%, rgb(241, 223, 245) 100%);
-
-    /* The grounds of the panels: the same two gradients in both modes, a
-       shade lighter on a light page, a shade darker on a dark one. They are
-       what keeps a page of choices from being a gray one. */
-    --apps-panel-bg-image: linear-gradient(120deg, rgb(25, 108, 140) 0%, rgb(192, 100, 229) 60%, rgb(255, 255, 186) 100%);
-    --links-panel-bg-image: linear-gradient(90deg, rgb(25, 108, 140) 0%, rgb(153, 229, 158) 40%, rgb(227, 239, 255) 100%);
-
-
-    /* A pair: wexa.css writes the legend of a fieldset with it. */
-    --progress-bg-color: rgb(0, 0, 35);
-    --progress-fg-color: rgb(235, 240, 255);
-    /* A button is read against a page that is almost white and cards that
-       are barely tinted: it is the navy of the header that makes it a
-       surface of its own. */
-    --buttons-bg-color: rgb(10, 40, 90);
-    --buttons-bg-color-hover: rgb(20, 75, 140);
-    --buttons-fg-color: rgb(235, 240, 255);
-
-    --dialog-fg-color: rgb(10, 40, 90);
-    --dialog-bg-color: rgb(235, 240, 255);
-
-    --border-color-alt: rgb(42, 111, 190);
-    --border-color: rgb(72, 150, 240);
-
-    --a-color: rgb(0, 70, 100);
-    --link-color: rgb(42, 111, 190);
-    --li-color: rgb(20, 100, 110);
-    --blockquote-border-color: rgb(20, 100, 110);
-
-    --card-bg-color: rgb(238, 233, 242);
-    --card-fg-color: rgb(10, 40, 90);
-
-    --img-bg-color: rgba(228, 230, 245, 0.4);
-
-}
-
-/* ── Dark mode ────────────────────────────────────────────── */
-
+/* Dark mode */
 @media screen {
-    .dark {
-        --bg-color: transparent;
-        --body-bg-color: linear-gradient(160deg,
-            rgb(6, 14, 40) 0%,
-            rgb(14, 38, 72) 45%,
-            rgb(16, 52, 62) 100%);
-
-        --bg-color-alt: rgb(25, 25, 45);
-        --fg-color: rgb(226, 232, 240);
-        --fg-color-alt: rgb(250, 250, 255);
-
-        --header-bg-color: linear-gradient(323deg, rgb(15, 45, 95) 0%, rgb(10, 25, 65) 70%, rgb(6, 14, 40) 100%);
-        --header-fg-color: rgb(220, 232, 255);
-        --footer-bg-color: linear-gradient(to bottom,
-            var(--bg-color) 0%,
-            rgb(12, 22, 55) 30%,
-            rgb(15, 45, 95) 50%,
-            rgb(30, 75, 130) 70%,
-            rgb(25, 100, 130) 100%);
-        --footer-fg-color: rgb(232, 240, 255);
-        --nav-bg-color: rgb(6, 14, 40);
-        --nav-bg-image: linear-gradient(180deg,
-            rgb(6, 14, 40) 0%,
-            rgb(12, 22, 55) 20%,
-            rgb(15, 45, 95) 40%,
-            rgb(35, 70, 130) 60%,
-            rgb(25, 100, 130) 100%);
-        --nav-fg-color: rgb(220, 232, 255);
-        --app-bg-image: linear-gradient(0deg, rgba(0, 0, 45, 0.9) 0%, rgba(0, 0, 45, 0.7) 100%);
-
-        --wizard-fieldset-bg-image: linear-gradient(120deg, rgb(8, 16, 45) 0%, rgb(12, 28, 70) 50%, rgb(18, 40, 90) 100%);
-
-        --apps-panel-bg-image: linear-gradient(120deg, rgb(15, 66, 85) 0%, rgb(117, 61, 139) 60%, rgb(172, 164, 113) 100%);
-        --links-panel-bg-image: linear-gradient(90deg, rgb(15, 66, 85) 0%, rgb(93, 139, 96) 40%, rgb(138, 146, 155) 100%);
-
-        /* Turned over: the page is dark, so the button is the light one. */
-        --buttons-bg-color: rgb(205, 222, 250);
-        --buttons-bg-color-hover: rgb(228, 238, 255);
-        --buttons-fg-color: rgb(8, 25, 60);
-
-        --dialog-bg-color: rgb(10, 40, 90);
-        --dialog-fg-color: rgb(235, 240, 255);
-
-        --border-color: rgb(100, 120, 170);
-        --a-color: rgb(120, 180, 240);
-        --li-color: var(--sppas-color1);
-        --blockquote-border-color: var(--sppas-color1);
-        --progress-bg-color: rgb(205, 222, 250);
-        --progress-fg-color: rgb(8, 25, 60);
-
-        --card-bg-color: rgb(18, 32, 68);
-        --card-fg-color: rgb(215, 228, 255);
-
-        --img-bg-color: rgba(240, 246, 255, 0.75);
+    :root.dark {
+        --bg-color-1: rgb(6, 14, 40);
+        --fg-color-1: rgb(226, 232, 240);
+        --bg-color-2: rgb(15, 45, 95);
+        --fg-color-2: rgb(220, 232, 255);
+        --bg-color-3: rgb(205, 222, 250);
+        --fg-color-3: rgb(8, 25, 60);
+        --bg-color-4: rgba(8, 18, 48, 0.8);
+        --fg-color-4: rgb(215, 228, 255);
+        --link-color-1: rgb(120, 180, 240);
+        --border-color-1: rgb(100, 120, 170);
     }
 }
 
-/* ── Contrast mode ────────────────────────────────────────── */
+/* ── What the pairs give to the variables ─────────────────── */
 
-.contrast:not(.dark) {
-    --a-color: rgb(0, 70, 100);
+:root:not(.dark),
+:root.dark {
+    /* Page */
+    --bg-color: transparent;
+    --fg-color: var(--fg-color-1);
+    --bg-color-alt: var(--bg-color-2);
+    --fg-color-alt: var(--fg-color-2);
+
+    /* Header, side menu and footer */
+    --header-bg-color: var(--bg-color-2);
+    --header-fg-color: var(--fg-color-2);
+    --nav-bg-color: var(--bg-color-2);
+    --nav-bg-image: none;
+    --nav-fg-color: var(--fg-color-2);
+    --nav-item-bg-color: var(--bg-color-2);
+    --nav-item-bg-color-hover: var(--bg-color-4);
+    --nav-item-bg-color-current: var(--link-color-1);
+    --nav-item-fg-color-current: var(--bg-color-1);
+    --footer-fg-color: var(--fg-color-2);
+
+    /* Buttons, links and focus */
+    --buttons-bg-color: var(--bg-color-3);
+    --buttons-bg-color-hover: var(--fg-color-2);
+    --buttons-fg-color: var(--fg-color-3);
+    --a-color: var(--link-color-1);
+    --li-color: var(--link-color-1);
+    --outline-color: var(--link-color-1);
+
+    /* Headings */
+    --h1-color: var(--fg-color-1);
+    --h2-color: var(--fg-color-1);
+    --h3-color: var(--link-color-1);
+    --h4-color: var(--link-color-1);
+    --h5-color: var(--link-color-1);
+    --h6-color: var(--link-color-1);
+
+    /* Tables */
+    --table-cell-bg-color: var(--bg-color-1);
+    --table-row-stripped-bg-color: var(--bg-color-4);
+    --table-head-bg-color: var(--bg-color-2);
+    --table-head-fg-color: var(--fg-color-2);
+    --table-caption-bg-color: var(--bg-color-2);
+    --table-caption-fg-color: var(--fg-color-2);
+
+    /* Cards, dialogs and quotations */
+    --card-bg-color: var(--bg-color-4);
+    --card-fg-color: var(--fg-color-4);
+    --dialog-bg-color: var(--bg-color-4);
+    --dialog-fg-color: var(--fg-color-4);
+    --blockquote-bg-color: var(--bg-color-4);
+    --blockquote-fg-color: var(--fg-color-4);
+    --blockquote-footer-color: var(--fg-color-4);
+    --blockquote-border-color: var(--border-color-1);
+
+    /* Panels, fields and progress */
+    --panel-bg-color: var(--bg-color-1);
+    --panel-bg-color-alt: var(--bg-color-1);
+    --inputs-bg-color: var(--bg-color-1);
+    --progress-bg-color: var(--bg-color-2);
+    --progress-fg-color: var(--link-color-1);
+
+    /* Cards of the applications */
+    --app-bg-image: var(--bg-color-4);
+
+    /* Borders */
+    --border-color: var(--border-color-1);
+    --border-color-alt: var(--border-color-1);
 }
 
+/* ── Gradients ────────────────────────────────────────────── */
+
+/* The page, the panel of the applications, the one of the links and the
+   footer, the header and the side menu. The one of the page is seen because
+   --bg-color, the background of the body, is transparent. */
+:root:not(.dark) {
+    --body-bg-color: linear-gradient(160deg, rgb(226, 230, 250) 0%, rgb(231, 230, 236) 55%, rgb(242, 235, 214) 100%);
+    --apps-panel-bg-image: linear-gradient(120deg, rgb(25, 108, 140) 0%, rgb(192, 100, 229) 60%, rgb(255, 255, 186) 100%);
+    --links-panel-bg-image: linear-gradient(90deg, rgb(25, 108, 140) 0%, rgb(153, 229, 158) 40%, rgb(227, 239, 255) 100%);
+    --footer-bg-color: linear-gradient(to bottom, rgb(226, 230, 250) 0%, rgb(231, 230, 236) 30%, rgb(200, 200, 250) 40%, rgb(197, 209, 239) 80%, rgb(191, 230, 236) 100%);
+    --header-bg-color: linear-gradient(323deg, rgb(214, 227, 237) 0%, rgb(154, 187, 210) 100%);
+    --nav-bg-image: linear-gradient(180deg, rgb(154, 187, 210) 0%, rgb(214, 227, 237) 100%);
+    --nav-item-bg-color: transparent;
+}
+
+@media screen {
+    :root.dark {
+        --body-bg-color: linear-gradient(160deg, rgb(6, 14, 40) 0%, rgb(14, 38, 72) 45%, rgb(16, 52, 62) 100%);
+        --apps-panel-bg-image: linear-gradient(120deg, rgb(15, 66, 85) 0%, rgb(117, 61, 139) 60%, rgb(172, 164, 113) 100%);
+        --links-panel-bg-image: linear-gradient(90deg, rgb(15, 66, 85) 0%, rgb(93, 139, 96) 40%, rgb(138, 146, 155) 100%);
+        --footer-bg-color: linear-gradient(to bottom, var(--bg-color) 0%, rgb(12, 22, 55) 30%, rgb(15, 45, 95) 50%, rgb(30, 75, 130) 70%, rgb(25, 100, 130) 100%);
+        --header-bg-color: linear-gradient(323deg, rgb(15, 45, 95) 0%, rgb(10, 25, 65) 70%, rgb(6, 14, 40) 100%);
+        --nav-bg-image: linear-gradient(180deg, rgb(6, 14, 40) 0%, rgb(12, 22, 55) 20%, rgb(15, 45, 95) 40%, rgb(35, 70, 130) 60%, rgb(25, 100, 130) 100%);
+        --nav-item-bg-color: rgba(255, 255, 255, 0.05);
+        --nav-item-bg-color-hover: rgba(255, 255, 255, 0.12);
+        --nav-item-bg-color-current: rgba(255, 255, 255, 0.18);
+        --nav-item-fg-color-current: var(--nav-fg-color);
+    }
+}
+
+/* ── Buttons under the pointer ────────────────────────────── */
+
+/* In the dark mode, the background of a button is almost the text of the
+   frame: the one of a button which is selected, or under the pointer, is the
+   color of the links. */
+@media screen {
+    :root.dark {
+        --buttons-bg-color-hover: var(--link-color-1);
+    }
+}
+
+/* ── States ───────────────────────────────────────────────── */
+
+/* The colors of Whakerexa are not enough contrasted with a translucent card
+   laid on a gradient: these ones are. */
+:root:not(.dark) {
+    --info-color: rgb(58, 97, 155);
+    --warning-color: rgb(140, 84, 0);
+    --success-color: rgb(37, 110, 37);
+}
+
+@media screen {
+    :root.dark {
+        --error-color: rgb(255, 101, 101);
+    }
+}
+
+/* The drawings are laid straight on the page and on the cards. In the dark
+   mode, they keep the background of Whakerexa, without which several of them
+   are not visible. */
+:root:not(.dark) {
+    --img-bg-color: transparent;
+}
+
+/* ── Legend of a fieldset ─────────────────────────────────── */
+
+/* wexa.css writes it with the colors of the progress, which are two blues in
+   the light mode: the legend takes the text of the frame. */
+:root:not(.dark) fieldset legend,
+:root.dark fieldset legend {
+    --progress-fg-color: var(--fg-color-2);
+}
+
+/* ── Border of the buttons ────────────────────────────────── */
+
+/* In the light mode, the border of a button has the color of its background.
+   The items of a menu, the links of the Dashboard and the reset buttons have
+   another background: they keep the border of the page. */
+:root:not(.dark) :is(button, summary, [role="button"], [type="button"], [type="submit"]):not(.menuitem, [role="menuitem"], .link-button, [type="reset"]) {
+    --border-color: var(--buttons-bg-color);
+}
+
+:root:not(.dark) :is(button, summary, [role="button"], [type="button"], [type="submit"]):not(.menuitem, [role="menuitem"], .link-button, [type="reset"]):is(:hover, :active, :focus) {
+    --border-color: var(--buttons-bg-color-hover);
+}
+
+/* The buttons of a card: layout.css gives them the color of the links. */
+:root:not(.dark) .card > * > :is(button, [role="button"]):not(.link-button) {
+    border-color: var(--border-color);
+}
 
 /* ── Accent pair ──────────────────────────────────────────── */
 
@@ -178,14 +224,10 @@
 
 @layer theme {
 
-    :root:not(.dark) {
-        --custom-color1: rgb(10, 40, 90);
-        --custom-color2: rgb(100, 160, 220);
-    }
-
-    .dark {
-        --custom-color1: rgb(130, 190, 240);
-        --custom-color2: rgb(18, 32, 68);
+    :root:not(.dark),
+    :root.dark {
+        --custom-color1: var(--fg-color-2);
+        --custom-color2: var(--bg-color-2);
     }
 
 }

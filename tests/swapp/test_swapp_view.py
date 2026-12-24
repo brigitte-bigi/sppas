@@ -53,7 +53,13 @@ from sppas.ui.swapp.swapp_base.swapp_head import swappHeadNode
 from sppas.ui.swapp.pages.cite_view import swappCiteView
 from sppas.ui.swapp.nodes.inputs.hcheckbox import swappHTMLCheckboxNode
 from sppas.ui.swapp.panels.annot_param import swappAnnotParamDialog
+from sppas.ui.swapp.app_analyze.analyze_view import swappAnalyzeView
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
+from sppas.ui.swapp.app_annotate.annotate_view import swappAnnotateView
+from sppas.ui.swapp.app_convert.convert_view import swappConvertView
+from sppas.ui.swapp.app_plugins.plugins_view import swappPluginsView
+from sppas.ui.swapp.app_setup.setup_view import swappSetupView
+from sppas.ui.swapp.app_tailorphon.tailorphon_view import swappTailorphonView
 from sppas.ui.swapp.pages.configuration_maker import swappConfigurationResponseRecipe
 from sppas.ui.swapp.pages.feedback_maker import swappFeedbackResponseRecipe
 from sppas.ui.swapp.pages.trace_maker import swappTraceResponseRecipe
@@ -247,6 +253,36 @@ class TestBootPage(unittest.TestCase):
             registered[label] = condition
         self.assertEqual(expected, registered)
 
+
+# ---------------------------------------------------------------------------
+
+
+class TestSetupStylesheet(unittest.TestCase):
+    """The stylesheet of the Setup is in the page of the Setup only."""
+
+    def test_the_page_of_the_setup(self):
+        tree = create_tree()
+        swappSetupView(tree)
+        self.assertIn(swapp_settings.css + 'app_setup.css"', tree.head.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_base_view(self):
+        tree = create_tree()
+        swappBaseView(tree, "Title")
+        self.assertNotIn("app_setup.css", tree.head.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_other_applications(self):
+        for view in (swappAnnotateView, swappConvertView, swappPluginsView):
+            tree = create_tree()
+            view(tree, "form_id")
+            self.assertNotIn("app_setup.css", tree.head.serialize(), view.__name__)
+        for view in (swappTailorphonView, swappAnalyzeView):
+            tree = create_tree()
+            view(tree)
+            self.assertNotIn("app_setup.css", tree.head.serialize(), view.__name__)
 
 # ---------------------------------------------------------------------------
 

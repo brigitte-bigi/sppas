@@ -889,7 +889,7 @@ class swappBaseView:
         """To be overridden by children.
 
         """
-        self._htree.head.link("stylesheet", swapp_settings.css + "app_setup.css", link_type="text/css")
+        pass
 
     # -----------------------------------------------------------------------
 

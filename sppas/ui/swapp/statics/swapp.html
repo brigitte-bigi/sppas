@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <title>B. Bigi - The ergonomics of swapp</title>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="icons/sppas5.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/wexa.css" type="text/css" media="screen" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/print.css" type="text/css" media="print" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/menu.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/layout.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/button.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/dialog.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/togglegroup.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../whakerexa/wexa_statics/css/extras/book.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="css/main_swapp.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="css/main_swapp_identity.css" type="text/css" media="all" />
+    <link id="wexa-theme" rel="stylesheet" href="css/main_swapp_theme.css" type="text/css" />
+    <link rel="stylesheet" href="css/app_annotate.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="css/app_plugins.css" type="text/css" media="all" />
+
+    <!-- What the gallery needs to show its samples: the colors are the ones of the theme. -->
+    <style>
+        :root {
+            --toc-width: 18rem;
+        }
+
+        /* The gallery: its titles are samples, and have no number. */
+        .gallery .sample-headings > *::before {
+            content: none;
+        }
+
+        /* A page of swapp, drawn small. */
+        .page-sample {
+            display: grid;
+            grid-template-columns: 9rem 1fr;
+            border: var(--border-width) solid var(--border-color);
+            margin-bottom: 2rem;
+            background: var(--bg-color);
+            color: var(--fg-color);
+        }
+        .page-sample > .sample-header,
+        .page-sample > .sample-footer {
+            grid-column: 1 / 3;
+            padding: 1rem;
+        }
+        .page-sample > .sample-header {
+            background: var(--header-bg-color);
+            color: var(--header-fg-color);
+            font-size: calc(2 * var(--font-size));
+        }
+        .page-sample > .sample-footer {
+            background: var(--footer-bg-color);
+            color: var(--footer-fg-color);
+        }
+        .page-sample > .sample-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: var(--nav-bg-color);
+            color: var(--nav-fg-color);
+        }
+        .page-sample > .sample-nav > .menuitem {
+            background: var(--nav-item-bg-color);
+            color: inherit;
+            width: 100%;
+            max-width: 100%;
+        }
+        .page-sample > .sample-nav > .menuitem * {
+            color: inherit;
+        }
+        .page-sample > .sample-nav > .menuitem:hover {
+            background: var(--nav-item-bg-color-hover);
+        }
+        .page-sample > .sample-nav > .menuitem[aria-current] {
+            background: var(--nav-item-bg-color-current);
+            color: var(--nav-item-fg-color-current);
+        }
+        .page-sample > .sample-content {
+            padding: 1rem;
+        }
+
+        /* The other frame: the dark blue of the header of the theme wexa. */
+        .page-sample.navy-frame {
+            --header-bg-color: rgb(8, 22, 68);
+            --header-fg-color: rgb(240, 230, 220);
+            --nav-bg-color: rgb(8, 22, 68);
+            --nav-fg-color: rgb(240, 230, 220);
+            --nav-item-bg-color: rgb(8, 22, 68);
+            --nav-item-bg-color-hover: rgb(22, 48, 118);
+            --nav-item-bg-color-current: rgb(22, 48, 118);
+            --nav-item-fg-color-current: rgb(240, 230, 220);
+            --footer-bg-color: rgb(8, 22, 68);
+            --footer-fg-color: rgb(240, 230, 220);
+            --table-head-bg-color: rgb(8, 22, 68);
+            --table-head-fg-color: rgb(240, 230, 220);
+            --table-caption-bg-color: rgb(8, 22, 68);
+            --table-caption-fg-color: rgb(240, 230, 220);
+        }
+
+        /* The boxes are shown in the page, one under the other. */
+        .gallery dialog {
+            position: static;
+            margin: 1rem 0;
+            max-width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+<header id="header-content">
+
+	<a class="skip" href="#main-content" aria-label="skip to main content">Skip to main content</a>
+
+	<h1>The ergonomics of swapp</h1>
+	<h2>Brigitte Bigi</h2>
+
+</header>
+
+
+
+<nav class="nav-wexa top" aria-label="Accessibility">
+	<button id="btn-contrast" class="menuitem accessibility"
+			aria-label="contrast" aria-pressed="false"
+			onclick="Wexa.accessibility.switchContrastScheme()"></button>
+	<button id="btn-color" class="menuitem accessibility"
+			aria-label="color" aria-pressed="false"
+			onclick="Wexa.accessibility.switchColorScheme()"></button>
+</nav>
+
+
+
+<nav class="book-toc" aria-label="Table of contents">
+	<h1>The ergonomics of swapp</h1>
+	<ul id="toc"></ul>
+</nav>
+
+
+
+<main id="main-content">
+
+
+<!-- ====================== GALLERY ================================ -->
+
+
+<section class="chapter gallery">
+<h1>The gallery</h1>
+
+	<p>
+		This page is written with the four pairs of the theme. Read it once, then again in the
+		other mode, with the button <b>color</b> at the top of the page. The rules and the values
+		come after, in the next chapter.
+	</p>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The page, with a light frame</h2>
+
+		<p>The header, the menu and the footer have the pair of the frame. Dashboard is the current page.</p>
+
+		<div class="page-sample">
+			<div class="sample-header">SPPAS 5.2 » Dashboard</div>
+			<div class="sample-nav">
+				<button type="button" class="menuitem" data-icon="dashboard" aria-label="Dashboard" aria-current="page"><span>Dashboard</span></button>
+				<button type="button" class="menuitem" data-icon="info-square" aria-label="Journal"><span>Journal</span></button>
+				<button type="button" class="menuitem" data-icon="help" aria-label="Help"><span>Help</span></button>
+				<button type="button" class="menuitem" data-icon="logout" aria-label="Exit"><span>Exit</span></button>
+			</div>
+			<div class="sample-content">
+				<p>The text of a page, with <a href="#main-content">a link</a>.</p>
+				<p><button type="button" class="action-button">Launch</button></p>
+				<table>
+				<caption>Files</caption>
+				<thead><tr><th scope="col">Name</th><th scope="col">Size</th></tr></thead>
+				<tbody>
+				<tr><td>oriana1.wav</td><td>1.2 MB</td></tr>
+				<tr><td>oriana1.xra</td><td>14 KB</td></tr>
+				</tbody>
+				</table>
+			</div>
+			<div class="sample-footer"> The footer</div>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The page, with a dark blue frame</h2>
+
+		<p>The same page, with the dark blue of the theme <i>wexa</i>. The dark mode does not need this choice: its frame is dark already.</p>
+
+		<div class="page-sample navy-frame">
+			<div class="sample-header">SPPAS 5.2 » Dashboard</div>
+			<div class="sample-nav">
+				<button type="button" class="menuitem" data-icon="dashboard" aria-label="Dashboard" aria-current="page"><span>Dashboard</span></button>
+				<button type="button" class="menuitem" data-icon="info-square" aria-label="Journal"><span>Journal</span></button>
+				<button type="button" class="menuitem" data-icon="help" aria-label="Help"><span>Help</span></button>
+				<button type="button" class="menuitem" data-icon="logout" aria-label="Exit"><span>Exit</span></button>
+			</div>
+			<div class="sample-content">
+				<p>The text of a page, with <a href="#main-content">a link</a>.</p>
+				<p><button type="button" class="action-button">Launch</button></p>
+				<table>
+				<caption>Files</caption>
+				<thead><tr><th scope="col">Name</th><th scope="col">Size</th></tr></thead>
+				<tbody>
+				<tr><td>oriana1.wav</td><td>1.2 MB</td></tr>
+				<tr><td>oriana1.xra</td><td>14 KB</td></tr>
+				</tbody>
+				</table>
+			</div>
+			<div class="sample-footer"> The footer</div>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The applications</h2>
+
+		<p>The button of a card is shown when the pointer is on it. The last card is an application which is not available.</p>
+
+		<ul class="cards-panel apps-panel">
+			<li class="card app">
+				<img class="app-background-img" src="images/app_annotate.png" alt="">
+				<div class="app-content flow">
+					<div class="app-container flow">
+						<p class="app-title">Annotate</p>
+						<p class="app-description">Annotates the files automatically.</p>
+					</div>
+					<button type="button" class="action-button app-button">Launch</button>
+				</div>
+			</li>
+			<li class="card app">
+				<img class="app-background-img" src="images/app_convert.png" alt="">
+				<div class="app-content flow">
+					<div class="app-container flow">
+						<p class="app-title">Convert</p>
+						<p class="app-description">Writes annotated files into another format.</p>
+					</div>
+					<button type="button" class="action-button app-button">Launch</button>
+				</div>
+			</li>
+			<li class="card app">
+				<img class="app-background-img" src="images/app_plugins.png" alt="">
+				<div class="app-content flow">
+					<div class="app-container flow">
+						<p class="app-title">Plugins</p>
+						<p class="app-description">Runs programs added to SPPAS on the files.</p>
+					</div>
+					<button type="button" class="action-button app-button">Launch</button>
+				</div>
+			</li>
+			<li class="card app app-disabled">
+				<img class="app-background-img" src="images/app_tailorphon.png" alt="">
+				<div class="app-content flow">
+					<div class="app-container flow">
+						<p class="app-title">Tailorphon</p>
+						<p class="app-description">Tailors a pronunciation dictionary.</p>
+					</div>
+					<button type="button" class="action-button app-button" disabled>Launch</button>
+				</div>
+			</li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The seven links of the Dashboard</h2>
+
+		<ul class="cards-panel links-panel">
+			<li><a id="web_button" class="card link-button" href="#main-content" aria-labelledby="web_text"><img src="logos/sppas-logo-v5.png" alt="" class="link-button-icon"><span class="link-button-text" id="web_text">Website</span></a></li>
+			<li><a id="docu_button" class="card link-button" href="#main-content" aria-labelledby="docu_text"><img src="images/link_docweb.png" alt="" class="link-button-icon"><span class="link-button-text" id="docu_text">Book</span></a></li>
+			<li><a id="res_button" class="card link-button" href="#main-content" aria-labelledby="res_text"><img src="images/link_resources.png" alt="" class="link-button-icon"><span class="link-button-text" id="res_text">Resources</span></a></li>
+			<li><a id="tuto_button" class="card link-button" href="#main-content" aria-labelledby="tuto_text"><img src="images/link_tutovideo.png" alt="" class="link-button-icon"><span class="link-button-text" id="tuto_text">Tutorials</span></a></li>
+			<li><a id="faq_button" class="card link-button" href="#main-content" aria-labelledby="faq_text"><img src="images/link_question.png" alt="" class="link-button-icon"><span class="link-button-text" id="faq_text">F.A.Q.</span></a></li>
+			<li><a id="src_button" class="card link-button" href="#main-content" aria-labelledby="src_text"><img src="images/link_github.png" alt="" class="link-button-icon"><span class="link-button-text" id="src_text">Source code</span></a></li>
+			<li><a id="award_button" class="card link-button" href="#main-content" aria-labelledby="award_text"><img src="images/link_sppas_award.png" alt="" class="link-button-icon"><span class="link-button-text" id="award_text">Award</span></a></li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>Text</h2>
+
+		<div class="sample-headings">
+			<h1>First level</h1>
+			<h2>Second level</h2>
+			<h3>Third level</h3>
+			<h4>Fourth level</h4>
+			<h5>Fifth level</h5>
+			<h6>Sixth level</h6>
+		</div>
+
+		<p>A paragraph, with <strong>a strong word</strong>, <mark>a marked one</mark>, <code>a code</code> and <a href="#main-content">a link</a>.</p>
+
+		<ul>
+			<li>An item of a list</li>
+			<li>Another one</li>
+		</ul>
+
+		<blockquote>
+			<p>A quotation, with <a href="#main-content">a link</a>.</p>
+			<footer>Someone, <cite>somewhere</cite></footer>
+		</blockquote>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The buttons</h2>
+
+		<p>
+			<button type="button" class="action-button" data-icon="play"><span>Let's go!</span></button>
+			<button type="button" class="action-button" data-icon="save" disabled><span>Save</span></button>
+		</p>
+
+		<p>
+			<button type="button">Install</button>
+			<button type="reset">Reset</button>
+			<button type="button" disabled>Not available</button>
+		</p>
+
+		<div class="toggle-group" role="group" aria-label="Language of the dictionary">
+			<button type="button" aria-pressed="true">A language of SPPAS</button>
+			<button type="button" aria-pressed="false">A new language</button>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The files</h2>
+
+		<div class="dropzone">
+			<button type="button">Select files</button>
+			<ul class="cards-panel">
+			<li><article class="card">
+				<div class="card-header"><span class="file-status" data-icon="add" role="img" aria-label="Added"></span></div>
+				<div class="card-body"><span class="dropzone-size">1240044</span><span class="dropzone-name">oriana1.wav</span></div>
+				<div class="card-footer"><button type="button">Take back</button></div>
+			</article></li>
+			<li><article class="card file-deposited">
+				<div class="card-header"><span class="file-status" data-icon="upload" role="img" aria-label="Deposited"></span></div>
+				<div class="card-body"><span class="dropzone-size">14320</span><span class="dropzone-name">oriana1.xra</span></div>
+				<div class="card-footer"><button type="button">Take back</button></div>
+			</article></li>
+			<li><article class="card file-refused">
+				<div class="card-header"><span class="file-status file-status-error" data-icon="no" role="img" aria-label="Refused"></span></div>
+				<div class="card-body"><span class="dropzone-size">2048</span><span class="dropzone-name">notes.docx</span><p class="file-status file-status-error">This extension is not supported.</p></div>
+				<div class="card-footer"><button type="button">Take back</button></div>
+			</article></li>
+			<li><article class="card file-treated">
+				<div class="card-header"><span class="file-status file-status-ok" data-icon="yes" role="img" aria-label="Treated"></span></div>
+				<div class="card-body"><span class="dropzone-size">8210</span><span class="dropzone-name">oriana1.txt</span></div>
+				<div class="card-footer"><button type="button" disabled>Take back</button></div>
+			</article></li>
+			</ul>
+			<button type="button" disabled>Take back all</button>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>A form</h2>
+
+		<fieldset>
+			<legend>Import a dictionary</legend>
+			<label for="sample_language">Language</label>
+			<select id="sample_language"><option>French</option><option>English</option></select>
+			<label for="sample_code">Code of the new language</label>
+			<input type="text" id="sample_code" value="fra">
+			<label for="sample_missing">Code already used</label>
+			<input type="text" id="sample_missing" value="eng" aria-invalid="true">
+			<p><input type="checkbox" id="sample_merge" checked> <label for="sample_merge">Create -merge files</label></p>
+			<p class="missing">No annotation is selected.</p>
+			<button type="button">Browse</button>
+		</fieldset>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The steps of Annotate</h2>
+
+		<div class="annotate-steps"><ol class="enumerate-cards">
+			<li class="enumerate-cards-item"><p>Fix the language(s)</p><div><select aria-label="Language"><option>French</option></select></div></li>
+			<li class="enumerate-cards-item"><p>Add files</p><div><p>2 files selected</p><button type="button" class="width_full"><span>Choose the files</span></button></div></li>
+			<li class="enumerate-cards-item"><p>Perform the annotations</p><div><button type="button" class="action-button width_full" data-icon="play"><span>Let's go!</span></button></div></li>
+		</ol></div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The list of the plugins</h2>
+
+		<ul id="plugins_list">
+			<li><div class="flex-panel">
+				<div class="flex-item width_25"><p class="plugins-name"><label class="switch" for="sample_sel_1"><input type="checkbox" role="switch" id="sample_sel_1" checked><span class="switch-slider switch-no-text round"></span></label> <label for="sample_sel_1">Classification of phonemes</label></p></div>
+				<div class="flex-item width_10"><button type="button">About...</button></div>
+				<div class="flex-item width_65"><p>Create articulatory annotations from the time-aligned phonemes.</p></div>
+			</div></li>
+			<li><div class="flex-panel">
+				<div class="flex-item width_25"><p class="plugins-name"><label class="switch" for="sample_sel_2"><input type="checkbox" role="switch" id="sample_sel_2"><span class="switch-slider switch-no-text round"></span></label> <label for="sample_sel_2">Audio segmenter</label></p></div>
+				<div class="flex-item width_10"><button type="button">About...</button></div>
+				<div class="flex-item width_65"><p>Extract segments of an audio file.</p></div>
+			</div></li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>A table</h2>
+
+		<table>
+		<caption>What each plugin did</caption>
+		<thead>
+		<tr><th scope="col">File</th><th scope="col">Plugin</th><th scope="col">Result</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">oriana1.xra</th><td>classphones</td><td>Written</td></tr>
+		<tr><th scope="row">oriana2.xra</th><td>classphones</td><td>Written</td></tr>
+		<tr><th scope="row">oriana3.xra</th><td>classphones</td><td>Refused</td></tr>
+		<tr><th scope="row">oriana4.xra</th><td>classphones</td><td>Written</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>A long process, and the journal</h2>
+
+		<p id="sample_progress">Speech segmentation, 3 files out of 8</p>
+		<p><progress value="35" max="100" aria-labelledby="sample_progress">35%</progress></p>
+
+		<p class="log-debug">Debug: the file is opened.</p>
+		<p class="log-info">Information: the annotation starts.</p>
+		<p class="log-warning">Warning: a word is not in the dictionary.</p>
+		<p class="log-error">Error: the file is not readable.</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The dialogs</h2>
+
+		<dialog open role="alertdialog" class="info" aria-label="info"><p>SPPAS is waiting for your answer in the Desktop window.</p><button type="button" class="action-button">OK</button></dialog>
+		<dialog open role="alertdialog" class="question" aria-label="question"><p>Do you want to save the dictionary?</p><button type="button" class="action-button">OK</button></dialog>
+		<dialog open role="alertdialog" class="tips" aria-label="tips"><p>A plugin has its own options.</p><button type="button" class="action-button">OK</button></dialog>
+		<dialog open role="alertdialog" class="success" aria-label="success"><p>The files are converted.</p><button type="button" class="action-button">OK</button></dialog>
+		<dialog open role="alertdialog" class="warning" aria-label="warning"><p>The changes are not saved.</p><button type="button" class="action-button">OK</button></dialog>
+		<dialog open role="alertdialog" class="error" aria-label="error"><p>The archive is not a plugin.</p><button type="button" class="action-button">OK</button></dialog>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== THE THEME ============================== -->
+
+
+<section class="chapter">
+<h1>The theme</h1>
+
+<!-- =============================================================== -->
+
+
+<!-- ====================== PROBLEM AND SCOPE ====================== -->
+
+
+<section class="ssection">
+<h2>Problem and scope</h2>
+
+	<p>
+		The pages of swapp grow in number, and each one brought its colors with it. The
+		stylesheets of <code>statics/css</code> held 159 different colors before these rules, and
+		69 of them were in the theme alone. Nothing said which one to choose for a new element,
+		so one more was added.
+	</p>
+
+	<blockquote role="region" aria-label="Key Idea" class="info">
+		<p>how to give swapp a small number of colors, each one with a role, and make sure
+		that no page goes out of them.</p>
+	</blockquote>
+
+	<p>
+		Whakerexa defines what a theme is, in its documents
+		<a href="../whakerexa/docs/themes.html">themes.html</a> and
+		<a href="../whakerexa/docs/themes-design.html">themes-design.html</a>. This one does not
+		define it again: it says how the theme of swapp is made. It deals with colors only.
+		Sizes, spacings and the rank of the buttons are not in it.
+	</p>
+
+</section>
+
+
+<!-- ====================== RULES ================================== -->
+
+
+<section class="ssection">
+<h2>The rules</h2>
+
+	<h3>[010] The pairs</h3>
+	<ul class="req">
+	<li>[011] A theme holds four pairs of colors in each mode. A pair is a background and the text written on it.</li>
+	<li>[012] Each pair has one role: the page, the frame, the action, the card.</li>
+	<li>[013] A pair has the same role in the two modes.</li>
+	</ul>
+
+	<h3>[020] Who reads the pairs</h3>
+	<ul class="req">
+	<li>[021] The theme alone reads the pairs. It gives them to the variables of Whakerexa, and to the ones <code>main_swapp.css</code> declares.</li>
+	<li>[022] Any other stylesheet reads these variables, never a pair: a pair does not exist any longer once the reader has chosen another theme.</li>
+	</ul>
+
+	<h3>[030] What is readable</h3>
+	<ul class="req">
+	<li>[031] The texts of the page, of the frame and of the card are readable on any of these three backgrounds. The text of a button is readable on the button. A link has a color of its own in each mode, and is readable on the page, the frame and the card. The contrast is 4.5 at least.</li>
+	<li>[032] A border is seen on the page, the frame and the card. The contrast is 3 at least.</li>
+	<li>[033] The element which has the focus is outlined with the color of a link, so that it is seen as clearly as a link is read.</li>
+	</ul>
+
+	<h3>[040] What is not in a pair</h3>
+	<ul class="req">
+	<li>[041] The border: one color in each mode.</li>
+	<li>[042] The colors of a state -- information, warning, error, success, and the ones beside them -- are the ones of Whakerexa, except the ones which are not readable enough: the theme gives <code>--info-color</code> rgb(58, 97, 155), <code>--warning-color</code> rgb(140, 84, 0) and <code>--success-color</code> rgb(37, 110, 37) in the light mode, and <code>--error-color</code> rgb(255, 101, 101) in the dark one. They are written on the page or on a card. The contrast is 4.5 at least.</li>
+	<li>[043] The groups <i>mark</i> and <i>switch</i> are left to Whakerexa, whole.</li>
+	<li>[044] The shadow. The images have no background in the light mode; in the dark one, they keep the one of Whakerexa, without which several drawings are not visible.</li>
+	<li>[045] The colors of the seven links of the Dashboard, each one naming where it leads. They are in <code>main_swapp_identity.css</code>.</li>
+	</ul>
+
+	<h3>[050] Where a color is written</h3>
+	<ul class="req">
+	<li>[051] A color is written in the theme, and nowhere else, except the ones of [045].</li>
+	<li>[053] A new element takes the variables of the element of the same role. It never brings a color.</li>
+	</ul>
+
+</section>
+
+
+<!-- ====================== PAIRS ================================== -->
+
+
+<section class="ssection">
+<h2>The four pairs</h2>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The roles</h3>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Pair</th><th scope="col">What it is for</th><th scope="col">Variables</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">1. page</th><td>What is read: the text of the page, the cells of a table.</td><td><code>--bg-color-1</code>, <code>--fg-color-1</code></td></tr>
+		<tr><th scope="row">2. frame</th><td>What surrounds the page and does not change from one page to another: the header, the side menu, the footer.</td><td><code>--bg-color-2</code>, <code>--fg-color-2</code></td></tr>
+		<tr><th scope="row">3. action</th><td>What the person acts on: a button.</td><td><code>--bg-color-3</code>, <code>--fg-color-3</code></td></tr>
+		<tr><th scope="row">4. card</th><td>What is set apart in the page: a card, a dialog, a quotation.</td><td><code>--bg-color-4</code>, <code>--fg-color-4</code></td></tr>
+		</tbody>
+		</table>
+
+		<p>
+			The names of the variables are the ones of the theme of the spin-off,
+			<code>splics_theme.css</code>, which is made this way.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The light mode</h3>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Pair</th><th scope="col">Background</th><th scope="col">Text</th><th scope="col">Sample</th><th scope="col">Color</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">1. page</th><td>rgb(238, 243, 247)</td><td>rgb(18, 40, 62)</td><td style="background: rgb(238, 243, 247); color: rgb(18, 40, 62); border: 2px solid rgb(27, 79, 122)">SPPAS</td><td>bluish white</td></tr>
+		<tr><th scope="row">2. frame</th><td>rgb(154, 187, 210)</td><td>rgb(18, 40, 62)</td><td style="background: rgb(154, 187, 210); color: rgb(18, 40, 62); border: 2px solid rgb(27, 79, 122)">SPPAS</td><td>blue</td></tr>
+		<tr><th scope="row">3. action</th><td>rgb(97, 53, 136)</td><td>rgb(255, 255, 255)</td><td style="background: rgb(97, 53, 136); color: rgb(255, 255, 255); border: 2px solid rgb(27, 79, 122)">SPPAS</td><td>purple</td></tr>
+		<tr><th scope="row">4. card</th><td>rgba(255, 255, 255, 0.8)</td><td>rgb(18, 40, 62)</td><td style="background: rgba(255, 255, 255, 0.8); color: rgb(18, 40, 62); border: 2px solid rgb(27, 79, 122)">SPPAS</td><td>translucent white</td></tr>
+		</tbody>
+		</table>
+
+		<p>The links are rgb(22, 70, 110), and the border is rgb(27, 79, 122). The border of a button is the background of the button.</p>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Contrast</th><th scope="col">on the page</th><th scope="col">on the frame</th><th scope="col">on the card</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">text of the page</th><td>13.4</td><td>7.4</td><td>11.2</td></tr>
+		<tr><th scope="row">text of the frame</th><td>13.4</td><td>7.4</td><td>11.2</td></tr>
+		<tr><th scope="row">text of the card</th><td>13.4</td><td>7.4</td><td>11.2</td></tr>
+		<tr><th scope="row">link</th><td>8.8</td><td>4.8</td><td>7.3</td></tr>
+		<tr><th scope="row">border</th><td>7.6</td><td>4.2</td><td>6.4</td></tr>
+		</tbody>
+		</table>
+
+		<p>The background of the card is translucent: its contrasts are the lowest ones, over the gradients of the page and of the panels.</p>
+
+		<p>The text of a button has a contrast of 8.8 on the button.</p>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Gradient</th><th scope="col">Variable</th><th scope="col">Colors</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">page</th><td><code>--body-bg-color</code></td><td>160deg, rgb(226, 230, 250) 0%, rgb(231, 230, 236) 55%, rgb(242, 235, 214) 100%</td></tr>
+		<tr><th scope="row">header</th><td><code>--header-bg-color</code></td><td>323deg, rgb(214, 227, 237) 0%, rgb(154, 187, 210) 100%</td></tr>
+		<tr><th scope="row">side menu</th><td><code>--nav-bg-image</code></td><td>180deg, rgb(154, 187, 210) 0%, rgb(214, 227, 237) 100%</td></tr>
+		<tr><th scope="row">footer</th><td><code>--footer-bg-color</code></td><td>to bottom, rgb(226, 230, 250) 0%, rgb(231, 230, 236) 30%, rgb(200, 200, 250) 40%, rgb(197, 209, 239) 80%, rgb(191, 230, 236) 100%</td></tr>
+		<tr><th scope="row">panel of the applications</th><td><code>--apps-panel-bg-image</code></td><td>120deg, rgb(25, 108, 140) 0%, rgb(192, 100, 229) 60%, rgb(255, 255, 186) 100%</td></tr>
+		<tr><th scope="row">panel of the links</th><td><code>--links-panel-bg-image</code></td><td>90deg, rgb(25, 108, 140) 0%, rgb(153, 229, 158) 40%, rgb(227, 239, 255) 100%</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The dark mode</h3>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Pair</th><th scope="col">Background</th><th scope="col">Text</th><th scope="col">Sample</th><th scope="col">Color</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">1. page</th><td>rgb(6, 14, 40)</td><td>rgb(226, 232, 240)</td><td style="background: rgb(6, 14, 40); color: rgb(226, 232, 240); border: 2px solid rgb(100, 120, 170)">SPPAS</td><td>navy blue</td></tr>
+		<tr><th scope="row">2. frame</th><td>rgb(15, 45, 95)</td><td>rgb(220, 232, 255)</td><td style="background: rgb(15, 45, 95); color: rgb(220, 232, 255); border: 2px solid rgb(100, 120, 170)">SPPAS</td><td>dark blue</td></tr>
+		<tr><th scope="row">3. action</th><td>rgb(205, 222, 250)</td><td>rgb(8, 25, 60)</td><td style="background: rgb(205, 222, 250); color: rgb(8, 25, 60); border: 2px solid rgb(100, 120, 170)">SPPAS</td><td>very light blue</td></tr>
+		<tr><th scope="row">4. card</th><td>rgba(8, 18, 48, 0.8)</td><td>rgb(215, 228, 255)</td><td style="background: rgba(8, 18, 48, 0.8); color: rgb(215, 228, 255); border: 2px solid rgb(100, 120, 170)">SPPAS</td><td>translucent midnight blue</td></tr>
+		</tbody>
+		</table>
+
+		<p>The links are rgb(120, 180, 240), and the border is rgb(100, 120, 170). A button which is selected, or under the pointer, has the color of the links.</p>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Contrast</th><th scope="col">on the page</th><th scope="col">on the frame</th><th scope="col">on the card</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">text of the page</th><td>15.4</td><td>10.9</td><td>10.8</td></tr>
+		<tr><th scope="row">text of the frame</th><td>15.4</td><td>10.9</td><td>10.8</td></tr>
+		<tr><th scope="row">text of the card</th><td>14.9</td><td>10.5</td><td>10.4</td></tr>
+		<tr><th scope="row">link</th><td>8.7</td><td>6.1</td><td>6.1</td></tr>
+		<tr><th scope="row">border</th><td>4.3</td><td>3.0</td><td>3.0</td></tr>
+		</tbody>
+		</table>
+
+		<p>The background of the card is translucent: its contrasts are the lowest ones, over the gradients of the page and of the panels.</p>
+
+		<p>The text of a button has a contrast of 12.6 on the button.</p>
+
+		<table>
+		<thead>
+		<tr><th scope="col">Gradient</th><th scope="col">Variable</th><th scope="col">Colors</th></tr>
+		</thead>
+		<tbody>
+		<tr><th scope="row">page</th><td><code>--body-bg-color</code></td><td>160deg, rgb(6, 14, 40) 0%, rgb(14, 38, 72) 45%, rgb(16, 52, 62) 100%</td></tr>
+		<tr><th scope="row">header</th><td><code>--header-bg-color</code></td><td>323deg, rgb(15, 45, 95) 0%, rgb(10, 25, 65) 70%, rgb(6, 14, 40) 100%</td></tr>
+		<tr><th scope="row">side menu</th><td><code>--nav-bg-image</code></td><td>180deg, rgb(6, 14, 40) 0%, rgb(12, 22, 55) 20%, rgb(15, 45, 95) 40%, rgb(35, 70, 130) 60%, rgb(25, 100, 130) 100%</td></tr>
+		<tr><th scope="row">footer</th><td><code>--footer-bg-color</code></td><td>to bottom, var(--bg-color) 0%, rgb(12, 22, 55) 30%, rgb(15, 45, 95) 50%, rgb(30, 75, 130) 70%, rgb(25, 100, 130) 100%</td></tr>
+		<tr><th scope="row">panel of the applications</th><td><code>--apps-panel-bg-image</code></td><td>120deg, rgb(15, 66, 85) 0%, rgb(117, 61, 139) 60%, rgb(172, 164, 113) 100%</td></tr>
+		<tr><th scope="row">panel of the links</th><td><code>--links-panel-bg-image</code></td><td>90deg, rgb(15, 66, 85) 0%, rgb(93, 139, 96) 40%, rgb(138, 146, 155) 100%</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the contrasts say</h3>
+
+		<ul>
+		<li>[031] is verified in the two modes. A link has a contrast of 3.0 only at the bottom of the side menu and of the footer of the dark mode, where their gradient is the lightest.</li>
+		<li>[032] is verified: the lowest contrast of a border is 3.0, on the frame and on a card of the dark mode.</li>
+		<li>[042] is verified: the four states are read on the page, on its gradient and on a card with a contrast of 4.5 at least.</li>
+		<li>[033] asks for a color of its own because the outline of Whakerexa is hardly seen on the page of the light mode.</li>
+		</ul>
+
+	</section>
+
+</section>
+
+
+<!-- ====================== VARIABLES ============================== -->
+
+
+<section class="ssection">
+<h2>What the theme gives to each variable</h2>
+
+	<p>
+		The groups are the ones of the contract of Whakerexa, in
+		<a href="../whakerexa/docs/css-variables.html">css-variables.html</a>: each one is answered
+		whole, in the two modes. The table is the same in both, since only the pairs change, except for what is said below.
+	</p>
+
+	<table>
+	<thead>
+	<tr><th scope="col">Group</th><th scope="col">Background</th><th scope="col">Text</th></tr>
+	</thead>
+	<tbody>
+	<tr><th scope="row">page: <code>--body-bg-color</code>, <code>--bg-color</code>, <code>--fg-color</code></th><td>a gradient; <code>--bg-color</code> is transparent, so that it is seen</td><td>page</td></tr>
+	<tr><th scope="row">page: <code>--bg-color-alt</code>, <code>--fg-color-alt</code></th><td>frame</td><td>frame</td></tr>
+	<tr><th scope="row">header, footer</th><td>a gradient</td><td>frame</td></tr>
+	<tr><th scope="row">nav</th><td>frame, under the gradient of <code>--nav-bg-image</code></td><td>frame</td></tr>
+	<tr><th scope="row">buttons</th><td>action; under the pointer, the text of the frame in the light mode, and the color of the links in the dark one</td><td>action</td></tr>
+	<tr><th scope="row">accents: <code>--a-color</code>, <code>--li-color</code></th><td></td><td>the color of the links</td></tr>
+	<tr><th scope="row">headings: <code>--h1-color</code>, <code>--h2-color</code></th><td></td><td>page</td></tr>
+	<tr><th scope="row">headings: <code>--h3-color</code> to <code>--h6-color</code></th><td></td><td>the color of the links</td></tr>
+	<tr><th scope="row">table: cells</th><td>page; card for one row out of two</td><td>page</td></tr>
+	<tr><th scope="row">table: head and caption</th><td>frame</td><td>frame</td></tr>
+	<tr><th scope="row">card, dialog, blockquote</th><td>card</td><td>card</td></tr>
+	<tr><th scope="row">panels: <code>--panel-bg-color</code>, <code>--panel-bg-color-alt</code></th><td>page</td><td></td></tr>
+	<tr><th scope="row">fields: <code>--inputs-bg-color</code></th><td>page</td><td></td></tr>
+	<tr><th scope="row">progress</th><td>frame</td><td>the color of the links</td></tr>
+	<tr><th scope="row">legend of a fieldset</th><td>frame</td><td>frame</td></tr>
+	<tr><th scope="row">custom pair</th><td><code>--custom-color2</code>: frame</td><td><code>--custom-color1</code>: frame</td></tr>
+	<tr><th scope="row">borders, and the border of a blockquote</th><td colspan="2">the border of the mode</td></tr>
+	<tr><th scope="row"><code>--img-bg-color</code></th><td colspan="2">transparent in the light mode; the value of Whakerexa in the dark one</td></tr>
+	<tr><th scope="row"><code>--outline-color</code></th><td colspan="2">the color of the links</td></tr>
+	</tbody>
+	</table>
+
+	<p>The variables <code>main_swapp.css</code> declares are answered with the same pairs:</p>
+
+	<table>
+	<thead>
+	<tr><th scope="col">Variable</th><th scope="col">Value</th></tr>
+	</thead>
+	<tbody>
+	<tr><th scope="row"><code>--nav-item-bg-color</code></th><td>transparent in the light mode; rgba(255, 255, 255, 0.05) in the dark one</td></tr>
+	<tr><th scope="row"><code>--nav-item-bg-color-hover</code></th><td>the background of the card in the light mode; rgba(255, 255, 255, 0.12) in the dark one</td></tr>
+	<tr><th scope="row"><code>--nav-item-bg-color-current</code></th><td>the color of the links in the light mode; rgba(255, 255, 255, 0.18) in the dark one</td></tr>
+	<tr><th scope="row"><code>--nav-item-fg-color-current</code></th><td>the background of the page in the light mode; the text of the menu in the dark one</td></tr>
+	<tr><th scope="row"><code>--nav-bg-image</code></th><td>a gradient</td></tr>
+	<tr><th scope="row"><code>--apps-panel-bg-image</code>, <code>--links-panel-bg-image</code></th><td>a gradient</td></tr>
+	<tr><th scope="row"><code>--app-bg-image</code></th><td>the background of the card</td></tr>
+	</tbody>
+	</table>
+
+</section>
+
+
+<!-- ====================== GAPS =================================== -->
+
+
+<section class="ssection">
+<h2>What is out of the rules today</h2>
+
+	<table>
+	<thead>
+	<tr><th scope="col">Stylesheet</th><th scope="col">What is out of the rules</th><th scope="col">What it becomes</th></tr>
+	</thead>
+	<tbody>
+	<tr><th scope="row"><code>app_setup.css</code></th><td>29 colors: the steps, the fieldset, the captions, the disabled lists, the button which installs, the scrollbar</td><td>the variables of the same role: a step is a button, the fieldset is a card</td></tr>
+	<tr><th scope="row"><code>main_swapp.css</code></th><td>the numbers of the table of contents of a page, what covers the page behind the exit dialog, and the text of a button of a dialog when the theme gives none</td><td>the action pair for the numbers; the two others are to be decided</td></tr>
+	<tr><th scope="row"><code>page_menu.css</code></th><td>1 color</td><td>a variable of the same role</td></tr>
+	<tr><th scope="row"><code>errors.css</code></th><td>33 colors</td><td>nothing: an error page receives this stylesheet alone, and no theme</td></tr>
+	</tbody>
+	</table>
+
+</section>
+
+
+<!-- ====================== VERIFICATION =========================== -->
+
+
+<section class="ssection">
+<h2>What the tests verify</h2>
+
+	<p>
+		<code>tests/swapp/test_stylesheets.py</code> already verifies that a variable has a value
+		whatever the theme is, and that the theme answers whole groups. It also verifies that:
+	</p>
+
+	<ul>
+	<li>no stylesheet reads a pair, except the theme [022];</li>
+	<li>the texts and the links are readable where they are written, in the two modes [031];</li>
+	<li>the border and the outline are seen on the page, the frame and the card, in the two modes [032] [033].</li>
+	</ul>
+
+	<p>
+		It does not verify yet that no other stylesheet writes a color [051]: the ones listed
+		above still do.
+	</p>
+
+</section>
+
+</section>
+
+
+<!-- ====================== ANNEXES ================================ -->
+
+
+<section class="chapter">
+<h1>Annexes</h1>
+
+<!-- =============================================================== -->
+
+	<section>
+	<h2>Annex: Legal notices</h2>
+
+	<ul>
+		<li>Author: Brigitte Bigi</li>
+		<li>Document License: GNU Free Documentation License (GFDL) 1.3</li>
+		<li>Copyright (C) 2026 Brigitte Bigi, CNRS</li>
+		<li>Creation Date: 2026-12-24</li>
+		<li>Last update: 2026-12-24</li>
+	</ul>
+
+	</section>
+
+</section>
+
+</main>
+
+
+
+<script>
+	function bootPage(wexa) {
+		const book = new wexa.Book("main-content");
+		book.fillTable();
+	}
+</script>
+
+<script src="../whakerexa/wexa_statics/js/wexa.loader.js"
+        data-base="../whakerexa/wexa_statics/"
+        data-extras="js/extras/book.js"></script>
+
+</body>
+</html>
