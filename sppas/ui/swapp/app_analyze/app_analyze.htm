@@ -160,7 +160,7 @@
 					</ul>
 				</li>
 				<li>The user can go back to no chosen tier at all.</li>
-				<li>The user finds the tiers they had chosen when they open a saved file again.</li>
+				<li>The tiers the user had chosen are restored when they open a saved file again.</li>
 				<li>The user can see the annotations of the chosen tiers: where each one is in time, its labels, their number and their type, its identifier and its metadata.</li>
 				<li>The user can filter the annotations of the chosen tiers, on their own properties or
 				on their time relation with the annotations of a tier of the same file.</li>
@@ -460,7 +460,7 @@
 			<li>[302] The user can choose, in all the opened files, the tiers whose name matches a
 			pattern.</li>
 			<li>[303] The user can go back to no chosen tier at all.</li>
-			<li>[304] The user finds the tiers they had chosen when they open a saved file again.</li>
+			<li>[304] The tiers the user had chosen are restored when they open a saved file again.</li>
 			</ul>
 
 			<h5>[400] Filtering the annotations</h5>
@@ -588,7 +588,7 @@
 
 			<ul>
 			<li><b>Opening</b> — [101] to [103]; [901], [902], [907], [909].</li>
-			<li><b>Viewing</b> — [201] to [207]; [909].</li>
+			<li><b>Viewing</b> — [201] to [207]; [901], [909].</li>
 			<li><b>Choice of the tiers</b> — [301] to [304]; [909].</li>
 			<li><b>Filtering</b> — [401] to [403]; [901], [903], [905], [909].</li>
 			<li><b>Statistics</b> — [501] to [503]; [901], [909].</li>
@@ -698,8 +698,8 @@
 			[802], [803]; the question asked before saving a file that would lose something, with what
 			would be lost and the format in which nothing would be [910]; the question asked before
 			replacing a file that other software modified [911].</li>
-			<li><b>F30. Opening, Filtering, Statistics, Preparation of the tiers, Description of the
-			files, Creation and saving &rarr; A1</b> — the progress of an operation on several files
+			<li><b>F30. Opening, Viewing, Filtering, Statistics, Preparation of the tiers, Description
+			of the files, Creation and saving &rarr; A1</b> — the progress of an operation on several files
 			[901].</li>
 			<li><b>F31. Filtering, Preparation of the tiers, Description of the files, Creation and
 			saving &rarr; A1</b> — the files that contain unsaved changes [905].</li>
@@ -937,8 +937,8 @@
 
 			<p>
 				<b>What the user asks for is done in all the chosen tiers</b>, in all the
-				opened files (D16). The treatments that work on several files emit their
-				progress, with F30 [901].
+				opened files (D16). The long treatments emit their progress, with F30
+				[901].
 			</p>
 
 			<p>
@@ -1091,7 +1091,7 @@
 				identifier, and its metadata (R13).</li>
 				</ul>
 			</li>
-			<li><strong>Emission</strong>: F23; F23, what could not be done, and why
+			<li><strong>Emission</strong>: F30 [901]; F23; F23, what could not be done, and why
 			[909].</li>
 			</ul>
 
@@ -1876,7 +1876,7 @@
 			<tr><td>PF1 (T01)</td><td>Open annotated files</td><td>E1</td><td>the user</td><td>the server; online, the files come from the machine of the user (RO2)</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
 			<tr><td>PF2 (T02)</td><td>Close the files</td><td>E2</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF3 (T03)</td><td>See what an opened file contains</td><td>E3</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
-			<tr><td>PF4 (T04)</td><td>See the annotations of the chosen tiers</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
+			<tr><td>PF4 (T04)</td><td>See the annotations of the chosen tiers</td><td>E4</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>automated: a long process, followed by its progress [901]</td></tr>
 			<tr><td>PF5 (T05)</td><td>Choose a tier</td><td>E5</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF6 (T06)</td><td>Choose the tiers whose name matches a pattern</td><td>E6</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
 			<tr><td>PF7 (T07)</td><td>Choose no tier at all</td><td>E7</td><td>the user</td><td>the server</td><td>whenever the user asks</td><td>conversational</td></tr>
@@ -1941,10 +1941,12 @@
 		<li><b>RO4</b> — Locally and online, the procedures and the needs are the same, except
 		[911], which is needed only locally. Three things differ: how the files are given (RO2), how
 		they are saved (RO3), and how long they stay (RO5).</li>
-		<li><b>RO5</b> — Locally, the opened files stay until the user closes them. Online, they
-		stay on the server for a limited time after the last request. The page says until when,
-		warns the user before the end, and lets them keep the files longer. After the end, the
-		opened files and their unsaved changes are lost, and the user is told so.</li>
+		<li><b>RO5</b> — Locally, the opened files stay until the user closes them, or closes sppas.
+		Online, they stay on the server for a limited time after the last request. The page says
+		until when, warns the user before the end, and lets them keep the files longer. After the
+		end, the opened files and their unsaved changes are lost, and the user is told so. As long
+		as the files stay, the page is restored when the user comes back to it or reloads it, with
+		the opened files and their unsaved changes.</li>
 		<li><b>RO6</b> — During a long process, the page shows its progress [901], and nothing else
 		can be started.</li>
 		<li><b>RO7</b> — Every rule is applied on the server, where A2, A3 and A4 are too. The page
@@ -1985,7 +1987,7 @@
 			<tr><td>C2</td><td>Analyze selects, counts and measures. Deciding what is worth comparing, and what the results mean, remains the user's work.</td><td>Problem statement and objectives</td></tr>
 			<tr><td>C3</td><td>Nothing requires the user to write a program. A pattern is never required: the tiers can also be chosen one by one.</td><td>Problem statement and objectives, [301], [302]</td></tr>
 			<tr><td>C4</td><td>What the user asks for is done in all the chosen tiers, in all the opened files. When no tier is chosen, nothing is done. Only the metadata are modified for each chosen tier separately.</td><td>D16, T04, T08 to T10, T12 to T15, T18 to T21, T25 to T29</td></tr>
-			<tr><td>C5</td><td>The choice of the tiers belongs to the user. It is saved with the file, and found again when the file is opened; a pasted tier stays chosen; a filtered tier and a duplicate are not. Choosing a tier or selecting a file is never an unsaved change, but a file in which nothing else has changed can be saved.</td><td>D16, D18, D20, [304], T01, T05 to T07, T08, T09, T13, T16, T17, T34</td></tr>
+			<tr><td>C5</td><td>The choice of the tiers belongs to the user. It is saved with the file, and restored when the file is opened; a pasted tier stays chosen; a filtered tier and a duplicate are not. Choosing a tier or selecting a file is never an unsaved change, but a file in which nothing else has changed can be saved.</td><td>D16, D18, D20, [304], T01, T05 to T07, T08, T09, T13, T16, T17, T34</td></tr>
 			<tr><td>C6</td><td>The tiers are shown in the order of the file. A tier that a treatment creates takes the last rank; a tier moves up or down by one rank at a time.</td><td>[201], [606], T03, T08, T09, T13, T17, T18</td></tr>
 			<tr><td>C7</td><td>What describes a tier, and the tags missing from its controlled vocabulary, are always those of the opened file as it is now.</td><td>[202], [207], T03</td></tr>
 			<tr><td>C8</td><td>The treatments change the opened files, and only saving writes the annotated files. A file closed without being saved leaves its annotated file as it was.</td><td>D18, RO1, T02, T34</td></tr>
@@ -2014,7 +2016,7 @@
 			<tr><td>C31</td><td>Online, two files of the same name cannot be opened together: the second one is refused, and the user is told why.</td><td>[902], RO2, T01</td></tr>
 			<tr><td>C32</td><td>Locally, a file is saved where it is. The user chooses the folder and the name of a created file when they create it, and it never replaces a file that is already there. They choose those of a file saved as .xra or of the statistics when they save them: a file that is already there is replaced only if they confirm. Online, saving is a download, and only one for several files.</td><td>[503], [801] to [803], RO3, T11, T33, T34</td></tr>
 			<tr><td>C33</td><td>Locally and online, the procedures are the same.</td><td>RO4</td></tr>
-			<tr><td>C34</td><td>Locally, an opened file stays until the user closes it. Online, the page says until when the files stay, warns the user before the end, and lets them keep the files longer.</td><td>RO5</td></tr>
+			<tr><td>C34</td><td>Locally, an opened file stays until the user closes it, or closes sppas. Online, the page says until when the files stay, warns the user before the end, and lets them keep the files longer. The page is restored when the user comes back to it or reloads it, with the opened files and their unsaved changes.</td><td>RO5</td></tr>
 			<tr><td>C35</td><td>During a long process, the page shows its progress, and nothing else can be started.</td><td>[901], RO6</td></tr>
 			<tr><td>C36</td><td>Every rule is applied on the server; the page computes nothing.</td><td>RO7</td></tr>
 			<tr><td>C37</td><td>A controlled vocabulary or a hierarchy is created only in a file whose format holds it. The format of a file is therefore known as soon as it is created.</td><td>[702], [706], [708], [801], F12, F13, T23, T28, T31, T33</td></tr>
@@ -2178,7 +2180,7 @@
 			<tr><td>the section of a file</td><td>the same section, with the metadata of the file and those of each tier</td><td>See the metadata</td><td>PF3</td><td>[203], C7</td></tr>
 			<tr><td>the section of a file</td><td>the same section, with the controlled vocabularies, the tiers that use them, and the tags missing from them</td><td>See the controlled vocabularies</td><td>PF3</td><td>[204], [207], C7, C12</td></tr>
 			<tr><td>the section of a file</td><td>the same section, with the parent of each tier and the type of their link</td><td>See the hierarchy</td><td>PF3</td><td>[205], C7, C15</td></tr>
-			<tr><td>the action bar</td><td>a dialog, with the annotations of the chosen tiers, and what describes each annotation</td><td>See the annotations</td><td>PF4</td><td>[206], C4, C30</td></tr>
+			<tr><td>the action bar</td><td>a dialog, with the annotations of the chosen tiers, and what describes each annotation</td><td>See the annotations</td><td>PF4</td><td>[206], [901], C4, C30</td></tr>
 		</tbody>
 		</table>
 
@@ -2342,6 +2344,11 @@
 		</p>
 
 		<p>
+		<b>When the user comes back to the page</b>, or reloads it, the page is restored, with the
+		opened files and their unsaved changes (C34).
+		</p>
+
+		<p>
 		<b>During a long process</b>, the page shows only its progress [901], and nothing else can
 		be started (C35).
 		</p>
@@ -2355,5 +2362,2157 @@
 	</section>
 
 </section>
+
+
+<!-- ====================== PHYSICAL LEVEL ========================= -->
+
+<section class="ssection">
+<h2>Physical level</h2>
+
+<!-- =============================================================== -->
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.11 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where each table stands</h3>
+
+		<p>
+		There is no database. The server holds nothing in memory between two requests: the tables
+		are in files of the deposit folder of the user (C28), and the page transmits the name of
+		this folder with every request.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">File</th><th scope="col">What it holds</th><th scope="col">Written by</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>analyze-index.json</td><td>The name of the long process whose result was not shown yet, if there is one, and the opened files, in the order of the page. For each one: the view its section shows, and whether it is reduced; its number, its name, its folder locally, whether it is selected, whether it contains unsaved changes, its fingerprint, its metadata, its tiers in the order of their ranks (identifier, name, chosen, controlled vocabulary, parent, type of the link), the names of its controlled vocabularies, and the tiers and the selection that were last saved</td><td>every procedure that changes something</td></tr>
+			<tr><td>analyze-file-<i>n</i>.xra.z</td><td>The content of the opened file number <i>n</i>, whole: a compressed .xra</td><td>PF1, PF8, PF9, PF12, PF13, PF15, PF17 to PF21, PF23 to PF33</td></tr>
+			<tr><td>analyze-clipboard-<i>n</i>.xra.z</td><td>The tiers of the clipboard that come from the file number <i>n</i>, with their controlled vocabularies and their links. One file per file of origin: in a single one, sppas would add a number to the tiers of the same name</td><td>PF14, PF15</td></tr>
+			<tr><td>analyze-result.json</td><td>What the last long process gave: its result or its question, the annotations to show, or the statistics that are shown</td><td>the long processes</td></tr>
+		</tbody>
+		</table>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Table</th><th scope="col">Where it stands</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>OPENED FILE</td><td>The index. The format is the extension of the name</td></tr>
+			<tr><td>METADATA OF A FILE</td><td>The index. They are given back to the content when the file is saved</td></tr>
+			<tr><td>TIER</td><td>The content of its file. The column chosen is only in the index; the identifier, the name, the rank, the vocabulary, the parent and the type of the link are in both</td></tr>
+			<tr><td>METADATA OF A TIER, CONTROLLED VOCABULARY, TAG, TAG OF A CONTROLLED VOCABULARY, ANNOTATION, METADATA OF AN ANNOTATION, LOCALIZATION, POINT IN TIME, LABEL, TAG OF A LABEL</td><td>The content of the file of the tier. The index repeats the names of the controlled vocabularies</td></tr>
+			<tr><td>The clipboard</td><td>Its own files. They stay when the files the tiers come from are closed (C22)</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		The content of a file is held as .xra whatever the format of the annotated file, because it
+		is the format of sppas that keeps the controlled vocabularies, the hierarchy, the
+		alternatives with their scores, and the metadata. It is compressed: a .xra is almost four
+		times larger than the same tiers in a TextGrid, and the deposit refuses, online, a file over
+		a given size. Without it, a file accepted when it is sent could not be held.
+		</p>
+
+		<p>
+		<b>Why an index.</b> Reading the content of a large file takes about a second. Choosing a
+		tier, selecting a file, and saying which actions are enabled need only names: they read the
+		index, and no content. The index repeats, for each tier, its name, its controlled vocabulary
+		and its parent, which are in the content too. The same operation writes both, so that they
+		always say the same thing. What describes a tier is not in the index: it is computed from
+		the content each time it is shown (C7).
+		</p>
+
+		<p>
+		<b>The annotated files.</b> Locally, they stay where they are: PF1 reads them, and only PF34
+		writes them (C8). Online, those the user sends are in the same deposit folder, given by the
+		files service. The names of the four kinds of files above start with "analyze-": a file sent
+		under one of these names is refused, and the user is told why [902].
+		</p>
+
+		<p>
+		<b>The fingerprint.</b> It is computed from the bytes of the annotated file when it is
+		opened, and again each time it is saved. Before saving, the one of the file on the disk is
+		compared with it: when they differ, other software modified the file [911]. A date would not
+		be enough: copying a file changes its date and not its content.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.12 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Operational model of treatments</h3>
+
+		<p>
+		One request is one unit of treatment. A long process is one unit too: a request starts it,
+		and the page asks for its progress until its end [901]. It treats the files one after
+		another, and writes the content and the index of a file before the next one: when it fails
+		for a file, this file stays as it was, and the others are treated (C25).
+		</p>
+
+		<p>
+		<b>A question comes before anything is written.</b> A procedure that would lose something
+		first looks for what would be lost. When it finds something and the user has not answered,
+		it writes nothing, and its result is the question. The answer starts the same procedure
+		again, with this answer (C24). Looking for it can be long: for PF21 and PF34, contents have
+		to be read. The question is therefore the result of the long process, as anything else it
+		gives.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">PF</th><th scope="col">The tasks, in order</th><th scope="col">What cannot be half done</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1, long</td><td>Ask the files service for the files; for each one that is not opened: read it with sppas; choose the tiers and select the file as they were when it was saved; compute its fingerprint; write its content and its index</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF2</td><td>Look for unsaved changes; ask the question for these files, or remove the content of the files, then their place in the index</td><td>The index and the contents it names</td></tr>
+			<tr><td>PF3</td><td>Write in the index the view that is asked for, or that the section is reduced; unless it is, read the content of the file, and compute what describes its tiers, or the missing tags</td><td>The index</td></tr>
+			<tr><td>PF4, long</td><td>For each file that has chosen tiers: read its content; give the annotations of these tiers</td><td>&mdash;</td></tr>
+			<tr><td>PF5</td><td>Read the index; change the choice of the tier; write the index</td><td>The index</td></tr>
+			<tr><td>PF6</td><td>Read the index; compare the name of each tier with the pattern; write the index</td><td>The index</td></tr>
+			<tr><td>PF7</td><td>Read the index; no longer choose any tier; write the index</td><td>The index</td></tr>
+			<tr><td>PF8, long</td><td>For each file that has chosen tiers: read its content; give each chosen tier to the filters service; add the filtered tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF9, long</td><td>For each file that has chosen tiers: read its content; find the tier to compare with, by its name; give both tiers to the filters service; add the filtered tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF10, long</td><td>For each file that has chosen tiers: read its content; give these tiers to the stats service; hold the statistics as the result</td><td>&mdash;</td></tr>
+			<tr><td>PF11</td><td>Read the statistics that are shown; look for a file of this name; ask the question, or write the statistics; online, give their address</td><td>The file of the statistics</td></tr>
+			<tr><td>PF12, long</td><td>For each file that has chosen tiers: read its content; rename each chosen tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF13, long</td><td>For each file that has chosen tiers: read its content; copy each chosen tier, with a new identifier; write in its metadata which tier it comes from; add it; link the duplicates as the originals are; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF14, long</td><td>For each file that has chosen tiers: read its content; write these tiers in the clipboard, with their links; then remove what the clipboard held</td><td>The clipboard: it holds all the chosen tiers, or what it held before</td></tr>
+			<tr><td>PF15, long</td><td>Look in the index for the links that would disappear; ask the question, or do the tasks of PF14, then those of PF19</td><td>The clipboard first, then the content and the index of a file</td></tr>
+			<tr><td>PF16</td><td>Read the index; change the selection of the file; write the index</td><td>The index</td></tr>
+			<tr><td>PF17, long</td><td>Read the clipboard; for each selected file: read its content; add a copy of each tier, with its controlled vocabulary; choose it; link those that are linked in the clipboard; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF18</td><td>For each file that has chosen tiers: read its content; move each chosen tier by one rank, starting with the one that goes first; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF19, long</td><td>Look in the index for the links that would disappear; ask the question, with the tiers and these links, or, for each file that has chosen tiers: read its content; remove these tiers; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF20, long</td><td>For each file that has chosen tiers: read its content; change the metadata of each chosen tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF21, long</td><td>For each file that has chosen tiers: read its content; set the radius of each one, without writing it; have sppas verify its links. When some are no longer valid, ask the question; otherwise, or when the user has answered yes, for each of these files: set the radius; remove these links; write its content and its index; count what was done</td><td>The content and the index of a file; the radius of all the points of a tier</td></tr>
+			<tr><td>PF22</td><td>Read the metadata of the file in the index; change them; write the index</td><td>The index</td></tr>
+			<tr><td>PF23</td><td>Read the content of the file; have sppas create the controlled vocabulary, empty or from the tier; write its content and its index</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF24</td><td>Read the content of the file; change the description; write its content and its index</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF25, long</td><td>For each file that has chosen tiers: read its content; add the tag to the controlled vocabulary of each chosen tier, once when several tiers share it; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF26, long</td><td>For each file that has chosen tiers: read its content; remove the tag from the controlled vocabulary of each chosen tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF27, long</td><td>For each file that has chosen tiers: read its content; change the description of the tag in the controlled vocabulary of each chosen tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF28, long</td><td>Read the controlled vocabulary; for each file that has chosen tiers: read its content; add the controlled vocabulary if the file is another one; associate it with each chosen tier; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF29, long</td><td>For each file that has chosen tiers: read its content; dissociate each chosen tier that uses a controlled vocabulary of this name; write its content and its index; count what was done</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF30</td><td>Ask the question, with the tiers that use the controlled vocabulary, or read the content of the file, remove the controlled vocabulary, and write its content and its index</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF31</td><td>Read the content of the file; have sppas link the two tiers; write its content and its index</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF32</td><td>Read the content of the file; remove the link; write its content and its index</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF33</td><td>Verify that the name is neither the one of an opened file nor of a file already there; have sppas create an empty file of this format; write its content and its index, with unsaved changes</td><td>The content and the index of a file</td></tr>
+			<tr><td>PF34, long</td><td>For each file to save: read its content; ask sppas what its format would lose; locally, compare its fingerprint; look for a .xra already there. Ask the questions, all together, or, for each file: write the annotated file; compute its fingerprint; write its index. Online, give the address of the file, or of all of them</td><td>An annotated file: it is written beside, then takes the place of the former one</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.13 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Restoring the page</h3>
+
+		<p>
+		The user can go to another page, reload this one, or come back to it later: the page is
+		restored, with the opened files, their unsaved changes, the chosen tiers, the selected
+		files, the view of each section, and the clipboard. Nothing is asked when the page is left,
+		because nothing is lost. All of this is in the deposit folder (RO1): the server restores the
+		page from it.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Where</th><th scope="col">How the deposit folder is found</th><th scope="col">Until when</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Locally</td><td>The server looks for the deposit folder that holds analyze-index.json. There is one user, and one such folder: the user can even close the tab and open Analyze again</td><td>Until sppas is closed: the deposit folders of a run are put in the trash when the next one starts</td></tr>
+			<tr><td>Online</td><td>The address of the page names it, in the parameter swapp_analyze. The other pages of swapp pass this parameter on, as they do for what the user chose for the look of the page. The server never looks for a folder that the address does not name: it would be the one of another user (C28)</td><td>Until the end of the deposit folder (RO5). It is not kept while the user is on another page</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		Online, the page is therefore restored when the user comes from another page of swapp. An
+		address typed without this parameter gives the empty page, and whoever is given the whole
+		address opens the same files.
+		</p>
+
+		<p>
+		<b>When a long process goes.</b> Its name is in the index from its start until its result
+		has been shown. When the page is asked for again meanwhile, it shows the progress of this
+		process, and nothing else can be started (C35); when the process has ended, the page shows
+		its result, or its question.
+		</p>
+
+		<p>
+		<b>When the folder is not found.</b> If the address names a folder that no longer exists,
+		the user is told that the files and their unsaved changes are lost (RO5). If it names none,
+		the page is the empty one.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.14 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Where the code goes</h3>
+
+		<p>
+		In sppas/ui/swapp/app_analyze/. The classes of the model that treat the needs are those of
+		the eight domains: one module per domain.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Module</th><th scope="col">What it does</th><th scope="col">Procedure</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>app_analyze.py</td><td>Says the name, the icon and the page of the application</td><td>all</td></tr>
+			<tr><td>analyze_maker.py</td><td>Receives a request, and gives the response</td><td>all</td></tr>
+			<tr><td>analyze_controller.py</td><td>Has the model do what is asked, and the view show it</td><td>all</td></tr>
+			<tr><td>analyze_record.py</td><td>Holds what one request transmits, and what the next one needs</td><td>all</td></tr>
+			<tr><td>analyze_model.py</td><td>Gives what is asked to the class of the domain</td><td>all</td></tr>
+			<tr><td>analyze_index.py</td><td>Holds what the index says of the opened files</td><td>all</td></tr>
+			<tr><td>analyze_folder.py</td><td>Reads and writes the files of the deposit folder</td><td>all</td></tr>
+			<tr><td>analyze_provision.py</td><td>Calls the files service</td><td>PF1, PF2, PF11, PF33, PF34</td></tr>
+			<tr><td>analyze_result.py</td><td>Holds what was done, what could not be, and the questions</td><td>all</td></tr>
+			<tr><td>analyze_opening.py</td><td>Opening</td><td>PF1, PF2</td></tr>
+			<tr><td>analyze_viewing.py</td><td>Viewing</td><td>PF3, PF4</td></tr>
+			<tr><td>analyze_choice.py</td><td>Choice of the tiers</td><td>PF5 to PF7</td></tr>
+			<tr><td>analyze_filtering.py</td><td>Filtering</td><td>PF8, PF9</td></tr>
+			<tr><td>analyze_statistics.py</td><td>Statistics</td><td>PF10, PF11</td></tr>
+			<tr><td>analyze_preparation.py</td><td>Preparation of the tiers</td><td>PF12 to PF21</td></tr>
+			<tr><td>analyze_description.py</td><td>Description of the files</td><td>PF22 to PF32</td></tr>
+			<tr><td>analyze_saving.py</td><td>Creation and saving</td><td>PF33, PF34</td></tr>
+			<tr><td>analyze_view.py</td><td>Builds the page, or a part of it</td><td>all</td></tr>
+			<tr><td>analyze_panels.py</td><td>The sections, the action bar, the forms and the dialogs</td><td>all</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		The script is statics/js/analyze_manager.js. Analyze is registered in swapp_core/swapps.py.
+		</p>
+
+		<h4>What each part promises</h4>
+
+		<ul>
+		<li><b>analyze_folder.py</b> is the only module that knows the files of the deposit folder.
+		A content and its index are written together: when one of them cannot be, the former ones
+		are put back.</li>
+		<li><b>analyze_provision.py</b> is the only module that calls the files service. An
+		annotated file is locked when it is opened, and released when it is closed.</li>
+		<li><b>The modules of the domains</b> call sppas, and add no rule. None of them calls
+		another domain, except analyze_preparation.py for the groups of metadata, which it asks of
+		analyze_description.py.</li>
+		<li><b>analyze_panels.py</b> gives every field a label, every table its headers, and every
+		button a name that says what it acts on (C38).</li>
+		</ul>
+
+		<h4>What sppas provides</h4>
+
+		<p>
+		The operations of sppas/src/anndata that are used. Analyze calls them, and shows what they
+		refuse (C20).
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">What is asked of it</th><th scope="col">Procedure</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>sppasTrsRW</td><td>read(), write(), extensions_out(), create_trs_from_extension()</td><td>PF1, PF33, PF34</td></tr>
+			<tr><td>sppasXRA</td><td>read() and write() of the contents of the deposit folder</td><td>all those that read or write a content</td></tr>
+			<tr><td>sppasBaseIO</td><td>ctrl_vocab_support(), hierarchy_support(), metadata_support(), radius_support(), alternative_localization_support(), alternative_tag_support(), unsupported_entries()</td><td>PF23, PF28, PF31, PF34</td></tr>
+			<tr><td>sppasTranscription</td><td>get_tier_list(), get_tier_from_id(), find(), append(), pop(), get_tier_index_id(), set_tier_index_id(), get_ctrl_vocab_list(), get_ctrl_vocab_from_name(), add_ctrl_vocab(), add_tier_ctrl_vocab(), remove_ctrl_vocab(), add_hierarchy_link(), get_hierarchy()</td><td>PF3, PF8, PF9, PF13 to PF15, PF17 to PF19, PF23, PF28, PF30, PF31</td></tr>
+			<tr><td>sppasHierarchy</td><td>get_parent(), get_children(), get_hierarchy_type(), validate_time_alignment(), validate_time_association(), remove_child()</td><td>PF3, PF13 to PF15, PF17, PF19, PF21, PF31, PF32</td></tr>
+			<tr><td>sppasTier</td><td>copy(), gen_id(), set_name(), set_radius(), set_ctrl_vocab(), create_ctrl_vocab(), get_labels_type(), get_nb_filled_labels(), get_first_point(), get_last_point()</td><td>PF3, PF4, PF12, PF13, PF17, PF21, PF23, PF28, PF29</td></tr>
+			<tr><td>sppasCtrlVocab</td><td>contains(), add(), remove(), set_description(), get_tag_description(), set_tag_description()</td><td>PF3, PF23 to PF27</td></tr>
+			<tr><td>sppasMetaData</td><td>get_meta_keys(), get_meta(), set_meta(), pop_meta(), add_annotator_metadata(), add_project_metadata(), add_language_metadata(), add_software_metadata(), add_license_metadata()</td><td>PF1, PF3, PF13, PF20, PF22, PF34</td></tr>
+		</tbody>
+		</table>
+
+		<h4>What the services provide</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Service</th><th scope="col">What is asked of it</th><th scope="col">Procedure</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>deposit</td><td>The deposit folder of the user, its files, the address of a file to download, and until when it stays</td><td>all</td></tr>
+			<tr><td>files</td><td>The files to open; the folder in which a file is written locally; locking and releasing a file; the address of one file or of several</td><td>PF1, PF2, PF11, PF33, PF34</td></tr>
+			<tr><td>process</td><td>Performing a long process, and showing its progress</td><td>PF1, PF4, PF8, PF9, PF10, PF12, PF13, PF14, PF15, PF17, PF19, PF20, PF21, PF25, PF26, PF27, PF28, PF29, PF34</td></tr>
+			<tr><td>filters</td><td>swappFiltersManager for the form, and swappFilterTier for each tier</td><td>PF8, PF9</td></tr>
+			<tr><td>stats</td><td>What can be set, the statistics of the tiers it is given, and what is saved of them. The dossier of this service names its operations</td><td>PF10, PF11</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.15 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Implementation model: model, view, controller</h3>
+
+		<ul>
+		<li><b>The model</b> reads and writes the files of the deposit folder, and calls sppas and
+		the services. It knows nothing of the page.</li>
+		<li><b>The view</b> builds the page, or a part of it, from what it is given. It asks nothing
+		of the model, and decides nothing.</li>
+		<li><b>The controller</b> reads what a request transmits, has the model do it, and gives the
+		view what is to be shown.</li>
+		</ul>
+
+		<p>
+		<b>What receives a request.</b> The response of Analyze derives from the common response of
+		swapp, which answers by itself the help, the progress of a long process, the time left of
+		the deposit folder, and the exit. It gives the other requests to the controller.
+		</p>
+
+		<p>
+		<b>Two kinds of answers.</b> The first request, the return to the page, the return from the
+		help, and the files that the files service hands are answered with the whole page. All the
+		actions are answered with what they changed only: the sections of the files concerned, the
+		action bar, a form, or a dialog. The page is not reloaded, and the script puts each part in
+		its place.
+		</p>
+
+		<p>
+		<b>A long process is answered twice</b>: when it starts, with the dialog of the progress;
+		when it has ended, with what it gave, which is a result or a question.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">PF</th><th scope="col">Transmitted, with the task and the record</th><th scope="col">Preconditions, verified on the server</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1</td><td>the files, handed by the files service</td><td>none</td></tr>
+			<tr><td>PF2</td><td>the file, or none for all of them; the answers</td><td>a file is opened</td></tr>
+			<tr><td>PF3</td><td>the file, the view asked for, reduced or not</td><td>the file is opened</td></tr>
+			<tr><td>PF4</td><td>nothing else</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF5</td><td>the file, the tier, chosen or not</td><td>the file is opened, and has this tier</td></tr>
+			<tr><td>PF6</td><td>the pattern</td><td>a file is opened; the pattern is a regular expression</td></tr>
+			<tr><td>PF7</td><td>nothing else</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF8</td><td>what the filters service transmits</td><td>at least one tier is chosen; the filters are ready</td></tr>
+			<tr><td>PF9</td><td>what the filters service transmits; the name of the tier to compare with</td><td>at least one tier is chosen; the filters are ready</td></tr>
+			<tr><td>PF10</td><td>what the stats service transmits; all together or tier by tier</td><td>at least one tier is chosen; the statistics are set</td></tr>
+			<tr><td>PF11</td><td>locally, the folder; the name, the encoding; the answers</td><td>the statistics are shown</td></tr>
+			<tr><td>PF12</td><td>the name</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF13</td><td>nothing else</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF14</td><td>nothing else</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF15</td><td>the answers</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF16</td><td>the file, selected or not</td><td>the file is opened</td></tr>
+			<tr><td>PF17</td><td>nothing else</td><td>the clipboard holds a tier; a file is selected</td></tr>
+			<tr><td>PF18</td><td>up or down</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF19</td><td>the answers</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF20</td><td>for each chosen tier, its metadata; or the group asked for</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF21</td><td>the radius; the answers</td><td>at least one tier is chosen</td></tr>
+			<tr><td>PF22</td><td>the file; its metadata, or the group asked for</td><td>the file is opened</td></tr>
+			<tr><td>PF23</td><td>the file, the name, the tier if any</td><td>the format of the file holds controlled vocabularies</td></tr>
+			<tr><td>PF24</td><td>the file, the controlled vocabulary, the description</td><td>the file has this controlled vocabulary</td></tr>
+			<tr><td>PF25</td><td>the tag, its type, its description</td><td>a chosen tier uses a controlled vocabulary</td></tr>
+			<tr><td>PF26</td><td>the tag, its type</td><td>a chosen tier uses a controlled vocabulary</td></tr>
+			<tr><td>PF27</td><td>the tag, its type, its description</td><td>a chosen tier uses a controlled vocabulary</td></tr>
+			<tr><td>PF28</td><td>the file and the name of the controlled vocabulary</td><td>at least one tier is chosen; the opened files have a controlled vocabulary</td></tr>
+			<tr><td>PF29</td><td>the name of the controlled vocabulary</td><td>a chosen tier uses a controlled vocabulary</td></tr>
+			<tr><td>PF30</td><td>the file, the controlled vocabulary; the answers</td><td>the file has this controlled vocabulary</td></tr>
+			<tr><td>PF31</td><td>the file, the type of the link, the parent, the child</td><td>the format of the file holds a hierarchy; the file has at least two tiers</td></tr>
+			<tr><td>PF32</td><td>the file, the child</td><td>this tier has a parent</td></tr>
+			<tr><td>PF33</td><td>the name, the format; locally, the folder</td><td>none</td></tr>
+			<tr><td>PF34</td><td>the file, or none for all of them; for each question, yes, no or .xra, with the folder and the name of the .xra</td><td>a file contains unsaved changes, or its chosen tiers or its selection are no longer those last saved</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.16 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes of the model</h3>
+
+		<p>
+		The controller knows only swappAnalyzeModel. It has one operation per thing the user can
+		ask, and gives it to the class of the domain. An operation that would lose something
+		receives the answers of the user; an operation of a long process receives the progress. All
+		those that change something return a swappAnalyzeResult.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">What it is responsible for</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>swappAnalyzeModel</td><td>What the controller can ask</td><td>&mdash;</td><td>get_index(), get_result(), ask_for_files(), open_files(progress), close_files(files, answers), set_section(file, view, reduced), get_tiers(file), get_metadata(file), get_ctrl_vocabs(file), get_hierarchy(file), get_annotations(progress), set_tier_chosen(file, tier, chosen), choose_tiers(pattern), choose_no_tier(), filter_tiers(filtering, progress), filter_with_tier(filtering, name, progress), compute_statistics(settings, by_tier, progress), save_statistics(place, encoding, answers), rename_tiers(name, progress), duplicate_tiers(progress), copy_tiers(progress), cut_tiers(answers, progress), set_file_selected(file, selected), paste_tiers(progress), move_tiers(up), delete_tiers(answers, progress), get_tiers_metadata(), get_metadata_group(group), set_tiers_metadata(metadata, progress), set_radius(radius, answers, progress), set_file_metadata(file, metadata), create_ctrl_vocab(file, name, tier), set_ctrl_vocab_description(file, name, description), add_tag(tag, description, progress), remove_tag(tag, progress), set_tag_description(tag, description, progress), associate_ctrl_vocab(file, name, progress), dissociate_ctrl_vocab(name, progress), remove_ctrl_vocab(file, name, answers), add_hierarchy_link(file, link_type, parent, child), remove_hierarchy_link(file, child), get_formats(), ask_for_folder(), create_file(place, name, extension), save_files(files, answers, progress)</td></tr>
+			<tr><td>swappModelOpening</td><td>Opening</td><td>&mdash;</td><td>open_files(progress), close_files(files, answers)</td></tr>
+			<tr><td>swappModelViewing</td><td>Viewing</td><td>&mdash;</td><td>set_section(file, view, reduced), get_tiers(file), get_metadata(file), get_ctrl_vocabs(file), get_hierarchy(file), get_annotations(progress)</td></tr>
+			<tr><td>swappModelChoice</td><td>Choice of the tiers</td><td>&mdash;</td><td>set_tier_chosen(file, tier, chosen), choose_tiers(pattern), choose_no_tier()</td></tr>
+			<tr><td>swappModelFiltering</td><td>Filtering</td><td>&mdash;</td><td>filter_tiers(filtering, progress), filter_with_tier(filtering, name, progress)</td></tr>
+			<tr><td>swappModelStatistics</td><td>Statistics</td><td>&mdash;</td><td>compute_statistics(settings, by_tier, progress), save_statistics(place, encoding, answers)</td></tr>
+			<tr><td>swappModelPreparation</td><td>Preparation of the tiers</td><td>&mdash;</td><td>rename_tiers(name, progress), duplicate_tiers(progress), copy_tiers(progress), cut_tiers(answers, progress), set_file_selected(file, selected), paste_tiers(progress), move_tiers(up), delete_tiers(answers, progress), get_tiers_metadata(), set_tiers_metadata(metadata, progress), set_radius(radius, answers, progress)</td></tr>
+			<tr><td>swappModelDescription</td><td>Description of the files</td><td>&mdash;</td><td>get_metadata_group(group), set_file_metadata(file, metadata), create_ctrl_vocab(file, name, tier), set_ctrl_vocab_description(file, name, description), add_tag(tag, description, progress), remove_tag(tag, progress), set_tag_description(tag, description, progress), associate_ctrl_vocab(file, name, progress), dissociate_ctrl_vocab(name, progress), remove_ctrl_vocab(file, name, answers), add_hierarchy_link(file, link_type, parent, child), remove_hierarchy_link(file, child)</td></tr>
+			<tr><td>swappModelSaving</td><td>Creation and saving</td><td>&mdash;</td><td>get_formats(), create_file(place, name, extension), save_files(files, answers, progress)</td></tr>
+			<tr><td>swappModelFolder</td><td>The files of the deposit folder</td><td>folder</td><td>make(), find(name), read_index(), write_index(index), read_content(file), write_content(file, transcription), remove_content(file), read_clipboard(), write_clipboard(transcriptions), read_result(), write_result(result)</td></tr>
+			<tr><td>swappModelProvision</td><td>The files service</td><td>&mdash;</td><td>ask_for_files(), get_given_files(), ask_for_folder(), lock_file(filename), release_file(filename), get_address_of(filenames)</td></tr>
+			<tr><td>swappAnalyzeIndex</td><td>The opened files</td><td>process</td><td>get_files(), get_file(number), add_file(file), remove_file(number), get_chosen_tiers(), get_selected_files(), serialize(), parse(data)</td></tr>
+			<tr><td>swappOpenedFile</td><td>OPENED FILE and METADATA OF A FILE; describe() renews what the index repeats of the content</td><td>number, name, folder, view, reduced, selected, unsaved, fingerprint, metadata, ctrl_vocabs, last_saved</td><td>describe(transcription), is_to_be_saved()</td></tr>
+			<tr><td>swappOpenedTier</td><td>TIER, as the index says it</td><td>identifier, name, chosen, ctrl_vocab, parent, link_type</td><td></td></tr>
+			<tr><td>swappAnalyzeResult</td><td>What was done, what could not be and why, the questions, and the files to show again</td><td>done, refused, questions, changed_files, shown</td><td>add_done(count), add_refused(file, tier, reason), add_question(file, lost), has_questions(), serialize(), parse(data)</td></tr>
+		</tbody>
+		</table>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Tie</th><th scope="col">Between</th><th scope="col">Why</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelOpening</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelViewing</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelChoice</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelFiltering</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelStatistics</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelPreparation</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelDescription</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelSaving</td><td>The class of a domain</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelFolder</td><td>It is given to the classes of the domains: they all read and write the same folder</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeModel 1 &mdash; 1 swappModelProvision</td><td>It is given to the classes that open, close and save files</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeIndex 1 &mdash; 0..* swappOpenedFile</td><td>The opened files</td></tr>
+			<tr><td>holds</td><td>swappOpenedFile 1 &mdash; 0..* swappOpenedTier</td><td>R1, in the order of the ranks</td></tr>
+			<tr><td>uses</td><td>swappModelFolder &rarr; swappAnalyzeIndex</td><td>It reads it and writes it</td></tr>
+			<tr><td>uses</td><td>swappModelFolder &rarr; swappAnalyzeResult</td><td>A long process writes it, and a later request reads it</td></tr>
+			<tr><td>uses</td><td>swappModelPreparation &rarr; swappModelDescription</td><td>The groups of metadata</td></tr>
+			<tr><td>uses</td><td>swappModelOpening &rarr; swappModelProvision</td><td>The files the user gave</td></tr>
+			<tr><td>uses</td><td>swappModelStatistics &rarr; swappModelProvision</td><td>Where the statistics are saved</td></tr>
+			<tr><td>uses</td><td>swappModelSaving &rarr; swappModelProvision</td><td>Where a file is saved</td></tr>
+			<tr><td>is a</td><td>swappModelProvision &rarr; swappBaseProvision</td><td>The common access of the applications to the files service</td></tr>
+		</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+<pre>
+[swappAnalyzeModel|get_index();get_result();ask_for_files();open_files();close_files();set_section();get_tiers();get_metadata();get_ctrl_vocabs();get_hierarchy();get_annotations();set_tier_chosen();choose_tiers();choose_no_tier();filter_tiers();filter_with_tier();compute_statistics();save_statistics();rename_tiers();duplicate_tiers();copy_tiers();cut_tiers();set_file_selected();paste_tiers();move_tiers();delete_tiers();get_tiers_metadata();get_metadata_group();set_tiers_metadata();set_radius();set_file_metadata();create_ctrl_vocab();set_ctrl_vocab_description();add_tag();remove_tag();set_tag_description();associate_ctrl_vocab();dissociate_ctrl_vocab();remove_ctrl_vocab();add_hierarchy_link();remove_hierarchy_link();get_formats();ask_for_folder();create_file();save_files()]++1-1&gt;[swappModelOpening|open_files();close_files()]
+[swappAnalyzeModel]++1-1&gt;[swappModelViewing|set_section();get_tiers();get_metadata();get_ctrl_vocabs();get_hierarchy();get_annotations()]
+[swappAnalyzeModel]++1-1&gt;[swappModelChoice|set_tier_chosen();choose_tiers();choose_no_tier()]
+[swappAnalyzeModel]++1-1&gt;[swappModelFiltering|filter_tiers();filter_with_tier()]
+[swappAnalyzeModel]++1-1&gt;[swappModelStatistics|compute_statistics();save_statistics()]
+[swappAnalyzeModel]++1-1&gt;[swappModelPreparation|rename_tiers();duplicate_tiers();copy_tiers();cut_tiers();set_file_selected();paste_tiers();move_tiers();delete_tiers();get_tiers_metadata();set_tiers_metadata();set_radius()]
+[swappAnalyzeModel]++1-1&gt;[swappModelDescription|get_metadata_group();set_file_metadata();create_ctrl_vocab();set_ctrl_vocab_description();add_tag();remove_tag();set_tag_description();associate_ctrl_vocab();dissociate_ctrl_vocab();remove_ctrl_vocab();add_hierarchy_link();remove_hierarchy_link()]
+[swappAnalyzeModel]++1-1&gt;[swappModelSaving|get_formats();create_file();save_files()]
+[swappAnalyzeModel]++1-1&gt;[swappModelFolder|folder|make();find();read_index();write_index();read_content();write_content();remove_content();read_clipboard();write_clipboard();read_result();write_result()]
+[swappAnalyzeModel]++1-1&gt;[swappModelProvision|ask_for_files();get_given_files();ask_for_folder();lock_file();release_file();get_address_of()]
+[swappAnalyzeIndex|process|get_files();get_file();add_file();remove_file();get_chosen_tiers();get_selected_files();serialize();parse()]++1-0..*&gt;[swappOpenedFile|number;name;folder;view;reduced;selected;unsaved;fingerprint;metadata;ctrl_vocabs;last_saved|describe();is_to_be_saved()]
+[swappOpenedFile]++1-0..*&gt;[swappOpenedTier|identifier;name;chosen;ctrl_vocab;parent;link_type]
+[swappModelFolder]-.-&gt;[swappAnalyzeIndex]
+[swappModelFolder]-.-&gt;[swappAnalyzeResult|done;refused;questions;changed_files;shown|add_done();add_refused();add_question();has_questions();serialize();parse()]
+[swappModelPreparation]-.-&gt;[swappModelDescription]
+[swappModelOpening]-.-&gt;[swappModelProvision]
+[swappModelStatistics]-.-&gt;[swappModelProvision]
+[swappModelSaving]-.-&gt;[swappModelProvision]
+[swappBaseProvision]^-[swappModelProvision]
+</pre>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.17 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes of the view</h3>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">What it shows</th><th scope="col">Operations</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>swappAnalyzeView</td><td>The whole page, or one part of it</td><td>populate_tree_content(record), populate_files(container), get_section(record), get_action_bar(record), get_form(record), get_dialog(record), get_progress(record)</td></tr>
+			<tr><td>swappAnalyzeMenu</td><td>Open files, create a file, save all the files, close all the files, with their keys: o, n, s and w</td><td>get_node()</td></tr>
+			<tr><td>swappWelcomePanel</td><td>The text that says what Analyze does, when no file is opened</td><td>get_node()</td></tr>
+			<tr><td>swappActionBar</td><td>How many tiers are chosen, in how many files, and how many the clipboard holds; the choice of the tiers; the annotations, the filters and the statistics; the two groups of actions</td><td>get_node()</td></tr>
+			<tr><td>swappFileSection</td><td>One opened file: its name, its folder locally, whether it contains unsaved changes, whether it is selected, save, close, and one of its four views; it can be reduced to its name</td><td>get_node()</td></tr>
+			<tr><td>swappTiersPanel</td><td>The tiers, each with its choice and what describes it</td><td>get_node()</td></tr>
+			<tr><td>swappMetadataPanel</td><td>The metadata of the file, which can be modified there, and those of its tiers</td><td>get_node()</td></tr>
+			<tr><td>swappCtrlVocabsPanel</td><td>The controlled vocabularies, their tags and descriptions, the tiers that use them, and the missing tags</td><td>get_node()</td></tr>
+			<tr><td>swappHierarchyPanel</td><td>The parent of each tier, and the type of the link</td><td>get_node()</td></tr>
+			<tr><td>swappActionForm</td><td>The form of one action: its fields, what it proposes, validate and give up</td><td>get_node()</td></tr>
+			<tr><td>swappMetadataForm</td><td>The pairs of a name and a value, the groups to add, and putting the metadata back; for the tiers, one after another</td><td>get_node()</td></tr>
+			<tr><td>swappAnnotationsDialog</td><td>The annotations of the chosen tiers, one table per tier, with its name and the one of its file</td><td>get_node()</td></tr>
+			<tr><td>swappStatisticsDialog</td><td>The statistics, all together or tier by tier, and saving them</td><td>get_node()</td></tr>
+			<tr><td>swappQuestionDialog</td><td>What would be lost, for each file, with yes and no; for a format that cannot hold everything, the advice to save the file as .xra, and this choice too</td><td>get_node()</td></tr>
+			<tr><td>swappResultDialog</td><td>What was done, and what could not be, with the reason</td><td>get_node()</td></tr>
+		</tbody>
+		</table>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Tie</th><th scope="col">Between</th><th scope="col">Why</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 1 swappAnalyzeMenu</td><td>Always shown</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappWelcomePanel</td><td>Only when no file is opened</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappActionBar</td><td>Only when a file is opened</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..* swappFileSection</td><td>One per opened file</td></tr>
+			<tr><td>holds</td><td>swappFileSection 1 &mdash; 0..1 swappTiersPanel</td><td>One of the four views</td></tr>
+			<tr><td>holds</td><td>swappFileSection 1 &mdash; 0..1 swappMetadataPanel</td><td>One of the four views</td></tr>
+			<tr><td>holds</td><td>swappFileSection 1 &mdash; 0..1 swappCtrlVocabsPanel</td><td>One of the four views</td></tr>
+			<tr><td>holds</td><td>swappFileSection 1 &mdash; 0..1 swappHierarchyPanel</td><td>One of the four views</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappActionForm</td><td>One form at a time</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappMetadataForm</td><td>In a dialog, for the tiers</td></tr>
+			<tr><td>holds</td><td>swappMetadataPanel 1 &mdash; 1 swappMetadataForm</td><td>In the view, for the file</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappAnnotationsDialog</td><td>One dialog at a time</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappStatisticsDialog</td><td>One dialog at a time</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappQuestionDialog</td><td>One dialog at a time</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeView 1 &mdash; 0..1 swappResultDialog</td><td>One dialog at a time</td></tr>
+			<tr><td>uses</td><td>swappAnalyzeView &rarr; swappAnalyzeRecord</td><td>It is given what is to be shown, and reads nothing else</td></tr>
+			<tr><td>is a</td><td>swappAnalyzeView &rarr; swappBaseView</td><td>The common view of the applications</td></tr>
+		</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+<pre>
+[swappAnalyzeView|populate_tree_content();populate_files();get_section();get_action_bar();get_form();get_dialog();get_progress()]++1-1&gt;[swappAnalyzeMenu|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappWelcomePanel|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappActionBar|get_node()]
+[swappAnalyzeView]++1-0..*&gt;[swappFileSection|get_node()]
+[swappFileSection]++1-0..1&gt;[swappTiersPanel|get_node()]
+[swappFileSection]++1-0..1&gt;[swappMetadataPanel|get_node()]
+[swappFileSection]++1-0..1&gt;[swappCtrlVocabsPanel|get_node()]
+[swappFileSection]++1-0..1&gt;[swappHierarchyPanel|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappActionForm|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappMetadataForm|get_node()]
+[swappMetadataPanel]++1-1&gt;[swappMetadataForm]
+[swappAnalyzeView]++1-0..1&gt;[swappAnnotationsDialog|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappStatisticsDialog|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappQuestionDialog|get_node()]
+[swappAnalyzeView]++1-0..1&gt;[swappResultDialog|get_node()]
+[swappAnalyzeView]-.-&gt;[swappAnalyzeRecord]
+[swappBaseView]^-[swappAnalyzeView]
+</pre>
+
+		<h4>The order of the page</h4>
+
+		<ol>
+		<li>The menu.</li>
+		<li>Online, until when the files stay, and how to keep them longer (C34).</li>
+		<li>The container of the files service, when the user asks to open files.</li>
+		<li>The action bar, and under it the form of the action the user asked for, with the
+		container of the filters service or of the stats service when it is theirs.</li>
+		<li>The sections of the opened files, or the text that says what Analyze does.</li>
+		</ol>
+
+		<h4>The script</h4>
+
+		<p>
+		AnalyzeManager derives from SwappManager, and sends every request to the address of the
+		page. It has no rule of its own (C36).
+		</p>
+
+		<ul>
+		<li>It sends one request at a time: the next one waits for the answer. Two tiers chosen
+		quickly one after the other are both chosen.</li>
+		<li>Online, once the deposit folder is made, it writes its name in the address of the page,
+		without reloading it, and removes it when the folder no longer exists.</li>
+		<li>Once the page is built, it asks for the view of each section that is not reduced, one
+		section after another. The page is shown at once, whatever the number of files.</li>
+		<li>It puts each part of an answer in the place of the former one, and gives the focus back
+		to the element that had it, or to the dialog that opens (C38).</li>
+		<li>For the metadata, what the user typed stays in the form until they validate it. Putting
+		them back asks the server for the form again.</li>
+		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.18 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The classes of the controller</h3>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Class</th><th scope="col">What it is responsible for</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>swappAnalyzeResponseRecipe</td><td>A request, and its response. It builds the managers of the services, and gives them the events that are theirs</td><td>&mdash;</td><td>help_document(), form_id(), page(), create()</td></tr>
+			<tr><td>swappAnalyzeController</td><td>What is done for a request. get_relevant_actions() says which actions are enabled, from the index</td><td>record</td><td>handle(events), populate_view(), get_changed(), is_running(), get_relevant_actions()</td></tr>
+			<tr><td>swappAnalyzeRecord</td><td>What a request transmits. The next one needs the deposit folder and the process</td><td>task, deposit_folder, process, given, answers, to_be_shown</td><td>parse(data), serialize(), show(key, value)</td></tr>
+		</tbody>
+		</table>
+
+		<h4>What is tied to what</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Tie</th><th scope="col">Between</th><th scope="col">Why</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>holds</td><td>swappAnalyzeResponseRecipe 1 &mdash; 1 swappAnalyzeController</td><td>Made at each request</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeResponseRecipe 1 &mdash; 1 swappAnalyzeView</td><td>It fills the page</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeController 1 &mdash; 1 swappAnalyzeRecord</td><td>Rebuilt at each request</td></tr>
+			<tr><td>holds</td><td>swappAnalyzeController 1 &mdash; 1 swappAnalyzeModel</td><td>The only class of the model it calls</td></tr>
+			<tr><td>uses</td><td>swappAnalyzeController &rarr; swappAnalyzeView</td><td>It has the view build the page, or a part of it</td></tr>
+			<tr><td>uses</td><td>swappAnalyzeResponseRecipe &rarr; swappFilesManager</td><td>The files service</td></tr>
+			<tr><td>uses</td><td>swappAnalyzeResponseRecipe &rarr; swappFiltersManager</td><td>The filters service</td></tr>
+			<tr><td>is a</td><td>swappAnalyzeResponseRecipe &rarr; swappBaseResponse</td><td>The common response of the applications</td></tr>
+		</tbody>
+		</table>
+
+		<h4>In yUML</h4>
+
+<pre>
+[swappAnalyzeResponseRecipe|help_document();form_id();page();create()]++1-1&gt;[swappAnalyzeController|record|handle();populate_view();get_changed();is_running();get_relevant_actions()]
+[swappAnalyzeResponseRecipe]++1-1&gt;[swappAnalyzeView]
+[swappAnalyzeController]++1-1&gt;[swappAnalyzeRecord|task;deposit_folder;process;given;answers;to_be_shown|parse();serialize();show()]
+[swappAnalyzeController]++1-1&gt;[swappAnalyzeModel]
+[swappAnalyzeController]-.-&gt;[swappAnalyzeView]
+[swappAnalyzeResponseRecipe]-.-&gt;[swappFilesManager]
+[swappAnalyzeResponseRecipe]-.-&gt;[swappFiltersManager]
+[swappBaseResponse]^-[swappAnalyzeResponseRecipe]
+</pre>
+
+		<h4>The path of each action, from the controller to the page</h4>
+
+		<p>
+		handle() rebuilds the record from the request, and get_changed() does the task. The
+		controller verifies that the action is relevant, asks swappAnalyzeModel for the operation,
+		and gives the answer to swappAnalyzeView, which has it shown by the class of the last
+		column.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">PF</th><th scope="col">Asked of swappAnalyzeModel</th><th scope="col">Done by</th><th scope="col">Shown by</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>PF1</td><td>ask_for_files()<br>open_files(progress)</td><td>swappModelOpening</td><td>swappFileSection</td></tr>
+			<tr><td>PF2</td><td>close_files(files, answers)</td><td>swappModelOpening</td><td>swappFileSection, swappWelcomePanel</td></tr>
+			<tr><td>PF3</td><td>set_section(file, view, reduced)<br>get_tiers(file)<br>get_metadata(file)<br>get_ctrl_vocabs(file)<br>get_hierarchy(file)</td><td>swappModelViewing</td><td>swappTiersPanel, swappMetadataPanel, swappCtrlVocabsPanel, swappHierarchyPanel</td></tr>
+			<tr><td>PF4</td><td>get_annotations(progress)</td><td>swappModelViewing</td><td>swappAnnotationsDialog</td></tr>
+			<tr><td>PF5</td><td>set_tier_chosen(file, tier, chosen)</td><td>swappModelChoice</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF6</td><td>choose_tiers(pattern)</td><td>swappModelChoice</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF7</td><td>choose_no_tier()</td><td>swappModelChoice</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF8</td><td>filter_tiers(filtering, progress)</td><td>swappModelFiltering</td><td>swappActionForm, swappTiersPanel</td></tr>
+			<tr><td>PF9</td><td>filter_with_tier(filtering, name, progress)</td><td>swappModelFiltering</td><td>swappActionForm, swappTiersPanel</td></tr>
+			<tr><td>PF10</td><td>compute_statistics(settings, by_tier, progress)</td><td>swappModelStatistics</td><td>swappActionForm, swappStatisticsDialog</td></tr>
+			<tr><td>PF11</td><td>save_statistics(place, encoding, answers)</td><td>swappModelStatistics</td><td>swappStatisticsDialog</td></tr>
+			<tr><td>PF12</td><td>rename_tiers(name, progress)</td><td>swappModelPreparation</td><td>swappActionForm, swappTiersPanel</td></tr>
+			<tr><td>PF13</td><td>duplicate_tiers(progress)</td><td>swappModelPreparation</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF14</td><td>copy_tiers(progress)</td><td>swappModelPreparation</td><td>swappActionBar</td></tr>
+			<tr><td>PF15</td><td>cut_tiers(answers, progress)</td><td>swappModelPreparation</td><td>swappTiersPanel, swappActionBar</td></tr>
+			<tr><td>PF16</td><td>set_file_selected(file, selected)</td><td>swappModelPreparation</td><td>swappFileSection</td></tr>
+			<tr><td>PF17</td><td>paste_tiers(progress)</td><td>swappModelPreparation</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF18</td><td>move_tiers(up)</td><td>swappModelPreparation</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF19</td><td>delete_tiers(answers, progress)</td><td>swappModelPreparation</td><td>swappTiersPanel</td></tr>
+			<tr><td>PF20</td><td>get_tiers_metadata()<br>get_metadata_group(group)<br>set_tiers_metadata(metadata, progress)</td><td>swappModelPreparation, swappModelDescription for the groups</td><td>swappMetadataForm</td></tr>
+			<tr><td>PF21</td><td>set_radius(radius, answers, progress)</td><td>swappModelPreparation</td><td>swappActionForm, swappTiersPanel</td></tr>
+			<tr><td>PF22</td><td>get_metadata_group(group)<br>set_file_metadata(file, metadata)</td><td>swappModelDescription</td><td>swappMetadataForm, swappMetadataPanel</td></tr>
+			<tr><td>PF23</td><td>create_ctrl_vocab(file, name, tier)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF24</td><td>set_ctrl_vocab_description(file, name, description)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF25</td><td>add_tag(tag, description, progress)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF26</td><td>remove_tag(tag, progress)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF27</td><td>set_tag_description(tag, description, progress)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF28</td><td>associate_ctrl_vocab(file, name, progress)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF29</td><td>dissociate_ctrl_vocab(name, progress)</td><td>swappModelDescription</td><td>swappActionForm, swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF30</td><td>remove_ctrl_vocab(file, name, answers)</td><td>swappModelDescription</td><td>swappCtrlVocabsPanel</td></tr>
+			<tr><td>PF31</td><td>add_hierarchy_link(file, link_type, parent, child)</td><td>swappModelDescription</td><td>swappActionForm, swappHierarchyPanel</td></tr>
+			<tr><td>PF32</td><td>remove_hierarchy_link(file, child)</td><td>swappModelDescription</td><td>swappHierarchyPanel</td></tr>
+			<tr><td>PF33</td><td>get_formats()<br>ask_for_folder()<br>create_file(place, name, extension)</td><td>swappModelSaving</td><td>swappActionForm, swappFileSection</td></tr>
+			<tr><td>PF34</td><td>save_files(files, answers, progress)</td><td>swappModelSaving</td><td>swappFileSection</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		Each time, swappActionBar and the header of the sections that changed are shown again,
+		because the chosen tiers, the unsaved changes and the enabled actions may no longer be the
+		same. When a result says that something could not be done, swappResultDialog shows it; when
+		it is a question, swappQuestionDialog does.
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.19 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The states</h3>
+
+		<h4>The page</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>empty</td><td>no file is opened</td><td>the menu, and the text that says what Analyze does</td></tr>
+			<tr><td>giving files</td><td>the user asked to open files</td><td>the container of the files service</td></tr>
+			<tr><td>working</td><td>at least one file is opened</td><td>the menu, the action bar, one section per file</td></tr>
+			<tr><td>form</td><td>an action needs a value</td><td>the form of this action, under the action bar</td></tr>
+			<tr><td>running</td><td>a long process goes</td><td>the dialog of the progress, over the page; nothing else can be started (C35)</td></tr>
+			<tr><td>question</td><td>something would be lost</td><td>the question; nothing has changed</td></tr>
+			<tr><td>out of date</td><td>online, the deposit folder no longer exists</td><td>that the files and their unsaved changes are lost, then the empty page (RO5)</td></tr>
+		</tbody>
+		</table>
+
+		<h4>An opened file</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>saved</td><td>it is as it was last saved</td><td>save is disabled</td></tr>
+			<tr><td>choice changed</td><td>only its chosen tiers or its selection are no longer those last saved</td><td>save is enabled; the file is not said to contain unsaved changes</td></tr>
+			<tr><td>unsaved changes</td><td>a procedure changed it, or it was created and never saved</td><td>save is enabled; its section says that it contains unsaved changes</td></tr>
+		</tbody>
+		</table>
+
+		<h4>The clipboard</h4>
+
+		<table>
+		<thead>
+			<tr><th scope="col">State</th><th scope="col">When</th><th scope="col">What is shown</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>empty</td><td>nothing was cut or copied</td><td>paste is disabled</td></tr>
+			<tr><td>filled</td><td>tiers were cut or copied</td><td>how many tiers it holds; paste is enabled when a file is selected</td></tr>
+		</tbody>
+		</table>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.20 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The sequence</h3>
+
+		<p>
+		From the first request to a saved file.
+		</p>
+
+		<ol>
+		<li>The user opens Analyze. No deposit folder is found: the response builds the empty
+		page.</li>
+		<li>They ask to open files. The deposit folder is made, its name goes into the record and,
+		online, into the address, and the files service shows its container.</li>
+		<li>The files service hands the files. A long process reads them, and writes their contents
+		and the index. The page shows its progress.</li>
+		<li>The process has ended. The page shows one section per file, and what could not be
+		opened. The script asks for the tiers of each section.</li>
+		<li>The user chooses tiers. Only the index is written.</li>
+		<li>They ask to rename these tiers. The form asks for the name; they validate it.</li>
+		<li>A long process renames the tiers, file by file. The sections of these files are shown
+		again, and say that they contain unsaved changes.</li>
+		<li>They go to the Dashboard without saving, and come back to Analyze. The page is restored:
+		it shows the same sections, with the same tiers chosen, and still says that these files
+		contain unsaved changes.</li>
+		<li>They ask to save all the files. A long process looks for what would be lost, and finds
+		that one format holds no hierarchy: it writes nothing, and the page shows the question.</li>
+		<li>They choose .xra for this file, with its folder and its name. The process starts again
+		with this answer, and writes the files.</li>
+		<li>The sections say that the files contain no unsaved changes. Online, the page gives the
+		download.</li>
+		</ol>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 3.21 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The error policy</h3>
+
+		<table>
+		<thead>
+			<tr><th scope="col">Level</th><th scope="col">What happens</th><th scope="col">What is done</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Not relevant</td><td>A precondition does not hold: no tier is chosen, or the format holds no hierarchy</td><td>The action is disabled. If a request asks for it anyway, nothing is done</td></tr>
+			<tr><td>Refused</td><td>sppas or a service refuses what is asked: a name, a radius, a link, a tag of another type, a size</td><td>Nothing changes for this tier or this file. The page says which one, with the reason that was given. What the user typed stays in the form</td></tr>
+			<tr><td>Failed</td><td>A file cannot be read or written, the deposit folder is full or out of date</td><td>Nothing is half written. The page says it, with the reason, and the error is written in the log. The other files are treated</td></tr>
+			<tr><td>Unexpected</td><td>A long process stops before its end</td><td>The files already treated are kept, and the others are as they were. The page says that the process stopped; the error is written in the log</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		An operation refused by sppas raises an exception. The class of the domain catches it for
+		each file or each tier, and puts its message in the result: it is the reason the user reads.
+		Analyze does not write another one in its place (C20).
+		</p>
+
+	</section>
+
+</section>
+
+
+
+<!-- ====================== ANNEXES ================================ -->
+
+	<section>
+	<h2>Annex: What is expected of sppas</h2>
+
+		<p>
+		Analyze is an interface: sppas and the services do the work. This annex lists what the
+		design asks of them, and what they do not provide yet.
+		</p>
+
+		<h3>Of the annotated files</h3>
+
+		<ul>
+			<li><code>unsupported_entries()</code>: leave out <code>private_checked</code> and
+			<code>private_selected</code>, which the user did not write [910] (T34). Otherwise, checking
+			a tier is enough for the user to be told that metadata would be lost.</li>
+			<li><code>sppas.src.anndata.aio</code>: say which types of hierarchy link a format can hold
+			[910] (T34). <code>hierarchy_support()</code> answers for the whole hierarchy. A .eaf file
+			holds the time associations, but not the time alignments, which cannot be transposed to
+			Elan: the user is told so before the file is saved (C24).</li>
+			<li><code>sppasTranscription</code>: accept, in the hierarchy, a parent and a child that
+			have the same content [708] (T31). <code>add_hierarchy_link()</code> refuses them, because
+			it takes them for the same tier.</li>
+		</ul>
+
+		<h3>Of the statistics</h3>
+
+		<ul>
+			<li><code>sppas.src.calculus</code>: <code>fmedian()</code> sorts the values only when their
+			number is even. The median of 3, 1 and 2 is then 1 [501], [502] (T10).</li>
+			<li>The stats service: its operations. Its dossier has its needs only. Analyze asks it for
+			the form in which the user sets the statistics, for the statistics of the tiers it gives,
+			all together or tier by tier, and for the file in which they are saved [501] to [503] (T10,
+			T11).</li>
+		</ul>
+
+		<h3>Of the services of swapp</h3>
+
+		<ul>
+			<li>The files service: choose, locally, the folder in which a file is written [503], [801],
+			[910] (T11, T33, T34). It lets the user choose files to open, and no folder.</li>
+			<li>The deposit service: give, locally, the deposit folder that holds a file of a given
+			name, to restore the page (C34).</li>
+			<li>The pages of swapp: pass on, online, the parameter <code>swapp_analyze</code> of the
+			address, to restore the page (C34). They pass on only the parameters whose name starts with
+			<code>wexa_</code>, and so does the page that leads to an application.</li>
+		</ul>
+
+	</section>
+
+	<section>
+	<h2>Annex: Mockup of the interface</h2>
+
+		<p>
+		This annex draws the page of Analyze: its parts are those of the logical and physical
+		levels. It is written as the page would be written, styled by Whakerexa, and acts on
+		nothing. The files, the tiers and the values are examples. What swapp writes around the
+		page, the dialog of the progress, until when the files stay, and the containers of the
+		services of the files, of the filters and of the statistics are not drawn: they are those of
+		swapp and of these services.
+		</p>
+
+		<p>
+		In the page, a chosen tier (D16) is a checked one: the user checks it, or unchecks it.
+		</p>
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: at first -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>At first</h3>
+
+		<p>
+		The menu, and the text that says what Analyze does. There is no file to save or to close:
+		these two actions are disabled. The action bar is not there.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form class="wrap-panel" aria-label="Files">
+				<button type="button" class="action-button" data-icon="open" aria-keyshortcuts="o" tabindex="-1">Open files</button>
+				<button type="button" class="action-button" data-icon="add" aria-keyshortcuts="n" tabindex="-1">New file</button>
+				<button type="button" class="action-button" data-icon="save" aria-keyshortcuts="s" disabled tabindex="-1">Save all</button>
+				<button type="button" class="action-button" data-icon="close" aria-keyshortcuts="w" disabled tabindex="-1">Close all</button>
+			</form>
+			<p>
+				Analyze shows what annotated files contain, prepares their tiers, filters their annotations, and
+				describes them with statistics. What you ask for is done in all the files you have opened.
+				Open files to start.
+			</p>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the action bar -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The action bar</h3>
+
+		<p>
+		What it says first: how many tiers are checked, in how many files, and how many the
+		clipboard holds. Then its actions, by rank: the choice of the tiers; the annotations, the
+		filters and the statistics, which answer a research question; and two groups, of which only
+		the name is shown until the user opens it. Here, the user has opened the first one. Paste is
+		disabled: the clipboard is empty (C22).
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<section aria-label="Checked tiers">
+				<p>2 tiers are checked, in 2 files. The clipboard is empty.</p>
+				<div class="wrap-panel">
+					<button type="button" tabindex="-1">Check by name</button>
+					<button type="button" tabindex="-1">Uncheck all</button>
+				</div>
+				<div class="wrap-panel">
+					<button type="button" class="action-button" data-icon="eye" tabindex="-1">View</button>
+					<button type="button" class="action-button" data-icon="filter" tabindex="-1">Single Filter</button>
+					<button type="button" class="action-button" data-icon="filter" tabindex="-1">Relation Filter</button>
+					<button type="button" class="action-button" data-icon="sort" tabindex="-1">Statistics</button>
+				</div>
+				<div class="wrap-panel">
+					<button type="button" aria-expanded="true" aria-controls="mk-bar-group-0" tabindex="-1">Prepare the tiers</button>
+					<button type="button" aria-expanded="false" aria-controls="mk-bar-group-1" tabindex="-1">Controlled vocabularies of the tiers</button>
+				</div>
+				<section id="mk-bar-group-0" aria-label="Prepare the tiers">
+					<div class="wrap-panel">
+						<button type="button" tabindex="-1">Rename</button>
+						<button type="button" tabindex="-1">Duplicate</button>
+						<button type="button" tabindex="-1">Copy</button>
+						<button type="button" tabindex="-1">Cut</button>
+						<button type="button" disabled tabindex="-1">Paste</button>
+						<button type="button" tabindex="-1">Move Up</button>
+						<button type="button" tabindex="-1">Move Down</button>
+						<button type="button" tabindex="-1">Radius</button>
+						<button type="button" tabindex="-1">Metadata</button>
+						<button type="button" tabindex="-1">Delete</button>
+					</div>
+				</section>
+				<section id="mk-bar-group-1" aria-label="Controlled vocabularies of the tiers" hidden>
+					<div class="wrap-panel">
+						<button type="button" tabindex="-1">Add a tag</button>
+						<button type="button" tabindex="-1">Remove a tag</button>
+						<button type="button" tabindex="-1">Describe a tag</button>
+						<button type="button" tabindex="-1">Associate a vocabulary</button>
+						<button type="button" tabindex="-1">Dissociate the vocabulary</button>
+					</div>
+				</section>
+			</section>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the opened files -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The opened files</h3>
+
+		<p>
+		One section per file (C30). Its name, its folder and whether it contains unsaved changes are
+		always shown, even when the section is reduced: two files can have the same name. The folder
+		has a place of its own, under the name: it is written whole, however long it is. Online,
+		there is no folder. Save and close are there too, so that the user does not have to open the
+		section.
+		</p>
+
+		<p>
+		Here, two files have the same name, and the third section is reduced. A tier is checked with
+		a switch, in front of its name. The first file contains a filtered tier that is not saved.
+		The second one is selected, to paste tiers in it. Save is disabled for a file in which
+		nothing changed.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<details open>
+				<summary>
+					<strong>interview.xra</strong><br>
+					<span>/corpus/speaker-01</span><br>
+					<span>Unsaved changes</span>
+					<button type="button" data-icon="save" aria-label="Save interview.xra of /corpus/speaker-01" tabindex="-1">Save</button>
+					<button type="button" data-icon="close" aria-label="Close interview.xra of /corpus/speaker-01" tabindex="-1">Close</button>
+				</summary>
+				<p>
+					<input type="checkbox" id="mk-f1-selected" tabindex="-1">
+					<label for="mk-f1-selected">Selected, to paste tiers in it</label>
+				</p>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown of this file">
+					<label class="menuitem" for="mk-f1-view-0">
+						<input type="radio" id="mk-f1-view-0" name="mk-f1-view" checked tabindex="-1">
+						<span>Tiers</span>
+					</label>
+					<label class="menuitem" for="mk-f1-view-1">
+						<input type="radio" id="mk-f1-view-1" name="mk-f1-view" tabindex="-1">
+						<span>Metadata</span>
+					</label>
+					<label class="menuitem" for="mk-f1-view-2">
+						<input type="radio" id="mk-f1-view-2" name="mk-f1-view" tabindex="-1">
+						<span>Controlled vocabularies</span>
+					</label>
+					<label class="menuitem" for="mk-f1-view-3">
+						<input type="radio" id="mk-f1-view-3" name="mk-f1-view" tabindex="-1">
+						<span>Hierarchy</span>
+					</label>
+				</section>
+				<div class="scrolled-panel">
+					<table>
+						<caption>The tiers of the file</caption>
+						<thead>
+							<tr>
+								<th scope="col">Name</th>
+								<th scope="col">Annotations</th>
+								<th scope="col">Localizations</th>
+								<th scope="col">Begin</th>
+								<th scope="col">End</th>
+								<th scope="col">Tags</th>
+								<th scope="col">Filled</th>
+								<th scope="col">Identifier</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">
+									<label class="switch" for="mk-f1-tier-0"><input type="checkbox" role="switch" id="mk-f1-tier-0" tabindex="-1"><span class="switch-slider switch-no-text round"></span></label>
+									<label for="mk-f1-tier-0">PhonAlign</label>
+								</th>
+								<td>13</td>
+								<td>Interval</td>
+								<td>0.000</td>
+								<td>3.000</td>
+								<td>String</td>
+								<td>13</td>
+								<td>t_4b1d</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<label class="switch" for="mk-f1-tier-1"><input type="checkbox" role="switch" id="mk-f1-tier-1" checked tabindex="-1"><span class="switch-slider switch-no-text round"></span></label>
+									<label for="mk-f1-tier-1">TokensAlign</label>
+								</th>
+								<td>6</td>
+								<td>Interval</td>
+								<td>0.000</td>
+								<td>3.000</td>
+								<td>String</td>
+								<td>6</td>
+								<td>t_a902</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<label class="switch" for="mk-f1-tier-2"><input type="checkbox" role="switch" id="mk-f1-tier-2" tabindex="-1"><span class="switch-slider switch-no-text round"></span></label>
+									<label for="mk-f1-tier-2">Vowels</label>
+								</th>
+								<td>4</td>
+								<td>Disjoint</td>
+								<td>0.500</td>
+								<td>2.100</td>
+								<td>String</td>
+								<td>4</td>
+								<td>t_77ce</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</details>
+			<details open>
+				<summary>
+					<strong>interview.xra</strong><br>
+					<span>/corpus/speaker-02</span><br>
+					<span>Saved</span>
+					<button type="button" data-icon="save" aria-label="Save interview.xra of /corpus/speaker-02" disabled tabindex="-1">Save</button>
+					<button type="button" data-icon="close" aria-label="Close interview.xra of /corpus/speaker-02" tabindex="-1">Close</button>
+				</summary>
+				<p>
+					<input type="checkbox" id="mk-f2-selected" checked tabindex="-1">
+					<label for="mk-f2-selected">Selected, to paste tiers in it</label>
+				</p>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown of this file">
+					<label class="menuitem" for="mk-f2-view-0">
+						<input type="radio" id="mk-f2-view-0" name="mk-f2-view" checked tabindex="-1">
+						<span>Tiers</span>
+					</label>
+					<label class="menuitem" for="mk-f2-view-1">
+						<input type="radio" id="mk-f2-view-1" name="mk-f2-view" tabindex="-1">
+						<span>Metadata</span>
+					</label>
+					<label class="menuitem" for="mk-f2-view-2">
+						<input type="radio" id="mk-f2-view-2" name="mk-f2-view" tabindex="-1">
+						<span>Controlled vocabularies</span>
+					</label>
+					<label class="menuitem" for="mk-f2-view-3">
+						<input type="radio" id="mk-f2-view-3" name="mk-f2-view" tabindex="-1">
+						<span>Hierarchy</span>
+					</label>
+				</section>
+				<div class="scrolled-panel">
+					<table>
+						<caption>The tiers of the file</caption>
+						<thead>
+							<tr>
+								<th scope="col">Name</th>
+								<th scope="col">Annotations</th>
+								<th scope="col">Localizations</th>
+								<th scope="col">Begin</th>
+								<th scope="col">End</th>
+								<th scope="col">Tags</th>
+								<th scope="col">Filled</th>
+								<th scope="col">Identifier</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">
+									<label class="switch" for="mk-f2-tier-0"><input type="checkbox" role="switch" id="mk-f2-tier-0" checked tabindex="-1"><span class="switch-slider switch-no-text round"></span></label>
+									<label for="mk-f2-tier-0">TokensAlign</label>
+								</th>
+								<td>5</td>
+								<td>Interval</td>
+								<td>0.000</td>
+								<td>2.500</td>
+								<td>String</td>
+								<td>5</td>
+								<td>t_c310</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</details>
+			<details>
+				<summary>
+					<strong>reading.TextGrid</strong><br>
+					<span>/corpus/speaker-02</span><br>
+					<span>Saved</span>
+					<button type="button" data-icon="save" aria-label="Save reading.TextGrid of /corpus/speaker-02" disabled tabindex="-1">Save</button>
+					<button type="button" data-icon="close" aria-label="Close reading.TextGrid of /corpus/speaker-02" tabindex="-1">Close</button>
+				</summary>
+			</details>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the metadata of a file -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The metadata of a file</h3>
+
+		<p>
+		Those of the file can be modified there [701]; a group of metadata is added at once. Those
+		of its tiers are only shown: they are modified with the action bar [608].
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<details open>
+				<summary>
+					<strong>interview.xra</strong><br>
+					<span>/corpus/speaker-01</span><br>
+					<span>Unsaved changes</span>
+					<button type="button" data-icon="save" aria-label="Save interview.xra of /corpus/speaker-01" tabindex="-1">Save</button>
+					<button type="button" data-icon="close" aria-label="Close interview.xra of /corpus/speaker-01" tabindex="-1">Close</button>
+				</summary>
+				<p>
+					<input type="checkbox" id="mk-m1-selected" tabindex="-1">
+					<label for="mk-m1-selected">Selected, to paste tiers in it</label>
+				</p>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown of this file">
+					<label class="menuitem" for="mk-m1-view-0">
+						<input type="radio" id="mk-m1-view-0" name="mk-m1-view" tabindex="-1">
+						<span>Tiers</span>
+					</label>
+					<label class="menuitem" for="mk-m1-view-1">
+						<input type="radio" id="mk-m1-view-1" name="mk-m1-view" checked tabindex="-1">
+						<span>Metadata</span>
+					</label>
+					<label class="menuitem" for="mk-m1-view-2">
+						<input type="radio" id="mk-m1-view-2" name="mk-m1-view" tabindex="-1">
+						<span>Controlled vocabularies</span>
+					</label>
+					<label class="menuitem" for="mk-m1-view-3">
+						<input type="radio" id="mk-m1-view-3" name="mk-m1-view" tabindex="-1">
+						<span>Hierarchy</span>
+					</label>
+				</section>
+				<form>
+					<fieldset>
+						<legend>Metadata</legend>
+						<p>
+							<label for="mk-mf-k0">Key</label>
+							<input id="mk-mf-k0" type="text" value="annotator_name" tabindex="-1">
+							<label for="mk-mf-v0">Value</label>
+							<input id="mk-mf-v0" type="text" value="Alex Martin" tabindex="-1">
+							<button type="button" data-icon="delete" aria-label="Delete annotator_name" tabindex="-1">Delete</button>
+						</p>
+						<p>
+							<label for="mk-mf-k1">Key</label>
+							<input id="mk-mf-k1" type="text" value="language_code_0" tabindex="-1">
+							<label for="mk-mf-v1">Value</label>
+							<input id="mk-mf-v1" type="text" value="eng" tabindex="-1">
+							<button type="button" data-icon="delete" aria-label="Delete language_code_0" tabindex="-1">Delete</button>
+						</p>
+					</fieldset>
+					<p>
+						<label for="mk-mf-group">Group of metadata</label>
+						<select id="mk-mf-group" tabindex="-1">
+							<option selected>Annotator</option>
+							<option>Project</option>
+							<option>Language</option>
+							<option>Software</option>
+							<option>License</option>
+						</select>
+					</p>
+					<p>
+						<button type="button" data-icon="add" tabindex="-1">Add the group</button>
+						<button type="button" data-icon="add" tabindex="-1">Add a pair</button>
+					</p>
+					<p>
+						<button type="button" class="action-button" data-icon="undo" tabindex="-1">Restore</button>
+						<button type="button" class="action-button" data-icon="valid" tabindex="-1">Okay</button>
+					</p>
+				</form>
+				<div class="scrolled-panel">
+					<table>
+						<caption>The metadata of the tiers</caption>
+						<thead>
+							<tr>
+								<th scope="col">Tier</th>
+								<th scope="col">Key</th>
+								<th scope="col">Value</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">PhonAlign</th>
+								<td>annotator_name</td>
+								<td>Alex Martin</td>
+							</tr>
+							<tr>
+								<th scope="row">TokensAlign</th>
+								<td>annotator_name</td>
+								<td>Alex Martin</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</details>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the controlled vocabularies of a file -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The controlled vocabularies of a file</h3>
+
+		<p>
+		For each one: its description, its tags with theirs, the tiers that use it, and the tags of
+		these tiers that are missing from it [204], [207]. A vocabulary is created, described and
+		deleted there. Its tags are changed with the action bar, for all the checked tiers at once
+		(C14).
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<details open>
+				<summary>
+					<strong>interview.xra</strong><br>
+					<span>/corpus/speaker-01</span><br>
+					<span>Unsaved changes</span>
+					<button type="button" data-icon="save" aria-label="Save interview.xra of /corpus/speaker-01" tabindex="-1">Save</button>
+					<button type="button" data-icon="close" aria-label="Close interview.xra of /corpus/speaker-01" tabindex="-1">Close</button>
+				</summary>
+				<p>
+					<input type="checkbox" id="mk-v1-selected" tabindex="-1">
+					<label for="mk-v1-selected">Selected, to paste tiers in it</label>
+				</p>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown of this file">
+					<label class="menuitem" for="mk-v1-view-0">
+						<input type="radio" id="mk-v1-view-0" name="mk-v1-view" tabindex="-1">
+						<span>Tiers</span>
+					</label>
+					<label class="menuitem" for="mk-v1-view-1">
+						<input type="radio" id="mk-v1-view-1" name="mk-v1-view" tabindex="-1">
+						<span>Metadata</span>
+					</label>
+					<label class="menuitem" for="mk-v1-view-2">
+						<input type="radio" id="mk-v1-view-2" name="mk-v1-view" checked tabindex="-1">
+						<span>Controlled vocabularies</span>
+					</label>
+					<label class="menuitem" for="mk-v1-view-3">
+						<input type="radio" id="mk-v1-view-3" name="mk-v1-view" tabindex="-1">
+						<span>Hierarchy</span>
+					</label>
+				</section>
+				<section aria-labelledby="mk-voc-h">
+					<h4 id="mk-voc-h">Vowels</h4>
+					<p>The vowels of the speaker. Used by: Vowels.</p>
+					<div class="scrolled-panel">
+						<table>
+							<caption>The tags of Vowels</caption>
+							<thead>
+								<tr>
+									<th scope="col">Tag</th>
+									<th scope="col">Description</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">@</th>
+									<td>schwa</td>
+								</tr>
+								<tr>
+									<th scope="row">E</th>
+									<td>open-mid, front</td>
+								</tr>
+								<tr>
+									<th scope="row">O:</th>
+									<td>open-mid, back, long</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<p>
+						<strong>Missing:</strong>
+						@U, which is in the tier Vowels.
+					</p>
+					<p>
+						<button type="button" data-icon="edit" aria-label="Describe the vocabulary Vowels" tabindex="-1">Describe</button>
+						<button type="button" data-icon="delete" aria-label="Delete the vocabulary Vowels" tabindex="-1">Delete</button>
+					</p>
+				</section>
+				<form>
+					<fieldset>
+						<legend>Create a controlled vocabulary</legend>
+						<p>
+							<label for="mk-voc-name">Name</label>
+							<input id="mk-voc-name" type="text" value="" tabindex="-1">
+						</p>
+						<p>
+							<label for="mk-voc-from">Tags</label>
+							<select id="mk-voc-from" tabindex="-1">
+								<option selected>None: the vocabulary is empty</option>
+								<option>The labels of PhonAlign</option>
+								<option>The labels of TokensAlign</option>
+								<option>The labels of Vowels</option>
+							</select>
+						</p>
+						<button type="button" data-icon="add" tabindex="-1">Create</button>
+					</fieldset>
+				</form>
+			</details>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the hierarchy of a file -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The hierarchy of a file</h3>
+
+		<p>
+		The parent of each tier, and the type of their hierarchy link [205]. The user adds a
+		hierarchy link between a parent and a child there, or removes one [708], [709]. When sppas
+		refuses it, the reason is shown under the form [904].
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<details open>
+				<summary>
+					<strong>interview.xra</strong><br>
+					<span>/corpus/speaker-01</span><br>
+					<span>Unsaved changes</span>
+					<button type="button" data-icon="save" aria-label="Save interview.xra of /corpus/speaker-01" tabindex="-1">Save</button>
+					<button type="button" data-icon="close" aria-label="Close interview.xra of /corpus/speaker-01" tabindex="-1">Close</button>
+				</summary>
+				<p>
+					<input type="checkbox" id="mk-h1-selected" tabindex="-1">
+					<label for="mk-h1-selected">Selected, to paste tiers in it</label>
+				</p>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown of this file">
+					<label class="menuitem" for="mk-h1-view-0">
+						<input type="radio" id="mk-h1-view-0" name="mk-h1-view" tabindex="-1">
+						<span>Tiers</span>
+					</label>
+					<label class="menuitem" for="mk-h1-view-1">
+						<input type="radio" id="mk-h1-view-1" name="mk-h1-view" tabindex="-1">
+						<span>Metadata</span>
+					</label>
+					<label class="menuitem" for="mk-h1-view-2">
+						<input type="radio" id="mk-h1-view-2" name="mk-h1-view" tabindex="-1">
+						<span>Controlled vocabularies</span>
+					</label>
+					<label class="menuitem" for="mk-h1-view-3">
+						<input type="radio" id="mk-h1-view-3" name="mk-h1-view" checked tabindex="-1">
+						<span>Hierarchy</span>
+					</label>
+				</section>
+				<div class="scrolled-panel">
+					<table>
+						<caption>The hierarchy of the tiers</caption>
+						<thead>
+							<tr>
+								<th scope="col">Tier</th>
+								<th scope="col">Parent</th>
+								<th scope="col">Link</th>
+								<th scope="col">Action</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">PhonAlign</th>
+								<td>None</td>
+								<td>None</td>
+								<td>None</td>
+							</tr>
+							<tr>
+								<th scope="row">TokensAlign</th>
+								<td>PhonAlign</td>
+								<td>Time alignment</td>
+								<td>
+									<button type="button" data-icon="link-off" aria-label="Remove the link of TokensAlign with PhonAlign" tabindex="-1">Remove the link</button>
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">Vowels</th>
+								<td>None</td>
+								<td>None</td>
+								<td>None</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<form>
+					<fieldset>
+						<legend>Link a tier to its parent</legend>
+						<p>
+							<label for="mk-link-child">Tier</label>
+							<select id="mk-link-child" tabindex="-1">
+								<option>PhonAlign</option>
+								<option>TokensAlign</option>
+								<option selected>Vowels</option>
+							</select>
+						</p>
+						<p>
+							<label for="mk-link-parent">Parent</label>
+							<select id="mk-link-parent" tabindex="-1">
+								<option selected>PhonAlign</option>
+								<option>TokensAlign</option>
+								<option>Vowels</option>
+							</select>
+						</p>
+						<p>
+							<label for="mk-link-type">Link</label>
+							<select id="mk-link-type" tabindex="-1">
+								<option selected>Time alignment</option>
+								<option>Time association</option>
+							</select>
+						</p>
+						<button type="button" data-icon="link" tabindex="-1">Link</button>
+					</fieldset>
+				</form>
+				<p role="status">PhonAlign is not the parent of Vowels: the reason that sppas gives.</p>
+			</details>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the form of an action -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The form of an action</h3>
+
+		<p>
+		An action that needs a value shows its form under the action bar, one at a time. Nothing is
+		done until the user validates it. Here, two of these forms: checking the tiers by their
+		name, and the radius, with the proposed values (C17). The others are alike: one name to
+		rename the tiers; a tag, and its description, for the vocabularies; the vocabulary to
+		associate.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>Check by name</legend>
+					<p>
+						<label for="mk-check-name">Check tiers with name matching</label>
+						<input id="mk-check-name" type="text" value="Tokens" tabindex="-1">
+					</p>
+					<p>
+						<button type="button" class="action-button" data-icon="cancel" tabindex="-1">Cancel</button>
+						<button type="button" class="action-button" data-icon="valid" tabindex="-1">Okay</button>
+					</p>
+				</fieldset>
+			</form>
+			<form>
+				<fieldset>
+					<legend>Radius</legend>
+					<p>
+						<label for="mk-radius">Radius value of the checked tiers, in seconds</label>
+						<input id="mk-radius" type="number" value="0.005" min="0" max="0.2" step="0.001" tabindex="-1">
+					</p>
+					<p>
+						<button type="button" class="action-button" data-icon="cancel" tabindex="-1">Cancel</button>
+						<button type="button" class="action-button" data-icon="valid" tabindex="-1">Okay</button>
+					</p>
+				</fieldset>
+			</form>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: creating a file -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>Creating a file</h3>
+
+		<p>
+		The folder is there locally only: online, its field is disabled. The format says whether the
+		file can hold controlled vocabularies and a hierarchy (C37).
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<form>
+				<fieldset>
+					<legend>New file</legend>
+					<p>
+						<label for="mk-new-folder">Folder</label>
+						<input id="mk-new-folder" type="text" value="/corpus/speaker-01" readonly tabindex="-1">
+						<button type="button" data-icon="folder" tabindex="-1">Browse</button>
+					</p>
+					<p>
+						<label for="mk-new-name">Name</label>
+						<input id="mk-new-name" type="text" value="vowels" tabindex="-1">
+					</p>
+					<p>
+						<label for="mk-new-format">Format</label>
+						<select id="mk-new-format" tabindex="-1">
+							<option selected>.xra: holds the vocabularies and the hierarchy</option>
+							<option>.TextGrid: holds neither of them</option>
+						</select>
+					</p>
+					<p>
+						<button type="button" class="action-button" data-icon="cancel" tabindex="-1">Cancel</button>
+						<button type="button" class="action-button" data-icon="valid" tabindex="-1">Okay</button>
+					</p>
+				</fieldset>
+			</form>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the annotations of the checked tiers -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The annotations of the checked tiers</h3>
+
+		<p>
+		In a dialog over the page, one table per tier. Its title says the tier, the file and its
+		folder (C30). A label that has several tags shows them all, the best one first, each with
+		its score.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<dialog open aria-labelledby="mk-view-h">
+				<h4 id="mk-view-h">View</h4>
+				<div>
+					<div class="scrolled-panel">
+						<table>
+							<caption>TokensAlign &mdash; interview.xra &mdash; /corpus/speaker-01</caption>
+							<thead>
+								<tr>
+									<th scope="col">Localization</th>
+									<th scope="col">Labels</th>
+									<th scope="col">Number of labels</th>
+									<th scope="col">Type</th>
+									<th scope="col">Identifier</th>
+									<th scope="col">Metadata</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">0.000 &ndash; 0.500</th>
+									<td>#</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_101</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">0.500 &ndash; 0.620</th>
+									<td>a</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_102</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">0.620 &ndash; 1.200</th>
+									<td>small</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_103</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">1.200 &ndash; 1.650</th>
+									<td>red</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_104</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">1.650 &ndash; 2.300</th>
+									<td>boat (0.8), bought (0.2)</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_105</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">2.300 &ndash; 3.000</th>
+									<td>#</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_106</td>
+									<td>None</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="scrolled-panel">
+						<table>
+							<caption>TokensAlign &mdash; interview.xra &mdash; /corpus/speaker-02</caption>
+							<thead>
+								<tr>
+									<th scope="col">Localization</th>
+									<th scope="col">Labels</th>
+									<th scope="col">Number of labels</th>
+									<th scope="col">Type</th>
+									<th scope="col">Identifier</th>
+									<th scope="col">Metadata</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">0.000 &ndash; 0.400</th>
+									<td>#</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_201</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">0.400 &ndash; 0.500</th>
+									<td>a</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_202</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">0.500 &ndash; 1.000</th>
+									<td>red</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_203</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">1.000 &ndash; 1.700</th>
+									<td>boat</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_204</td>
+									<td>None</td>
+								</tr>
+								<tr>
+									<th scope="row">1.700 &ndash; 2.500</th>
+									<td>#</td>
+									<td>1</td>
+									<td>String</td>
+									<td>a_205</td>
+									<td>None</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+				<p>
+					<button type="button" class="action-button" data-icon="close" tabindex="-1">Close</button>
+				</p>
+			</dialog>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the statistics -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The statistics</h3>
+
+		<p>
+		In a dialog over the page. The summary shows the five distributions of all the checked tiers
+		together [501]; each of the others compares the tiers, one column per tier [502]. The user
+		saves the one that is shown [503]. Here, the summary; then the occurrences, tier by tier.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<dialog open aria-labelledby="mk-stat-h">
+				<h4 id="mk-stat-h">Statistics</h4>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown">
+					<label class="menuitem" for="mk-stat-0">
+						<input type="radio" id="mk-stat-0" name="mk-stat" checked tabindex="-1">
+						<span>Summary</span>
+					</label>
+					<label class="menuitem" for="mk-stat-1">
+						<input type="radio" id="mk-stat-1" name="mk-stat" tabindex="-1">
+						<span>Occurrences</span>
+					</label>
+					<label class="menuitem" for="mk-stat-2">
+						<input type="radio" id="mk-stat-2" name="mk-stat" tabindex="-1">
+						<span>Total durations</span>
+					</label>
+					<label class="menuitem" for="mk-stat-3">
+						<input type="radio" id="mk-stat-3" name="mk-stat" tabindex="-1">
+						<span>Mean durations</span>
+					</label>
+					<label class="menuitem" for="mk-stat-4">
+						<input type="radio" id="mk-stat-4" name="mk-stat" tabindex="-1">
+						<span>Median durations</span>
+					</label>
+					<label class="menuitem" for="mk-stat-5">
+						<input type="radio" id="mk-stat-5" name="mk-stat" tabindex="-1">
+						<span>Std dev. durations</span>
+					</label>
+				</section>
+				<div class="scrolled-panel">
+					<table>
+						<caption>All the checked tiers together: 2 tiers, in 2 files; durations in seconds</caption>
+						<thead>
+							<tr>
+								<th scope="col">Label</th>
+								<th scope="col">Occurrences</th>
+								<th scope="col">Total</th>
+								<th scope="col">Mean</th>
+								<th scope="col">Median</th>
+								<th scope="col">Std dev.</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">#</th>
+								<td>4</td>
+								<td>2.400</td>
+								<td>0.600</td>
+								<td>0.600</td>
+								<td>0.158</td>
+							</tr>
+							<tr>
+								<th scope="row">a</th>
+								<td>2</td>
+								<td>0.220</td>
+								<td>0.110</td>
+								<td>0.110</td>
+								<td>0.010</td>
+							</tr>
+							<tr>
+								<th scope="row">boat</th>
+								<td>2</td>
+								<td>1.350</td>
+								<td>0.675</td>
+								<td>0.675</td>
+								<td>0.025</td>
+							</tr>
+							<tr>
+								<th scope="row">red</th>
+								<td>2</td>
+								<td>0.950</td>
+								<td>0.475</td>
+								<td>0.475</td>
+								<td>0.025</td>
+							</tr>
+							<tr>
+								<th scope="row">small</th>
+								<td>1</td>
+								<td>0.580</td>
+								<td>0.580</td>
+								<td>0.580</td>
+								<td>0.000</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<form>
+					<fieldset>
+						<legend>Save what is shown</legend>
+						<p>
+							<label for="mk-stat-folder">Folder</label>
+							<input id="mk-stat-folder" type="text" value="/corpus" readonly tabindex="-1">
+							<button type="button" data-icon="folder" tabindex="-1">Browse</button>
+						</p>
+						<p>
+							<label for="mk-stat-name">Name</label>
+							<input id="mk-stat-name" type="text" value="tokens.csv" tabindex="-1">
+						</p>
+						<p>
+							<label for="mk-stat-encoding">Encoding</label>
+							<select id="mk-stat-encoding" tabindex="-1">
+								<option selected>UTF-8</option>
+								<option>UTF-16</option>
+							</select>
+						</p>
+						<button type="button" class="action-button" data-icon="save" tabindex="-1">Save</button>
+					</fieldset>
+				</form>
+				<p>
+					<button type="button" class="action-button" data-icon="close" tabindex="-1">Close</button>
+				</p>
+			</dialog>
+			<dialog open aria-labelledby="mk-stat2-h">
+				<h4 id="mk-stat2-h">Statistics</h4>
+				<section class="toggle-group" role="radiogroup" aria-label="What is shown">
+					<label class="menuitem" for="mk-stat2-0">
+						<input type="radio" id="mk-stat2-0" name="mk-stat2" tabindex="-1">
+						<span>Summary</span>
+					</label>
+					<label class="menuitem" for="mk-stat2-1">
+						<input type="radio" id="mk-stat2-1" name="mk-stat2" checked tabindex="-1">
+						<span>Occurrences</span>
+					</label>
+					<label class="menuitem" for="mk-stat2-2">
+						<input type="radio" id="mk-stat2-2" name="mk-stat2" tabindex="-1">
+						<span>Total durations</span>
+					</label>
+					<label class="menuitem" for="mk-stat2-3">
+						<input type="radio" id="mk-stat2-3" name="mk-stat2" tabindex="-1">
+						<span>Mean durations</span>
+					</label>
+					<label class="menuitem" for="mk-stat2-4">
+						<input type="radio" id="mk-stat2-4" name="mk-stat2" tabindex="-1">
+						<span>Median durations</span>
+					</label>
+					<label class="menuitem" for="mk-stat2-5">
+						<input type="radio" id="mk-stat2-5" name="mk-stat2" tabindex="-1">
+						<span>Std dev. durations</span>
+					</label>
+				</section>
+				<div class="scrolled-panel">
+					<table>
+						<caption>Occurrences, tier by tier</caption>
+						<thead>
+							<tr>
+								<th scope="col">Label</th>
+								<th scope="col">TokensAlign, interview.xra, /corpus/speaker-01</th>
+								<th scope="col">TokensAlign, interview.xra, /corpus/speaker-02</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">#</th>
+								<td>2</td>
+								<td>2</td>
+							</tr>
+							<tr>
+								<th scope="row">a</th>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+							<tr>
+								<th scope="row">boat</th>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+							<tr>
+								<th scope="row">red</th>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+							<tr>
+								<th scope="row">small</th>
+								<td>1</td>
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</dialog>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the metadata of the checked tiers -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The metadata of the checked tiers</h3>
+
+		<p>
+		In a dialog over the page, one tier after another. Each tier has its own metadata [608].
+		Nothing is changed until the user validates, for all these tiers at once.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<dialog open aria-labelledby="mk-meta-h">
+				<h4 id="mk-meta-h">Metadata</h4>
+				<p>Tier 1 of 2: TokensAlign &mdash; interview.xra &mdash; /corpus/speaker-01</p>
+				<p>
+					<button type="button" data-icon="arrow-left" disabled tabindex="-1">Previous</button>
+					<button type="button" data-icon="arrow-right" tabindex="-1">Next</button>
+				</p>
+				<form>
+					<fieldset>
+						<legend>Metadata</legend>
+						<p>
+							<label for="mk-mt-k0">Key</label>
+							<input id="mk-mt-k0" type="text" value="annotator_name" tabindex="-1">
+							<label for="mk-mt-v0">Value</label>
+							<input id="mk-mt-v0" type="text" value="Alex Martin" tabindex="-1">
+							<button type="button" data-icon="delete" aria-label="Delete annotator_name" tabindex="-1">Delete</button>
+						</p>
+					</fieldset>
+					<p>
+						<label for="mk-mt-group">Group of metadata</label>
+						<select id="mk-mt-group" tabindex="-1">
+							<option selected>Annotator</option>
+							<option>Project</option>
+							<option>Language</option>
+							<option>Software</option>
+							<option>License</option>
+						</select>
+					</p>
+					<p>
+						<button type="button" data-icon="add" tabindex="-1">Add the group</button>
+						<button type="button" data-icon="add" tabindex="-1">Add a pair</button>
+					</p>
+					<p>
+						<button type="button" class="action-button" data-icon="undo" tabindex="-1">Restore</button>
+						<button type="button" class="action-button" data-icon="cancel" tabindex="-1">Cancel</button>
+						<button type="button" class="action-button" data-icon="valid" tabindex="-1">Okay</button>
+					</p>
+				</form>
+			</dialog>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: the questions -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>The questions</h3>
+
+		<p>
+		Before something is lost (C24). The question says what would be lost, and in which file.
+		Here, three of them: before deleting tiers and their hierarchy links; before saving in a
+		format that cannot hold everything, with the choice of .xra; and before replacing a file
+		that other software modified.
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<dialog open role="alertdialog" class="warning" aria-labelledby="mk-q1-h">
+				<div>
+					<h4 id="mk-q1-h">Delete 2 tiers?</h4>
+					<p>These tiers would be deleted, with their hierarchy links:</p>
+					<ul>
+						<li>TokensAlign &mdash; interview.xra &mdash; /corpus/speaker-01: its hierarchy link with its parent PhonAlign.</li>
+						<li>TokensAlign &mdash; interview.xra &mdash; /corpus/speaker-02.</li>
+					</ul>
+				</div>
+				<button type="button" class="action-button" data-icon="yes" tabindex="-1">Yes</button>
+				<button type="button" class="action-button" data-icon="no" tabindex="-1">No</button>
+			</dialog>
+			<dialog open role="alertdialog" class="warning" aria-labelledby="mk-q2-h">
+				<div>
+					<h4 id="mk-q2-h">Save reading.TextGrid?</h4>
+					<p>The TextGrid format cannot hold all that this file contains. These would be lost:</p>
+					<ul>
+						<li>the controlled vocabulary Vowels;</li>
+						<li>the hierarchy link between TokensAlign and its parent PhonAlign.</li>
+					</ul>
+				</div>
+				<button type="button" class="action-button" data-icon="yes" tabindex="-1">Yes</button>
+				<button type="button" class="action-button" data-icon="no" tabindex="-1">No</button>
+				<button type="button" class="action-button" data-icon="save" tabindex="-1">Save as .xra: nothing is lost</button>
+			</dialog>
+			<dialog open role="alertdialog" class="warning" aria-labelledby="mk-q3-h">
+				<div>
+					<h4 id="mk-q3-h">Replace interview.xra?</h4>
+					<p>Other software modified this file since you opened it. Its changes would be lost:</p>
+					<ul>
+						<li>interview.xra &mdash; /corpus/speaker-01.</li>
+					</ul>
+				</div>
+				<button type="button" class="action-button" data-icon="yes" tabindex="-1">Yes</button>
+				<button type="button" class="action-button" data-icon="no" tabindex="-1">No</button>
+			</dialog>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- Mockup: what was done, and what could not be -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What was done, and what could not be</h3>
+
+		<p>
+		When everything was done, the page says it under the action bar. When something could not
+		be, a dialog says which file or which tier, with the reason that sppas or the service gives
+		[902], [903], [909].
+		</p>
+
+		<!-- ============ BEGIN MOCKUP ============ -->
+
+		<section aria-hidden="true">
+			<p role="status">2 tiers were created, in 2 files.</p>
+			<dialog open aria-labelledby="mk-result-h">
+				<h4 id="mk-result-h">Relation Filter</h4>
+				<p>1 tier was created, in 1 file. It could not be done for:</p>
+				<div class="scrolled-panel">
+					<table>
+						<caption>What could not be done</caption>
+						<thead>
+							<tr>
+								<th scope="col">File</th>
+								<th scope="col">Folder</th>
+								<th scope="col">Reason</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">interview.xra</th>
+								<td>/corpus/speaker-02</td>
+								<td>No tier is named PhonAlign.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>
+					<button type="button" class="action-button" data-icon="close" tabindex="-1">Close</button>
+				</p>
+			</dialog>
+		</section>
+
+		<!-- ============ END MOCKUP ============ -->
+
+	</section>
+
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- What the mockup settles -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="subssection">
+	<h3>What the mockup settles, and what it does not</h3>
+
+		<p>
+		It settles one page, with the menu, the action bar and the files, in this order; one section
+		per file, with its name, its folder and its state, which stay when it is reduced; a switch
+		to check a tier; one of four views in each section; the actions on the checked tiers by
+		rank, with two groups the user opens; one form at a time, under the action bar; the
+		annotations, the statistics, the metadata of the tiers, the questions and the refusals in
+		dialogs.
+		</p>
+
+		<p>
+		It does not settle the look of these parts, which is that of the classes of the project, nor
+		how the wide tables are read on a narrow window: they scroll in their own panel.
+		</p>
+
+	</section>
+
+	</section>
 
 </section>

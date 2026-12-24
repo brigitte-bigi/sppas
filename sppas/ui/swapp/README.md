@@ -64,7 +64,10 @@ written. A place is kept that way, and nothing is patched in later.
 - `app_tailorphon/`: its long process is not connected to `services/process/`.
   It is a `swappProcess` of `swapp_base/swapp_process.py`, its progress is in
   the page, and `statics/js/swapp_process.js` follows it. The boot makes the
-  items of the nav `inert` while the progress bar is in the page.
+  items of the nav `inert` while the progress bar is in the page;
+- `app_analyze/`: is designed, and its code is to be written: its page says
+  that it is under construction, and its help shows its design document. It is
+  declared as an app in development, with `Test` and `Wkps`.
 
 A service has no page of its own: it is tried alone on a page of `app_test/`,
 `test_files.html` for the provision of files, `test_options.html` for the

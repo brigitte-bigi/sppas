@@ -55,6 +55,7 @@ from sppas.ui.swapp.swapp_base.swapp_help import MSG_NO_HELP
 from sppas.ui.swapp.swapp_base.swapp_help_button import HELP_BUTTON_ID
 from sppas.ui.swapp.swapp_base.swapp_process import swappProcess
 from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
+from sppas.ui.swapp.app_analyze.analyze_maker import swappAnalyzeResponseRecipe
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_plugins.plugins_maker import swappPluginsResponseRecipe
 from sppas.ui.swapp.app_tailorphon.tailorphon_maker import swappTailorphonResponseRecipe
@@ -79,6 +80,7 @@ APPS = ((swappDashboardResponseRecipe, HELP_FORM_ID, True),
         (swappAnnotateResponseRecipe, "annotate_form", True),
         (swappPluginsResponseRecipe, "plugins_form", True),
         (swappTailorphonResponseRecipe, "tailorphon_form", True),
+        (swappAnalyzeResponseRecipe, HELP_FORM_ID, True),
         (swappTestsResponseRecipe, HELP_FORM_ID, False))
 
 # ---------------------------------------------------------------------------

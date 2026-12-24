@@ -2242,3 +2242,9 @@ msgstr "Aucun dictionnaire de SPPAS n'est installé. Lancez Setup pour en instal
 
 msgid "Add filters to the table, then apply them to create the filtered tier."
 msgstr "Ajouter des filtres dans la table puis appliquer pour créer la tier filtrée."
+
+msgid "Shows what annotated files contain, prepares their tiers, filters their annotations, and describes them with statistics."
+msgstr "Montre ce que contiennent des fichiers annotés, prépare leurs tiers, filtre leurs annotations, et les décrit avec des statistiques."
+
+msgid "This application is under construction."
+msgstr "Cette application est en cours de construction."
