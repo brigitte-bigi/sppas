@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -100,7 +100,7 @@ class WhisperSTTonIPUs(object):
         """
         # Get the tier and the channel
         audio_ext = sppasFiles.get_outformat_extensions("AUDIO")
-        annot_ext = sppasFiles.get_outformat_extensions("ANNOT")
+        annot_ext = sppasFiles.get_informat_extensions("ANNOT")
         tier = None
         channel = None
         audio_filename = ""

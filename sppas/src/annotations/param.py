@@ -89,6 +89,8 @@ class annotationParam(object):
         # The status of the annotation
         self.__enabled = False
         self.__invalid = False
+        # The last language given to the annotation was refused
+        self.__refused_lang = False
         # The language resource: sppasLangResource()
         self.__resources = list()
         # The list of options
@@ -168,13 +170,17 @@ class annotationParam(object):
     def set_activate(self, activate):
         """Enable the annotation but only if this annotation is valid.
 
+        The annotation can't be enabled if its language was refused, until
+        another one is accepted: see set_lang().
+
         :param activate: (bool) Enable or disable the annotation
         :returns: (bool) enabled or disabled
 
         """
         self.__enabled = activate
-        if activate is True and self.__invalid is True:
-            self.__enabled = False
+        if activate is True:
+            if self.__invalid is True or self.__refused_lang is True:
+                self.__enabled = False
         return self.__enabled
 
     # -----------------------------------------------------------------------
@@ -182,18 +188,24 @@ class annotationParam(object):
     def set_lang(self, lang, forced=False):
         """Set the language of the annotation, if this latter is accepted.
 
+        The annotation is disabled if the language is refused. Nothing is
+        changed if the annotation has no language resource.
+
         :param lang: (str) Language to fix for the annotation
         :param forced: (bool) Force the lang to be assigned.
-        :return: (bool) Language is set or not
+        :return: (bool) False if the language is refused
 
         """
-        if len(self.__resources) > 0:
-            try:
-                self.__resources[0].set_lang(lang, forced)
-            except LangNameError:
-                self.__invalid = True
-                self.__enabled = False
-                return False
+        for resource in self.__resources:
+            if resource.is_lang_resource() is True:
+                try:
+                    resource.set_lang(lang, forced)
+                    self.__refused_lang = False
+                except LangNameError:
+                    self.__refused_lang = True
+                    self.__enabled = False
+                    return False
+                break
         return True
 
     # -----------------------------------------------------------------------

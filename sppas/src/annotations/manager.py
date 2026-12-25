@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -368,10 +368,13 @@ class sppasAnnotationsManager(Thread):
 
             if nb_files > 1:
                 try:
-                    # Add the information tier
-                    info_tier = sppasMetaInfoTier(trs)
-                    tier = info_tier.create_time_tier(trs.get_min_loc().get_midpoint(), trs.get_max_loc().get_midpoint())
-                    trs.append(tier)
+                    # Add the information tier, except if all the tiers are empty
+                    min_loc = trs.get_min_loc()
+                    max_loc = trs.get_max_loc()
+                    if min_loc is not None and max_loc is not None:
+                        info_tier = sppasMetaInfoTier(trs)
+                        tier = info_tier.create_time_tier(min_loc.get_midpoint(), max_loc.get_midpoint())
+                        trs.append(tier)
                     # Save merged file
                     out_file = root.id + "-merge" + output_format
                     parser = sppasTrsRW(out_file)
@@ -401,6 +404,9 @@ class sppasAnnotationsManager(Thread):
 
     def get_annot_files(self, annotation):
         """Search for files of the workspace to be annotated by the given ann.
+
+        If the annotation requires the files of two roots, both of them must
+        have at least one file.
 
         :param annotation: (sppasBaseAnnot) Annotation instance
         :returns: List of file names matching patterns and extensions
@@ -435,12 +441,14 @@ class sppasAnnotationsManager(Thread):
                 if "SPEAKER" in types:
                     other_files = self.__search_for_other_files(wkp, root, "SPEAKER", all_patterns, all_extensions)
                     for other_root_id in other_files:
-                        files.append((founded_files, other_files[other_root_id]))
+                        if len(other_files[other_root_id]) > 0:
+                            files.append((founded_files, other_files[other_root_id]))
 
                 if "INTERACTION" in types:
                     other_files = self.__search_for_other_files(wkp, root, "INTERACTION", all_patterns, all_extensions)
                     for other_root_id in other_files:
-                        files.append((founded_files, other_files[other_root_id]))
+                        if len(other_files[other_root_id]) > 0:
+                            files.append((founded_files, other_files[other_root_id]))
 
         return files
 

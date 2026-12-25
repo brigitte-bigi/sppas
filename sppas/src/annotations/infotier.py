@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -84,23 +84,28 @@ class sppasMetaInfoTier(sppasMetaInfo):
     def create_time_tier(self, begin, end, tier_name="MetaInformation"):
         """Create a tier with activated information as annotations.
 
+        The points of the tier are float values, even if the given ones are
+        integers. All the annotations have the same duration.
+
         :param begin: (float) Begin midpoint value
         :param end: (float) End midpoint value
         :param tier_name: (str) Name of the tier to create
-        :returns: sppasTier
+        :raises: IntervalBoundsError: The begin is not lesser than the end
+        :returns: (sppasTier) None if no information is activated
 
         """
+        begin = float(begin)
+        end = float(end)
         active_keys = self.keys_enabled()
         if len(active_keys) == 0:
             return None
 
-        tier_dur = float(end) - float(begin)
-        ann_dur = round(tier_dur / float(len(active_keys)), 3)
+        ann_dur = (end - begin) / float(len(active_keys))
 
         tier = sppasTier(tier_name)
-        ann_begin = round(begin, 3)
-        ann_end = begin + ann_dur
-        for key in active_keys:
+        ann_begin = begin
+        for i, key in enumerate(active_keys):
+            ann_end = begin + (float(i + 1) * ann_dur)
             value = self.get_metainfo(key)
             tag = sppasTag(key + "=" + value)
 
@@ -110,7 +115,6 @@ class sppasMetaInfoTier(sppasMetaInfo):
                                   sppasPoint(ann_end))),
                 sppasLabel(tag))
             ann_begin = ann_end
-            ann_end = ann_begin + ann_dur
 
         tier[-1].get_location().get_best().set_end(sppasPoint(end))
         return tier

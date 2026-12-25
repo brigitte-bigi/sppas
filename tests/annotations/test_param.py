@@ -167,6 +167,45 @@ class TestAnnotationParam(unittest.TestCase):
         with self.assertRaises(KeyError):
             _param.set_option_value("unknown", True)
 
+    # -----------------------------------------------------------------------
+
+    def test_lang_without_lang_resource(self):
+        """A language does not disable an annotation without language resource."""
+        for _name in ("facedetect.json", "facesights.json", "handpose.json", "rms.json"):
+            _param = annotationParam(_name)
+            self.assertTrue(_param.set_activate(True), _name)
+            self.assertTrue(_param.set_lang("fra"), _name)
+            self.assertTrue(_param.get_activate(), _name)
+            self.assertIsNone(_param.get_lang(), _name)
+
+    # -----------------------------------------------------------------------
+
+    def test_refused_lang(self):
+        """An annotation can't be activated until it has an accepted language."""
+        for _accepted in ("und", None):
+            _param = annotationParam("textnorm.json")
+            self.assertTrue(_param.set_activate(True))
+
+            # the language is refused: the annotation is disabled
+            self.assertFalse(_param.set_lang("nothing_has_this_name"))
+            self.assertFalse(_param.get_activate())
+            self.assertFalse(_param.set_activate(True))
+
+            # another one is accepted: the annotation can be activated
+            self.assertTrue(_param.set_lang(_accepted))
+            self.assertFalse(_param.get_activate())
+            self.assertTrue(_param.set_activate(True))
+            self.assertTrue(_param.get_activate())
+
+    # -----------------------------------------------------------------------
+
+    def test_invalid_and_lang(self):
+        """An accepted language does not make valid an annotation without api."""
+        _resource = {"path": "vocab", "type": "file", "ext": ".vocab", "name": ""}
+        _param = annotationParam(self.write({"id": "noapi", "options": [], "resources": [_resource]}))
+        self.assertTrue(_param.set_lang("und"))
+        self.assertFalse(_param.set_activate(True))
+
 # ---------------------------------------------------------------------------
 
 
@@ -261,6 +300,22 @@ class TestSppasParam(unittest.TestCase):
         self.assertEqual(_idx, self.param.activate_annotation("textnorm"))
         self.assertTrue(self.param.get_step_status(_idx))
         self.assertEqual(-1, self.param.activate_annotation("nothing_bears_this_key"))
+
+    # -----------------------------------------------------------------------
+
+    def test_lang_of_every_annotation(self):
+        """A refused language only disables the annotations with a language resource."""
+        for _key in ("facedetect", "rms", "textnorm"):
+            self.param.activate_annotation(_key)
+        self.param.set_lang("nothing_has_this_name")
+        self.assertTrue(self.param.get_step_status(self.param.get_step_idx("facedetect")))
+        self.assertTrue(self.param.get_step_status(self.param.get_step_idx("rms")))
+        self.assertFalse(self.param.get_step_status(self.param.get_step_idx("textnorm")))
+
+        self.param.set_lang("und")
+        self.assertEqual("und", self.param.get_lang())
+        self.param.activate_annotation("textnorm")
+        self.assertTrue(self.param.get_step_status(self.param.get_step_idx("textnorm")))
 
     # -----------------------------------------------------------------------
 

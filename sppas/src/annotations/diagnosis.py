@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,13 +41,20 @@
 import os
 import audioopy
 
+from sppas.core.config import cfg
 from sppas.core.config import sppasExtensionsSettings
 from sppas.core.config import sg
 from sppas.core.config import annots
 from sppas.core.coreutils import info
+from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.src.anndata import sppasTrsRW
+from sppas.src.videodata import sppasVideoReader
 from sppas.src.videodata import video_extensions
 from sppas.src.imgdata import image_extensions
+from sppas.src.imgdata.imgdataexc import ImageReadError
+
+if cfg.feature_installed("video") is True:
+    import cv2
 
 # ----------------------------------------------------------------------------
 
@@ -167,14 +174,16 @@ class sppasDiagnosis:
 
         # test US-ASCII chars
         if all(ord(x) < 128 for x in filename) is False:
-            status = annots.warning
+            if status != annots.error:
+                status = annots.warning
             message += info(1022, "annotations")
 
+        # test whitespace
         if " " in filename:
-            status = annots.warning
+            if status != annots.error:
+                status = annots.warning
             message += info(1024, "annotations")
 
-        # test whitespace
         if status == annots.error:
             message = info(1004, "annotations") + message
         elif status == annots.warning:
@@ -241,9 +250,14 @@ class sppasDiagnosis:
         :returns: tuple with (status identifier, message)
 
         """
-        status = annots.ok
-        message = info(1000, "annotations")
-        return status, message
+        if cfg.feature_installed("video") is False:
+            return annots.error, info(1004, "annotations") + str(sppasEnableFeatureError("video"))
+
+        # only the header of the file is read: the image is not decoded
+        if cv2.haveImageReader(filename) is False:
+            return annots.error, info(1004, "annotations") + str(ImageReadError(filename))
+
+        return annots.ok, info(1000, "annotations")
 
     # ------------------------------------------------------------------------
 
@@ -259,6 +273,11 @@ class sppasDiagnosis:
         :returns: tuple with (status identifier, message)
 
         """
-        status = annots.ok
-        message = info(1000, "annotations")
-        return status, message
+        try:
+            video = sppasVideoReader()
+            video.open(filename)
+            video.close()
+        except Exception as e:
+            return annots.error, info(1004, "annotations") + str(e)
+
+        return annots.ok, info(1000, "annotations")

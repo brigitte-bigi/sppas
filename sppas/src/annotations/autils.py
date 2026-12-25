@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -141,8 +141,9 @@ class sppasFiles:
 
         """
         if filetype_format == "ANNOT":
-            all_ext_in = sppasTrsRW.extensions_in()
-            return ["." + e for e in all_ext_in]
+            # all extensions with a writer
+            all_ext_out = sppasTrsRW.extensions_out()
+            return ["." + e for e in all_ext_out]
 
         if filetype_format == "ANNOT_ANNOT":
             # all extension of annotation files (neither measure nor table)
