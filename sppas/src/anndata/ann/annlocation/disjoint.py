@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -199,13 +199,22 @@ class sppasDisjoint(sppasBaseLocalization):
 
         To be tested.
 
-        :returns: (sppasPoint)
+        :return: (sppasPoint | None) None if there is no interval
 
         """
         if len(self.__intervals) == 0:
             return None
-        m = float((self.get_begin().get_midpoint() + self.get_end().get_midpoint())) / 2.
-        r = float((self.get_begin().get_radius() + self.get_end().get_radius())) / 2.
+
+        begin = self.get_begin()
+        end = self.get_end()
+        m = float(begin.get_midpoint() + end.get_midpoint()) / 2.
+
+        vagueness = 0
+        if begin.get_radius() is not None:
+            vagueness += begin.get_radius()
+        if end.get_radius() is not None:
+            vagueness += end.get_radius()
+        r = float(vagueness) / 2.
 
         if self.__intervals[0].is_float():
             return sppasPoint(m, r)

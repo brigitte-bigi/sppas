@@ -171,6 +171,8 @@ class sppasLabel(object):
     def remove(self, tag):
         """Remove a tag of the list.
 
+        Nothing is removed if the tag is not in the list.
+
         :param tag: (sppasTag) the tag to be removed of the list.
 
         """
@@ -179,7 +181,8 @@ class sppasLabel(object):
 
         if self.__tags is not None:
             if len(self.__tags) == 1:
-                self.__tags = None
+                if self.__tags[0][0] == tag:
+                    self.__tags = None
             else:
                 for t in self.__tags:
                     if t[0] == tag:
@@ -497,6 +500,9 @@ class sppasLabel(object):
             # self and other are both None
             if other is None:
                 return True
+            # self and other are both labels without tag
+            if isinstance(other, sppasLabel) is True:
+                return other.is_tagged() is False
         return False
 
     # -----------------------------------------------------------------------

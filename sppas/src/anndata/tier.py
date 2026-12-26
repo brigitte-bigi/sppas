@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -540,14 +540,14 @@ class sppasTier(sppasMetaData):
         try:
             localization.set_end(cut_point)
             self.validate()
+
+            # Create the - next - new annotation and return it
+            if to_time is not None:
+                cut_point = to_time
+            new_ann = self.create_annotation(sppasLocation(sppasInterval(cut_point.copy(), end)))
         except:
             localization.set_end(end)
             raise
-
-        # Create the - next - new annotation and return it
-        if to_time is not None:
-            cut_point = to_time
-        new_ann = self.create_annotation(sppasLocation(sppasInterval(cut_point.copy(), end)))
 
         return new_ann
 

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -80,7 +80,8 @@ class OccRank(object):
                         self.__unigram.add(tag.get_content())
                 else:
                     tag = label.get_best()
-                    self.__unigram.add(tag.get_content())
+                    if tag is not None:
+                        self.__unigram.add(tag.get_content())
 
     # -----------------------------------------------------------------------
 
@@ -128,9 +129,12 @@ class OccRank(object):
 
                 else:
                     tag = label.get_best()
-                    content = tag.get_content()
-                    occ = self.__unigram.get_count(content)
-                    labels.append(sppasLabel(sppasTag(occ, "int")))
+                    if tag is None:
+                        labels.append(sppasLabel(None))
+                    else:
+                        content = tag.get_content()
+                        occ = self.__unigram.get_count(content)
+                        labels.append(sppasLabel(sppasTag(occ, "int")))
 
             if len(labels) > 0:
                 new_tier.create_annotation(location, labels)
@@ -166,10 +170,13 @@ class OccRank(object):
 
                 else:
                     tag = label.get_best()
-                    content = tag.get_content()
-                    unigram.add(content)
-                    occ = unigram.get_count(content)
-                    labels.append(sppasLabel(sppasTag(occ, "int")))
+                    if tag is None:
+                        labels.append(sppasLabel(None))
+                    else:
+                        content = tag.get_content()
+                        unigram.add(content)
+                        occ = unigram.get_count(content)
+                        labels.append(sppasLabel(sppasTag(occ, "int")))
 
             if len(labels) > 0:
                 new_tier.create_annotation(location, labels)

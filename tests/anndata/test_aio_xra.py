@@ -46,6 +46,10 @@ import shutil
 from sppas.core.config import paths
 from sppas.src.utils.fileutils import sppasFileUtils
 from sppas.src.anndata.aio.xra import sppasXRA
+from sppas.src.anndata.ann.annlabel import sppasLabel
+from sppas.src.anndata.ann.annlabel import sppasTag
+from sppas.src.anndata.ann.annlocation import sppasLocation
+from sppas.src.anndata.ann.annlocation import sppasPoint
 
 # ---------------------------------------------------------------------------
 
@@ -281,3 +285,22 @@ class TestXRA(unittest.TestCase):
             self.assertEqual(len(ctrl1), len(ctrl2))
             for entry in ctrl1:
                 self.assertTrue(ctrl2.contains(entry))
+
+    # -----------------------------------------------------------------------
+
+    def test_label_without_tag(self):
+        """A label without tag is still in the annotation when the file is read."""
+        labels = [sppasLabel(None), sppasLabel(sppasTag(1, "int")), sppasLabel(None)]
+        labels[2].set_key("k1")
+        xra = sppasXRA()
+        tier = xra.create_tier("tier")
+        tier.create_annotation(sppasLocation(sppasPoint(1)), labels)
+        filename = os.path.join(TEMP, "label_without_tag.xra")
+        xra.write(filename)
+
+        xra2 = sppasXRA()
+        xra2.read(filename)
+        read_labels = xra2[0][0].get_labels()
+        self.assertEqual(labels, read_labels)
+        self.assertEqual([None, None, "k1"], [label.get_key() for label in read_labels])
+        self.assertEqual("int", xra2[0].get_labels_type())

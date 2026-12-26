@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -74,10 +74,10 @@ class sppasInterval(sppasBaseLocalization):
         super(sppasInterval, self).__init__()
 
         if isinstance(begin, sppasPoint) is False:
-            AnnDataTypeError(begin, "sppasPoint")
+            raise AnnDataTypeError(begin, "sppasPoint")
 
         if isinstance(end, sppasPoint) is False:
-            AnnDataTypeError(end, "sppasPoint")
+            raise AnnDataTypeError(end, "sppasPoint")
 
         if sppasInterval.check_types(begin, end) is False:
             raise AnnDataEqTypeError(begin, end)
@@ -185,35 +185,53 @@ class sppasInterval(sppasBaseLocalization):
     def combine(self, other):
         """Return a sppasInterval, the combination of two intervals.
 
+        It is their intersection: it starts at the highest begin and it ends
+        at the lowest end.
+
         :param other: (sppasInterval) the other interval to combine with.
+        :raises: AnnDataTypeError: other is not a sppasInterval
+        :raises: IntervalBoundsError: the intersection is empty or is a point
+        :return: (sppasInterval)
 
         """
         if isinstance(other, sppasInterval) is False:
-            AnnDataTypeError(other, "sppasInterval")
+            raise AnnDataTypeError(other, "sppasInterval")
 
-        if self > other:
-            other, self = self, other
+        begin = self.__begin
+        if other.get_begin() > begin:
+            begin = other.get_begin()
 
-        if self.__end <= other.get_begin():
-            return sppasInterval(self.__begin, other.get_end())
+        end = self.__end
+        if other.get_end() < end:
+            end = other.get_end()
 
-        return sppasInterval(other.get_begin(), self.__end)
+        return sppasInterval(begin, end)
 
     # -----------------------------------------------------------------------
 
     def union(self, other):
         """Return a sppasInterval representing the union of two intervals.
 
+        It starts at the lowest begin and it ends at the highest end. If there
+        is a hole between both intervals, the hole is then included.
+
         :param other: (sppasInterval) the other interval to merge with.
+        :raises: AnnDataTypeError: other is not a sppasInterval
+        :return: (sppasInterval)
 
         """
         if isinstance(other, sppasInterval) is False:
-            AnnDataTypeError(other, "sppasInterval")
+            raise AnnDataTypeError(other, "sppasInterval")
 
-        if self > other:
-            other, self = self, other
+        begin = self.__begin
+        if other.get_begin() < begin:
+            begin = other.get_begin()
 
-        return sppasInterval(self.__begin, other.get_end())
+        end = self.__end
+        if other.get_end() > end:
+            end = other.get_end()
+
+        return sppasInterval(begin, end)
 
     # -----------------------------------------------------------------------
 

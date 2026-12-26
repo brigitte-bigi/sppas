@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -1162,3 +1162,19 @@ class TestTier(unittest.TestCase):
         self.assertEqual(sppasPoint(8.5), ty[3].get_highest_localization())
         self.assertEqual(sppasPoint(10.5), ty[4].get_lowest_localization())
         self.assertEqual(sppasPoint(11.), ty[4].get_highest_localization())
+
+    # -----------------------------------------------------------------------
+
+    def test_split_disjoint(self):
+        """If a disjoint can't be split, its intervals are not changed."""
+        for radius in (None, 0.01):
+            first = sppasInterval(sppasPoint(1., radius), sppasPoint(3., radius))
+            second = sppasInterval(sppasPoint(4., radius), sppasPoint(9., radius))
+            tier = sppasTier("Disjoint")
+            tier.create_annotation(sppasLocation(sppasDisjoint([first, second])))
+            for from_time in (None, 2., 7.):
+                with self.assertRaises((TypeError, ValueError)):
+                    tier.split(0, from_time)
+                self.assertEqual(1, len(tier))
+                self.assertEqual(3., tier[0].get_location().get_best().get_interval(0).get_end().get_midpoint())
+                self.assertEqual(9., tier[0].get_location().get_best().get_end().get_midpoint())

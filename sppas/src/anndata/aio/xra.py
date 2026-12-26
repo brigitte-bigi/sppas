@@ -472,26 +472,20 @@ class sppasXRA(sppasBaseIO):
         """Parse a 'Label' element and return it.
 
         :param label_root: (ET) XML Element tree root.
-        :returns: (sppasLabel)
+        :returns: (sppasLabel) A label without tag if the element has no tag
 
         """
         # read list of tags
-        label = None
+        label = sppasLabel(None)
         for tag_root in label_root.findall('Tag'):
             tag, score = sppasXRA._parse_tag(tag_root)
-            if label is None:
-                label = sppasLabel(tag, score)
-            else:
-                label.append(tag, score)
+            label.append(tag, score)
 
-        if label is None:
+        if label.is_tagged() is False:
             # XRA < 1.3
             for tag_root in label_root.findall('Text'):
                 tag, score = sppasXRA._parse_tag(tag_root)
-                if label is None:
-                    label = sppasLabel(tag, score)
-                else:
-                    label.append(tag, score)
+                label.append(tag, score)
 
         return label
 

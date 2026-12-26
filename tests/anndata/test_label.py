@@ -138,6 +138,54 @@ class TestFuzzyPoint(unittest.TestCase):
         self.assertTrue(p1 == (5, 5, 1))
         self.assertFalse(p1 == (6, 6, 1))
 
+    # -----------------------------------------------------------------------
+
+    def test_from_string(self):
+        """A string represents a point only if it is between parentheses."""
+        p = sppasFuzzyPoint((27, 32))
+        self.assertTrue(p == "(27,32)")
+        self.assertTrue(sppasFuzzyPoint((27, 32), 2) == "(28,32,1)")
+        self.assertFalse(p == "(7,3)")
+        for text in ("27,32", "(27,32", "27,32)", ""):
+            with self.assertRaises(AnnDataTypeError):
+                sppasFuzzyPoint(text)
+            with self.assertRaises(AnnDataTypeError):
+                sppasTag(text, tag_type="point")
+
+    # -----------------------------------------------------------------------
+
+    def test_equal(self):
+        """The vagueness is the sum of both radius, whatever the order."""
+        point = sppasFuzzyPoint((10, 10), 2)
+        for other, expected in ((sppasFuzzyPoint((10, 10), 100), True),
+                                (sppasFuzzyPoint((13, 10), 2), True),
+                                (sppasFuzzyPoint((14, 14), 2), True),
+                                (sppasFuzzyPoint((15, 10), 2), False),
+                                (sppasFuzzyPoint((10, 15), 2), False),
+                                (sppasFuzzyPoint((12, 10)), True),
+                                (sppasFuzzyPoint((13, 10)), False)):
+            self.assertEqual(expected, point == other)
+            self.assertEqual(expected, other == point)
+
+        # without radius
+        self.assertTrue(sppasFuzzyPoint((10, 10)) == sppasFuzzyPoint((10, 10)))
+        self.assertFalse(sppasFuzzyPoint((10, 10)) == sppasFuzzyPoint((11, 10)))
+
+    # -----------------------------------------------------------------------
+
+    def test_negative_radius(self):
+        for radius in (-1, -0.5, "-1"):
+            with self.assertRaises(AnnDataNegValueError):
+                sppasFuzzyPoint((1, 2), radius)
+        with self.assertRaises(AnnDataNegValueError):
+            sppasTag("(1,2,-3)", tag_type="point")
+
+        # the radius is not changed if the new one is refused
+        point = sppasFuzzyPoint((1, 2), 3)
+        with self.assertRaises(AnnDataNegValueError):
+            point.set_radius(-1)
+        self.assertEqual(3, point.get_radius())
+
 # ---------------------------------------------------------------------------
 
 
@@ -197,6 +245,59 @@ class TestFuzzyRect(unittest.TestCase):
         self.assertFalse(p.contains((16, 5)))
         self.assertTrue(p.contains((10, 15)))
         self.assertFalse(p.contains((10, 16)))
+
+    # -----------------------------------------------------------------------
+
+    def test_from_string(self):
+        """A string represents a rect only if it is between parentheses."""
+        r = sppasFuzzyRect((10, 20, 30, 40))
+        self.assertTrue(r == "(10,20,30,40)")
+        self.assertFalse(r == "(100,200,30,40)")
+        for text in ("10,20,30,40", "(10,20,30,40", "10,20,30,40)", ""):
+            with self.assertRaises(AnnDataTypeError):
+                sppasFuzzyRect(text)
+            with self.assertRaises(AnnDataTypeError):
+                sppasTag(text, tag_type="rect")
+
+    # -----------------------------------------------------------------------
+
+    def test_equal(self):
+        """More than 50 percent of one of the rects is overlapped, whatever the order."""
+        rect = sppasFuzzyRect((0, 0, 100, 100))
+        for other, expected in (((0, 0, 100, 100), True),
+                                ((3, 3, 100, 100), True),
+                                ((49, 0, 100, 100), True),
+                                ((50, 0, 100, 100), False),
+                                ((40, 40, 10, 10), True),
+                                ((94, 0, 10, 100), True),
+                                ((96, 0, 10, 100), False),
+                                ((100, 100, 100, 100), False),
+                                ((100, 0, 100, 100), False),
+                                ((200, 200, 10, 10), False)):
+            self.assertEqual(expected, rect == sppasFuzzyRect(other))
+            self.assertEqual(expected, sppasFuzzyRect(other) == rect)
+
+        # the radius is included into the area
+        other = sppasFuzzyRect((60, 0, 100, 100))
+        self.assertFalse(rect == other)
+        rect.set_radius(20)
+        other.set_radius(20)
+        self.assertTrue(rect == other)
+        self.assertTrue(other == rect)
+
+        # without area
+        self.assertTrue(sppasFuzzyRect((1, 2, 0, 0)) == sppasFuzzyRect((1, 2, 0, 0)))
+        self.assertFalse(sppasFuzzyRect((1, 2, 0, 0)) == sppasFuzzyRect((3, 2, 0, 0)))
+        self.assertFalse(sppasFuzzyRect((1, 2, 0, 0)) == sppasFuzzyRect((0, 0, 9, 9)))
+
+    # -----------------------------------------------------------------------
+
+    def test_negative_radius(self):
+        for radius in (-1, "-1"):
+            with self.assertRaises(AnnDataNegValueError):
+                sppasFuzzyRect((1, 2, 3, 4), radius)
+        with self.assertRaises(AnnDataNegValueError):
+            sppasTag("(1,2,3,4,-3)", tag_type="rect")
 
 # ---------------------------------------------------------------------------
 
@@ -391,6 +492,28 @@ class TestTag(unittest.TestCase):
         text2 = sppasTag("\n")
         self.assertEqual(text1, text2)
         self.assertTrue(text1 == text2)
+
+    # -----------------------------------------------------------------------
+
+    def test_equal_with_different_types(self):
+        """A point or a rect is only equal to a tag of its type."""
+        point = sppasTag((1, 2), tag_type="point")
+        rect = sppasTag((1, 2, 3, 4), tag_type="rect")
+        others = (sppasTag("a"), sppasTag("(1,2)"), sppasTag(1, "int"), sppasTag(1., "float"), sppasTag(True, "bool"))
+        for tag in others:
+            for geometric in (point, rect):
+                self.assertFalse(tag == geometric)
+                self.assertFalse(geometric == tag)
+                self.assertTrue(tag != geometric)
+                self.assertTrue(geometric != tag)
+        self.assertFalse(point == rect)
+        self.assertFalse(rect == point)
+        self.assertTrue(point == sppasTag((1, 2), tag_type="point"))
+        self.assertTrue(rect == sppasTag((1, 2, 3, 4), tag_type="rect"))
+
+        # the other types are compared with their typed content
+        self.assertTrue(sppasTag(1, "int") == sppasTag(1., "float"))
+        self.assertFalse(sppasTag("1") == sppasTag(1, "int"))
 
 # ---------------------------------------------------------------------------
 
@@ -820,3 +943,46 @@ class TestLabel(unittest.TestCase):
         copied = label.copy()
         self.assertTrue(copied == label)
         self.assertFalse(copied is label)
+
+    # -----------------------------------------------------------------------
+
+    def test_remove(self):
+        """Only the given tag is removed."""
+        label = sppasLabel(sppasTag("a"))
+        label.remove(sppasTag("b"))
+        self.assertEqual(1, len(label))
+        label.remove(sppasTag("a"))
+        self.assertEqual(0, len(label))
+        self.assertFalse(label.is_tagged())
+
+        label = sppasLabel([sppasTag("a"), sppasTag("b")])
+        label.remove(sppasTag("c"))
+        self.assertEqual(2, len(label))
+        label.remove(sppasTag("a"))
+        self.assertEqual(1, len(label))
+        self.assertEqual("b", label.get_best().get_content())
+
+    # -----------------------------------------------------------------------
+
+    def test_equal_without_tag(self):
+        self.assertTrue(sppasLabel(None) == sppasLabel(None))
+        self.assertFalse(sppasLabel(None) != sppasLabel(None))
+        self.assertFalse(sppasLabel(None) == sppasLabel(sppasTag("")))
+        self.assertFalse(sppasLabel(sppasTag("")) == sppasLabel(None))
+
+    # -----------------------------------------------------------------------
+
+    def test_append_rect(self):
+        """The scores of two rects are added if they are overlapping enough."""
+        face = sppasTag((0, 0, 100, 100), tag_type="rect")
+        same = sppasTag((10, 10, 100, 100), tag_type="rect")
+        neighbour = sppasTag((100, 100, 100, 100), tag_type="rect")
+
+        label = sppasLabel(face, score=0.5)
+        self.assertFalse(label.append(same, score=0.2))
+        self.assertEqual(1, len(label))
+        self.assertEqual(0.7, label.get_score(face))
+
+        self.assertTrue(label.append(neighbour, score=0.2))
+        self.assertEqual(2, len(label))
+        self.assertEqual(0.2, label.get_score(neighbour))

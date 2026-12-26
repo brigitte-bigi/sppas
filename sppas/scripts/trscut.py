@@ -13,7 +13,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -137,13 +137,15 @@ for tier in trs_input:
         if float(start) > 0.:
             loc = tier[0].get_location().get_best()
             new_loc = sppasInterval(sppasPoint(start), loc.get_end())
-            tier[0].get_location().append(new_loc)
-            tier[0].get_location().remove(loc)
+            if new_loc != loc:
+                tier[0].get_location().append(new_loc)
+                tier[0].get_location().remove(loc)
         if float(end) < trs_end_point:
             loc = tier[-1].get_location().get_best()
             new_loc = sppasInterval(loc.get_begin(), sppasPoint(end))
-            tier[-1].get_location().append(new_loc)
-            tier[-1].get_location().remove(loc)
+            if new_loc != loc:
+                tier[-1].get_location().append(new_loc)
+                tier[-1].get_location().remove(loc)
 
 # ----------------------------------------------------------------------------
 # Write

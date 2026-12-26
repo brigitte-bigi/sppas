@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -60,7 +60,9 @@ class sppasFuzzyPoint(object):
         |                 |
         + - - - - - - - - +
 
-    Two fuzzy points are equals if their area overlaps.
+    Two fuzzy points are equals if their area overlaps, i.e. if the difference
+    of their x and the one of their y are both lower or equal than the sum of
+    their radius. Without radius, their coordinates have to be the same.
 
     """
 
@@ -117,8 +119,12 @@ class sppasFuzzyPoint(object):
         """Return a tuple (x,y) or (x,y,r).
 
         :param str_point: (str) A string representing a fuzzy point.
+        :raises: AnnDataTypeError: the string is not between parentheses
 
         """
+        if str_point.startswith("(") is False or str_point.endswith(")") is False:
+            raise AnnDataTypeError(str_point, "(x,y) or (x,y,r)")
+
         # remove the first and the last parenthesis
         tc = str_point.lower()[1:-1]
         # split at the comma to get only x, y and eventually the radius
@@ -189,6 +195,8 @@ class sppasFuzzyPoint(object):
                     raise AnnDataTypeError(radius, "int")
             if isinstance(radius, (int, float)) is False:
                 raise AnnDataTypeError(radius, "int")
+            if radius < 0:
+                raise AnnDataNegValueError(radius)
 
         if radius is None:
             self.__radius = None
@@ -249,13 +257,18 @@ class sppasFuzzyPoint(object):
     def __eq__(self, other):
         """Test equality of self with other.
 
-        Two fuzzy points are equals if the midpoint of one of them is in the
+        Two fuzzy points are equals if the area of one of them overlaps the
         area of the other.
+
+        :param other: (sppasFuzzyPoint, tuple, str)
+        :raises: AnnDataTypeError: other can't represent a fuzzy point
+        :return: (bool)
 
         """
         point = None
         if isinstance(other, str) is True:
-            point = sppasFuzzyPoint.parse(other)
+            x, y, r = sppasFuzzyPoint.parse(other)
+            point = sppasFuzzyPoint((x, y), r)
         elif isinstance(other, tuple) is True:
             if len(other) in (2, 3):
                 point = sppasFuzzyPoint((other[0], other[1]))
@@ -268,21 +281,18 @@ class sppasFuzzyPoint(object):
             raise AnnDataTypeError("sppasFuzzyPoint", "tuple(int,int)")
 
         other_x, other_y = point.get_midpoint()
-        other_r = point.get_radius()
-        # The other midpoint is inside our area
-        if other_r is None:
-            return self.contains((other_x, other_y))
-        # One of the other "corner" is inside our area
-        if self.contains((other_x - other_r, other_y - other_r)) is True:
-            return True
-        if self.contains((other_x - other_r, other_y + other_r)) is True:
-            return True
-        if self.contains((other_x + other_r, other_y - other_r)) is True:
-            return True
-        if self.contains((other_x + other_r, other_y + other_r)) is True:
-            return True
+        vagueness = 0
+        if self.__radius is not None:
+            vagueness += self.__radius
+        if point.get_radius() is not None:
+            vagueness += point.get_radius()
 
-        return False
+        if abs(self.__x - other_x) > vagueness:
+            return False
+        if abs(self.__y - other_y) > vagueness:
+            return False
+
+        return True
 
     # -----------------------------------------------------------------------
 
@@ -300,7 +310,14 @@ class sppasFuzzyRect(object):
     the midpoint, which is a rectangle.
     The radius is half of the vagueness.
 
+    Two fuzzy rects are equals if they have the same coordinates or if they
+    are overlapping enough: more than 50 percent of the area of one of them is
+    overlapped by the other one. The radius is included into the area.
+
     """
+
+    # Percentage of overlapped area above which two rects are equals
+    _MIN_OVERLAP = 50.
 
     def __init__(self, coord, radius=None):
         """Create a sppasFuzzyRect instance.
@@ -357,8 +374,12 @@ class sppasFuzzyRect(object):
         """Return a tuple (x,y,w,h) or (x,y,w,h,r).
 
         :param str_rect: (str) A string representing a fuzzy rect.
+        :raises: AnnDataTypeError: the string is not between parentheses
 
         """
+        if str_rect.startswith("(") is False or str_rect.endswith(")") is False:
+            raise AnnDataTypeError(str_rect, "(x,y,w,h) or (x,y,w,h,r)")
+
         # remove the first and the last parenthesis
         tc = str_rect.lower()[1:-1]
         # split at the comma to get only x, y, w, h and eventually the radius
@@ -431,6 +452,8 @@ class sppasFuzzyRect(object):
                     raise AnnDataTypeError(radius, "int")
             if isinstance(radius, int) is False:
                 raise AnnDataTypeError(radius, "int")
+            if radius < 0:
+                raise AnnDataNegValueError(radius)
 
         self.__radius = radius
 
@@ -492,13 +515,19 @@ class sppasFuzzyRect(object):
     def __eq__(self, other):
         """Test equality of self with other.
 
-        Two fuzzy points are equals if the midpoint of one of them is in the
-        area of the other.
+        Two fuzzy rects are equals if they have the same coordinates or if
+        more than 50 percent of the area of one of them is overlapped by the
+        other one.
+
+        :param other: (sppasFuzzyRect, tuple, str)
+        :raises: AnnDataTypeError: other can't represent a fuzzy rect
+        :return: (bool)
 
         """
         rect = None
         if isinstance(other, str) is True:
-            rect = sppasFuzzyRect.parse(other)
+            x, y, w, h, r = sppasFuzzyRect.parse(other)
+            rect = sppasFuzzyRect((x, y, w, h), r)
         elif isinstance(other, tuple) is True:
             if len(other) in (4, 5):
                 rect = sppasFuzzyRect((other[0], other[1], other[2], other[3]))
@@ -510,19 +539,33 @@ class sppasFuzzyRect(object):
         if rect is None:
             raise AnnDataTypeError("sppasFuzzyRect", "tuple(int,int,int,int)")
 
-        other_x, other_y, other_w, other_h = rect.get_midpoint()
-        other_r = rect.get_radius()
-        if other_r is None:
-            other_r = 0
-
-        # One of the other "corner" is inside our area
-        if self.contains((other_x - other_r, other_y - other_r)) is True:
-            return True
-        if self.contains((other_x - other_r, other_y + other_h + other_r)) is True:
-            return True
-        if self.contains((other_x + other_w + other_r, other_y - other_r)) is True:
-            return True
-        if self.contains((other_x + other_w + other_r, other_y + other_h + other_r)) is True:
+        if self.get_midpoint() == rect.get_midpoint():
             return True
 
-        return False
+        x_min, y_min, x_max, y_max = self.__get_area_bounds()
+        other_x_min, other_y_min, other_x_max, other_y_max = rect.__get_area_bounds()
+
+        overlap_w = min(x_max, other_x_max) - max(x_min, other_x_min)
+        overlap_h = min(y_max, other_y_max) - max(y_min, other_y_min)
+        if overlap_w <= 0 or overlap_h <= 0:
+            return False
+
+        area = (x_max - x_min) * (y_max - y_min)
+        other_area = (other_x_max - other_x_min) * (other_y_max - other_y_min)
+        overlap = 100. * float(overlap_w * overlap_h) / float(min(area, other_area))
+
+        return overlap > sppasFuzzyRect._MIN_OVERLAP
+
+    # -----------------------------------------------------------------------
+
+    def __get_area_bounds(self):
+        """Return the bounds of the area, including the radius.
+
+        :return: (tuple) x_min, y_min, x_max, y_max
+
+        """
+        r = self.__radius
+        if self.__radius is None:
+            r = 0
+
+        return self.__x - r, self.__y - r, self.__x + self.__w + r, self.__y + self.__h + r

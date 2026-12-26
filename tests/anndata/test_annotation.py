@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -48,6 +48,7 @@ from sppas.src.anndata.ann.annlocation import sppasPoint
 from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annotation import sppasAnnotation
+from sppas.src.anndata.transcription import sppasTranscription
 
 # ---------------------------------------------------------------------------
 
@@ -264,3 +265,128 @@ class TestAnnotation(unittest.TestCase):
         # get_highest_localization returns a copy so we won't change the point!
         a.get_highest_localization().set(sppasPoint(4.))
         self.assertEqual(a.get_highest_localization(), highest)
+
+    # -----------------------------------------------------------------------
+
+    def test_set_best_localization(self):
+        """The localization with the highest score is changed, and only this one."""
+        def interval(begin, end):
+            return sppasInterval(sppasPoint(begin), sppasPoint(end))
+
+        a = sppasAnnotation(sppasLocation(interval(1, 2)))
+        a.set_best_localization(interval(5, 6))
+        self.assertEqual(sppasLocation(interval(5, 6)), a.get_location())
+
+        a = sppasAnnotation(sppasLocation([interval(1, 2), interval(1, 3), interval(1, 4)], [0.1, 0.7, 0.2]))
+        a.set_best_localization(interval(5, 6))
+        expected = sppasLocation([interval(1, 2), interval(5, 6), interval(1, 4)], [0.1, 0.7, 0.2])
+        self.assertEqual(expected, a.get_location())
+        self.assertEqual(interval(5, 6), a.get_location().get_best())
+
+    # -----------------------------------------------------------------------
+
+    def test_set_best_localization_refused(self):
+        """The localization is the previous one if the parent refuses the new one."""
+        p1, p2, p3 = sppasPoint(1), sppasPoint(2), sppasPoint(3)
+        trs = sppasTranscription()
+        parent = trs.create_tier("parent")
+        child = trs.create_tier("child")
+        parent.create_annotation(sppasLocation(sppasInterval(p1, p2)))
+        parent.create_annotation(sppasLocation(sppasInterval(p2, p3)))
+        location = sppasLocation([sppasInterval(p1, p2), sppasInterval(p1, p3)], [0.8, 0.2])
+        a = child.create_annotation(location)
+        trs.add_hierarchy_link("TimeAlignment", parent, child)
+        with self.assertRaises(ValueError):
+            a.set_best_localization(sppasInterval(p1, sppasPoint(9)))
+        self.assertEqual(sppasInterval(p1, p2), a.get_location().get_best())
+
+    # -----------------------------------------------------------------------
+
+    def test_set_labels_refused(self):
+        """The labels are the previous ones if one of the new ones is refused."""
+        a = sppasAnnotation(sppasLocation(self.it), sppasLabel(sppasTag("a")))
+        with self.assertRaises(TypeError):
+            a.set_labels([sppasLabel(sppasTag("b")), sppasLabel(sppasTag(1, "int"))])
+        with self.assertRaises(TypeError):
+            a.set_labels("b")
+        self.assertEqual([sppasLabel(sppasTag("a"))], a.get_labels())
+
+        # the type of the new labels can be different of the previous one
+        a.set_labels(sppasLabel(sppasTag(1, "int")))
+        self.assertEqual("int", a.get_label_type())
+
+    # -----------------------------------------------------------------------
+
+    def test_append_label(self):
+        """None is not a label: it is not appended."""
+        a = sppasAnnotation(sppasLocation(self.it), sppasLabel(sppasTag("a")))
+        a.append_label(None)
+        self.assertEqual(1, len(a.get_labels()))
+        self.assertEqual([sppasTag("a")], a.get_labels_best_tag())
+        a.append_label(sppasLabel(sppasTag("b")))
+        self.assertEqual(2, len(a.get_labels()))
+
+    # -----------------------------------------------------------------------
+
+    def test_contains_tag(self):
+        a = sppasAnnotation(sppasLocation(self.it), sppasLabel(sppasTag("abc")))
+        self.assertTrue(a.contains_tag(sppasTag("abc")))
+        self.assertFalse(a.contains_tag(sppasTag("abc"), reverse=True))
+        self.assertFalse(a.contains_tag(sppasTag("x")))
+        self.assertTrue(a.contains_tag(sppasTag("x"), reverse=True))
+        self.assertTrue(a.contains_tag(sppasTag("ab"), function="startswith"))
+        self.assertFalse(a.contains_tag(sppasTag("ab"), function="startswith", reverse=True))
+
+    # -----------------------------------------------------------------------
+
+    def test_equal_without_tag(self):
+        """An annotation with a label without tag is equal to its copy."""
+        a = sppasAnnotation(sppasLocation(self.it), sppasLabel(None))
+        self.assertTrue(a == a)
+        self.assertTrue(a == a.copy())
+
+    # -----------------------------------------------------------------------
+
+    def test_labels_without_tag(self):
+        """A label without tag has no type, the other ones have the same type."""
+        def labels(*contents):
+            result = list()
+            for content in contents:
+                if content is None:
+                    result.append(sppasLabel(None))
+                else:
+                    result.append(sppasLabel(sppasTag(content, type(content).__name__)))
+            return result
+
+        location = sppasLocation(self.it)
+        for contents, expected in (((None, 1), "int"), ((1, None), "int"), ((1, None, 2), "int"),
+                                   ((None, "a"), "str"), ((None, 1.5), "float"), ((None, True), "bool"),
+                                   ((None, None), "")):
+            a = sppasAnnotation(location, labels(*contents))
+            self.assertEqual(len(contents), len(a.get_labels()))
+            self.assertEqual(expected, a.get_label_type())
+            a.validate()
+
+        for contents in ((1, "a"), (None, 1, "a"), (1, None, "a"), ("a", None, 1)):
+            with self.assertRaises(TypeError):
+                sppasAnnotation(location, labels(*contents))
+            a = sppasAnnotation(location, labels(*contents[:-1]))
+            with self.assertRaises(TypeError):
+                a.append_label(labels(contents[-1])[0])
+            self.assertEqual(len(contents) - 1, len(a.get_labels()))
+
+    # -----------------------------------------------------------------------
+
+    def test_add_tag_in_label_without_tag(self):
+        """The type of the added tag has to be the one of the other labels."""
+        a = sppasAnnotation(sppasLocation(self.it), [sppasLabel(sppasTag("a")), sppasLabel(None)])
+        with self.assertRaises(TypeError):
+            a.add_tag(sppasTag(1, "int"), label_idx=1)
+        self.assertFalse(a.get_labels()[1].is_tagged())
+        a.add_tag(sppasTag("b"), label_idx=1)
+        self.assertEqual("b", a.get_best_tag(1).get_content())
+
+        # it is the only one label, so that any type is accepted
+        a = sppasAnnotation(sppasLocation(self.it), sppasLabel(None))
+        a.add_tag(sppasTag(1, "int"))
+        self.assertEqual("int", a.get_label_type())

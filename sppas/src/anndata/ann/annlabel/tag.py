@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -357,10 +357,21 @@ class sppasTag(object):
     # -----------------------------------------------------------------------
 
     def __eq__(self, other):
-        """Compare 2 tags."""
-        if isinstance(other, sppasTag):
-            return self.get_typed_content() == other.get_typed_content()
-        return False
+        """Compare the typed content of 2 tags.
+
+        A tag of type "point" or "rect" is only equal to a tag of its type.
+
+        """
+        if isinstance(other, sppasTag) is False:
+            return False
+
+        if self.get_type() != other.get_type():
+            if "point" in (self.get_type(), other.get_type()):
+                return False
+            if "rect" in (self.get_type(), other.get_type()):
+                return False
+
+        return self.get_typed_content() == other.get_typed_content()
 
     # -----------------------------------------------------------------------
 
@@ -370,6 +381,4 @@ class sppasTag(object):
     # -----------------------------------------------------------------------
 
     def __ne__(self, other):
-        if isinstance(other, sppasTag):
-            return self.get_typed_content() != other.get_typed_content()
-        return True
+        return not self == other

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -181,3 +181,14 @@ class TestOccRank(unittest.TestCase):
         self.assertEqual(1, rank_tier[2].get_best_tag().get_typed_content())
         # sppasPoint(6), label=c
         self.assertEqual(2, rank_tier[3].get_best_tag().get_typed_content())
+
+    def test_label_without_tag(self):
+        """... Test with a label without tag, followed by one with a tag."""
+        tier = sppasTier("")
+        tier.create_annotation(sppasLocation(sppasPoint(1)), [sppasLabel(None), sppasLabel(sppasTag("a"))])
+        for alt in (True, False):
+            ocrk = OccRank(tier, alt=alt)
+            for result in (ocrk.occ(), ocrk.rank()):
+                self.assertEqual(2, len(result[0].get_labels()))
+                self.assertFalse(result[0].get_labels()[0].is_tagged())
+                self.assertEqual(1, result[0].get_best_tag(1).get_typed_content())

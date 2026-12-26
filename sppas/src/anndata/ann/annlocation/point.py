@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -163,7 +163,7 @@ class sppasPoint(sppasBaseLocalization):
                 self.__midpoint = int(midpoint)
                 if self.__midpoint < 0:
                     logging.warning('Midpoint is negative: {:d}'
-                                    ''.format(midpoint))
+                                    ''.format(self.__midpoint))
                     # self.__midpoint = 0
                     # raise AnnDataNegValueError(midpoint)
                 return
@@ -177,7 +177,7 @@ class sppasPoint(sppasBaseLocalization):
 
         if self.__midpoint < 0.:
             logging.warning('Midpoint is negative: {:f}'
-                            ''.format(midpoint))
+                            ''.format(self.__midpoint))
 
             #     self.__midpoint = 0.
         #     raise AnnDataNegValueError(midpoint)
@@ -193,7 +193,8 @@ class sppasPoint(sppasBaseLocalization):
     def set_radius(self, radius=None):
         """Fix the radius value, ie. the vagueness of the point.
 
-        The midpoint value must be set first.
+        The midpoint value must be set first. If it is not negative, the radius
+        can't be greater than the midpoint: it is reduced to its value.
 
         :param radius: (float, int, None) the radius value
         :raise: AnnDataTypeError, AnnDataNegValueError
@@ -219,7 +220,7 @@ class sppasPoint(sppasBaseLocalization):
                 except TypeError:
                     raise AnnDataTypeError(radius, "int")
 
-            if self.__midpoint < radius:
+            if 0 <= self.__midpoint < radius:
                 radius = self.__midpoint
 
         self.__radius = radius

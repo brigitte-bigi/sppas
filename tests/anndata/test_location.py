@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -102,6 +102,53 @@ class TestLocation(unittest.TestCase):
         self.assertFalse(loc == sppasLocation(sppasPoint(0), score=1.))
         self.assertFalse(loc == sppasLocation(sppasPoint(1), score=0.5))
 
+    # -----------------------------------------------------------------------
+
+    def test_same_localization(self):
+        """The same localization can't be twice in a location."""
+        location = sppasLocation(sppasPoint(1), score=0.5)
+        location.append(sppasPoint(1), score=0.8)
+        self.assertEqual(1, len(location))
+        self.assertEqual(0.5, location.get_score(sppasPoint(1)))
+
+        location = sppasLocation([sppasPoint(1), sppasPoint(1), sppasPoint(2)], [0.2, 0.3, 0.5])
+        self.assertEqual(2, len(location))
+        location.remove(sppasPoint(1))
+        self.assertEqual(1, len(location))
+        self.assertEqual(sppasPoint(2), location.get_best())
+
+    # -----------------------------------------------------------------------
+
+    def test_inside(self):
+        """A point is inside an interval, or one of the intervals of a disjoint."""
+        first = sppasInterval(sppasPoint(1), sppasPoint(3))
+        second = sppasInterval(sppasPoint(5), sppasPoint(8))
+        location = sppasLocation(first)
+        self.assertTrue(location.inside(sppasPoint(2)))
+        self.assertFalse(location.inside(sppasPoint(4)))
+
+        location = sppasLocation(sppasDisjoint([first, second]))
+        for value in (1, 2, 3, 5, 6, 8):
+            self.assertTrue(location.inside(sppasPoint(value)))
+        for value in (0, 4, 9):
+            self.assertFalse(location.inside(sppasPoint(value)))
+
+        self.assertFalse(sppasLocation(sppasPoint(1)).inside(sppasPoint(1)))
+
+    # -----------------------------------------------------------------------
+
+    def test_not_equal_to_another_object(self):
+        location = sppasLocation(sppasPoint(1))
+        self.assertFalse(location == None)
+        self.assertTrue(location != None)
+        self.assertFalse(location == sppasPoint(1))
+
+    # -----------------------------------------------------------------------
+
+    def test_repr(self):
+        self.assertEqual("sppasLocalization(1, score=0.5), ", repr(sppasLocation(sppasPoint(1), 0.5)))
+        self.assertEqual("sppasLocalization(1, score=None), ", repr(sppasLocation(sppasPoint(1))))
+
 # ---------------------------------------------------------------------------
 
 
@@ -135,6 +182,32 @@ class TestPoint(unittest.TestCase):
         self.assertFalse(sppasPoint.check_types(2.0, 2))
         self.assertFalse(sppasPoint.check_types(2, 2.0))
         self.assertFalse(sppasPoint.check_types(2, sppasPoint(1)))
+
+    # -----------------------------------------------------------------------
+
+    def test_negative_midpoint(self):
+        """The radius of a negative midpoint is the given one."""
+        point = sppasPoint(-1., 0.01)
+        self.assertEqual(0.01, point.get_radius())
+        self.assertEqual(point, sppasPoint(-1., 0.01))
+        self.assertEqual(point, point.copy())
+        self.assertEqual(0.01, point.copy().get_radius())
+
+        # from a string
+        self.assertEqual(-1, sppasPoint("-1").get_midpoint())
+        self.assertEqual(-1.5, sppasPoint("-1.5").get_midpoint())
+
+        # when a point is shifted
+        point = sppasPoint(1., 0.005)
+        point.shift(-2.)
+        self.assertEqual(0.005, point.copy().get_radius())
+
+    # -----------------------------------------------------------------------
+
+    def test_radius_is_reduced(self):
+        """The radius can't be greater than a midpoint which is not negative."""
+        self.assertEqual(0.5, sppasPoint(0.5, 0.8).get_radius())
+        self.assertEqual(0., sppasPoint(0., 0.8).get_radius())
 
 # ---------------------------------------------------------------------------
 
@@ -543,6 +616,65 @@ class TestTimeInterval(unittest.TestCase):
         self.assertTrue(interval23.is_bound(sppasPoint(2.)))
         self.assertFalse(interval23.is_bound(point0))
 
+    # -----------------------------------------------------------------------
+
+    def test_union(self):
+        """The union starts at the lowest begin and ends at the highest end."""
+        expected = {
+            ((1, 5), (3, 9)): (1, 9),
+            ((1, 10), (2, 3)): (1, 10),
+            ((1, 5), (1, 9)): (1, 9),
+            ((1, 9), (4, 9)): (1, 9),
+            ((1, 2), (5, 6)): (1, 6)
+        }
+        for (first, second), (begin, end) in expected.items():
+            i1 = sppasInterval(sppasPoint(first[0]), sppasPoint(first[1]))
+            i2 = sppasInterval(sppasPoint(second[0]), sppasPoint(second[1]))
+            for union in (i1.union(i2), i2.union(i1)):
+                self.assertEqual(begin, union.get_begin().get_midpoint())
+                self.assertEqual(end, union.get_end().get_midpoint())
+
+    # -----------------------------------------------------------------------
+
+    def test_combine(self):
+        """The combination is the intersection of both intervals."""
+        expected = {
+            ((1, 5), (3, 9)): (3, 5),
+            ((1, 10), (2, 3)): (2, 3),
+            ((1, 5), (1, 9)): (1, 5),
+            ((1, 9), (4, 9)): (4, 9),
+            ((1, 9), (1, 9)): (1, 9)
+        }
+        for (first, second), (begin, end) in expected.items():
+            i1 = sppasInterval(sppasPoint(first[0]), sppasPoint(first[1]))
+            i2 = sppasInterval(sppasPoint(second[0]), sppasPoint(second[1]))
+            for combined in (i1.combine(i2), i2.combine(i1)):
+                self.assertEqual(begin, combined.get_begin().get_midpoint())
+                self.assertEqual(end, combined.get_end().get_midpoint())
+
+        # the intersection is empty, or it is a point
+        i1 = sppasInterval(sppasPoint(1), sppasPoint(3))
+        for begin, end in ((5, 6), (3, 5)):
+            i2 = sppasInterval(sppasPoint(begin), sppasPoint(end))
+            with self.assertRaises(IntervalBoundsError):
+                i1.combine(i2)
+            with self.assertRaises(IntervalBoundsError):
+                i2.combine(i1)
+
+    # -----------------------------------------------------------------------
+
+    def test_not_expected_types(self):
+        point = sppasPoint(1)
+        interval = sppasInterval(point, sppasPoint(2))
+        with self.assertRaises(AnnDataTypeError):
+            sppasInterval(1, sppasPoint(2))
+        with self.assertRaises(AnnDataTypeError):
+            sppasInterval(point, 2)
+        with self.assertRaises(AnnDataTypeError):
+            interval.union(point)
+        with self.assertRaises(AnnDataTypeError):
+            interval.combine(point)
+
 # ---------------------------------------------------------------------------
 
 
@@ -798,6 +930,24 @@ class TestTimeDisjoint(unittest.TestCase):
         t_disjoint = sppasDisjoint([sppasInterval(sppasPoint(i), sppasPoint(i+1)) for i in range(10)])
         self.assertTrue(t_disjoint.is_bound(sppasPoint(2)))
         self.assertFalse(t_disjoint.is_bound(sppasPoint(11)))
+
+    # -----------------------------------------------------------------------
+
+    def test_middle(self):
+        first = sppasInterval(sppasPoint(1.), sppasPoint(3.))
+        second = sppasInterval(sppasPoint(5.), sppasPoint(8.))
+        middle = sppasDisjoint([first, second]).middle()
+        self.assertEqual(4.5, middle.get_midpoint())
+        self.assertEqual(0., middle.get_radius())
+
+        # with a radius
+        first = sppasInterval(sppasPoint(1., 0.1), sppasPoint(3., 0.1))
+        second = sppasInterval(sppasPoint(5., 0.1), sppasPoint(8., 0.1))
+        middle = sppasDisjoint([first, second]).middle()
+        self.assertEqual(4.5, middle.get_midpoint())
+        self.assertEqual(0.1, middle.get_radius())
+
+        self.assertIsNone(sppasDisjoint().middle())
 
 # ---------------------------------------------------------------------------
 

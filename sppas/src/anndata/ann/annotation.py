@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -183,27 +183,35 @@ class sppasAnnotation(sppasMetaData):
     def set_labels(self, labels=[]):
         """Fix/reset the list of labels of this annotation.
 
+        If one of the labels is not valid, the annotation keeps the labels it
+        had.
+
         :param labels: (sppasLabel, list) the label(s) to stamp this \
         annotation, or a list of them.
         :raises: AnnDataTypeError, TypeError, CtrlVocabContainsError, \
         HierarchyContainsError, HierarchyTypeError
 
         """
+        previous_labels = self.__labels
         self.__labels = list()
         if labels is None:
             return
 
-        if isinstance(labels, sppasLabel) is True:
-            self.validate_label(labels)
-            self.__labels.append(labels)
+        try:
+            if isinstance(labels, sppasLabel) is True:
+                self.validate_label(labels)
+                self.__labels.append(labels)
 
-        elif isinstance(labels, list) is True:
-            for label in labels:
-                if label is not None:
-                    self.validate_label(label)
-                    self.__labels.append(label)
-        else:
-            raise AnnDataTypeError(labels, "sppasLabel/list")
+            elif isinstance(labels, list) is True:
+                for label in labels:
+                    if label is not None:
+                        self.validate_label(label)
+                        self.__labels.append(label)
+            else:
+                raise AnnDataTypeError(labels, "sppasLabel/list")
+        except Exception:
+            self.__labels = previous_labels
+            raise
 
     # -----------------------------------------------------------------------
 
@@ -227,6 +235,8 @@ class sppasAnnotation(sppasMetaData):
         """Validate the label.
 
         Check if the label matches the requirements of this annotation.
+        All the labels must have the same type. A label without tag has no
+        type: it matches with any other one.
 
         :raises: CtrlVocabContainsError, TypeError
 
@@ -237,11 +247,11 @@ class sppasAnnotation(sppasMetaData):
         if isinstance(label, sppasLabel) is False:
             raise AnnDataTypeError(label, "sppasLabel")
 
-        if len(self.__labels) > 0:
-            current_type = set(l.get_type()
-                               for l in self.__labels if l is not None)
-            if len(current_type) > 0 and label.get_type() not in current_type:
-                raise TypeError()
+        if label.is_tagged() is True:
+            for other in self.__labels:
+                if other is not label and other.is_tagged() is True:
+                    if label.get_type() != other.get_type():
+                        raise TypeError()
 
         if self.__parent is not None:
             self.__parent.validate_annotation_label(label)
@@ -281,9 +291,12 @@ class sppasAnnotation(sppasMetaData):
     def append_label(self, label):
         """Append a label into the list of labels.
 
-        :param label: (sppasLabel)
+        :param label: (sppasLabel | None) None is ignored: it is not a label
 
         """
+        if label is None:
+            return
+
         self.validate_label(label)
         self.__labels.append(label)
 
@@ -382,7 +395,8 @@ class sppasAnnotation(sppasMetaData):
 
         :param tag: (sppasTag)
         :param function: Search function
-        :param reverse: Reverse the function.
+        :param reverse: Reverse the function: one of the tags of the label \
+        has to not match.
         :param label_idx: (int)
 
         """
@@ -403,11 +417,8 @@ class sppasAnnotation(sppasMetaData):
         t = sppasTagCompare()
         tag_functions = list()
         tag_functions.append((t.get(function), tag.get_typed_content(), reverse))
-        r = label.match(tag_functions)
-        if reverse is False:
-            return r
 
-        return not r
+        return label.match(tag_functions)
 
     # -----------------------------------------------------------------------
 
@@ -532,16 +543,26 @@ class sppasAnnotation(sppasMetaData):
     def set_best_localization(self, localization):
         """Set the best localization of the location.
 
+        The other localizations of the location, if any, are not changed.
+
         :param localization: (sppasBaseLocalization)
+        :raises: AnnDataTypeError, HierarchyContainsError, HierarchyTypeError
 
         """
-        old_loc = self.__location.get_best().copy()
-        self.__location.get_best().set(localization)
+        best = self.__location.get_best()
+        for loc, score in self.__location:
+            # get_best() returns a copy if there are several localizations
+            if loc == best:
+                best = loc
+                break
+
+        old_loc = best.copy()
+        best.set(localization)
         if self.__parent is not None:
             try:
                 self.__parent.validate_annotation_location(self.__location)
             except Exception:
-                self.__location.get_best().set(old_loc)
+                best.set(old_loc)
                 raise
 
     # -----------------------------------------------------------------------

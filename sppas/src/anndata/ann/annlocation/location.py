@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -86,14 +86,18 @@ class sppasLocation(object):
     def append(self, localization, score=None):
         """Add a localization into the list.
 
+        The same localization can't be twice in the list: if it is already in,
+        it is not added and its score is not changed.
+
         :param localization: (Localization) the localization to append
         :param score: (float)
+        :raises: AnnDataTypeError: localization is not of the expected type
 
         """
         if isinstance(localization, sppasBaseLocalization) is False:
             raise AnnDataTypeError(localization, "sppasBaseLocalization")
 
-        if localization not in self.__localizations:
+        if localization not in [loc for loc, _ in self.__localizations]:
             # check types consistency.
             if len(self.__localizations) > 0:
                 if self.is_point() != localization.is_point():
@@ -209,10 +213,24 @@ class sppasLocation(object):
     # -----------------------------------------------------------------------
 
     def inside(self, point):
-        """Return True if the localization point is inside one of loc."""
-        if self.is_point() is False:
-            for loc, score in self.__localizations:
-                if point in loc:
+        """Return True if the localization point is inside one of loc.
+
+        A point between two intervals of a sppasDisjoint is not inside.
+
+        :param point: (sppasPoint, float, int)
+        :return: (bool)
+
+        """
+        if self.is_point() is True:
+            return False
+
+        for loc, score in self.__localizations:
+            if loc.is_disjoint() is True:
+                intervals = loc.get_intervals()
+            else:
+                intervals = [loc]
+            for interval in intervals:
+                if point in interval:
                     return True
 
         return False
@@ -389,7 +407,7 @@ class sppasLocation(object):
     def __repr__(self, *args, **kwargs):
         st = ""
         for t, s in self.__localizations:
-            st += "sppasLocalization({!s:s}, score={:s}), ".format(t, s)
+            st += "sppasLocalization({!s:s}, score={!s:s}), ".format(t, s)
         return st
 
     # ------------------------------------------------------------------------
@@ -419,6 +437,8 @@ class sppasLocation(object):
     # -----------------------------------------------------------------------
 
     def __eq__(self, other):
+        if isinstance(other, sppasLocation) is False:
+            return False
         if len(self.__localizations) != len(other):
             return False
         for (l1, l2) in zip(self.__localizations, other):
