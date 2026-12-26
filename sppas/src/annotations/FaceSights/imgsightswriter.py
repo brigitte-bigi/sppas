@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -75,7 +75,7 @@ class sppasImageFaceSightsReader(object):
 
         """
         self.sights = list()
-        with open(csv_file, "r") as csv:
+        with open(csv_file, "r", encoding="utf-8") as csv:
             lines = csv.readlines()
 
         if len(lines) > 0:
@@ -86,17 +86,43 @@ class sppasImageFaceSightsReader(object):
                     # number of sight values
                     nb = int(content[3])
                     s = sppasSights(nb)
+                    scores = self.__parse_scores(content[4+(2*nb):4+(3*nb)], nb)
                     # extract all (x, y, score)
-                    for i in range(3, 3+nb):
-                        x = content[i]
-                        y = content[i+nb]
-                        if len(content) > (3+(2*nb)):
-                            score = content[i+(2*nb)]
-                        else:
-                            score = None
-                        s.set_sight(i, x, y, score)
+                    for i in range(nb):
+                        x = int(content[4+i])
+                        y = int(content[4+nb+i])
+                        s.set_sight(i, x, y, None, scores[i])
 
                     self.sights.append(s)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __parse_scores(columns, nb):
+        """Return the scores, or a list of None if the file has no score.
+
+        The columns after the y values are the scores, if any, and the name
+        of the image, if any.
+
+        :param columns: (list of str) Columns after the y values
+        :param nb: (int) Number of sights
+        :return: (list) A float or None for each sight
+
+        """
+        scores = list()
+        for column in columns:
+            if column == "none":
+                scores.append(None)
+            else:
+                try:
+                    scores.append(float(column))
+                except ValueError:
+                    # these columns are not the ones of the scores
+                    return [None] * nb
+
+        if len(scores) != nb:
+            return [None] * nb
+        return scores
 
 # ---------------------------------------------------------------------------
 
@@ -374,7 +400,7 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
             # Create the sppasTag() with (x,y) values
             tag = sppasTag((c[0], c[1]), tag_type="point")
             # Create the sppasLabel() with the sppasTag() and its score
-            label = sppasLabel(tag, c[2])
+            label = sppasLabel(tag, c[3])
             label.set_key("sight{:2d}".format(i))
             # Append to the list of labels of this annotation
             labels.append(label)

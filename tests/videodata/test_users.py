@@ -376,7 +376,7 @@ class TestAnnotations(UsersTestCase):
         writer.set_options(csv=True, xra=True, tag=True, folder=True)
         sights = sppasSights(21)
         for i in range(21):
-            sights.set_sight(i, 40 + i, 40 + i)
+            sights.set_sight(i, 40 + i, 40 + i, i - 3, 0.5 + (i / 100.))
         read_next = True
         while read_next is True:
             read_next = bv.next()
@@ -387,6 +387,11 @@ class TestAnnotations(UsersTestCase):
         xra = sppasXRA()
         xra.read(self.path("hands.xra"))
         self.assertEqual([21 if i % 10 == 3 else 0 for i in range(25)], [len(ann.get_labels()) for ann in xra[0]])
+        for i, label in enumerate(xra[0][3].get_labels()):
+            tag = label.get_best()
+            self.assertEqual("00_sight{:02d}".format(i), label.get_key())
+            self.assertEqual("({0:d},{0:d},{1:d},0)".format(40 + i, i - 3), tag.get_content())
+            self.assertEqual(0.5 + (i / 100.), label.get_score(tag))
         self.assertEqual(25, len(self.read_frames(self.path("hands.mp4"))))
         # the images are in a folder for each buffer, with the sights
         for begin, end in ((0, 10), (10, 20), (20, 25)):

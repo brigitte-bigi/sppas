@@ -44,8 +44,6 @@ import logging
 
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
-from sppas.src.anndata import sppasLabel
-from sppas.src.anndata import sppasTag
 from sppas.src.videodata import sppasCoordsVideoWriter
 
 from .imgsightswriter import sppasHandsSightsImageWriter
@@ -147,11 +145,8 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
         # append each coord in a list of labels
         for i in range(len(hands)):
             for j, s in enumerate(hands[i]):
-                x, y, z, score = s
-                tag = sppasTag((x, y), tag_type="point")
-                label = sppasLabel(tag, score)
-                label.set_key("{:02d}_sight{:02d}".format(i, j))
-                labels.append(label)
+                key = "{:02d}_sight{:02d}".format(i, j)
+                labels.append(self._img_writer.create_sight_label(s, key))
         # create a localization from the frame_idx
         radius = 0.5 / float(self._fps)
         mid_time = (float(frame_idx) / float(self._fps)) + radius

@@ -212,7 +212,7 @@ class sppasImageSightsReader:
                     continue
 
                 try:
-                    current_sights.set_sight(int(index.group()), x, y, z=None, score=score)
+                    current_sights.set_sight(int(index.group()), x, y, z=fuzzy_point.get_z(), score=score)
                 except IndexRangeException:
                     logging.error("The index of the sight is incorrect: {:s}".format(key))
 

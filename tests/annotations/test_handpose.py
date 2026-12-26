@@ -40,6 +40,9 @@
 
 import os
 import unittest
+from types import SimpleNamespace
+
+import numpy
 
 from sppas.core.config import paths
 from sppas.src.imgdata import sppasImage
@@ -95,6 +98,28 @@ class TestMediaPipeHandDetection(unittest.TestCase):
             self.assertIsNone(mhp._detector)
             mhp.load_model(HAND_MODEL, POSE_MODEL)
             self.assertIsNotNone(mhp._detector)
+
+    def test_z(self):
+        """The z of a sight can be negative: it is closer to the camera than the origin."""
+        z_values = (0., 0.1, -0.1)
+        marks = [SimpleNamespace(x=0.5, y=0.25, z=z_values[i % 3], visibility=0.8) for i in range(33)]
+        image = sppasImage(input_array=numpy.zeros((100, 200, 3), dtype=numpy.uint8))
+        detector = MediaPipeHandPoseDetector()
+        detector._detector = SimpleNamespace(
+            detect=lambda img: SimpleNamespace(hand_landmarks=[marks[:21]], handedness=[]))
+        detector._pose_detector = SimpleNamespace(
+            detect=lambda img: SimpleNamespace(pose_landmarks=[marks]))
+
+        # without the mesh mode, there is no z
+        self.assertTrue(detector._detect_hands(image))
+        self.assertIsNone(detector.get_hand_sights(0).get_z())
+
+        detector.invalidate()
+        detector.enable_mesh()
+        self.assertTrue(detector._detect_hands(image))
+        self.assertEqual([0, 20, -20] * 7, detector.get_hand_sights(0).get_z())
+        self.assertTrue(detector._detect_pose(image))
+        self.assertEqual([0, 20, -20] * 11, detector.get_pose_sights().get_z())
 
     def test_hand_detection(self):
         md = MediaPipeHandPoseDetector()

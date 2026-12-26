@@ -46,7 +46,9 @@ import tempfile
 import unittest
 
 from sppas.core.config import paths
+from sppas.src.anndata import sppasXRA
 from sppas.src.annotations.FaceSights import sppasFaceSightsImageWriter
+from sppas.src.annotations.FaceSights.imgsightswriter import sppasImageFaceSightsReader
 from sppas.src.annotations.HandPose import sppasHandsSightsImageWriter
 from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasImageSightsReader
@@ -95,6 +97,68 @@ class TestSightsWriters(unittest.TestCase):
                 self.assertEqual(sights.get_x(), read[0].get_x())
                 self.assertEqual(sights.get_y(), read[0].get_y())
                 os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def create_sights(self, nb, with_z):
+        """Return sights with scores, and with z values or not."""
+        sights = sppasSights(nb)
+        for i in range(nb):
+            z = None
+            if with_z is True:
+                z = i - 3
+            sights.set_sight(i, 10 + i, 20 + i, z, round(0.5 + (i / 200.), 3))
+        return sights
+
+    # -----------------------------------------------------------------------
+
+    def test_scores_and_z(self):
+        """The scores are in the XRA file, and the z of the hands."""
+        for writer, nb, with_z in ((sppasFaceSightsImageWriter(), 68, False),
+                                   (sppasHandsSightsImageWriter(), 21, False),
+                                   (sppasHandsSightsImageWriter(), 21, True)):
+            sights = self.create_sights(nb, with_z)
+            filename = os.path.join(self.temp, "sights.xra")
+            writer.write_xra_coords([sights], filename, "image.png")
+            read = sppasImageSightsReader(filename).sights
+            self.assertEqual(1, len(read))
+            self.assertEqual(list(sights), list(read[0]))
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def test_keys_of_hands(self):
+        """The key of a sight has the index of the hand, then the one of the sight."""
+        hands = [self.create_sights(3, True), self.create_sights(3, True)]
+        filename = os.path.join(self.temp, "hands.xra")
+        writer = sppasHandsSightsImageWriter()
+        for coords, expected in (
+                ([hands], ["0_0_sight00", "0_0_sight01", "0_0_sight02", "0_1_sight00", "0_1_sight01", "0_1_sight02"]),
+                (hands, ["0_sight00", "0_sight01", "0_sight02", "1_sight00", "1_sight01", "1_sight02"])):
+            writer.write_xra_coords(coords, filename, "image.png")
+            xra = sppasXRA()
+            xra.read(filename)
+            self.assertEqual(expected, [label.get_key() for label in xra[0][0].get_labels()])
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def test_face_reader(self):
+        """The CSV file of the sights of faces, with or without scores."""
+        writer = sppasFaceSightsImageWriter()
+        for img_name in ("image.png", ""):
+            with_scores = self.create_sights(68, False)
+            some_scores = with_scores.copy()
+            some_scores.set_sight_score(4, None)
+            without = sppasSights(68)
+            for i in range(68):
+                without.set_sight(i, 10 + i, 20 + i)
+            all_sights = [with_scores, some_scores, without]
+            filename = os.path.join(self.temp, "faces.csv")
+            writer.write_csv_coords(all_sights, filename, img_name)
+            read = sppasImageFaceSightsReader(filename).sights
+            self.assertEqual([list(s) for s in all_sights], [list(s) for s in read])
+            os.remove(filename)
 
     # -----------------------------------------------------------------------
 

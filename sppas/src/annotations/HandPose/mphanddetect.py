@@ -531,7 +531,7 @@ class MediaPipeHandPoseDetector(object):
                         # wrist being the origin, and the smaller the value the
                         # closer the landmark is to the camera. The magnitude of
                         # 'z' uses roughly the same scale as 'x'.
-                        z_coord = max(0, int(mark.z * float(w)))
+                        z_coord = int(mark.z * float(w))
                         sights.set_sight(i, x_coord, y_coord, z_coord)
                 self._hands.append(sights)
                 coords = self._fix_hand_coords(sights)
@@ -602,7 +602,7 @@ class MediaPipeHandPoseDetector(object):
                     # wrist being the origin, and the smaller the value the
                     # closer the landmark is to the camera. The magnitude of
                     # 'z' uses roughly the same scale as 'x'.
-                    z_coord = max(0, int(mark.z * float(w)))
+                    z_coord = int(mark.z * float(w))
                     self._pose.set_sight(i, x_coord, y_coord, z_coord, mark.visibility)
 
             # Update hands coordinates and sights

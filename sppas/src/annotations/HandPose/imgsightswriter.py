@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,6 +51,7 @@ from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasFuzzyPoint
 from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasCoords
 from sppas.src.imgdata import sppasSights
@@ -62,7 +63,7 @@ from sppas.src.imgdata import sppasCoordsImageWriter
 class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
     """Write an image and optionally sppasSights into files.
 
-    z-axis is ignored.
+    z-axis is ignored in the images. It is written into the files, if any.
 
     """
 
@@ -425,6 +426,27 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def create_sight_label(sight, key):
+        """Return the label which represents a sight.
+
+        :param sight: (tuple) x, y, z and score. Both z and score can be None.
+        :param key: (str) Key of the label
+        :return: (sppasLabel)
+
+        """
+        x, y, z, score = sight
+        # Create the sppasTag() with (x,y) values, and z if any
+        point = sppasFuzzyPoint((x, y))
+        point.set_z(z)
+        tag = sppasTag(point, tag_type="point")
+        # Create the sppasLabel() with the sppasTag() and its score
+        label = sppasLabel(tag, score)
+        label.set_key(key)
+        return label
+
+    # -----------------------------------------------------------------------
+
     def __create_labels(self, c):
         """Create labels from coords or list of coords."""
         if len(c) == 0:
@@ -442,13 +464,9 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
                 for j, s in enumerate(sights):
                     if s is None:
                         continue
-                    # Create the sppasTag() with (x,y) values
-                    tag = sppasTag((s[0], s[1]), tag_type="point")
-                    # Create the sppasLabel() with the sppasTag() and its score
-                    label = sppasLabel(tag)
-                    label.set_key("{:d}_sight{:02d}".format(i, j))
                     # Append to the list of labels of this annotation
-                    labels.append(label)
+                    key = "{:d}_sight{:02d}".format(i, j)
+                    labels.append(self.create_sight_label(s, key))
 
             elif isinstance(sights, list):
                 for j, s in enumerate(sights):
@@ -463,13 +481,9 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
                         for k, sk in enumerate(s):
                             if sk is None:
                                 continue
-                            # Create the sppasTag() with (x,y) values
-                            tag = sppasTag((sk[0], sk[1]), tag_type="point")
-                            # Create the sppasLabel() with the sppasTag() and its score
-                            label = sppasLabel(tag)
-                            label.set_key("{:d}_{:d}_sight{:02d}".format(i, k, j))
                             # Append to the list of labels of this annotation
-                            labels.append(label)
+                            key = "{:d}_{:d}_sight{:02d}".format(i, j, k)
+                            labels.append(self.create_sight_label(sk, key))
 
                     else:
                         raise TypeError("Expected coords or sights. Got {:s} instead."
