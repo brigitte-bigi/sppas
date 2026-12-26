@@ -39,8 +39,7 @@ True
 ### Tag
 
 A `sppasTag` is a content with a type: `str`, which is the default one, `int`, `float`, `bool`, `point` or `rect`.
-The content is stored in a string. `get_content()` returns this string and `get_typed_content()` returns the content in
-its own type.
+`get_content()` returns the content in a string and `get_typed_content()` returns the content in its own type.
 
 ```python
 >>> tag = sppasTag("2", tag_type="int")
@@ -52,11 +51,13 @@ its own type.
 
 The types `point` and `rect` represent an area of an image: their typed content is a `sppasFuzzyPoint` or a
 `sppasFuzzyRect`, with an optional radius which is the vagueness around the coordinates. A radius can't be negative.
+`get_typed_content()` returns a copy of it: to modify this copy does not change the tag.
 
 - Two points are equal if the difference of their x, and the one of their y, are lower or equal than the sum of both
   radius.
-- Two rects are equal if more than 50 percent of the area of one of them, including its radius, is overlapped by the
-  other one.
+- Two rects without radius, or with a radius of 0, are equal only if they have the same coordinates. If at least one of
+  them has a radius, they are also equal if more than 50 percent of the area of one of them, including its radius, is
+  overlapped by the other one.
 
 A tag of type `point` or `rect` is only equal to a tag of its type.
 

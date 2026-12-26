@@ -104,7 +104,12 @@ class sppasFuzzyPoint(object):
 
     def copy(self):
         """Return a deep copy of self."""
-        return sppasFuzzyPoint((self.__x, self.__y), self.__radius)
+        # The values of self are already checked: the constructor is not called
+        other = sppasFuzzyPoint.__new__(sppasFuzzyPoint)
+        other.__x = self.__x
+        other.__y = self.__y
+        other.__radius = self.__radius
+        return other
 
     # -----------------------------------------------------------------------
 
@@ -310,9 +315,11 @@ class sppasFuzzyRect(object):
     the midpoint, which is a rectangle.
     The radius is half of the vagueness.
 
-    Two fuzzy rects are equals if they have the same coordinates or if they
-    are overlapping enough: more than 50 percent of the area of one of them is
-    overlapped by the other one. The radius is included into the area.
+    Two rects without radius, or with a radius of 0, are equals only if they
+    have the same coordinates. If at least one of them has a radius, they are
+    also equals if they are overlapping enough: more than 50 percent of the
+    area of one of them is overlapped by the other one. The radius is included
+    into the area.
 
     """
 
@@ -359,7 +366,14 @@ class sppasFuzzyRect(object):
 
     def copy(self):
         """Return a deep copy of self."""
-        return sppasFuzzyRect((self.__x, self.__y, self.__w, self.__h), self.__radius)
+        # The values of self are already checked: the constructor is not called
+        other = sppasFuzzyRect.__new__(sppasFuzzyRect)
+        other.__x = self.__x
+        other.__y = self.__y
+        other.__w = self.__w
+        other.__h = self.__h
+        other.__radius = self.__radius
+        return other
 
     # -----------------------------------------------------------------------
 
@@ -515,9 +529,9 @@ class sppasFuzzyRect(object):
     def __eq__(self, other):
         """Test equality of self with other.
 
-        Two fuzzy rects are equals if they have the same coordinates or if
-        more than 50 percent of the area of one of them is overlapped by the
-        other one.
+        Two fuzzy rects are equals if they have the same coordinates or, if at
+        least one of them has a radius greater than 0, if more than 50 percent
+        of the area of one of them is overlapped by the other one.
 
         :param other: (sppasFuzzyRect, tuple, str)
         :raises: AnnDataTypeError: other can't represent a fuzzy rect
@@ -541,6 +555,10 @@ class sppasFuzzyRect(object):
 
         if self.get_midpoint() == rect.get_midpoint():
             return True
+
+        # None of them has a vagueness: they have to be exactly the same
+        if self.__radius in (None, 0) and rect.get_radius() in (None, 0):
+            return False
 
         x_min, y_min, x_max, y_max = self.__get_area_bounds()
         other_x_min, other_y_min, other_x_max, other_y_max = rect.__get_area_bounds()

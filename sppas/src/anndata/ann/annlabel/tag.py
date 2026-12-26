@@ -115,8 +115,7 @@ class sppasTag(object):
         if isinstance(other, sppasTag) is False:
             raise AnnDataTypeError(other, "sppasTag")
 
-        self.set_content(other.get_content())
-        self.__tag_type = other.get_type()
+        self.set_content(other.get_content(), other.get_type())
 
     # -----------------------------------------------------------------------
 
@@ -129,6 +128,9 @@ class sppasTag(object):
         :returns: (unicode)
 
         """
+        if self.__tag_type in ("point", "rect"):
+            return str(self.__tag_content)
+
         return self.__tag_content
 
     # ------------------------------------------------------------------------
@@ -137,6 +139,7 @@ class sppasTag(object):
         """Return the content value, in its appropriate type.
 
         Excepted for strings which are systematically returned as unicode.
+        A point or a rect is a copy: to modify it does not change the tag.
 
         """
         if self.__tag_type is not None:
@@ -153,13 +156,8 @@ class sppasTag(object):
                 else:
                     return False
 
-            elif self.__tag_type == "point":
-                x, y, r = sppasFuzzyPoint.parse(self.__tag_content)
-                return sppasFuzzyPoint((x, y), r)
-
-            elif self.__tag_type == "rect":
-                x, y, w, h, r = sppasFuzzyRect.parse(self.__tag_content)
-                return sppasFuzzyRect((x, y, w, h), r)
+            elif self.__tag_type in ("point", "rect"):
+                return self.__tag_content.copy()
 
         return self.__tag_content
 
@@ -239,11 +237,16 @@ class sppasTag(object):
                 else:
                     raise AnnDataTypeError("sppasTag", "tuple(int,int,int,int)")
 
-        # we systematically convert data into strings
         self.__tag_type = tag_type
-        tag_content = str(tag_content)
-        su = sppasUnicode(tag_content)
-        self.__tag_content = su.to_strip()
+        if tag_type in ("point", "rect"):
+            # the tag has its own instance: to modify the given one does not
+            # change the tag
+            self.__tag_content = tag_content.copy()
+        else:
+            # any other data is systematically converted into a string
+            tag_content = str(tag_content)
+            su = sppasUnicode(tag_content)
+            self.__tag_content = su.to_strip()
 
     # ------------------------------------------------------------------------
 
@@ -263,7 +266,7 @@ class sppasTag(object):
 
     def is_empty(self):
         """Return True if the tag is an empty string."""
-        return self.__tag_content == ""
+        return self.get_content() == ""
 
     # -----------------------------------------------------------------------
 
@@ -305,7 +308,7 @@ class sppasTag(object):
             if symbols.all[symbol] == "pause":
                 pauses.append(symbol)
 
-        return self.__tag_content in pauses
+        return self.get_content() in pauses
 
     # -----------------------------------------------------------------------
 
@@ -317,7 +320,7 @@ class sppasTag(object):
             if symbols.all[symbol] == "laugh":
                 laugh.append(symbol)
 
-        return self.__tag_content in laugh
+        return self.get_content() in laugh
 
     # -----------------------------------------------------------------------
 
@@ -329,13 +332,13 @@ class sppasTag(object):
             if symbols.all[symbol] == "noise":
                 noises.append(symbol)
 
-        return self.__tag_content in noises
+        return self.get_content() in noises
 
     # -----------------------------------------------------------------------
 
     def is_dummy(self):
         """Return True if the tag is a dummy label."""
-        return self.__tag_content == "dummy"
+        return self.get_content() == "dummy"
 
     # ------------------------------------------------------------------------
     # Overloads
@@ -376,7 +379,7 @@ class sppasTag(object):
     # -----------------------------------------------------------------------
 
     def __hash__(self):
-        return hash((self.__tag_content, self.__tag_type))
+        return hash((self.get_content(), self.__tag_type))
 
     # -----------------------------------------------------------------------
 
