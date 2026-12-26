@@ -377,6 +377,7 @@ class TestAnnotations(UsersTestCase):
         sights = sppasSights(21)
         for i in range(21):
             sights.set_sight(i, 40 + i, 40 + i, i - 3, 0.5 + (i / 100.))
+        sights.set_sight_z(20, None)
         read_next = True
         while read_next is True:
             read_next = bv.next()
@@ -390,8 +391,14 @@ class TestAnnotations(UsersTestCase):
         for i, label in enumerate(xra[0][3].get_labels()):
             tag = label.get_best()
             self.assertEqual("00_sight{:02d}".format(i), label.get_key())
-            self.assertEqual("({0:d},{0:d},{1:d},0)".format(40 + i, i - 3), tag.get_content())
+            expected = "({0:d},{0:d},{1:d},0)".format(40 + i, i - 3)
+            if i == 20:
+                expected = "(60,60)"
+            self.assertEqual(expected, tag.get_content())
             self.assertEqual(0.5 + (i / 100.), label.get_score(tag))
+        with open(self.path("hands.csv"), "r", encoding="utf-8") as fd:
+            columns = fd.readlines()[3].strip().split(";")
+        self.assertEqual([str(i - 3) for i in range(20)] + ["none"], columns[49:70])
         self.assertEqual(25, len(self.read_frames(self.path("hands.mp4"))))
         # the images are in a folder for each buffer, with the sights
         for begin, end in ((0, 10), (10, 20), (20, 25)):

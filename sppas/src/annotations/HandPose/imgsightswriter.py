@@ -158,8 +158,11 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
             # write all z values
             if coords.get_z() is not None:
-                for y in coords.get_z():
-                    fd.write("{:d}{:s}".format(y, sep))
+                for z in coords.get_z():
+                    if z is None:
+                        fd.write("none{:s}".format(sep))
+                    else:
+                        fd.write("{:d}{:s}".format(z, sep))
 
         else:
             # write success

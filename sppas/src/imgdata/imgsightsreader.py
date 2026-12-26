@@ -68,7 +68,7 @@ class sppasImageSightsReader:
         - number of sights
         - all x values
         - all y values
-        - all z values -- if not None
+        - all z values -- if not None; it is "none" for a sight without z
         - image name
 
     """
@@ -154,10 +154,12 @@ class sppasImageSightsReader:
         others = content[4 + 2*nb_sights:4 + 3*nb_sights]
         if len(others) == nb_sights:
             try:
-                z_values = [int(v) for v in others]
+                for i in range(nb_sights):
+                    if others[i] != "none":
+                        z_values[i] = int(others[i])
             except ValueError:
                 # these columns are not the ones of the z values
-                pass
+                z_values = [None] * nb_sights
 
         sights = sppasSights(nb_sights)
         for i in range(nb_sights):
@@ -192,9 +194,45 @@ class sppasImageSightsReader:
 
         # Browse the (expected only one) annotation(s) to get sights.
         for annotation in tier:
-            current_sights = sppasSights(nb=len(annotation.get_labels()))
+            self.sights.extend(self.__parse_xra_sights(annotation.get_labels()))
 
-            for label in annotation.get_labels():
+    # -----------------------------------------------------------------------
+
+    def __parse_xra_sights(self, labels: list) -> list:
+        """Return the sights of each object of an annotation.
+
+        The key of a sight ends with its index. What is before this index is
+        the same for all the sights of an object: a hand, a face, etc.
+
+        :param labels: (list of sppasLabel) Labels of the annotation
+        :return: (list of sppasSights) One for each object
+
+        """
+        # the (index, label) of the sights of each object
+        objects = dict()
+        for label in labels:
+            key = str(label.get_key())
+            index = re.search("[0-9]+$", key)
+            if index is None:
+                logging.error("The key of the sight is incorrect: {:s}".format(key))
+                continue
+            name = key[:index.start()].strip()
+            if name not in objects:
+                objects[name] = list()
+            objects[name].append((int(index.group()), label))
+
+        if len(objects) == 0:
+            return [sppasSights(nb=len(labels))]
+
+        all_sights = list()
+        for name in objects:
+            nb_sights = len(objects[name])
+            if len(objects) == 1:
+                # the labels with an incorrect key are the ones of this object
+                nb_sights = len(labels)
+            current_sights = sppasSights(nb=nb_sights)
+
+            for index, label in objects[name]:
                 tag = label.get_best()
 
                 # get score
@@ -204,16 +242,11 @@ class sppasImageSightsReader:
                 fuzzy_point = tag.get_typed_content()
                 x, y = fuzzy_point.get_midpoint()
 
-                # the key of a sight ends with its index
-                key = str(label.get_key())
-                index = re.search("[0-9]+$", key)
-                if index is None:
-                    logging.error("The key of the sight is incorrect: {:s}".format(key))
-                    continue
-
                 try:
-                    current_sights.set_sight(int(index.group()), x, y, z=fuzzy_point.get_z(), score=score)
+                    current_sights.set_sight(index, x, y, z=fuzzy_point.get_z(), score=score)
                 except IndexRangeException:
-                    logging.error("The index of the sight is incorrect: {:s}".format(key))
+                    logging.error("The index of the sight is incorrect: {:s}".format(label.get_key()))
 
-            self.sights.append(current_sights)
+            all_sights.append(current_sights)
+
+        return all_sights

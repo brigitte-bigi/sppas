@@ -127,9 +127,26 @@ class TestSightsWriters(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_missing_z(self):
+        """Only some of the sights have a z."""
+        sights = self.create_sights(33, True)
+        for i in (15, 32):
+            sights.set_sight_z(i, None)
+        writer = sppasHandsSightsImageWriter()
+        for extension, write in ((".csv", writer.write_csv_coords), (".xra", writer.write_xra_coords)):
+            filename = os.path.join(self.temp, "body" + extension)
+            write([sights], filename, "image.png")
+            read = sppasImageSightsReader(filename).sights
+            self.assertEqual(1, len(read))
+            self.assertEqual(sights.get_x(), read[0].get_x())
+            self.assertEqual(sights.get_z(), read[0].get_z())
+
+    # -----------------------------------------------------------------------
+
     def test_keys_of_hands(self):
         """The key of a sight has the index of the hand, then the one of the sight."""
         hands = [self.create_sights(3, True), self.create_sights(3, True)]
+        hands[1].set_sight(1, 100, 200, 300, 0.1)
         filename = os.path.join(self.temp, "hands.xra")
         writer = sppasHandsSightsImageWriter()
         for coords, expected in (
@@ -139,6 +156,8 @@ class TestSightsWriters(unittest.TestCase):
             xra = sppasXRA()
             xra.read(filename)
             self.assertEqual(expected, [label.get_key() for label in xra[0][0].get_labels()])
+            read = sppasImageSightsReader(filename).sights
+            self.assertEqual([list(sights) for sights in hands], [list(sights) for sights in read])
             os.remove(filename)
 
     # -----------------------------------------------------------------------

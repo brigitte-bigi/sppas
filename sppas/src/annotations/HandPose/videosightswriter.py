@@ -131,8 +131,11 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
 
                 # write all z values
                 if hands[j].get_z() is not None:
-                    for y in hands[j].get_z():
-                        fd.write("{:d}{:s}".format(y, sep))
+                    for z in hands[j].get_z():
+                        if z is None:
+                            fd.write("none{:s}".format(sep))
+                        else:
+                            fd.write("{:d}{:s}".format(z, sep))
                 fd.write("\n")
 
     # -----------------------------------------------------------------------

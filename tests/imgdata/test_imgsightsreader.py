@@ -161,6 +161,13 @@ class TestSightsFiles(unittest.TestCase):
     def test_csv_z(self):
         sights = self.read_csv("1,1,1,2,10,11,20,21,30,31,a.png,\n", ",")
         self.assertEqual("sppasSights[(10,20,30), (11,21,31)]", str(sights[0]))
+        # one of the sights has no z
+        for content, expected in (("none;-31", [None, -31]), ("30;none", [30, None])):
+            sights = self.read_csv("1;1;1;2;10;11;20;21;" + content + ";a.png;\n")
+            self.assertEqual(expected, sights[0].get_z())
+        # the columns are the scores, and one is missing
+        sights = self.read_csv("1;1;1;2;10;11;20;21;none;0.6;a.png;\n")
+        self.assertIsNone(sights[0].get_z())
         # the columns are the scores
         sights = self.read_csv("1;1;1;2;10;11;20;21;0.5;0.6;a.png;\n")
         self.assertEqual("sppasSights[(10,20), (11,21)]", str(sights[0]))
@@ -191,6 +198,23 @@ class TestSightsFiles(unittest.TestCase):
             self.assertEqual([11, 10], sights[0].get_x())
             self.assertEqual([21, 20], sights[0].get_y())
             self.assertEqual([0.5, 0.5], sights[0].get_score())
+
+    # -----------------------------------------------------------------------
+
+    def test_xra_several_objects(self):
+        """There is one sppasSights for each hand or face of an annotation."""
+        for key in ("{:d}_sight{:02d}", "0_{:d}_sight{:02d}", "id{:03d}_sight{:02d}"):
+            sights = self.read_xra(key.format(1, 0), key.format(1, 1), key.format(1, 2),
+                                   key.format(2, 1), key.format(2, 0))
+            self.assertEqual([[10, 11, 12], [14, 13]], [s.get_x() for s in sights])
+            self.assertEqual([[20, 21, 22], [24, 23]], [s.get_y() for s in sights])
+
+        # the sight with a wrong key is ignored
+        sights = self.read_xra("0_sight00", "0_sight01", "wrong", "1_sight00")
+        self.assertEqual([[10, 11], [13]], [s.get_x() for s in sights])
+
+        # without sights, or with wrong keys only
+        self.assertEqual([[0, 0]], [s.get_x() for s in self.read_xra("a", "b")])
 
     # -----------------------------------------------------------------------
 
