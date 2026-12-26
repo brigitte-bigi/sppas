@@ -47,6 +47,9 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.core.config import cfg
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappActionButton
+from sppas.ui.swapp.nodes import swappMessageParagraph
+from sppas.ui.swapp.nodes import swappToggleSection
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 
@@ -215,17 +218,11 @@ class swappConfigurationView(swappBaseView):
 
         # The confirmation of the last post: an inline message, announced
         # to screen readers when its content changes.
-        _status = HTMLNode(_form.identifier, None, "p", value=status_message)
-        _status.set_attribute("id", "configuration_status")
-        _status.set_attribute("class", "status-message")
-        _status.set_attribute("aria-live", "polite")
-        _form.append_child(_status)
+        _form.append_child(swappMessageParagraph(_form.identifier, "configuration_status", status_message,
+                                                 attributes={"aria-live": "polite"}))
 
-        _save = HTMLNode(_form.identifier, None, "button", value=MSG_SAVE)
-        _save.set_attribute("type", "submit")
-        _save.set_attribute("class", "action-button")
-        _save.set_attribute("name", "event_bake")
-        _save.set_attribute("value", "handle_configuration_save")
+        _save = swappActionButton(_form.identifier, None, MSG_SAVE,
+                                  {"type": "submit", "name": "event_bake", "value": "handle_configuration_save"})
         if enabled is False:
             _save.set_attribute("disabled", None)
         _form.append_child(_save)
@@ -233,9 +230,7 @@ class swappConfigurationView(swappBaseView):
         # Served by the web service, the configuration is the one of the
         # server, for all its readers: the page says why it is not saved.
         if enabled is False:
-            _online = HTMLNode(_form.identifier, None, "p", value=MSG_ONLINE)
-            _online.set_attribute("class", "missing")
-            _form.append_child(_online)
+            _form.append_child(swappMessageParagraph(_form.identifier, None, MSG_ONLINE, missing=True))
 
         _restart = HTMLNode(_form.identifier, None, "p", value=MSG_RESTART)
         _restart.set_attribute("class", "details")
@@ -305,34 +300,14 @@ class swappConfigurationView(swappBaseView):
         _fieldset.append_child(_legend)
 
         # The toggle group of Whakerexa: mutually-exclusive choices reading
-        # as one connected control. Its markup contract is a section of
-        # labels, each one holding its radio button.
-        _group = TagNode(_fieldset.identifier, None, "section")
-        _group.set_attribute("class", "toggle-group")
-        _group.set_attribute("role", "radiogroup")
-        _group.set_attribute("aria-label", MSG_JOURNAL)
+        # as one connected control.
+        _group = swappToggleSection(_fieldset.identifier, None, "configuration_log_level", MSG_JOURNAL)
         _fieldset.append_child(_group)
 
         current = swappConfigurationView.level_of(cfg.log_level)
         for level, message in zip(swappConfigurationView.LOG_LEVELS,
                                   (MSG_LOG_DEBUG, MSG_LOG_INFO, MSG_LOG_WARNING)):
-            ident = "configuration_log_" + str(level)
-            _label = TagNode(_group.identifier, None, "label")
-            _label.set_attribute("class", "menuitem")
-            _label.set_attribute("for", ident)
-            _group.append_child(_label)
-
-            _radio = EmptyNode(_label.identifier, ident, "input")
-            _radio.set_attribute("id", ident)
-            _radio.set_attribute("type", "radio")
-            _radio.set_attribute("name", "configuration_log_level")
-            _radio.set_attribute("value", str(level))
-            if level == current:
-                _radio.set_attribute("checked", None)
-            _label.append_child(_radio)
-
-            _text = HTMLNode(_label.identifier, None, "span", value=message)
-            _label.append_child(_text)
+            _group.append_choice("configuration_log_" + str(level), str(level), message, checked=(level == current))
 
         _says = HTMLNode(_fieldset.identifier, None, "p", value=MSG_LOG_SAYS)
         _says.set_attribute("class", "details")

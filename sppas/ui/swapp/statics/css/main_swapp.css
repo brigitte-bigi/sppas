@@ -449,14 +449,30 @@ button[data-icon]:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-
     margin-right: var(--typography-spacing-horizontal);
 }
 
-/* ── A long process holds the page ──────────────────────── */
+/* ── Links which download a file ─────────────────────────── */
 
-/* While a long process of an app runs, the page shows what holds its
-   progress and nothing else. The rest stays in the page, out of sight: the
-   form still carries what was decided when the results are asked for, and
-   they take the place of the progress. */
-#main-content:has(#progress_section) > :not(:has(#progress_section)):not(#progress_section):not(dialog) {
-    display: none;
+/* They lead neither to a page nor to an anchor: a border, in the color of the
+   link, says it, with the icon of Whakerexa. The border replaces the underline:
+   WCAG 1.4.1 requires that something else than the color shows a link. They
+   have no background: they are not buttons. Their height follows the size of
+   the text, and is never under the one WCAG 2.5.8 requires. The margins keep
+   two of them apart. A link on an image keeps its look. */
+a[download]:not(:has(> img)) {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: max(24px, calc(var(--typography-spacing-vertical) + var(--font-size)));
+    margin: calc(0.25 * var(--typography-spacing-vertical)) calc(0.5 * var(--typography-spacing-horizontal)) calc(0.25 * var(--typography-spacing-vertical)) 0;
+    padding: 0 calc(0.8 * var(--font-size));
+    border: var(--border-width) solid currentColor;
+    border-radius: var(--border-radius);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+/* The icon keeps its width beside a long name. */
+a[download]:not(:has(> img))::after {
+    flex: none;
 }
 
 /* ── Footer ──────────────────────────────────────────────── */
@@ -576,31 +592,6 @@ section.actions-panel {
 .extra-large-logo {
     width: 40rem;
     min-width: 15rem;
-}
-
-/* ── The filters of tiers: the table of the time relations ───
-   The columns are as wide as what they hold. The switch of a relation and
-   its name stand on one line, the texts keep a width at which they are
-   read, and a drawing has neither the border of a "pre", nor its room. The
-   table scrolls in the panel which holds it. */
-
-#filters_relations {
-    width: auto;
-    max-width: none;
-}
-
-#filters_relations th[scope="row"] {
-    white-space: nowrap;
-}
-
-#filters_relations .filters-texts {
-    min-width: calc(14 * var(--font-size));
-}
-
-#filters_relations pre {
-    border: none;
-    margin: 0;
-    padding: 0;
 }
 
 /* ── Application cards ───────────────────────────────────── */
@@ -914,15 +905,7 @@ section.actions-panel {
     background: var(--toc-num-bg-color-5);
 }
 
-/* ── Version block of the About page ─────────────────────── */
-
-.version-block {
-    margin: 1rem 0;
-}
-
-.version-block .details {
-    margin-left: 1.6rem;
-}
+/* ── The text of a success, and the one of an error ───────── */
 
 .green {
     color: var(--text-success-color);
@@ -930,12 +913,6 @@ section.actions-panel {
 
 .red {
     color: var(--text-error-color);
-}
-
-/* ── Fieldsets of the Configuration page ─────────────────── */
-
-.fieldsetsconfig {
-    margin-top: var(--typography-spacing-vertical);
 }
 
 /* ── Inline status messages of the pages -- never a dialog ── */
@@ -948,54 +925,6 @@ section.actions-panel {
    in any page. */
 .missing {
     color: var(--error-color);
-}
-
-/* ── Each line of the journal is colored by its logging level ── */
-
-.log-debug {
-    color: var(--fg-color-alt);
-}
-
-.log-info {
-    color: var(--info-color);
-}
-
-.log-warning {
-    color: var(--warning-color);
-}
-
-.log-error {
-    color: var(--error-color);
-}
-
-.log-critical {
-    color: var(--error-color);
-    font-weight: bold;
-}
-
-/* ── Actions of the Traces page: the buttons on a single line ── */
-
-#trace_actions {
-    display: flex;
-    gap: 1rem;
-}
-
-/* ── Panels of the Traces page: long lines scroll inside each panel ── */
-
-#trace_panels pre {
-    overflow-x: auto;
-}
-
-/* ── Table of the Trash page: the columns of the type, the size and the date ── */
-
-/* The column is as wide as its header, and no more. */
-.trash-type {
-    width: 1%;
-}
-
-.trash-size,
-.trash-date {
-    text-align: right;
 }
 
 /* ── Header: the home button (logo, to the Dashboard) and the title ── */
@@ -1107,8 +1036,14 @@ body.exit-waiting > footer {
     line-height: 1.2;
 }
 
+/* The colors of the states: the ones of Whakerexa, unless the theme redefines
+   them. The icon of a status, in the results of an app, takes them too. */
 .file-status-ok {
     color: var(--success-color);
+}
+
+.file-status-warning {
+    color: var(--warning-color);
 }
 
 /* The border of a card says where its file stands, in the color of the icon

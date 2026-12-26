@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -255,6 +255,7 @@ class swappWkpsNode(HTMLNode):
         dlg = swappConfirmDialog(parent.identifier, WKP_MSG_ASK_NAME)
         name_node = HTMLInputText(dlg.content_node.identifier, "wkps_rename")
         name_node.set_attribute("placeholder", swapp_wkps.get_wkp_name())
+        name_node.set_attribute("form", dlg.action_node.identifier)
         dlg.content_node.append_child(name_node)
 
         # Create the "Rename" button, which is used to display the popup.
@@ -262,7 +263,7 @@ class swappWkpsNode(HTMLNode):
                   "except for the Blank one."
         attributes = dict()
         attributes["class"] = "wkps_wkpbar_item"
-        attributes["onclick"] = "document.getElementById('"+dlg.identifier+"').style.display='block';"
+        attributes["onclick"] = "Wexa.dialog.open('" + dlg.identifier + "', true);"
         attributes["title"] = tooltip
         button_node = swappHTMLButton(parent.identifier, None, attributes)
         button_node.set_icon("workspace_rename")

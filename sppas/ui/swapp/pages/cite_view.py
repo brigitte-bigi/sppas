@@ -47,6 +47,7 @@ from whakerpy.htmlmaker import EmptyNode
 from sppas.core.config import sg
 from sppas.ui import _
 from sppas.ui.swapp import swappImagesAccess
+from sppas.ui.swapp.nodes import swappLink
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 
 # ---------------------------------------------------------------------------
@@ -169,8 +170,5 @@ class swappCiteView(swappBaseView):
         _content_section.append_child(_article2)
         _p = HTMLNode(_article2.identifier, None, "p", value=MSG_OTHERS_CITE)
         _article2.append_child(_p)
-        _link = HTMLNode(_article2.identifier, None, "a", value=MSG_CLICK_HERE)
-        _link.set_attribute("target", "_blank")
-        _link.set_attribute("class", "external-link")
-        _link.set_attribute("href", "https://sppas.org/book_references.html")
-        _article2.append_child(_link)
+        _article2.append_child(swappLink(_article2.identifier, None, "https://sppas.org/book_references.html",
+                                         MSG_CLICK_HERE, role="external", attributes={"target": "_blank"}))

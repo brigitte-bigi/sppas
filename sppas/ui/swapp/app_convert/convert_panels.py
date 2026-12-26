@@ -47,6 +47,10 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
+from ..nodes import swappActionButton
+from ..nodes import swappLink
+from ..nodes import swappStatusIcon
+from ..nodes import swappSwitchLabel
 
 # ---------------------------------------------------------------------------
 
@@ -74,8 +78,8 @@ MSG_RESTART = _("Start over")
 MSG_DOWNLOAD_ALL = _("Download all the files")
 MSG_STATUSES = {"written": _("written"), "skipped": _("skipped"), "refused": _("refused")}
 
-# The icon which says the status of a file: its shape says it, its text alternative is the word.
-STATUS_ICONS = {"written": "yes", "skipped": "warning", "refused": "no"}
+# The status of the icon of a file: its shape says it, its text alternative is the word.
+STATUS_ICONS = {"written": "ok", "skipped": "warning", "refused": "error"}
 
 # What is shown of each property a format may hold, by its identifier.
 MSG_PROPERTIES = {
@@ -452,24 +456,16 @@ class swappGeneralPanel(TagNode):
         for _field, _text in GENERAL_OPTIONS:
             _p = TagNode(_form.identifier, None, "p")
             _form.append_child(_p)
-            _label = TagNode(_p.identifier, None, "label", attributes={"class": "switch", "for": _field})
-            _p.append_child(_label)
-            _attributes = {"type": "checkbox", "id": _field, "name": _field, "value": "True"}
-            if _values[_field] is True:
-                _attributes["checked"] = None
-            _label.append_child(EmptyNode(_label.identifier, None, "input", attributes=_attributes))
-            _label.append_child(HTMLNode(_label.identifier, None, "span", value="",
-                                         attributes={"class": "switch-slider round switch-no-text"}))
+            _switch = swappSwitchLabel(_p.identifier, _field, _values[_field])
+            _p.append_child(_switch)
             # The text is a label of its own: the switch is of a fixed width
             # and holds nothing but its slider, so what names the checkbox
             # stands beside it. A label, and not a span: it says the name
             # once instead of twice, and clicking the text switches it.
-            _p.append_child(HTMLNode(_p.identifier, None, "label", value=_text,
-                                     attributes={"for": _field}))
+            _p.append_child(_switch.get_text_label(_text))
 
-        _form.append_child(HTMLNode(_form.identifier, None, "button", value=MSG_CONVERT,
-                                    attributes={"type": "submit", "class": "action-button",
-                                                "name": "event_bake", "value": "convert"}))
+        _form.append_child(swappActionButton(_form.identifier, None, MSG_CONVERT,
+                                             {"type": "submit", "name": "event_bake", "value": "convert"}))
         # A reset is a reset: the decisions and the files go together, so it
         # is asked of the server -- the files are its to take back. A reset
         # of the browser would put the fields of this form back and leave
@@ -524,11 +520,9 @@ class swappResultsPanel(TagNode):
                                       attributes={"scope": "row"}))
             _status = TagNode(_tr.identifier, None, "td")
             _tr.append_child(_status)
-            _status.append_child(HTMLNode(_status.identifier, None, "span", value="",
-                                          attributes={"data-icon": STATUS_ICONS.get(_result.status, "warning"),
-                                                      "role": "img",
-                                                      "aria-label": MSG_STATUSES.get(_result.status,
-                                                                                     _result.status)}))
+            _status.append_child(swappStatusIcon(_status.identifier, None,
+                                                 STATUS_ICONS.get(_result.status, "warning"),
+                                                 MSG_STATUSES.get(_result.status, _result.status)))
             if len(_result.produced) > 0:
                 _td = TagNode(_tr.identifier, None, "td")
                 _tr.append_child(_td)
@@ -542,9 +536,8 @@ class swappResultsPanel(TagNode):
                         # The file was written where the person is not: the
                         # name leads to it, and the browser is told to keep
                         # it under that name instead of showing it.
-                        _li.append_child(HTMLNode(_li.identifier, None, "a", value=_name,
-                                                  attributes={"href": addresses[_produced],
-                                                              "download": _name}))
+                        _li.append_child(swappLink(_li.identifier, None, addresses[_produced], _name,
+                                                   role="download", attributes={"download": _name}))
                     else:
                         _li.set_value(_name)
             else:
@@ -558,11 +551,7 @@ class swappResultsPanel(TagNode):
 
         # Ten files are got back in one gesture and not in ten.
         if len(archive) > 0:
-            _form.append_child(HTMLNode(_form.identifier, None, "a", value=MSG_DOWNLOAD_ALL,
-                                        attributes={"href": archive,
-                                                    "download": "",
-                                                    "class": "action-button",
-                                                    "role": "button"}))
+            _form.append_child(swappLink(_form.identifier, None, archive, MSG_DOWNLOAD_ALL, role="download"))
         _form.append_child(HTMLNode(_form.identifier, None, "button", value=MSG_RESTART,
                                     attributes={"type": "submit", "name": "event_bake",
                                                 "value": "restart"}))

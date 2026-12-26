@@ -43,12 +43,13 @@ import html
 
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
-from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import cfg
 from sppas.core.config import sg
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappMessageParagraph
+from sppas.ui.swapp.nodes import swappToggleSection
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_core.swapp_utils import swappImagesAccess
@@ -302,21 +303,19 @@ class swappTraceView(swappBaseView):
 
         # The status of the last action -- an inline message, never a dialog.
         if len(status_text) > 0:
-            _status = HTMLNode(self._htree.body_main.identifier, None, "p",
-                               value=html.escape(status_text))
-            _status.set_attribute("class", "status-message")
-            _status.set_attribute("role", "status")
-            self._htree.body_main.append_child(_status)
+            self._htree.body_main.append_child(
+                swappMessageParagraph(self._htree.body_main.identifier, None, html.escape(status_text),
+                                      attributes={"role": "status"}))
 
         # The update state of the source code, as displayed by the About
         # page. It is colored with the levels of the journal: a warning if
         # a newer version exists, an information if the code is up to date.
         if cfg.update_info.get('update') is True:
-            _update = HTMLNode(self._htree.body_main.identifier, None, "p", value=MSG_UPDATE)
-            _update.set_attribute("class", "status-message log-warning")
+            _update = swappMessageParagraph(self._htree.body_main.identifier, None, MSG_UPDATE,
+                                            attributes={"class": "log-warning"})
         else:
-            _update = HTMLNode(self._htree.body_main.identifier, None, "p", value=MSG_UP_TO_DATE)
-            _update.set_attribute("class", "status-message log-info")
+            _update = swappMessageParagraph(self._htree.body_main.identifier, None, MSG_UP_TO_DATE,
+                                            attributes={"class": "log-info"})
         self._htree.body_main.append_child(_update)
 
         # The header of the store, once, above the two panels.
@@ -331,29 +330,14 @@ class swappTraceView(swappBaseView):
         # makes two half-width panels hard to read. A native radiogroup:
         # keyboard operation and the checked-state announcement come from
         # the radio inputs themselves, not from JavaScript.
-        _toggle = TagNode(self._htree.body_main.identifier, None, "section")
-        _toggle.set_attribute("class", "toggle-group center")
-        _toggle.set_attribute("role", "radiogroup")
-        _toggle.set_attribute("aria-label", MSG_VIEW_LABEL)
+        _toggle = swappToggleSection(self._htree.body_main.identifier, None, "trace_panel_view", MSG_VIEW_LABEL,
+                                     {"class": "center"})
         self._htree.body_main.append_child(_toggle)
 
         for value, msg, checked in (("left", MSG_VIEW_LEFT, False),
                                     ("both", MSG_VIEW_BOTH, True),
                                     ("right", MSG_VIEW_RIGHT, False)):
-            _label = TagNode(_toggle.identifier, None, "label")
-            _label.set_attribute("class", "menuitem")
-            _label.set_attribute("for", "trace_view_" + value)
-            _toggle.append_child(_label)
-            _radio = EmptyNode(_label.identifier, None, "input")
-            _radio.set_attribute("type", "radio")
-            _radio.set_attribute("name", "trace_panel_view")
-            _radio.set_attribute("id", "trace_view_" + value)
-            _radio.set_attribute("value", value)
-            if checked is True:
-                _radio.set_attribute("checked", None)
-            _label.append_child(_radio)
-            _text = HTMLNode(_label.identifier, None, "span", value=msg)
-            _label.append_child(_text)
+            _toggle.append_choice("trace_view_" + value, value, msg, checked)
 
         # The records, in two side-by-side panels: one for each origin.
         _panels = TagNode(self._htree.body_main.identifier, None, "section")

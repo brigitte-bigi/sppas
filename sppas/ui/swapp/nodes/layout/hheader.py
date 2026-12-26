@@ -41,11 +41,9 @@
 
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
-from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLHeaderNode
 
 from sppas.ui import _
-from ...swapp_core.swapp_utils import swappImagesAccess
 
 # -----------------------------------------------------------------------
 
@@ -89,7 +87,7 @@ class swappHeader(HTMLHeaderNode):
     # -----------------------------------------------------------------------
 
     def get_header_nav(self):
-        """Return the 'nav' element already containing Accessibility buttons."""
+        """Return the 'nav' element of the header, or None if there is none."""
         return self.__nav
 
     # -----------------------------------------------------------------------
@@ -103,7 +101,7 @@ class swappHeader(HTMLHeaderNode):
         a.set_attribute("role", "button")
         a.set_attribute("class", "skip")
         a.set_attribute("href", "#main-content")
-        a.set_attribute("aria-label", "skip-to-content")
+        a.set_attribute("aria-label", MSG_SKIP)
         self.append_child(a)
 
         # Add the given menu

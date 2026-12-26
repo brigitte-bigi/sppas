@@ -258,7 +258,7 @@ class swappDashboardController:
             # list of devel apps section:
             # h2 = HTMLNode(self._htree.body_main.identifier, None, "h2", value=MSG_APPS_DEVEL)
             # self._htree.body_main.append_child(h2)
-            # ln = swappAppsNode(self._htree.body_main.identifier)
+            # ln = swappAppsList(self._htree.body_main.identifier)
             # self._htree.body_main.append_child(ln)
 
         for recipe in self.__model.get_page_recipes():

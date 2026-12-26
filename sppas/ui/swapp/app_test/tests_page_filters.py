@@ -53,6 +53,7 @@ from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasTier
+from sppas.ui.swapp.nodes import swappActionButton
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_response import swappBaseResponse
 from sppas.ui.swapp.services.filters import swappFiltersManager
@@ -239,9 +240,8 @@ class swappTestFiltersResponseRecipe(swappBaseResponse):
                                      attributes={"type": "hidden", "name": FIELD_SYSTEM, "value": self.__system}))
         for _system, _text in ((SYSTEM_SINGLE, MSG_SINGLE), (SYSTEM_RELATION, MSG_RELATION),
                                (SYSTEM_RELATION_POINTS, MSG_RELATION_POINTS)):
-            _form.append_child(HTMLNode(_form.identifier, None, "button", value=_text,
-                                        attributes={"type": "submit", "name": FIELD_CHOSEN, "value": _system,
-                                                    "class": "action-button"}))
+            _form.append_child(swappActionButton(_form.identifier, None, _text,
+                                                 {"type": "submit", "name": FIELD_CHOSEN, "value": _system}))
 
     # -----------------------------------------------------------------------
 

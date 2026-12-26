@@ -3,7 +3,8 @@
 :author:   Brigitte Bigi
 :contact:  contact@sppas.org
 :summary:  What identifies SPPAS itself, whatever the theme: its reading
-           font, the colors of its links and the image of its footer.
+           font, the colors of its links and the image of its footer; and
+           what only its own pages use.
 :note:     Loaded on every page and never registered as a theme: a color
            naming a destination does not belong to the look of the page, no
            more than the font the user reads. Whakerexa asks for that split
@@ -216,4 +217,87 @@
 
 #source_text {
     background-color: var(--link-source-bg-color);
+}
+
+/* ── Version block of the About page ─────────────────────── */
+
+.version-block {
+    margin: 1rem 0;
+}
+
+.version-block .details {
+    margin-left: 1.6rem;
+}
+
+/* ── Each line of the journal is colored by its logging level ── */
+
+.log-debug {
+    color: var(--fg-color-alt);
+}
+
+.log-info {
+    color: var(--info-color);
+}
+
+.log-warning {
+    color: var(--warning-color);
+}
+
+.log-error {
+    color: var(--error-color);
+}
+
+.log-critical {
+    color: var(--error-color);
+    font-weight: bold;
+}
+
+/* ── Actions of the Traces page: the buttons on a single line ── */
+
+#trace_actions {
+    display: flex;
+    gap: 1rem;
+}
+
+/* ── Panels of the Traces page: long lines scroll inside each panel ── */
+
+#trace_panels pre {
+    overflow-x: auto;
+}
+
+/* ── Table of the Trash page: the columns of the type, the size and the date ── */
+
+/* The column is as wide as its header, and no more. */
+.trash-type {
+    width: 1%;
+}
+
+.trash-size,
+.trash-date {
+    text-align: right;
+}
+
+/* ── The filters of tiers: the table of the time relations ───
+   The columns are as wide as what they hold. The switch of a relation and
+   its name stand on one line, the texts keep a width at which they are
+   read, and a drawing has neither the border of a "pre", nor its room. The
+   table scrolls in the panel which holds it. */
+
+#filters_relations {
+    width: auto;
+    max-width: none;
+}
+
+#filters_relations th[scope="row"] {
+    white-space: nowrap;
+}
+
+#filters_relations .filters-texts {
+    min-width: calc(14 * var(--font-size));
+}
+
+#filters_relations pre {
+    border: none;
+    margin: 0;
+    padding: 0;
 }

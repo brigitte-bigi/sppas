@@ -46,6 +46,7 @@ from whakerpy.htmlmaker import HTMLNode
 from sppas.core.config import sg
 from sppas.ui import _
 from sppas.ui.swapp import swappImagesAccess
+from sppas.ui.swapp.nodes import swappAppsList
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
@@ -53,7 +54,6 @@ from .nodes.agree_node import swappAgreementDialog
 from .nodes.trace_dialog import swappTraceInfoDialog
 from .nodes.links_node import swappLinksNode
 from .nodes.links_node import swappAboutsNode
-from .nodes.apps_node import swappAppsNode
 
 # ---------------------------------------------------------------------------
 
@@ -133,7 +133,7 @@ class swappDashboardView(swappBaseView):
         :param theme_name: (str) The theme the application brings, if any.
 
         """
-        apps_node = self._htree.body_main.get_child(swappAppsNode.ID)
+        apps_node = self._htree.body_main.get_child(swappAppsList.ID)
         apps_node.create_app_card(ident, name, icon_name, text, link, enable,
                                   theme_name=theme_name)
 
@@ -255,7 +255,7 @@ class swappDashboardView(swappBaseView):
         _s.add_attribute("id", "workspace_name")
         _wkp.append_child(_s)
 
-        apps = swappAppsNode(self._htree.body_main.identifier)
+        apps = swappAppsList(self._htree.body_main.identifier)
         self._htree.body_main.append_child(apps)
 
         # Add the wx interface app, at first then other APPS

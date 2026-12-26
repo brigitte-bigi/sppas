@@ -47,6 +47,9 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
+from ..nodes import swappLink
+from ..nodes import swappStatusIcon
+from ..nodes import swappSwitchLabel
 from ..services.options import swappOptionsDialog
 
 # ---------------------------------------------------------------------------
@@ -129,17 +132,9 @@ class swappPluginDescription(TagNode):
         _flex.append_child(_column)
         _p = TagNode(_column.identifier, None, "p", attributes={"class": "plugins-name"})
         _column.append_child(_p)
-        _switch = TagNode(_p.identifier, None, "label", attributes={"class": "switch", "for": "plugins_sel_" + _key})
+        _switch = swappSwitchLabel(_p.identifier, "plugins_sel_" + _key, selected, {"form": form_id})
         _p.append_child(_switch)
-        _attributes = {"type": "checkbox", "role": "switch", "id": "plugins_sel_" + _key,
-                       "name": "plugins_sel_" + _key, "value": "True", "form": form_id}
-        if selected is True:
-            _attributes["checked"] = None
-        _switch.append_child(EmptyNode(_switch.identifier, None, "input", attributes=_attributes))
-        _switch.append_child(HTMLNode(_switch.identifier, None, "span",
-                                      attributes={"class": "switch-slider switch-no-text round"}))
-        _p.append_child(HTMLNode(_p.identifier, None, "label", value=plugin.get_name(),
-                                 attributes={"for": "plugins_sel_" + _key}))
+        _p.append_child(_switch.get_text_label(plugin.get_name()))
 
         _p = TagNode(_column.identifier, None, "p")
         _column.append_child(_p)
@@ -263,15 +258,14 @@ class swappPluginRunPanel(TagNode):
             _body.append_child(_tr)
             _tr.append_child(HTMLNode(_tr.identifier, None, "th", value=os.path.basename(_result.file),
                                       attributes={"scope": "row"}))
-            _icon = "no"
-            _status = MSG_FAILED
+            _status = "error"
+            _text = MSG_FAILED
             if _result.done is True:
-                _icon = "yes"
-                _status = MSG_DONE
+                _status = "ok"
+                _text = MSG_DONE
             _td = TagNode(_tr.identifier, None, "td")
             _tr.append_child(_td)
-            _td.append_child(HTMLNode(_td.identifier, None, "span", value="",
-                                      attributes={"data-icon": _icon, "role": "img", "aria-label": _status}))
+            _td.append_child(swappStatusIcon(_td.identifier, None, _status, _text))
 
             # What the plugin said, as it said it, then what appeared.
             _td = TagNode(_tr.identifier, None, "td")
@@ -288,7 +282,7 @@ class swappPluginRunPanel(TagNode):
                         # The file was written where the person is not: the
                         # name leads to it, and the browser is told to keep
                         # it under that name instead of showing it.
-                        _li.append_child(HTMLNode(_li.identifier, None, "a", value=_name,
-                                                  attributes={"href": addresses[_produced], "download": _name}))
+                        _li.append_child(swappLink(_li.identifier, None, addresses[_produced], _name,
+                                                   role="download", attributes={"download": _name}))
                     else:
                         _li.set_value(_name)

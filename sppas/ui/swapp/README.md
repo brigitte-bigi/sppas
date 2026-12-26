@@ -19,7 +19,11 @@ package.
   the files an app produced, at the addresses of the deposit, once what signs
   them is verified;
 - `nodes/` holds the reusable HTML nodes, grouped by role:
-  `buttons/`, `dialogs/`, `inputs/`, `layout/`, `feedback/`;
+  `buttons/`, `dialogs/`, `inputs/`, `layout/`, `feedback/`. A CSS class which is
+  common to the apps has its Python class there, which writes the HTML it is for.
+  The name of the element ends the name of the class: `swappActionButton`,
+  `swappStatusIcon`, `swappMessageParagraph`, `swappSwitchLabel`,
+  `swappToggleSection`, `swappLink`, `swappAppsList`;
 - `swapp_base/` holds the base classes common to every app: `swapp_bakery.py`,
   `swapp_response.py`, `swapp_view.py`, `swapp_head.py`, and `swapp_help.py`
   and `swapp_help_button.py`, the view of the help of any app and the button
@@ -175,6 +179,11 @@ confirmation, alert, error or information message, consent. A dialog has
 no URL and no self-contained content.
 
 Examples: Agreement, error and information alert dialogs.
+
+`swappDialog`, of `nodes/dialogs/hdialog.py`, is an alert dialog created with
+its role: `alert`, `info`, `warning`, `error`, `success`, `tips` or `question`. It
+writes the `dialog` element of HTML with the classes of Whakerexa, and
+`Wexa.dialog` opens and closes it in the page.
 
 
 ## Service

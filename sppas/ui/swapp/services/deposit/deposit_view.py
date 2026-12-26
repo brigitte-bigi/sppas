@@ -47,6 +47,8 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
 
+from ...nodes import swappActionButton
+
 # ---------------------------------------------------------------------------
 
 MSG_LASTS = _("Files stay on the server for {:d} minutes after their last use.")
@@ -179,8 +181,7 @@ class swappDurationView:
         _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=MSG_NOT_DONE,
                                       attributes={"class": "deposit-not-done", "role": "alert", "hidden": None}))
         for _name, _said in (("deposit_keep", MSG_KEEP), ("deposit_close", MSG_CLOSE)):
-            _dialog.append_child(HTMLNode(_dialog.identifier, None, "button", value=_said,
-                                          attributes={"type": "button", "name": _name, "class": "action-button"}))
+            _dialog.append_child(swappActionButton(_dialog.identifier, None, _said, {"name": _name}))
 
     # -----------------------------------------------------------------------
 

@@ -42,7 +42,7 @@ from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import TagNode
 
-from sppas.ui.swapp.nodes import swappHTMLButton
+from sppas.ui.swapp.nodes import swappActionButton
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 
 # ---------------------------------------------------------------------------
@@ -187,12 +187,10 @@ class swappTestsView:
         _li = TagNode(parent.identifier, None, "li")
         parent.append_child(_li)
 
-        _button = swappHTMLButton(_li.identifier,
-                                  identifier=swappTestsModel.button_of(recipe))
-        _button.add_attribute("data-href", "/" + recipe.page())
-        _button.add_attribute("data-target", "_self")
-        _button.add_attribute("class", "action-button")
-        _button.set_text(None, recipe.name())
+        _identifier = swappTestsModel.button_of(recipe)
+        _button = swappActionButton(_li.identifier, _identifier, attributes={
+            "name": _identifier, "data-href": "/" + recipe.page(), "data-target": "_self"})
+        _button.append_child(HTMLNode(_button.identifier, None, "span", value=recipe.name()))
         _li.append_child(_button)
 
         _p = HTMLNode(_li.identifier, None, "p", value=recipe.description())

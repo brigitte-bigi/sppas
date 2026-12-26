@@ -941,6 +941,7 @@ class TestRuns(unittest.TestCase):
 
             # The results which are already written are answered alone.
             self.assertIn("written a.txt", TestRuns.results_of(recipe, report.name))
+            self.assertIn('class="file-status-ok" data-icon="yes"', TestRuns.results_of(recipe, report.name))
         finally:
             gate.set()
 

@@ -48,6 +48,9 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
 
+from ...nodes import swappActionButton
+from ...nodes import swappSwitchLabel
+from ...nodes import swappToggleSection
 from .filters_choices import BOOLEAN
 from .filters_choices import DURATION
 from .filters_choices import FLOAT
@@ -266,10 +269,9 @@ class swappFiltersView:
         form.append_child(_p)
         for _filter in BUTTONS:
             _text, _icon = BUTTONS[_filter]
-            _p.append_child(HTMLNode(_p.identifier, None, "button", value=_text,
-                                     attributes={"type": "button", "class": "action-button", "data-icon": _icon,
-                                                 "aria-haspopup": "dialog",
-                                                 "aria-controls": ID_DIALOG.format(_filter)}))
+            _p.append_child(swappActionButton(_p.identifier, None, _text,
+                                              {"data-icon": _icon, "aria-haspopup": "dialog",
+                                               "aria-controls": ID_DIALOG.format(_filter)}))
         swappFiltersView.__append_button(_p, TASK_REMOVE, "", MSG_REMOVE, "remove")
 
     # -----------------------------------------------------------------------
@@ -341,30 +343,22 @@ class swappFiltersView:
             self.__append_group(_form, record, _property, _property == _shown)
 
         # This button has no name: it closes the dialog, and sends nothing.
-        _form.append_child(HTMLNode(_form.identifier, None, "button", value=MSG_CANCEL,
-                                    attributes={"type": "button", "class": "action-button", "data-icon": "cancel"}))
-        _form.append_child(HTMLNode(_form.identifier, None, "button", value=MSG_OKAY,
-                                    attributes={"type": "submit", "class": "action-button", "data-icon": "valid",
-                                                "name": TASK_ADD, "value": name}))
+        _form.append_child(swappActionButton(_form.identifier, None, MSG_CANCEL, {"data-icon": "cancel"}))
+        _form.append_child(swappActionButton(_form.identifier, None, MSG_OKAY,
+                                             {"type": "submit", "data-icon": "valid",
+                                              "name": TASK_ADD, "value": name}))
 
     # -----------------------------------------------------------------------
 
     def __append_properties(self, form: TagNode, title: str, properties: tuple, shown: str) -> None:
         """Append the choice of the property a criterion is about."""
-        _group = TagNode(form.identifier, None, "section",
-                         attributes={"class": "toggle-group", "role": "radiogroup", "aria-label": title})
+        _group = swappToggleSection(form.identifier, None, FIELD_PROPERTY, title)
         form.append_child(_group)
         _names = self.__choices.get_properties()
         for _property in properties:
             _field = FIELD_PROPERTY + "_" + _property
-            _label = TagNode(_group.identifier, None, "label",
-                             attributes={"class": "menuitem", "for": _field, "id": _field + "_label"})
-            _group.append_child(_label)
-            _attributes = {"type": "radio", "id": _field, "name": FIELD_PROPERTY, "value": _property}
-            if _property == shown:
-                _attributes["checked"] = None
-            _label.append_child(EmptyNode(_label.identifier, None, "input", attributes=_attributes))
-            _label.append_child(HTMLNode(_label.identifier, None, "span", value=_names[_property]))
+            _label = _group.append_choice(_field, _property, _names[_property], checked=(_property == shown))
+            _label.set_attribute("id", _field + "_label")
 
     # -----------------------------------------------------------------------
 
@@ -646,15 +640,7 @@ class swappFiltersView:
         :param described: (str) Identifier of the node which describes it
 
         """
-        _switch = TagNode(parent.identifier, None, "label", attributes={"class": "switch", "for": field})
-        parent.append_child(_switch)
-        _attributes = {"type": "checkbox", "role": "switch", "id": field, "name": field, "value": "True",
-                       "aria-describedby": described}
-        if checked is True:
-            _attributes["checked"] = None
-        _switch.append_child(EmptyNode(_switch.identifier, None, "input", attributes=_attributes))
-        _switch.append_child(HTMLNode(_switch.identifier, None, "span",
-                                      attributes={"class": "switch-slider switch-no-text round"}))
+        parent.append_child(swappSwitchLabel(parent.identifier, field, checked, {"aria-describedby": described}))
         swappFiltersView.__append_label(parent, field, text)
 
     # -----------------------------------------------------------------------
@@ -721,6 +707,5 @@ class swappFiltersView:
         first one of the form.
 
         """
-        parent.append_child(HTMLNode(parent.identifier, None, "button", value=text,
-                                     attributes={"type": "button", "name": task, "value": asked,
-                                                 "class": "action-button", "data-icon": icon}))
+        parent.append_child(swappActionButton(parent.identifier, None, text,
+                                              {"name": task, "value": asked, "data-icon": icon}))

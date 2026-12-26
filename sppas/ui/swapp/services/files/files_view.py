@@ -49,6 +49,8 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
 
+from ...nodes import swappActionButton
+from ...nodes import swappStatusIcon
 from .files_record import swappFilesRecord
 from .files_record import TASK_DESIGNATE
 from .files_record import TASK_READY
@@ -295,11 +297,7 @@ class swappDepositView(swappFilesBaseView):
                            attributes={"id": "files_input", "type": "file",
                                        "multiple": "multiple"})
         _zone.append_child(_input)
-        _browse = HTMLNode(_zone.identifier, "files_browse_button", "button",
-                           value=MSG_BROWSE,
-                           attributes={"id": "files_browse_button",
-                                       "type": "button",
-                                       "class": "action-button"})
+        _browse = swappActionButton(_zone.identifier, "files_browse_button", MSG_BROWSE)
         _zone.append_child(_browse)
 
         _panel = TagNode(_zone.identifier, None, "ul",
@@ -388,9 +386,7 @@ class swappDepositView(swappFilesBaseView):
                                       attributes={"for": "files_input"}))
         _parent.append_child(EmptyNode(_parent.identifier, "files_input", "input",
                                        attributes={"id": "files_input", "type": "file"}))
-        _parent.append_child(HTMLNode(_parent.identifier, "files_browse_button", "button", value=MSG_BROWSE,
-                                      attributes={"id": "files_browse_button", "type": "button",
-                                                  "class": "action-button"}))
+        _parent.append_child(swappActionButton(_parent.identifier, "files_browse_button", MSG_BROWSE))
 
         # It is hidden until several files are dropped together.
         _expected = TagNode(_parent.identifier, None, "div", attributes={"role": "status"})
@@ -553,9 +549,8 @@ class swappDepositView(swappFilesBaseView):
         # A refusal says its reason, under the name.
         if name in refused:
             _card.add_attribute("class", "file-refused")
-            _header.append_child(HTMLNode(_header.identifier, None, "span", value="",
-                                          attributes={"class": "file-status file-status-error", "data-icon": "no",
-                                                      "role": "img", "aria-label": MSG_REFUSED}))
+            _header.append_child(swappStatusIcon(_header.identifier, None, "error", MSG_REFUSED,
+                                                 {"class": "file-status"}))
             _body.append_child(HTMLNode(_body.identifier, None, "p", value=refused[name],
                                         attributes={"class": "file-status file-status-error"}))
         else:
@@ -578,9 +573,8 @@ class swappDepositView(swappFilesBaseView):
 
         """
         _card, _header, _body, _footer = swappDepositView.__append_card(parent)
-        _header.append_child(HTMLNode(_header.identifier, None, "span", value="",
-                                      attributes={"class": "file-status file-status-error", "data-icon": "no",
-                                                  "role": "img", "aria-label": MSG_NOT_REACHABLE}))
+        _header.append_child(swappStatusIcon(_header.identifier, None, "error", MSG_NOT_REACHABLE,
+                                             {"class": "file-status"}))
         _name = html.escape(name, quote=True)
         _body.append_child(HTMLNode(_body.identifier, None, "span", value=_name,
                                     attributes={"class": "dropzone-name"}))
@@ -630,19 +624,17 @@ class swappDepositView(swappFilesBaseView):
         :param card: (TagNode) The card itself, to be marked with the state
 
         """
-        _class, _icon, _label = "file-status", "add", MSG_ADDED
+        _status, _label = "added", MSG_ADDED
         _state = "file-added"
         if deposited is True:
-            _class, _icon, _label = "file-status", "upload", MSG_DEPOSITED
+            _status, _label = "deposited", MSG_DEPOSITED
             _state = "file-deposited"
         if treated is True:
-            _class, _icon, _label = "file-status file-status-ok", "yes", MSG_TREATED
+            _status, _label = "ok", MSG_TREATED
             _state = "file-treated"
         if card is not None:
             card.add_attribute("class", _state)
-        header.append_child(HTMLNode(header.identifier, None, "span", value="",
-                                     attributes={"class": _class, "data-icon": _icon,
-                                                 "role": "img", "aria-label": _label}))
+        header.append_child(swappStatusIcon(header.identifier, None, _status, _label, {"class": "file-status"}))
 
     # -----------------------------------------------------------------------
 

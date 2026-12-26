@@ -46,6 +46,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.core.config import cfg
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappLink
 from sppas.ui.swapp.panels import swappBaseLinksNode
 from sppas.ui.swapp.swapp_core.swapp_utils import swappImagesAccess
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
@@ -207,11 +208,8 @@ class swappAboutView(swappBaseView):
         _p = HTMLNode(_article1.identifier, None, "p", value=" ".join([MSG_VERSION, sg.__version__]))
         _p.add_attribute("class", "details")
         _article1.append_child(_p)
-        _a = HTMLNode(_p.identifier, None, "a", value=MSG_RELEASES_NOTES)
-        _a.set_attribute("href", "https://sppas.org/book_changes.html#latest")
-        _a.set_attribute("target", "_blank")
-        _a.set_attribute("class", "external-link")
-        _p.append_child(_a)
+        _p.append_child(swappLink(_p.identifier, None, "https://sppas.org/book_changes.html#latest",
+                                  MSG_RELEASES_NOTES, role="external", attributes={"target": "_blank"}))
 
         # Contribute block
         # ----------------
@@ -249,9 +247,8 @@ class swappAboutView(swappBaseView):
         :param external: (bool) True for an address outside of this server
 
         """
-        _a = HTMLNode(parent.identifier, None, "a", value=value)
-        _a.set_attribute("target", "_blank")
+        _role = None
         if external is True:
-            _a.set_attribute("class", "external-link")
-        _a.set_attribute("href", href)
-        parent.append_child(_a)
+            _role = "external"
+        parent.append_child(swappLink(parent.identifier, None, href, value, role=_role,
+                                      attributes={"target": "_blank"}))

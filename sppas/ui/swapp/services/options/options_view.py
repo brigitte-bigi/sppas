@@ -48,6 +48,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
 
+from ...nodes import swappActionButton
 from ...swapp_core.swappsg import swapp_settings
 from .options_record import swappOptionsRecord
 from .options_record import FIELD_PREFIX
@@ -141,9 +142,8 @@ class swappOptionsView:
             _form.append_child(HTMLNode(_form.identifier, None, "p", value=html.escape(record.said, quote=False),
                                         attributes={"role": "status"}))
 
-        _form.append_child(HTMLNode(_form.identifier, None, "button", value=MSG_APPLY,
-                                    attributes={"type": "submit", "name": TASK_VALIDATE, "value": "",
-                                                "class": "action-button"}))
+        _form.append_child(swappActionButton(_form.identifier, None, MSG_APPLY,
+                                             {"type": "submit", "name": TASK_VALIDATE, "value": ""}))
 
     # -----------------------------------------------------------------------
     # Private

@@ -47,6 +47,7 @@ from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
+from sppas.ui.swapp.nodes import swappActionButton
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_response import swappBaseResponse
 from sppas.ui.swapp.services.process import swappProcess
@@ -302,9 +303,8 @@ class swappTestProcessResponseRecipe(swappBaseResponse):
                 (TASK_COMPLETED, MSG_COMPLETED, MSG_COMPLETED_SAYS.format(NB_STEPS, STEP_DURATION)),
                 (TASK_FAILED, MSG_FAILED, MSG_FAILED_SAYS.format(LAST_STEP)),
                 (TASK_INTERRUPTED, MSG_INTERRUPTED, MSG_INTERRUPTED_SAYS.format(LAST_STEP, _delay))):
-            _form.append_child(HTMLNode(_form.identifier, None, "button", value=_text,
-                                        attributes={"type": "submit", "name": FIELD_TASK, "value": _task,
-                                                    "class": "action-button"}))
+            _form.append_child(swappActionButton(_form.identifier, None, _text,
+                                                 {"type": "submit", "name": FIELD_TASK, "value": _task}))
             _form.append_child(HTMLNode(_form.identifier, None, "p", value=_says))
 
         parent.append_child(HTMLNode(parent.identifier, None, "h2", value=MSG_NOT_ANSWERING))

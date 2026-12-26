@@ -272,6 +272,21 @@ class TestStylesheets(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_rules_of_the_own_pages_are_in_the_identity(self):
+        """The websites and the spin-off have none of them: main_swapp.css does not hold them."""
+        identity = read_sheet(swapp_settings.css + "main_swapp_identity.css")
+        for name in ("version-block", "filters-texts", "trash-type", "trash-size", "trash-date",
+                     "log-debug", "log-info", "log-warning", "log-error", "log-critical"):
+            with self.subTest(name=name):
+                self.assertIn("." + name, identity)
+                self.assertNotIn("." + name, self.main)
+        for name in ("filters_relations", "trace_actions", "trace_panels"):
+            with self.subTest(name=name):
+                self.assertIn("#" + name, identity)
+                self.assertNotIn("#" + name, self.main)
+
+    # -----------------------------------------------------------------------
+
     def test_main_needs_no_other_sheet(self):
         """The websites load main_swapp.css, neither the theme nor the identity."""
         known = self.wexa | declared_in(self.main)
@@ -295,12 +310,36 @@ class TestStylesheets(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_link_which_downloads_a_file(self):
+        """It is high enough whatever the size of the text is, and its border replaces the underline."""
+        selector = "a[download]:not(:has(> img))"
+        self.assertEqual("max(24px, calc(var(--typography-spacing-vertical) + var(--font-size)))",
+                         value_of(self.main, selector, "min-height"))
+        self.assertEqual("var(--border-width) solid currentColor", value_of(self.main, selector, "border"))
+        self.assertEqual("none", value_of(self.main, selector, "text-decoration"))
+
+    # -----------------------------------------------------------------------
+
     def test_text_of_an_app_is_not_under_its_button(self):
         """With the high contrast, a card is as high as its text."""
         self.assertEqual("auto", re.search(r"\.contrast \.app-content {\s*height: (\w+);", self.main).group(1))
         self.assertEqual("", value_of(self.main, ".contrast .app-description", "max-height"))
         self.assertEqual("calc(23 * var(--font-size))",
                          re.search(r"\.contrast \.app {\s*height: ([^;]+);", self.main).group(1))
+
+    # -----------------------------------------------------------------------
+
+    def test_status_has_the_color_of_its_state(self):
+        """The color of a status is the variable of its state, which a theme can redefine."""
+        for status, state in (("ok", "success"), ("warning", "warning"), ("error", "error")):
+            self.assertEqual("var(--{:s}-color)".format(state), value_of(self.main, ".file-status-" + status, "color"))
+
+    # -----------------------------------------------------------------------
+
+    def test_page_stays_behind_the_progress(self):
+        """The progress is a modal dialog, over the page: no rule hides what is behind it."""
+        for name in ("main_swapp.css", "app_convert.css"):
+            self.assertNotIn("#progress_section", read_sheet(swapp_settings.css + name))
 
     # -----------------------------------------------------------------------
 

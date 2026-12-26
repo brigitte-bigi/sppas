@@ -368,6 +368,7 @@ class TestAnnotateView(unittest.TestCase):
         _body = re.search(r'<tbody>(.*?)</tbody>', _page[_results:], re.S).group(1)
         self.assertEqual(["first", "second"], re.findall(r'<th scope="row">\s*(\w+)\s*</th>', _body))
         self.assertIn("first-token.xra", _body)
+        self.assertIn('class="file-status-ok" data-icon="yes"', _body)
         self.assertEqual(-1, _page.find('id="annotate_files_panel"'))
 
     # -----------------------------------------------------------------------
@@ -718,7 +719,8 @@ class TestAnnotateOnline(unittest.TestCase):
         self.assertIn("textnorm: done", _done)
         self.assertIsNotNone(re.search(r'<a href="[^"]*/' + re.escape(_report) + r'" download="' + re.escape(_report) + r'"',
                                        _done))
-        _archive = re.search(r'<a href="([^"]*)" download=""', _done).group(1)
+        # The link to the archive is announced as a link: nothing gives it the role of a button.
+        _archive = re.search(r'<a href="([^"]*)" download="">', _done).group(1)
         with zipfile.ZipFile(io.BytesIO(_provision.serve(_archive))) as _zip:
             _names = [os.path.basename(_name) for _name in _zip.namelist()]
         self.assertIn(_report, _names)

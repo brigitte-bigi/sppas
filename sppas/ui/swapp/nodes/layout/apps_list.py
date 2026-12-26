@@ -1,8 +1,8 @@
 """
-:filename: sppas.ui.swapp.app_dashboard.nodes.apps_node.py
+:filename: sppas.ui.swapp.nodes.layout.apps_list.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The apps section of the SPPAS Dashboard Application.
+:summary: The list of applications to launch, with the class apps-panel.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -43,7 +43,8 @@ from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import EmptyNode
 
 from sppas.ui import _
-from sppas.ui.swapp.nodes import swappLinkButtonNode
+
+from ..buttons.action_button import swappActionButton
 
 # ---------------------------------------------------------------------------
 
@@ -53,10 +54,10 @@ MSG_LAUNCH = _("Launch")
 # ---------------------------------------------------------------------------
 
 
-class swappAppsNode(HTMLNode):
-    """The list of the applications of the dashboard application.
+class swappAppsList(HTMLNode):
+    """The list of applications to launch, each one in a card.
 
-    A list, because the Dashboard offers a choice between applications.
+    A list, because it offers a choice between applications.
     Not articles: a card means nothing outside the page, it is the way in
     to an app, not a content standing by itself.
 
@@ -67,7 +68,7 @@ class swappAppsNode(HTMLNode):
     # -----------------------------------------------------------------------
 
     def __init__(self, parent_id):
-        super(swappAppsNode, self).__init__(parent_id, swappAppsNode.ID, "ul")
+        super(swappAppsList, self).__init__(parent_id, swappAppsList.ID, "ul")
         self.add_attribute("id", self.identifier)
         self.add_attribute("class", "cards-panel")
         self.add_attribute("class", "apps-panel")
@@ -139,17 +140,13 @@ class swappAppsNode(HTMLNode):
 
         # Launch button
         if enable is False:
-            _b = HTMLNode(content.identifier, ident + "_button", "button", value=MSG_LAUNCH)
-            _b.add_attribute("class", "action-button app-button")
-            _b.add_attribute("disabled", None)
+            _b = swappActionButton(content.identifier, None, MSG_LAUNCH, {"class": "app-button", "disabled": None})
         else:
             if link.endswith(".html"):
                 # The link is handled by the dashboard manager to propagate contrast&theme.
-                _b = swappLinkButtonNode(content.identifier, ident + "_button", link)
-                _b.set_value(MSG_LAUNCH)
-                _b.add_attribute("class", "action-button app-button")
-                # Overrides role. It's a link, but it acts like a button (launch an app).
-                _b.add_attribute("role", "button")
+                _b = swappActionButton(content.identifier, ident + "_button", MSG_LAUNCH,
+                                       {"class": "app-button", "name": ident + "_button", "role": "button",
+                                        "data-href": link})
                 # button = HTMLNode(content.identifier, ident + "_button", "a", value=MSG_LAUNCH, attributes={
                 #     'href': link,
                 #     'role': "button",
@@ -159,9 +156,7 @@ class swappAppsNode(HTMLNode):
                 # })
             else:
                 # The button is not a link, it's an action handled by the JS DashboardManager()
-                _b = HTMLNode(content.identifier, ident + "_button", "button", value=MSG_LAUNCH)
-                _b.add_attribute("class", "action-button app-button")
-                _b.add_attribute("id", ident + "_button")
+                _b = swappActionButton(content.identifier, ident + "_button", MSG_LAUNCH, {"class": "app-button"})
                 if busy is True:
                     _b.add_attribute("disabled", None)
 

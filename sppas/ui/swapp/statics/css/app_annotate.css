@@ -46,14 +46,6 @@
     margin-right: calc(0.5 * var(--font-size));
 }
 
-/* Their look comes from button.action-button of main_swapp.css, which gives
-   a button the width of its text: only their place is written here. The
-   button which performs and the one which shows the report take the width
-   of the column, as the buttons of the types do. */
-#annotate_actions_panel button.action-button {
-    width: 100%;
-}
-
 /*
 ==========================  LIST OF ANNOTATIONS  =============================
 */
@@ -239,27 +231,6 @@
    it stands in. */
 .annotate-report .ignore {
     color: inherit;
-}
-
-/*
-================================  RESULTS  ===================================
-*/
-
-/* The status of a root, in the results: written, or refused. */
-#annotate_log_panel [aria-labelledby="annotate_results_h"] [data-icon="yes"] {
-    color: var(--success-color);
-}
-
-#annotate_log_panel [aria-labelledby="annotate_results_h"] [data-icon="no"] {
-    color: var(--error-color);
-}
-
-/* A switch which no longer answers says it as everything else does. What
-   carries the state is the input, and it is the one nobody sees: what is
-   dimmed is the slider drawn beside it. */
-.annotate-annotations .switch input:disabled + .switch-slider {
-    opacity: 0.4;
-    cursor: not-allowed;
 }
 
 /* The reports are options of one choice and not items read in a text: they

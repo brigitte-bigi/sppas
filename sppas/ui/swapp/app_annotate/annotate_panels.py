@@ -48,6 +48,11 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui import _
 
+from ..nodes import swappActionButton
+from ..nodes import swappLink
+from ..nodes import swappMessageParagraph
+from ..nodes import swappStatusIcon
+from ..nodes import swappSwitchLabel
 from ..services.options import swappOptionsDialog
 
 from .annotate_annotations import LANG_NONE
@@ -102,8 +107,8 @@ MSG_RESULT = _("Result")
 MSG_DOWNLOAD_ALL = _("Download all the files")
 MSG_STATUSES = {"written": _("written"), "refused": _("refused")}
 
-# The icon which says the status of a root: its shape says it, its text alternative is the word.
-STATUS_ICONS = {"written": "yes", "refused": "no"}
+# The status of the icon of a root: its shape says it, its text alternative is the word.
+STATUS_ICONS = {"written": "ok", "refused": "error"}
 
 # The class of the line of each state a line of a report bears.
 STATE_CLASSES = {"OK": "ok",
@@ -232,6 +237,26 @@ class swappActionAnnotatePanel(TagNode):
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def __append_action_button(parent: TagNode, value: str, text: str, attributes: dict) -> None:
+        """Append the button of an action of the form, its text in a span.
+
+        :param parent: (TagNode) The node the button is appended to
+        :param value: (str) The task the button sends
+        :param text: (str) The text of the button
+        :param attributes: (dict) The other attributes of the button
+
+        """
+        _attributes = {"type": "submit", "form": "annotate_form", "name": "event_bake", "value": value,
+                       "class": "width_full"}
+        for _key in attributes:
+            _attributes[_key] = attributes[_key]
+        _button = swappActionButton(parent.identifier, None, attributes=_attributes)
+        parent.append_child(_button)
+        _button.append_child(HTMLNode(_button.identifier, None, "span", value=text))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def __append_formats(steps: TagNode, kinds: dict, extensions: dict) -> None:
         """Step 1: one choice per kind of output file, the chosen extension selected."""
         _item = swappActionAnnotatePanel.__append_step(steps, 1, MSG_STEP_FORMAT)
@@ -344,15 +369,15 @@ class swappActionAnnotatePanel(TagNode):
                                  attributes={"for": "annotate_merge"}))
 
         if selected is True:
-            swappActionAnnotatePanel.__append_button(_group, "annotate_perform", MSG_BTN_RUN,
-                                                     {"class": "action-button width_full", "data-icon": "play"})
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_perform", MSG_BTN_RUN,
+                                                            {"data-icon": "play"})
         else:
-            swappActionAnnotatePanel.__append_button(_group, "annotate_perform", MSG_BTN_RUN,
-                                                     {"class": "action-button width_full", "disabled": None,
-                                                      "aria-describedby": "annotate_perform_state",
-                                                      "data-icon": "play"})
-            _group.append_child(HTMLNode(_group.identifier, None, "p", value=MSG_RUN_MISSING,
-                                         attributes={"id": "annotate_perform_state", "class": "missing"}))
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_perform", MSG_BTN_RUN,
+                                                            {"disabled": None,
+                                                             "aria-describedby": "annotate_perform_state",
+                                                             "data-icon": "play"})
+            _group.append_child(swappMessageParagraph(_group.identifier, "annotate_perform_state",
+                                                      MSG_RUN_MISSING, missing=True))
 
     # -----------------------------------------------------------------------
 
@@ -365,21 +390,20 @@ class swappActionAnnotatePanel(TagNode):
         _item.append_child(_group)
 
         if checked is True:
-            swappActionAnnotatePanel.__append_button(_group, "annotate_show", MSG_BTN_REPORT,
-                                                     {"class": "action-button width_full", "data-icon": "file"})
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_show", MSG_BTN_REPORT,
+                                                            {"data-icon": "file"})
         else:
-            swappActionAnnotatePanel.__append_button(_group, "annotate_show", MSG_BTN_REPORT,
-                                                     {"class": "action-button width_full", "disabled": None,
-                                                      "aria-describedby": "annotate_show_state",
-                                                      "data-icon": "file"})
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_show", MSG_BTN_REPORT,
+                                                            {"disabled": None,
+                                                             "aria-describedby": "annotate_show_state",
+                                                             "data-icon": "file"})
 
         # What says no report is checked is always written, and hidden when
         # one is: checking a report in the page makes no request.
-        _class = "missing"
+        _state = swappMessageParagraph(_group.identifier, "annotate_show_state", MSG_REPORT_MISSING, missing=True)
         if checked is True:
-            _class = "missing hidden"
-        _group.append_child(HTMLNode(_group.identifier, None, "p", value=MSG_REPORT_MISSING,
-                                     attributes={"id": "annotate_show_state", "class": _class}))
+            _state.add_attribute("class", "hidden")
+        _group.append_child(_state)
 
 # ---------------------------------------------------------------------------
 
@@ -530,19 +554,14 @@ class swappAnnotationsPanel(TagNode):
         _flex.append_child(_column)
         _p = TagNode(_column.identifier, None, "p", attributes={"class": "annotate-ann-name"})
         _column.append_child(_p)
-        _switch = TagNode(_p.identifier, None, "label", attributes={"class": "switch", "for": "annotate_ann_" + _key})
-        _p.append_child(_switch)
-        _attributes = {"type": "checkbox", "role": "switch", "id": "annotate_ann_" + _key,
-                       "name": "annotate_ann_" + _key, "value": "True", "form": "annotate_form"}
-        if selected is True:
-            _attributes["checked"] = None
+        _attributes = {"form": "annotate_form"}
         if disabled is True:
             _attributes["disabled"] = None
-        _switch.append_child(EmptyNode(_switch.identifier, None, "input", attributes=_attributes))
-        _switch.append_child(HTMLNode(_switch.identifier, None, "span",
-                                      attributes={"class": "switch-slider switch-no-text round"}))
-        _p.append_child(HTMLNode(_p.identifier, None, "label", value=_name,
-                                 attributes={"for": "annotate_ann_" + _key, "id": "annotate_name_" + _key}))
+        _switch = swappSwitchLabel(_p.identifier, "annotate_ann_" + _key, selected, _attributes)
+        _p.append_child(_switch)
+        _label = _switch.get_text_label(_name)
+        _label.set_attribute("id", "annotate_name_" + _key)
+        _p.append_child(_label)
         _p = TagNode(_column.identifier, None, "p")
         _column.append_child(_p)
         _attributes = {"type": "submit", "form": "annotate_form", "name": "event_bake",
@@ -615,8 +634,7 @@ class swappAnnotationsPanel(TagNode):
         # Why it is not installed is said where what it requires would be,
         # in the color of what is missing.
         if len(reason) > 0:
-            _column.append_child(HTMLNode(_column.identifier, None, "p", value=html.escape(reason),
-                                          attributes={"class": "missing"}))
+            _column.append_child(swappMessageParagraph(_column.identifier, None, html.escape(reason), missing=True))
 
         # What it requires is a precision given after its description: a
         # description list, one term and its description for the files it
@@ -720,8 +738,8 @@ class swappLogAnnotatePanel(TagNode):
             _p = TagNode(self.identifier, None, "p", attributes={"id": "annotate_report_file"})
             self.append_child(_p)
             _p.append_child(HTMLNode(_p.identifier, None, "span", value=MSG_REPORT_FILE))
-            _p.append_child(HTMLNode(_p.identifier, None, "a", value=html.escape(name),
-                                     attributes={"href": address, "download": name}))
+            _p.append_child(swappLink(_p.identifier, None, address, html.escape(name), role="download",
+                                      attributes={"download": name}))
         else:
             self.append_child(HTMLNode(self.identifier, None, "p", value=MSG_REPORT_FILE + " " + html.escape(name),
                                        attributes={"id": "annotate_report_file"}))
@@ -771,10 +789,8 @@ class swappResultsPanel(TagNode):
                                       attributes={"scope": "row"}))
             _status = TagNode(_tr.identifier, None, "td")
             _tr.append_child(_status)
-            _status.append_child(HTMLNode(_status.identifier, None, "span", value="",
-                                          attributes={"data-icon": STATUS_ICONS[_result.status],
-                                                      "role": "img",
-                                                      "aria-label": MSG_STATUSES[_result.status]}))
+            _status.append_child(swappStatusIcon(_status.identifier, None, STATUS_ICONS[_result.status],
+                                                 MSG_STATUSES[_result.status]))
             _td = TagNode(_tr.identifier, None, "td")
             _tr.append_child(_td)
             if len(_result.produced) > 0:
@@ -788,9 +804,8 @@ class swappResultsPanel(TagNode):
                         # The file was written where the person is not: the
                         # name leads to it, and the browser is told to keep
                         # it under that name instead of showing it.
-                        _li.append_child(HTMLNode(_li.identifier, None, "a", value=_name,
-                                                  attributes={"href": addresses[_produced],
-                                                              "download": _name}))
+                        _li.append_child(swappLink(_li.identifier, None, addresses[_produced], _name,
+                                                   role="download", attributes={"download": _name}))
                     else:
                         _li.set_value(_name)
 
@@ -798,11 +813,7 @@ class swappResultsPanel(TagNode):
         if len(archive) > 0:
             _p = TagNode(self.identifier, None, "p")
             self.append_child(_p)
-            _p.append_child(HTMLNode(_p.identifier, None, "a", value=MSG_DOWNLOAD_ALL,
-                                     attributes={"href": archive,
-                                                 "download": "",
-                                                 "class": "action-button",
-                                                 "role": "button"}))
+            _p.append_child(swappLink(_p.identifier, None, archive, MSG_DOWNLOAD_ALL, role="download"))
 
 # ---------------------------------------------------------------------------
 

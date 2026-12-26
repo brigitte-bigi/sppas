@@ -361,6 +361,34 @@
 	<!-- ----------------------------------------------------------- -->
 
 	<section class="ssection">
+	<h2>The links</h2>
+
+		<p>
+			A link which downloads a file leads neither to a page nor to an anchor: it is
+			framed, and its height follows the size of the text. It is still announced as a
+			link. Its border and its icon replace the underline: the color alone does not say
+			it is a link (WCAG 1.4.1).
+		</p>
+
+		<ul>
+			<li><a href="#main-content">A link</a></li>
+			<li><a href="https://sppas.org/" class="external-link">A page of another site</a></li>
+			<li><a href="#main-content" class="anchor-link">An anchor</a></li>
+			<li><a href="#main-content" class="more-link">Read on</a></li>
+			<li><a href="#main-content" download="oriana1.xra">oriana1.xra</a></li>
+			<li><a href="#main-content" download="oriana1.TextGrid">oriana1.TextGrid</a></li>
+		</ul>
+
+		<p>
+			<a href="#main-content" download="sppas-results.zip">Download all the files</a>
+			<button type="button">Reset</button>
+		</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
 	<h2>The files</h2>
 
 		<div class="dropzone">
@@ -800,7 +828,7 @@
 	<tr><th scope="col">Stylesheet</th><th scope="col">What is out of the rules</th><th scope="col">What it becomes</th></tr>
 	</thead>
 	<tbody>
-	<tr><th scope="row"><code>app_setup.css</code></th><td>29 colors: the steps, the fieldset, the captions, the disabled lists, the button which installs, the scrollbar</td><td>the variables of the same role: a step is a button, the fieldset is a card</td></tr>
+	<tr><th scope="row"><code>app_setup.css</code></th><td>25 colors: the steps, the fieldset, the captions, the button which installs, the scrollbar</td><td>the variables of the same role: a step is a button, the fieldset is a card</td></tr>
 	<tr><th scope="row"><code>main_swapp.css</code></th><td>the numbers of the table of contents of a page, what covers the page behind the exit dialog, and the text of a button of a dialog when the theme gives none</td><td>the action pair for the numbers; the two others are to be decided</td></tr>
 	<tr><th scope="row"><code>page_menu.css</code></th><td>1 color</td><td>a variable of the same role</td></tr>
 	<tr><th scope="row"><code>errors.css</code></th><td>33 colors</td><td>nothing: an error page receives this stylesheet alone, and no theme</td></tr>
@@ -824,7 +852,9 @@
 	<ul>
 	<li>no stylesheet reads a pair, except the theme [022];</li>
 	<li>the texts and the links are readable where they are written, in the two modes [031];</li>
-	<li>the border and the outline are seen on the page, the frame and the card, in the two modes [032] [033].</li>
+	<li>the border and the outline are seen on the page, the frame and the card, in the two modes [032] [033];</li>
+	<li>a link which downloads a file is at least 24 pixels high, whatever the size of the text is (WCAG 2.5.8),
+		and has a border, since it is not underlined (WCAG 1.4.1).</li>
 	</ul>
 
 	<p>

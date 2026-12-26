@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,6 +44,7 @@ from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLButtonNode
 
 from ...swapp_core.swapp_utils import swappImagesAccess
+from .hlink import swappLink
 
 # ---------------------------------------------------------------------------
 
@@ -51,13 +52,12 @@ from ...swapp_core.swapp_utils import swappImagesAccess
 class swappHTMLButton(HTMLButtonNode):
     """Represent a button element.
 
-    Overridden for an easier icon access and CSS properties added:
-    "sp-button-text" and "sp-button-icon".
+    Overridden for an easier icon access.
 
     """
 
     def __init__(self, parent, identifier, attributes=dict()):
-        """Create an input node. Default type is 'text'.
+        """Create a button node. Default type is 'button'.
 
         """
         super(swappHTMLButton, self).__init__(parent, identifier, attributes=attributes)
@@ -66,8 +66,6 @@ class swappHTMLButton(HTMLButtonNode):
 
     def set_icon(self, icon_name, attributes=dict()):
         """Override. Set an icon to the button from its name in the app.
-
-        Class sp-button-icon is added.
 
         :param icon_name: (str) Name of an icon in the app.
         :param attributes: (dict).
@@ -80,7 +78,7 @@ class swappHTMLButton(HTMLButtonNode):
 # ---------------------------------------------------------------------------
 
 
-class swappHTMLLink(HTMLNode):
+class swappHTMLLink(swappLink):
     """Represent a link element carrying the content of a button.
 
     A card of the Dashboard leads to a page: it is a link, and it holds
@@ -92,10 +90,10 @@ class swappHTMLLink(HTMLNode):
         """Create a link node.
 
         """
-        super(swappHTMLLink, self).__init__(parent, identifier, "a", attributes=attributes)
+        super(swappHTMLLink, self).__init__(parent, identifier, None, attributes=attributes)
 
-        if "id" not in attributes:
-            self.add_attribute("id", self.identifier)
+        if self.has_attribute("id") is False:
+            self.set_attribute("id", self.identifier)
 
     # -----------------------------------------------------------------------
 
@@ -131,33 +129,3 @@ class swappHTMLLink(HTMLNode):
             self.set_attribute("aria-labelledby", node.identifier)
         self.append_child(node)
         return node
-
-
-# ---------------------------------------------------------------------------
-
-
-class swappLinkButtonNode(HTMLNode):
-
-    def __init__(self, parent_id, identifier: str, target_page: str):
-        """Create a button to redirect to target page with data-href attribute.
-
-        """
-        super(swappLinkButtonNode, self).__init__(parent_id, identifier, "button")
-        self.add_attribute("id", identifier)
-        self.add_attribute("name", identifier)
-        self.add_attribute("role", "link")
-        self.add_attribute("type", "button")
-        if len(target_page.strip()) > 0:
-            self.add_attribute("data-href", target_page)
-
-    def set_text(self, text):
-        if len(text.strip()) > 0:
-            _text = HTMLNode(self.identifier, None, "span", value=text)
-            self.append_child(_text)
-
-    def set_icon(self, identifier, full_path):
-        _img = EmptyNode(self.identifier, identifier, "img")
-        _img.set_attribute('src', full_path)
-        _img.set_attribute('alt', "")
-        self.append_child(_img)
-        return _img

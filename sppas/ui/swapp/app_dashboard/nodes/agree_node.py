@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,6 +42,7 @@ from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLNode
 
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappActionButton
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 # ---------------------------------------------------------------------------
@@ -84,7 +85,4 @@ class swappAgreementDialog(HTMLNode):
             agreed.append_child(HTMLNode(agreed.identifier, None, "label", value=MSG_AGREE,
                                          attributes={"for": "agree_check"}))
         else:
-            agree_button = HTMLNode(self.identifier, "agree_button", "button", value=MSG_AGREE)
-            agree_button.add_attribute("id", "agree_button")
-            agree_button.add_attribute("class", "action-button")
-            self.append_child(agree_button)
+            self.append_child(swappActionButton(self.identifier, "agree_button", MSG_AGREE))

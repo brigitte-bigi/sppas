@@ -44,8 +44,13 @@ from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLFooterNode
 
 from sppas.core.config import sg
+from sppas.ui import _
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
-from sppas.ui.swapp.swapp_core.swapp_utils import swappImagesAccess
+
+# ---------------------------------------------------------------------------
+
+
+MSG_SCROLL_TOP = _("Back to the top of the page")
 
 # ---------------------------------------------------------------------------
 
@@ -68,7 +73,6 @@ class swappFooter(HTMLFooterNode):
         img_splash = EmptyNode(self.identifier, None, "img")
         img_splash.add_attribute("src", f"{swapp_settings.images}/sppas-splash-v5.png")
         img_splash.add_attribute("id", "splash")
-        img_splash.add_attribute("class", "")
         img_splash.add_attribute("alt", "")
         self.append_child(img_splash)
 
@@ -92,5 +96,6 @@ class swappFooter(HTMLFooterNode):
         back_top.add_attribute("data-icon", "scrolltop")
         back_top.add_attribute("href", "#header-content")
         back_top.add_attribute("role", "button")
+        back_top.add_attribute("aria-label", MSG_SCROLL_TOP)
         back_top.add_attribute("class", "footer-button")
         self.append_child(back_top)

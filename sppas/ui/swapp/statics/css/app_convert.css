@@ -49,8 +49,7 @@
 
 /* What a format supports is marked with the color of success, in the aside
    of the format chosen as in the dialog which compares the formats. */
-#convert_destination_section [data-icon="yes"],
-#convert_section [data-icon="yes"] {
+#convert_destination_section [data-icon="yes"] {
     color: var(--success-color);
 }
 
@@ -58,24 +57,4 @@
    formats: the column is centered on it, and not laid at its top. */
 #convert_destination {
     align-self: center;
-}
-
-/* The status of a file, in the results: skipped, or refused. */
-#convert_section [aria-labelledby="convert_results_h"] [data-icon="warning"] {
-    color: var(--warning-color);
-}
-
-#convert_section [aria-labelledby="convert_results_h"] [data-icon="no"] {
-    color: var(--error-color);
-}
-
-/*
-================================  CONVERSION  ================================
-*/
-
-/* While a conversion runs, its section shows its title and its progress,
-   and nothing else: the rest of the page is out of sight as it is for every
-   long process. */
-#convert_section:has(#progress_section) > :not(h2):not(#progress_section) {
-    display: none;
 }

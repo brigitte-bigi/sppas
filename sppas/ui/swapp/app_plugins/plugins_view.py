@@ -47,6 +47,8 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.ui import _
 
+from ..nodes import swappActionButton
+from ..nodes import swappMessageParagraph
 from ..swapp_base.swapp_view import swappBaseView
 from ..swapp_core.swappsg import swapp_settings
 from ..services.process import swappProcessManager
@@ -248,15 +250,12 @@ class swappPluginsView(swappBaseView):
                                                self.__options,
                                                self.__form_id))
         # What starts the runs is disabled while no plugin is selected.
-        _attributes = {"type": "submit", "class": "action-button", "form": self.__form_id,
+        _attributes = {"type": "submit", "form": self.__form_id,
                        "name": "event_bake", "value": "plugins_run"}
-        _class = "missing hidden"
         if len(record.selected) == 0:
             _attributes["disabled"] = None
             _attributes["aria-describedby"] = "plugins_run_state"
-            _class = "missing"
-        _plugins.append_child(HTMLNode(_plugins.identifier, None, "button", value=MSG_RUN,
-                                       attributes=_attributes))
+        _plugins.append_child(swappActionButton(_plugins.identifier, None, MSG_RUN, _attributes))
         # A reset is a reset: the decisions and the files go together, so it
         # is asked of the server.
         _plugins.append_child(HTMLNode(_plugins.identifier, None, "button", value=MSG_RESET,
@@ -264,8 +263,10 @@ class swappPluginsView(swappBaseView):
                                                    "name": "event_bake", "value": "plugins_reset"}))
         # What says no plugin is selected is always written, and hidden when
         # one is: selecting a plugin in the page makes no request.
-        _plugins.append_child(HTMLNode(_plugins.identifier, None, "p", value=MSG_RUN_MISSING,
-                                       attributes={"id": "plugins_run_state", "class": _class}))
+        _state = swappMessageParagraph(_plugins.identifier, "plugins_run_state", MSG_RUN_MISSING, missing=True)
+        if len(record.selected) > 0:
+            _state.add_attribute("class", "hidden")
+        _plugins.append_child(_state)
         # The runs, once they are over: their results, plugin by plugin.
         self.__run = None
         if "results" in _shown:
@@ -446,9 +447,9 @@ class swappPluginsView(swappBaseView):
                                                   "form": self.__form_id}))
             _p.append_child(HTMLNode(_p.identifier, None, "label", value=_key,
                                      attributes={"for": "plugins_to_delete_" + _key}))
-        _dialog.append_child(HTMLNode(_dialog.identifier, None, "button", value=MSG_DELETE,
-                                      attributes={"type": "submit", "class": "action-button", "form": self.__form_id,
-                                                  "name": "event_bake", "value": "plugins_delete"}))
+        _dialog.append_child(swappActionButton(_dialog.identifier, None, MSG_DELETE,
+                                               {"type": "submit", "form": self.__form_id,
+                                                "name": "event_bake", "value": "plugins_delete"}))
 
     # -----------------------------------------------------------------------
 

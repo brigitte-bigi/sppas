@@ -79,6 +79,7 @@ from sppas.ui.swapp.app_convert.convert_record import swappConversion
 from sppas.ui.swapp.app_convert.convert_panels import GENERAL_OPTIONS
 from sppas.ui.swapp.app_convert.convert_panels import get_holds_id
 from sppas.ui.swapp.app_convert.convert_panels import get_unsupported_properties
+from sppas.ui.swapp.app_convert.convert_panels import swappResultsPanel
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
 from sppas.ui.swapp.app_convert.convert_view import MSG_STOPPED
 from sppas.ui.swapp.services.files import swappFilesManager
@@ -942,6 +943,24 @@ class TestConvertView(unittest.TestCase):
         self.formats = swappModelFormats().get_writable_formats()
         self.reader = PageReader()
         self.reader.feed(swappConvertResponseRecipe().bake(dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_status_of_a_file_has_its_icon_and_its_class(self):
+        """The shape of the icon says the status, and its class gives it the color of this state."""
+        for _status, _class, _icon in (("written", "file-status-ok", "yes"),
+                                       ("skipped", "file-status-warning", "warning"),
+                                       ("refused", "file-status-error", "no")):
+            _panel = swappResultsPanel("parent", [swappFileResult("a.xra", _status)])
+            self.assertIn('class="{:s}" data-icon="{:s}"'.format(_class, _icon), _panel.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_link_to_the_archive_is_a_link(self):
+        """It is announced as a link: nothing gives it the role of a button."""
+        _panel = swappResultsPanel("parent", [swappFileResult("a.xra", "written")], archive="/all.zip").serialize()
+        _link = _panel[_panel.index("<a "):]
+        self.assertEqual('<a href="/all.zip" download="">', _link[:_link.index(">") + 1])
 
     # -----------------------------------------------------------------------
 

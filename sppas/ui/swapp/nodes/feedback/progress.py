@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -59,8 +59,8 @@ class swappProgressBar(sppasBaseProgress):
 
         <section id="progress_section">
             <h3 id="progress_header">...</h3>     <!-- optional -->
-            <p id="progress_text">...</p>         <!-- optional -->
             <progress id="percent_progress" max="100" value="0"></progress>
+            <p id="progress_text">...</p>         <!-- optional -->
         </section>
 
     This swappProgressBar component defines only the static HTML structure of a progress bar.
@@ -106,7 +106,7 @@ class swappProgressBar(sppasBaseProgress):
     def get_percent(self) -> float:
         """Getter of the current progress bar percent.
 
-        :return: (int) the percent
+        :return: (float) the percent
 
         """
         return self._percent
@@ -124,9 +124,9 @@ class swappProgressBar(sppasBaseProgress):
     # ------------------------------------------------------------------
 
     def get_header(self) -> str:
-        """
+        """Getter of the header of the bar.
 
-        :return: (str)
+        :return: (str) the header
 
         """
         return self._header
@@ -149,6 +149,7 @@ class swappProgressBar(sppasBaseProgress):
         """Set or update the header text.
 
         If a header node does not exist yet, it is created automatically.
+        With an empty text, there is no header any longer.
 
         :param header: (str) New progress header text.
 
@@ -158,6 +159,7 @@ class swappProgressBar(sppasBaseProgress):
             self.__node_header()
         else:
             self._header = ""
+            self.__node.remove_child("progress_header")
         logging.info(self._header)
 
     # ------------------------------------------------------------------
@@ -194,13 +196,8 @@ class swappProgressBar(sppasBaseProgress):
         To be called when the progress bar is no longer needed.
 
         """
-        c = self.__node.get_child("progress_header")
-        if c is not None:
-            self.__node.remove_child(c)
-
-        c = self.__node.get_child("progress_text")
-        if c is not None:
-            self.__node.remove_child(c)
+        self.__node.remove_child("progress_header")
+        self.__node.remove_child("progress_text")
 
     # ------------------------------------------------------------------
     # PRIVATE METHODS

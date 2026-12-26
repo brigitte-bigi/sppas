@@ -49,6 +49,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.ui import _
 
+from ..nodes import swappToggleSection
 from ..swapp_base.swapp_view import swappBaseView
 from ..swapp_core.swappsg import swapp_settings
 from ..services.process import swappProcessManager
@@ -352,30 +353,14 @@ class swappAnnotateView(swappBaseView):
         # keyboard operation and the checked-state announcement come from
         # the radio inputs themselves, not from JavaScript.
         if _local is True:
-            _toggle = TagNode(self._htree.body_main.identifier, None, "section")
-            _toggle.set_attribute("id", "annotate_toggle")
-            _toggle.set_attribute("class", "toggle-group center")
-            _toggle.set_attribute("role", "radiogroup")
-            _toggle.set_attribute("aria-label", MSG_VIEW_LABEL)
+            _toggle = swappToggleSection(self._htree.body_main.identifier, "annotate_toggle",
+                                         "annotate_panel_view", MSG_VIEW_LABEL, {"class": "center"})
             self._htree.body_main.append_child(_toggle)
 
             for value, msg in (("left", MSG_VIEW_LEFT),
                                ("both", MSG_VIEW_BOTH),
                                ("right", MSG_VIEW_RIGHT)):
-                _label = TagNode(_toggle.identifier, None, "label")
-                _label.set_attribute("class", "menuitem")
-                _label.set_attribute("for", "annotate_view_" + value)
-                _toggle.append_child(_label)
-                _radio = EmptyNode(_label.identifier, None, "input")
-                _radio.set_attribute("type", "radio")
-                _radio.set_attribute("name", "annotate_panel_view")
-                _radio.set_attribute("id", "annotate_view_" + value)
-                _radio.set_attribute("value", value)
-                if value == "both":
-                    _radio.set_attribute("checked", None)
-                _label.append_child(_radio)
-                _text = HTMLNode(_label.identifier, None, "span", value=msg)
-                _label.append_child(_text)
+                _toggle.append_choice("annotate_view_" + value, value, msg, checked=(value == "both"))
 
         # The steps and the reports, in two side-by-side panels.
         _panels = TagNode(self._htree.body_main.identifier, None, "section")

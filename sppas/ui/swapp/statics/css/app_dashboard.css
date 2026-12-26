@@ -49,13 +49,3 @@
     position: static;
     margin: 1rem auto;
 }
-
-dialog[role="alertdialog"] blockquote {
-    background: var(--header-bg-color);
-    color: var(--header-fg-color);
-}
-
-/* The children take the ink that goes with the ground of the quotation. */
-dialog[role="alertdialog"] blockquote * {
-    color: var(--header-fg-color);
-}

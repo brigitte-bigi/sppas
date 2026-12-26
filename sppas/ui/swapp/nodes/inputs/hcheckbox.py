@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,8 +39,8 @@
 
 Requirements:
 
-- javascript function checkbox_switch(checkbox);
-- css property "focusable"
+- a javascript manager which listens to the event "change" of the input;
+- css class "focusable"
 
 """
 
@@ -55,24 +55,24 @@ class swappHTMLCheckboxNode(HTMLNode):
     """A customized checkbox.
 
     Requires a javascript management of checkboxes and the css "focusable".
-    The function is invoked each time the input is checked. The function then
-    POST a form with the input to the server.
+    The page listens to the event "change" of the input, and sends its name
+    to the server.
 
     :Example:
 
     Python code:
-        > checkbox = HTMLCheckboxNode(self.identifier, "check_01", "I agree")
+        > checkbox = swappHTMLCheckboxNode(self.identifier, "check_01", "I agree")
         > checkbox.check(True)
         > self.append_child(checkbox)
 
     HTML serialized result:
         <label for="check_01_input" class="focusable">
-            <input id="check_01_input" type="checkbox" name="check_01_input" value="I agree"/>
+            <input id="check_01_input" type="checkbox" name="check_01_input" value="I agree" checked />
             <span>I agree</span>
         </label>
 
     Posted event when clicked:
-        key="check_01_input_posted", value="I+agree"
+        key="check_name", value="check_01_input"
 
     """
 

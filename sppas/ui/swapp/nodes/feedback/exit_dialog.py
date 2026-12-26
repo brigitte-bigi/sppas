@@ -42,6 +42,7 @@
 from whakerpy.htmlmaker import HTMLNode
 
 from sppas.ui import _
+from ..dialogs.hdialog import swappDialog
 
 # ---------------------------------------------------------------------------
 
@@ -50,7 +51,7 @@ MSG_WAIT = _("SPPAS is waiting for your answer in the Desktop window.")
 # ---------------------------------------------------------------------------
 
 
-class swappExitWaitDialog(HTMLNode):
+class swappExitWaitDialog(swappDialog):
     """A dialog shown while an exit waits for the answer of the Desktop.
 
     An exit of SPPAS is the exit of both interfaces, or of none. While the
@@ -65,11 +66,8 @@ class swappExitWaitDialog(HTMLNode):
     ID = "exit_dialog"
 
     def __init__(self, parent_id):
-        super(swappExitWaitDialog, self).__init__(parent_id, swappExitWaitDialog.ID, "dialog")
-        self.add_attribute("id", self.identifier)
-        self.add_attribute("role", "alertdialog")
+        super(swappExitWaitDialog, self).__init__(parent_id, swappExitWaitDialog.ID, "info")
         self.add_attribute("aria-labelledby", "exit_dialog_p")
-        self.add_attribute("class", "hidden-alert info")
 
         wait_p = HTMLNode(self.identifier, "exit_dialog_p", "p", value=MSG_WAIT)
         self.append_child(wait_p)

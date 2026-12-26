@@ -41,6 +41,7 @@
 from whakerpy.htmlmaker import HTMLNode
 
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappActionButton
 
 # ---------------------------------------------------------------------------
 
@@ -73,9 +74,5 @@ class swappTraceInfoDialog(HTMLNode):
         check_p = HTMLNode(self.identifier, "trace_dialog_p", "p", value=MSG_CHECK)
         self.append_child(check_p)
 
-        open_button = HTMLNode(self.identifier, "trace_dialog_button", "button", value=MSG_OPEN)
-        open_button.add_attribute("id", "trace_dialog_button")
-        open_button.add_attribute("class", "action-button")
-        open_button.add_attribute("data-href", "journal.html")
-        open_button.add_attribute("data-target", "sppas_infos")
-        self.append_child(open_button)
+        self.append_child(swappActionButton(self.identifier, "trace_dialog_button", MSG_OPEN,
+                                            {"data-href": "journal.html", "data-target": "sppas_infos"}))

@@ -2248,3 +2248,6 @@ msgstr "Montre ce que contiennent des fichiers annotés, prépare leurs tiers, f
 
 msgid "This application is under construction."
 msgstr "Cette application est en cours de construction."
+
+msgid "Back to the top of the page"
+msgstr "Retour en haut de la page"

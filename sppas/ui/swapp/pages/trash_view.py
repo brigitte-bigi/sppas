@@ -47,6 +47,8 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappActionButton
+from sppas.ui.swapp.nodes import swappMessageParagraph
 from sppas.ui.swapp.services.process import swappProcessManager
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
@@ -161,9 +163,7 @@ class swappTrashView(swappBaseView):
         _location = TagNode(self._htree.body_main.identifier, ID_LOCATION, "section",
                             attributes={"id": ID_LOCATION})
         self._htree.body_main.append_child(_location)
-        _online = HTMLNode(_location.identifier, None, "p", value=MSG_ONLINE)
-        _online.set_attribute("class", "missing")
-        _location.append_child(_online)
+        _location.append_child(swappMessageParagraph(_location.identifier, None, MSG_ONLINE, missing=True))
         self.__append_empty_button(_location, False)
 
     # -----------------------------------------------------------------------
@@ -215,11 +215,8 @@ class swappTrashView(swappBaseView):
         :param enabled: (bool) There is something to delete
 
         """
-        _button = HTMLNode(parent.identifier, None, "button", value=MSG_EMPTY)
-        _button.set_attribute("type", "submit")
-        _button.set_attribute("class", "action-button")
-        _button.set_attribute("name", "event_bake")
-        _button.set_attribute("value", TASK_EMPTY)
+        _button = swappActionButton(parent.identifier, None, MSG_EMPTY,
+                                    {"type": "submit", "name": "event_bake", "value": TASK_EMPTY})
         if enabled is False:
             _button.set_attribute("disabled", None)
         parent.append_child(_button)

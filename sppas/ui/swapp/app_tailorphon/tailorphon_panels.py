@@ -52,6 +52,9 @@ from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
 from sppas.ui import _
 
+from ..nodes import swappActionButton
+from ..nodes import swappLink
+from ..nodes import swappToggleSection
 from ..nodes.dialogs.hdialog import MSG_ACTION_NO
 from ..nodes.dialogs.hdialog import MSG_ACTION_YES
 from ..services.files.files_view import MSG_BROWSE
@@ -401,8 +404,7 @@ class swappTailorphonMenu(TagNode):
         _event = "event_bake"
         if task in (TASK_OPEN, TASK_CREATE, TASK_SAVE):
             _event = "event_name"
-        _attributes = {"class": "action-button", "type": "submit", "name": _event, "value": task,
-                       "data-icon": icon}
+        _attributes = {"type": "submit", "name": _event, "value": task, "data-icon": icon}
         if len(controls) > 0:
             _attributes["aria-controls"] = controls
             _attributes["aria-expanded"] = "false"
@@ -410,7 +412,7 @@ class swappTailorphonMenu(TagNode):
                 _attributes["aria-expanded"] = "true"
         if (task in relevant) is False:
             _attributes["disabled"] = None
-        return HTMLNode(parent, None, "button", value=text, attributes=_attributes)
+        return swappActionButton(parent, None, text, _attributes)
 
 # ---------------------------------------------------------------------------
 
@@ -440,8 +442,8 @@ class swappWrittenFile(TagNode):
             _name = html.escape(os.path.basename(filename), quote=True)
             self.append_child(HTMLNode(self.identifier, None, "p", value=MSG_FILE_READY))
             _p = TagNode(self.identifier, None, "p")
-            _p.append_child(HTMLNode(_p.identifier, None, "a", value=_name,
-                                     attributes={"href": html.escape(address, quote=True), "download": _name}))
+            _p.append_child(swappLink(_p.identifier, None, html.escape(address, quote=True), _name,
+                                      role="download", attributes={"download": _name}))
             self.append_child(_p)
 
 # ---------------------------------------------------------------------------
@@ -563,22 +565,12 @@ class swappImportDictionaryPanel(TagNode):
         :param new: (bool) The choice is a new one
 
         """
-        _group = TagNode(self.identifier, None, "section",
-                         attributes={"class": "toggle-group", "role": "radiogroup",
-                                     "aria-label": MSG_LANGUAGE_OF_DICTIONARY})
+        _group = swappToggleSection(self.identifier, None, FIELD_IMPORT_CHOICE, MSG_LANGUAGE_OF_DICTIONARY)
         self.append_child(_group)
 
         for _value, _text, _checked in ((LANGUAGE_OF_SPPAS, MSG_LANGUAGE_OF_SPPAS, new is False),
                                         (LANGUAGE_NEW, MSG_LANGUAGE_NEW, new is True)):
-            _identifier = ID_IMPORT_CHOICE.format(_value)
-            _label = TagNode(_group.identifier, None, "label", attributes={"class": "menuitem", "for": _identifier})
-            _group.append_child(_label)
-            _attributes = {"type": "radio", "id": _identifier, "name": FIELD_IMPORT_CHOICE, "form": ID_FORM,
-                           "value": _value}
-            if _checked is True:
-                _attributes["checked"] = None
-            _label.append_child(EmptyNode(_label.identifier, None, "input", attributes=_attributes))
-            _label.append_child(HTMLNode(_label.identifier, None, "span", value=_text))
+            _group.append_choice(ID_IMPORT_CHOICE.format(_value), _value, _text, _checked, {"form": ID_FORM})
 
     # -----------------------------------------------------------------------
 

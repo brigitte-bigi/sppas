@@ -158,11 +158,11 @@ class swappHTMLTreeStatus(HTMLTree):
 
 
 class swappHTMLTreeError410(swappHTMLTreeStatus):
-    """A node to represent the 410 HTTPD response status.
+    """A tree to represent the 410 HTTPD response status.
 
     """
     def __init__(self):
-        """Create the HTML410StatusNode node."""
+        """Create the tree of the page."""
         super(swappHTMLTreeError410, self).__init__(
             HTTPDStatus(410), MSG_TITLE_410, MSG_DESCR_410,
             note=MSG_NOTE_410)
@@ -171,11 +171,11 @@ class swappHTMLTreeError410(swappHTMLTreeStatus):
 
 
 class swappHTMLTreeError404(swappHTMLTreeStatus):
-    """A node to represent the 404 HTTPD response status.
+    """A tree to represent the 404 HTTPD response status.
 
     """
     def __init__(self):
-        """Create the HTML404StatusNode node."""
+        """Create the tree of the page."""
         super(swappHTMLTreeError404, self).__init__(
             HTTPDStatus(404), MSG_TITLE_404, MSG_DESCR_404,
             note=MSG_NOTE_404, contact=MSG_CONTACT)
@@ -184,11 +184,11 @@ class swappHTMLTreeError404(swappHTMLTreeStatus):
 
 
 class swappHTMLTreeError403(swappHTMLTreeStatus):
-    """A node to represent the 403 HTTPD response status.
+    """A tree to represent the 403 HTTPD response status.
 
     """
     def __init__(self):
-        """Create the HTML403StatusNode node."""
+        """Create the tree of the page."""
         super(swappHTMLTreeError403, self).__init__(
             HTTPDStatus(403), MSG_TITLE_403, MSG_DESCR_403,
             contact=MSG_CONTACT_403)

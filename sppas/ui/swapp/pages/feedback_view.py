@@ -49,6 +49,8 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import sg
 from sppas.core.coreutils import sppasLogFile
 from sppas.ui import _
+from sppas.ui.swapp.nodes import swappActionButton
+from sppas.ui.swapp.nodes import swappMessageParagraph
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
@@ -240,17 +242,12 @@ class swappFeedbackView(swappBaseView):
 
         # The procedure to follow, replaced by the status of the send action.
         # The area is announced to screen readers when its content changes.
-        _status = HTMLNode(self._htree.body_main.identifier, None, "p", value=MSG_HOWTO)
-        _status.set_attribute("id", "feedback_status")
-        _status.set_attribute("class", "status-message")
-        _status.set_attribute("aria-live", "polite")
-        self._htree.body_main.append_child(_status)
+        self._htree.body_main.append_child(
+            swappMessageParagraph(self._htree.body_main.identifier, "feedback_status", MSG_HOWTO,
+                                  attributes={"aria-live": "polite"}))
 
         # The single send button, handled by the JS FeedbackManager
-        _button = HTMLNode(self._htree.body_main.identifier, None, "button", value=MSG_SEND)
-        _button.set_attribute("id", "feedback_send_button")
-        _button.set_attribute("type", "button")
-        _button.set_attribute("class", "action-button")
+        _button = swappActionButton(self._htree.body_main.identifier, "feedback_send_button", MSG_SEND)
         _button.set_attribute("data-to", _to)
         _button.set_attribute("data-subject", _subject)
         _button.set_attribute("data-msg-copied", MSG_COPIED)
