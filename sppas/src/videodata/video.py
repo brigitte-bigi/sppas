@@ -536,7 +536,7 @@ class sppasVideoWriter(object):
     MAX_FPS = 1000.
 
     # Maximum number of columns and rows of the images
-    _MAX_WIDTH = 12000
+    _MAX_WIDTH = 10240
     _MAX_HEIGHT = 5000
 
     # Associate a human-readable FOURCC code and a file extension
@@ -683,7 +683,7 @@ class sppasVideoWriter(object):
     def set_size(self, width: int, height: int) -> None:
         """Fix a personalized size for the video to write.
 
-        :param width: (int) number of columns in range [0, 12000]
+        :param width: (int) number of columns in range [0, 10240]
         :param height: (int) number of rows in range [0, 5000]
         :raises: VideoLockError: A video is already opened
         :raises: IntervalRangeException: Invalid width or height

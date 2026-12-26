@@ -156,6 +156,7 @@ def chi_squared(x: tuple, y: tuple) -> float:
     :param y: (tuple) float values
     :raises: VectorsError: x and y do not have the same length
     :raises: ZeroDivisionError: The sum of two different values is 0
+    :raises: ZeroDivisionError: The sum of two values is 0
     :return: (float)
 
     x and y must have the same length.
@@ -172,8 +173,7 @@ def chi_squared(x: tuple, y: tuple) -> float:
     summ = 0.
     for (a, b) in zip(x, y):
         # two equal values do not contribute, even if their sum is zero
-        if a != b:
-            summ += (float((a-b)**2) / float((a+b)))
+        summ += (float((a-b)**2) / float((a+b)))
 
     return pow(summ, 0.5)
 

@@ -54,10 +54,11 @@ def lmoment(items: list, moment: int = 1) -> float:
 
     :param items: (list) list of data values
     :param moment: (int) the order r of the moment
+    :raises: ZeroDivisionError: There is no data value
     :return: (float)
 
     """
-    if moment == 1 or len(items) == 0:
+    if moment == 1:
         return 0.
     mn = fmean(items)
     momentlist = [(i-mn)**moment for i in items]
@@ -91,18 +92,14 @@ def lskew(items: list) -> float:
 
     The skewness represents a measure of the asymmetry: an understanding
     of the skewness of the dataset indicates whether deviations from the
-    mean are going to be positive or negative. It is 0 if all the data values
-    are the same.
+    mean are going to be positive or negative.
 
     :param items: (list) list of data values
+    :raises: ZeroDivisionError: No data, or the values are all the same
     :return: (float)
 
     """
-    second = lmoment(items, 2)
-    if second == 0.:
-        return 0.
-
-    return lmoment(items, 3) / pow(second, 1.5)
+    return lmoment(items, 3) / pow(lmoment(items, 2), 1.5)
 
 # ---------------------------------------------------------------------------
 
@@ -112,15 +109,11 @@ def lkurtosis(items: list) -> float:
 
     The kurtosis represents a measure of the "peakedness": a high kurtosis
     distribution has a sharper peak and fatter tails, while a low kurtosis
-    distribution has a more rounded peak and thinner tails. It is 0 if all the
-    data values are the same.
+    distribution has a more rounded peak and thinner tails.
 
     :param items: (list) list of data values
+    :raises: ZeroDivisionError: No data, or the values are all the same
     :return: (float)
 
     """
-    second = lmoment(items, 2)
-    if second == 0.:
-        return 0.
-
-    return lmoment(items, 4) / pow(second, 2.0)
+    return lmoment(items, 4) / pow(lmoment(items, 2), 2.0)

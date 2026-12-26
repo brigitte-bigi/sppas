@@ -52,12 +52,10 @@ def freq(mylist: list, item) -> float:
 
     :param mylist: (list) list of elements
     :param item: (any) an element of the list (or not!)
+    :raises: ZeroDivisionError: The list is empty
     :return: (float) frequency of item in mylist, 0 if mylist is empty
 
     """
-    if len(mylist) == 0:
-        return 0.
-
     return float(mylist.count(item)) / float(len(mylist))
 
 # ---------------------------------------------------------------------------
@@ -68,6 +66,7 @@ def percent(mylist: list, item) -> float:
 
     :param mylist: (list) list of elements
     :param item: (any) an element of the list (or not!)
+    :raises: ZeroDivisionError: The list is empty
     :return: (float) percentage of item in mylist
 
     """
@@ -258,6 +257,7 @@ def tfidf(documents: list, item) -> float:
 
     :param documents: (list) a list of lists of entries
     :param item: (any) an entry of the documents (or not!)
+    :raises: ZeroDivisionError: There is no entry in the documents
     :return: (float)
 
     """

@@ -375,6 +375,7 @@ class TestDistancesAxioms(unittest.TestCase):
             "mahalanobis": lambda x, y: mahalanobis(x, y, self.COVARIANCE)
         }
         self.vectors = ((0., 0., 0.), (1., 0., 2.), (0., 3., 1.), (2., 5., 0.))
+        self.positive_vectors = ((1., 1., 1.), (1., 4., 2.), (6., 3., 1.), (2., 5., 9.))
 
     # -----------------------------------------------------------------------
 
@@ -382,13 +383,16 @@ class TestDistancesAxioms(unittest.TestCase):
         for name in self.distances:
             function = self.distances[name]
             with self.subTest(name=name):
-                for x in self.vectors:
+                vectors = self.vectors
+                if name == "chi_squared":
+                    vectors = self.positive_vectors
+                for x in vectors:
                     self.assertEqual(0., function(x, x))
-                    for y in self.vectors:
+                    for y in vectors:
                         self.assertAlmostEqual(function(x, y), function(y, x))
                         if x != y:
                             self.assertGreater(function(x, y), 0.)
-                        for z in self.vectors:
+                        for z in vectors:
                             self.assertLessEqual(function(x, z), function(x, y) + function(y, z) + 0.000001)
 
     # -----------------------------------------------------------------------
@@ -402,8 +406,9 @@ class TestDistancesAxioms(unittest.TestCase):
         self.assertAlmostEqual(5., minkowski(x, y))
         self.assertAlmostEqual((27. + 64.) ** (1. / 3.), minkowski(x, y, p=3))
         self.assertAlmostEqual((9. / 5. + 16. / 6.) ** 0.5, chi_squared(x, y))
-        with self.assertRaises(ZeroDivisionError):
-            chi_squared((1., 2.), (-1., 2.))
+        for x, y in (((1., 2.), (-1., 2.)), ((0., 1.), (0., 2.))):
+            with self.assertRaises(ZeroDivisionError):
+                chi_squared(x, y)
 
     # -----------------------------------------------------------------------
 

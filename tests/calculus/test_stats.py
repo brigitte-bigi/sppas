@@ -321,12 +321,15 @@ class TestStatsLimits(unittest.TestCase):
 
     def test_no_data(self):
         for function in (fsum, fmean, fmedian, fmin, fmax, fgeometricmean, fharmonicmean, lvariance,
-                         lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation, lskew, lkurtosis,
-                         rPVI, nPVI):
+                         lunbiasedvariance, lstdev, lunbiasedstdev, lvariation, rPVI, nPVI):
             self.assertEqual(0., function(list()), function.__name__)
+        for function in (lsterr, lskew, lkurtosis):
+            with self.assertRaises(ZeroDivisionError):
+                function(list())
         self.assertEqual(list(), lzs(list()))
         self.assertEqual(0., lz(list(), 3.))
-        self.assertEqual(0., lmoment(list(), 2))
+        with self.assertRaises(ZeroDivisionError):
+            lmoment(list(), 2)
         with self.assertRaises(TypeError):
             fmult(list())
 
@@ -335,26 +338,31 @@ class TestStatsLimits(unittest.TestCase):
     def test_one_value(self):
         for function in (fsum, fmult, fmean, fmedian, fmin, fmax, fgeometricmean, fharmonicmean):
             self.assertEqual(4., function([4]), function.__name__)
-        for function in (lvariance, lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation, lskew,
-                         lkurtosis, rPVI, nPVI):
+        for function in (lvariance, lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation, rPVI, nPVI):
             self.assertEqual(0., function([4]), function.__name__)
+        for function in (lskew, lkurtosis):
+            with self.assertRaises(ZeroDivisionError):
+                function([4])
         self.assertEqual([0.], lzs([4]))
         self.assertEqual(0., lz([4], 3.))
 
     # -----------------------------------------------------------------------
 
     def test_same_values(self):
-        """There is no dispersion, and no rounding error."""
+        """There is no dispersion: what is divided by it raises an error."""
         for value in (0., 0.1, 0.7, 3):
             for n in range(2, 12):
                 items = [value] * n
                 self.assertEqual(value, fmean(items))
                 self.assertIsInstance(fmean(items), float)
                 for function in (lvariance, lunbiasedvariance, lstdev, lunbiasedstdev, lsterr, lvariation,
-                                 lskew, lkurtosis, rPVI, nPVI):
+                                 rPVI):
                     self.assertEqual(0., function(items), function.__name__)
-                self.assertEqual([0.] * n, lzs(items))
-                self.assertEqual(0., lz(items, value))
+                for function in (lskew, lkurtosis, lzs):
+                    with self.assertRaises(ZeroDivisionError):
+                        function(items)
+                with self.assertRaises(ZeroDivisionError):
+                    lz(items, value)
                 self.assertEqual([[0., 0.], [0., 0.]], lcovariance([(value, value)] * n))
 
     # -----------------------------------------------------------------------
@@ -383,15 +391,16 @@ class TestStatsLimits(unittest.TestCase):
         self.assertEqual(2., rPVI([1, 3]))
         self.assertEqual(100., nPVI([1, 3]))
         self.assertAlmostEqual(100. * (1. + 2. * 2. / 4.) / 2., nPVI([1, 3, 1]))
-        self.assertEqual(100., nPVI([0., 0., 1.]))
-        self.assertEqual(nPVI([1, 2, 5]), nPVI([-1, -2, -5]))
-        with self.assertRaises(ZeroDivisionError):
-            nPVI([-1, 1])
+        self.assertEqual(0., nPVI([3, 3, 3]))
+        for items in ([-1, 1], [0., 0., 1.]):
+            with self.assertRaises(ZeroDivisionError):
+                nPVI(items)
 
     # -----------------------------------------------------------------------
 
     def test_means(self):
-        self.assertEqual(0., fharmonicmean([2, 0, 5]))
+        with self.assertRaises(ZeroDivisionError):
+            fharmonicmean([2, 0, 5])
         self.assertEqual(0., fgeometricmean([2, 0, 5]))
         with self.assertRaises(ValueError) as e:
             fgeometricmean([2, -1, 5])
@@ -448,8 +457,9 @@ class TestFrequency(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_freq_of_an_empty_list(self):
-        self.assertEqual(0., freq(list(), "a"))
-        self.assertEqual(0., percent(list(), "a"))
+        for function in (freq, percent):
+            with self.assertRaises(ZeroDivisionError):
+                function(list(), "a")
 
     # -----------------------------------------------------------------------
 
@@ -470,7 +480,8 @@ class TestFrequency(unittest.TestCase):
         self.assertEqual(0., tfidf(documents, "b"))
         self.assertAlmostEqual(0.25 * 1.0986123, tfidf(documents, "a"))
         self.assertEqual(0., tfidf(documents, "z"))
-        self.assertEqual(0., tfidf(list(), "a"))
+        with self.assertRaises(ZeroDivisionError):
+            tfidf(list(), "a")
 
 # ---------------------------------------------------------------------------
 
@@ -492,17 +503,22 @@ class TestLinearRegression(unittest.TestCase):
 
     def test_same_x(self):
         """Only one point, or a vertical line."""
-        for regression in self.REGRESSIONS:
-            self.assertEqual((2., 0.), regression([(1, 2)]))
-            for x in (0., 0.1, 0.7, 3):
-                self.assertEqual((4., 0.), regression([(x, 2.), (x, 3.), (x, 7.)]))
+        self.assertEqual((2., 0.), tga_linear_regression([(1, 2)]))
+        with self.assertRaises(ZeroDivisionError):
+            tansey_linear_regression([(1, 2)])
+        for x in (0., 0.1, 0.7, 3):
+            points = [(x, 2.), (x, 3.), (x, 7.)]
+            self.assertEqual((4., 0.), tga_linear_regression(points))
+            with self.assertRaises(ZeroDivisionError):
+                tansey_linear_regression(points)
 
     # -----------------------------------------------------------------------
 
     def test_no_point(self):
         self.assertEqual((0., 0.), gradient_descent(list(), 1., 2., 0.1, 10))
         self.assertEqual((0., 0.), gradient_descent_linear_regression(list()))
-        self.assertEqual(0., compute_error_for_line_given_points(1., 2., list()))
+        with self.assertRaises(ZeroDivisionError):
+            compute_error_for_line_given_points(1., 2., list())
 
     # -----------------------------------------------------------------------
 
@@ -548,4 +564,12 @@ class TestDescriptiveStatistics(unittest.TestCase):
                                  (self.stats.coefvariation(), lvariation)):
             self.assertEqual({"apples": function(items), "peers": 0., "none": 0.}, result)
             self.assertGreater(result["apples"], 0.)
-        self.assertEqual({"apples": lzs(items), "peers": [0., 0.], "none": list()}, self.stats.zscore())
+
+    # -----------------------------------------------------------------------
+
+    def test_zscore(self):
+        items = [4, 1, 3]
+        stats = sppasDescriptiveStatistics({"apples": items, "none": list()})
+        self.assertEqual({"apples": lzs(items), "none": list()}, stats.zscore())
+        with self.assertRaises(ZeroDivisionError):
+            self.stats.zscore()

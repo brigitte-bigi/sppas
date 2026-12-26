@@ -100,16 +100,14 @@ def fgeometricmean(items: list) -> float:
 def fharmonicmean(items: list) -> float:
     """Calculate the harmonic mean of the data values.
 
-    n / (1/x1 + 1/x2 + ... + 1/xn), or 0 if one of the values is 0.
+    n / (1/x1 + 1/x2 + ... + 1/xn).
 
     :param items: (list) list of data values
+    :raises: ZeroDivisionError: One of the values is 0
     :return: (float)
 
     """
     if len(items) == 0:
-        return 0.
-
-    if 0 in items:
         return 0.
 
     # sum of the 1/xi values

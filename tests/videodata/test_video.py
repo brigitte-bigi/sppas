@@ -733,11 +733,11 @@ class TestWriterImages(unittest.TestCase):
             self.assertEqual(fps, self.writer.get_fps())
             # all the resolutions are accepted sizes
             self.writer.set_size(w, h)
-        for w, h in ((0, 0), (12000, 5000)):
+        for w, h in ((0, 0), (10240, 5000)):
             self.writer.set_size(w, h)
             self.assertEqual(w, self.writer.get_width())
             self.assertEqual(h, self.writer.get_height())
-        for w, h in ((-1, 10), (10, -1), (12001, 10), (10, 5001)):
+        for w, h in ((-1, 10), (10, -1), (10241, 10), (10, 5001)):
             with self.assertRaises(IntervalRangeException):
                 self.writer.set_size(w, h)
 

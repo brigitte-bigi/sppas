@@ -68,12 +68,10 @@ def compute_error_for_line_given_points(b: float, m: float, points: list) -> flo
     :param b: (float) intercept of the line
     :param m: (float) slope of the line
     :param points: (list) tuples (x,y) of float values
+    :raises: ZeroDivisionError: There is no point
     :return: (float) mean of the square distances, 0 if there is no point
 
     """
-    if len(points) == 0:
-        return 0.
-
     total_error = 0
     for x, y in points:
         total_error += (y - (m * x + b)) ** 2
@@ -218,9 +216,8 @@ def tansey_linear_regression(points: list) -> tuple:
     Translated from C# code from here:
     https://gist.github.com/tansey/1375526
 
-    The slope is 0 if all the points have the same x.
-
     :param points: (list) tuples (x,y) of float values
+    :raises: ZeroDivisionError: All the points have the same x
     :return: (tuple) intercept, slope
 
     """
@@ -242,7 +239,7 @@ def tansey_linear_regression(points: list) -> tuple:
 
     # Rounding errors could make ssx different from 0
     if min(x for x, y in points) == max(x for x, y in points):
-        return mean_y, 0.
+        raise ZeroDivisionError("No slope: all the points have the same x.")
 
     ssx = sum_x_sq - ((sum_x*sum_x) / n)
     sco = sum_codeviates - ((sum_x * sum_y) / n)

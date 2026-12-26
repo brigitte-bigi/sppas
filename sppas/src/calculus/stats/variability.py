@@ -189,12 +189,10 @@ def lsterr(items: list) -> float:
     """Calculate the standard error of the data values.
 
     :param items: (list) list of data values
+    :raises: ZeroDivisionError: There is no data value
     :return: (float)
 
     """
-    if len(items) < 2:
-        return 0.
-
     return lstdev(items) / float(math.sqrt(len(items)))
 
 # ----------------------------------------------------------------------------
@@ -205,22 +203,18 @@ def lz(items: list, score: float) -> float:
 
     given that score and the data values from which that score came.
 
-    The z-score determines the relative location of a data value. It is 0 if
-    all the data values are the same.
+    The z-score determines the relative location of a data value.
 
     :param items: (list) list of data values
     :param score: (float) a score of any items
+    :raises: ZeroDivisionError: The data values are all the same
     :return: (float)
 
     """
     if len(items) < 2:
         return 0.
 
-    stdev = lstdev(items)
-    if stdev == 0.:
-        return 0.
-
-    return (score - fmean(items)) / stdev
+    return (score - fmean(items)) / lstdev(items)
 
 # ----------------------------------------------------------------------------
 
@@ -229,15 +223,16 @@ def lzs(items: list) -> list:
     """Calculate a list of z-scores, one for each score in the data values.
 
     :param items: (list) list of data values
+    :raises: ZeroDivisionError: The data values are all the same
     :return: (list)
 
     """
     # The mean and the standard deviation are estimated only once
-    mean = fmean(items)
-    stdev = lstdev(items)
-    if stdev == 0.:
+    if len(items) < 2:
         return [0.] * len(items)
 
+    mean = fmean(items)
+    stdev = lstdev(items)
     return [(i - mean) / stdev for i in items]
 
 # ----------------------------------------------------------------------------
@@ -265,6 +260,7 @@ def nPVI(items: list) -> float:
 
     :param items: (list) list of data values
     :raises: ZeroDivisionError: The sum of two consecutive values is 0
+    :raises: ZeroDivisionError: The sum of two successive values is 0
     :return: (float)
 
     """
@@ -276,8 +272,8 @@ def nPVI(items: list) -> float:
         d1 = items[i]
         d2 = items[i+1]
         # two equal values do not contribute, even if both are zero
-        if d1 != d2:
-            meand = (d1 + d2) / 2.
-            sumd += math.fabs((d1 - d2) / meand)
+        delta = math.fabs(d1 - d2)
+        meand = (d1 + d2) / 2.
+        sumd += delta / meand
 
     return 100. * sumd / n

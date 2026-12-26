@@ -109,9 +109,9 @@ class TestDAG(unittest.TestCase):
             self.assertEqual(["A", "B", "C"], self.dag.find_path("A", "C"))
             self.assertEqual(["A", "B", "C", "D"], self.dag.find_path("A", "D"))
             self.assertEqual(["A"], self.dag.find_path("A", "A"))
-            self.assertIsNone(self.dag.find_path("A", "E"))
-            self.assertIsNone(self.dag.find_path("D", "A"))
-            self.assertIsNone(self.dag.find_path("Z", "A"))
+            self.assertEqual([], self.dag.find_path("A", "E"))
+            self.assertEqual([], self.dag.find_path("D", "A"))
+            self.assertEqual([], self.dag.find_path("Z", "A"))
 
     # -----------------------------------------------------------------------
 

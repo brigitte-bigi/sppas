@@ -131,12 +131,12 @@ class DAG(object):
 
     # -----------------------------------------------------------------------
 
-    def find_path(self, start, end, path: list | None = None) -> list | None:
+    def find_path(self, start, end, path: list | None = None) -> list:
         """Determine a path between two nodes.
 
         It takes the start and end nodes as arguments. It will return a list
         of nodes (including the start and end nodes) comprising the path.
-        When no path can be found, it returns None.
+        When no path can be found, the list is empty.
         Note: The same node will not occur more than once on the path
         returned (i.e. it won't contain cycles).
 
@@ -146,7 +146,7 @@ class DAG(object):
         :param start: (any) The first node
         :param end: (any) The last node
         :param path: (list|None) The nodes which are already in the path
-        :return: (list|None) The nodes of the path
+        :return: (list) The nodes of the path, or an empty list
 
         """
         if path is None:
@@ -155,14 +155,14 @@ class DAG(object):
         if start == end:
             return path
         if start not in self.__graph:
-            return None
+            return list()
 
         for node in self.__graph[start]:
             if node not in path:
                 new_path = self.find_path(node, end, path)
-                if new_path is not None:
+                if len(new_path) > 0:
                     return new_path
-        return None
+        return list()
 
     # -----------------------------------------------------------------------
 
