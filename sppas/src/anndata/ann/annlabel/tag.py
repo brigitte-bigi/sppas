@@ -82,6 +82,7 @@ class sppasTag(object):
         >>> t8 = sppasTag((27, 32), tag_type="point")  # x=27, y=32 (point)
         >>> t9 = sppasTag((27, 32, 3), tag_type="point")  # x=27, y=32 (point), radius=3
         >>> t10 = sppasTag((27, 32, 320, 200), tag_type="rect")
+        >>> t11 = sppasTag((27, 32, 5, 3), tag_type="point")  # x=27, y=32, z=5 (point), radius=3
 
     """
 
@@ -203,18 +204,22 @@ class sppasTag(object):
 
         elif tag_type == "point":
             # tag_content is either a sppasFuzzyPoint()
-            # or a tuple with 2 or 3 integers.
+            # or a tuple with 2, 3 or 4 integers.
             if isinstance(tag_content, str) is True:
-                x, y, r = sppasFuzzyPoint.parse(tag_content)
+                x, y, z, r = sppasFuzzyPoint.parse(tag_content)
                 tag_content = sppasFuzzyPoint((x, y), r)
+                tag_content.set_z(z)
 
             elif isinstance(tag_content, sppasFuzzyPoint) is False:
                 if isinstance(tag_content, tuple) is True:
-                    if len(tag_content) not in (2, 3):
+                    if len(tag_content) not in (2, 3, 4):
                         raise AnnDataTypeError("sppasTag", "tuple(int,int)")
                     p = sppasFuzzyPoint((tag_content[0], tag_content[1]))
                     if len(tag_content) == 3:
                         p.set_radius(tag_content[2])
+                    elif len(tag_content) == 4:
+                        p.set_z(tag_content[2])
+                        p.set_radius(tag_content[3])
                     tag_content = p
                 else:
                     raise AnnDataTypeError("sppasTag", "tuple(int,int)")

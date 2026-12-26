@@ -48,6 +48,8 @@ from ...anndataexc import AnnDataNegValueError
 class sppasFuzzyPoint(object):
     """Data structure to represent a point (x,y) with a radius (r).
 
+    The point can have an optional z coordinate, which is None if not used.
+
     Mainly used to represent a point in an image with a vagueness around
     the midpoint. The fuzzy point is then representing a rectangle area.
     The radius is half of the vagueness.
@@ -63,6 +65,11 @@ class sppasFuzzyPoint(object):
     Two fuzzy points are equals if their area overlaps, i.e. if the difference
     of their x and the one of their y are both lower or equal than the sum of
     their radius. Without radius, their coordinates have to be the same.
+    The z is compared like x and y. A point with a z and a point without z are
+    not equals.
+
+    A point is represented by one of the strings: "(x,y)", "(x,y,r)" or
+    "(x,y,z,r)". The radius is 0 in the last one if the point has no radius.
 
     """
 
@@ -80,6 +87,7 @@ class sppasFuzzyPoint(object):
 
         self.__x = 0
         self.__y = 0
+        self.__z = None
         self.__radius = None
 
         self.set_midpoint(coord)
@@ -98,6 +106,7 @@ class sppasFuzzyPoint(object):
 
         self.__radius = None
         self.set_midpoint(other.get_midpoint())
+        self.set_z(other.get_z())
         self.set_radius(other.get_radius())
 
     # -----------------------------------------------------------------------
@@ -108,6 +117,7 @@ class sppasFuzzyPoint(object):
         other = sppasFuzzyPoint.__new__(sppasFuzzyPoint)
         other.__x = self.__x
         other.__y = self.__y
+        other.__z = self.__z
         other.__radius = self.__radius
         return other
 
@@ -121,26 +131,31 @@ class sppasFuzzyPoint(object):
 
     @staticmethod
     def parse(str_point):
-        """Return a tuple (x,y) or (x,y,r).
+        """Return a tuple (x,y,z,r).
+
+        The z and the radius are None if they are not in the string.
 
         :param str_point: (str) A string representing a fuzzy point.
         :raises: AnnDataTypeError: the string is not between parentheses
+        :return: (tuple)
 
         """
         if str_point.startswith("(") is False or str_point.endswith(")") is False:
-            raise AnnDataTypeError(str_point, "(x,y) or (x,y,r)")
+            raise AnnDataTypeError(str_point, "(x,y) or (x,y,r) or (x,y,z,r)")
 
         # remove the first and the last parenthesis
         tc = str_point.lower()[1:-1]
-        # split at the comma to get only x, y and eventually the radius
+        # split at the comma to get only x, y and eventually z and the radius
         tab = tc.split(",")
         # create the point with (x,y)
         x = int(tab[0])
         y = int(tab[1])
-        # set the radius, if any
+        # set the z and the radius, if any
+        if len(tab) == 4:
+            return x, y, int(tab[2]), int(tab[3])
         if len(tab) == 3:
-            return x, y, int(tab[2])
-        return x, y, None
+            return x, y, None, int(tab[2])
+        return x, y, None, None
 
     # -----------------------------------------------------------------------
 
@@ -152,7 +167,7 @@ class sppasFuzzyPoint(object):
 
         """
         if isinstance(midpoint, str) is True:
-            x, y, r = sppasFuzzyPoint.parse(midpoint)
+            x, y, z, r = sppasFuzzyPoint.parse(midpoint)
             midpoint = (x, y)
 
         self.__check_coords(midpoint)
@@ -174,6 +189,28 @@ class sppasFuzzyPoint(object):
             raise AnnDataTypeError(midpoint, "tuple(int, int)")
         if isinstance(midpoint[1], (int, float)) is False:
             raise AnnDataTypeError(midpoint, "tuple(int, int)")
+
+    # -----------------------------------------------------------------------
+
+    def get_z(self):
+        """Return the z coordinate (int or None)."""
+        return self.__z
+
+    # -----------------------------------------------------------------------
+
+    def set_z(self, z=None):
+        """Set the z coordinate.
+
+        :param z: (int, None) the z value, or None if the point has no z
+        :raises: AnnDataTypeError: the given z is not a number
+
+        """
+        if z is None:
+            self.__z = None
+        else:
+            if isinstance(z, (int, float)) is False:
+                raise AnnDataTypeError(z, "int")
+            self.__z = int(z)
 
     # -----------------------------------------------------------------------
 
@@ -246,6 +283,8 @@ class sppasFuzzyPoint(object):
     # -----------------------------------------------------------------------
 
     def __repr__(self):
+        if self.__z is not None:
+            return "sppasFuzzyPoint: " + str(self)
         if self.__radius is None:
             return "sppasFuzzyPoint: ({:d},{:d})".format(self.__x, self.__y)
         return "sppasFuzzyPoint: ({:d},{:d},{:d})) ".format(self.__x, self.__y, self.__radius)
@@ -253,6 +292,12 @@ class sppasFuzzyPoint(object):
     # -----------------------------------------------------------------------
 
     def __str__(self):
+        if self.__z is not None:
+            radius = 0
+            if self.__radius is not None:
+                radius = self.__radius
+            return "({:d},{:d},{:d},{:d})".format(self.__x, self.__y, self.__z, radius)
+
         if self.__radius is None:
             return "({:d},{:d})".format(self.__x, self.__y)
         return "({:d},{:d},{:d})".format(self.__x, self.__y, self.__radius)
@@ -263,7 +308,8 @@ class sppasFuzzyPoint(object):
         """Test equality of self with other.
 
         Two fuzzy points are equals if the area of one of them overlaps the
-        area of the other.
+        area of the other. A point with a z and a point without z are not
+        equals.
 
         :param other: (sppasFuzzyPoint, tuple, str)
         :raises: AnnDataTypeError: other can't represent a fuzzy point
@@ -272,13 +318,17 @@ class sppasFuzzyPoint(object):
         """
         point = None
         if isinstance(other, str) is True:
-            x, y, r = sppasFuzzyPoint.parse(other)
+            x, y, z, r = sppasFuzzyPoint.parse(other)
             point = sppasFuzzyPoint((x, y), r)
+            point.set_z(z)
         elif isinstance(other, tuple) is True:
-            if len(other) in (2, 3):
+            if len(other) in (2, 3, 4):
                 point = sppasFuzzyPoint((other[0], other[1]))
                 if len(other) == 3:
                     point.set_radius(other[2])
+                elif len(other) == 4:
+                    point.set_z(other[2])
+                    point.set_radius(other[3])
         elif isinstance(other, sppasFuzzyPoint) is True:
             point = other
 
@@ -297,13 +347,17 @@ class sppasFuzzyPoint(object):
         if abs(self.__y - other_y) > vagueness:
             return False
 
-        return True
+        other_z = point.get_z()
+        if self.__z is None or other_z is None:
+            return self.__z is None and other_z is None
+
+        return abs(self.__z - other_z) <= vagueness
 
     # -----------------------------------------------------------------------
 
     def __hash__(self):
-        # use the hashcode of self (x,y,r) points
-        return hash((self.__x, self.__y, self.__radius))
+        # use the hashcode of self (x,y,z,r) points
+        return hash((self.__x, self.__y, self.__z, self.__radius))
 
 # ---------------------------------------------------------------------------
 

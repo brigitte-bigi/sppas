@@ -186,6 +186,79 @@ class TestFuzzyPoint(unittest.TestCase):
             point.set_radius(-1)
         self.assertEqual(3, point.get_radius())
 
+    # -----------------------------------------------------------------------
+
+    def test_z(self):
+        """The z coordinate is optional."""
+        point = sppasFuzzyPoint((1, 2), 3)
+        self.assertIsNone(point.get_z())
+        self.assertEqual("(1,2,3)", str(point))
+
+        for z, expected in ((7, 7), (0, 0), (-4, -4), (5.8, 5)):
+            point.set_z(z)
+            self.assertEqual(expected, point.get_z())
+            self.assertEqual((1, 2), point.get_midpoint())
+            self.assertEqual(3, point.get_radius())
+            self.assertEqual("(1,2,{:d},3)".format(expected), str(point))
+            self.assertIn(str(point), repr(point))
+
+        # the z is not changed if the new one is refused
+        for wrong in ("a", "7", (7,)):
+            with self.assertRaises(AnnDataTypeError):
+                point.set_z(wrong)
+        self.assertEqual(5, point.get_z())
+
+        # the radius of the string is 0 if there is none
+        point.set_radius(None)
+        self.assertEqual("(1,2,5,0)", str(point))
+
+        # copy
+        copied = point.copy()
+        other = sppasFuzzyPoint((8, 9))
+        other.set(point)
+        point.set_z(None)
+        self.assertEqual("(1,2)", str(point))
+        self.assertEqual(5, copied.get_z())
+        self.assertEqual(5, other.get_z())
+
+    # -----------------------------------------------------------------------
+
+    def test_parse(self):
+        """The string has 2 values, or 3 with a radius, or 4 with a z and a radius."""
+        self.assertEqual((1, 2, None, None), sppasFuzzyPoint.parse("(1,2)"))
+        self.assertEqual((1, 2, None, 3), sppasFuzzyPoint.parse("(1,2,3)"))
+        self.assertEqual((1, 2, -7, 3), sppasFuzzyPoint.parse("(1, 2, -7, 3)"))
+
+    # -----------------------------------------------------------------------
+
+    def test_equal_with_z(self):
+        """The z is compared like x and y."""
+        def create(z, radius=None):
+            result = sppasFuzzyPoint((10, 20), radius)
+            result.set_z(z)
+            return result
+
+        for p1, p2, expected in ((create(5), create(5), True),
+                                 (create(5), create(5, 0), True),
+                                 (create(5), create(6), False),
+                                 (create(5, 1), create(6), True),
+                                 (create(5, 1), create(7, 1), True),
+                                 (create(5, 1), create(8, 1), False),
+                                 (create(0), create(None), False),
+                                 (create(0, 10), create(None, 10), False)):
+            self.assertEqual(expected, p1 == p2)
+            self.assertEqual(expected, p2 == p1)
+            self.assertEqual(expected, p1 == str(p2))
+        self.assertTrue(create(5) == (10, 20, 5, 0))
+        self.assertFalse(create(5) == (10, 20, 6, 0))
+        self.assertFalse(create(5) == (10, 20))
+        self.assertEqual(hash(create(5)), hash(create(5)))
+
+        # x and y are still compared
+        other = sppasFuzzyPoint((11, 20))
+        other.set_z(5)
+        self.assertFalse(create(5) == other)
+
 # ---------------------------------------------------------------------------
 
 
@@ -515,6 +588,25 @@ class TestTag(unittest.TestCase):
         text2 = sppasTag("\n")
         self.assertEqual(text1, text2)
         self.assertTrue(text1 == text2)
+
+    # -----------------------------------------------------------------------
+
+    def test_point_with_z(self):
+        """A tag can represent a point with a z."""
+        point = sppasFuzzyPoint((1, 2), 3)
+        point.set_z(7)
+        for content in (point, (1, 2, 7, 3), "(1,2,7,3)"):
+            tag = sppasTag(content, tag_type="point")
+            for t in (tag, tag.copy()):
+                self.assertEqual("(1,2,7,3)", t.get_content())
+                self.assertEqual((1, 2), t.get_typed_content().get_midpoint())
+                self.assertEqual(7, t.get_typed_content().get_z())
+                self.assertEqual(3, t.get_typed_content().get_radius())
+
+        # three values are still x, y and the radius
+        self.assertIsNone(sppasTag((1, 2, 3), tag_type="point").get_typed_content().get_z())
+        with self.assertRaises(AnnDataTypeError):
+            sppasTag((1, 2, 7, 3, 4), tag_type="point")
 
     # -----------------------------------------------------------------------
 

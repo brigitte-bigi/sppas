@@ -304,3 +304,27 @@ class TestXRA(unittest.TestCase):
         self.assertEqual(labels, read_labels)
         self.assertEqual([None, None, "k1"], [label.get_key() for label in read_labels])
         self.assertEqual("int", xra2[0].get_labels_type())
+
+    # -----------------------------------------------------------------------
+
+    def test_point_with_z(self):
+        """XRA 1.6: the z coordinate of a point is written, then read."""
+        contents = ("(10,20)", "(10,20,3)", "(10,20,0,0)", "(10,20,-7,3)")
+        xra = sppasXRA()
+        tier = xra.create_tier("tier")
+        tier.create_annotation(sppasLocation(sppasPoint(1)),
+                               [sppasLabel(sppasTag(content, tag_type="point")) for content in contents])
+        filename = os.path.join(TEMP, "point_with_z.xra")
+        xra.write(filename)
+        with open(filename, "r", encoding="utf-8") as fd:
+            text = fd.read()
+        self.assertIn('format="1.6"', text)
+        for content in contents:
+            self.assertIn(">{:s}</Tag>".format(content), text)
+
+        xra2 = sppasXRA()
+        xra2.read(filename)
+        points = [label.get_best().get_typed_content() for label in xra2[0][0].get_labels()]
+        self.assertEqual([None, None, 0, -7], [point.get_z() for point in points])
+        self.assertEqual([None, 3, 0, 3], [point.get_radius() for point in points])
+        self.assertEqual([(10, 20)] * 4, [point.get_midpoint() for point in points])

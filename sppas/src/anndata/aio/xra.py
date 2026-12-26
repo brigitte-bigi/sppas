@@ -189,7 +189,8 @@ class sppasXRA(sppasBaseIO):
         self._accept_overlaps = True
 
         # 1.4 -> 1.5: support of sppasTag() of type "point" and "rect"
-        self.__format = "1.5"
+        # 1.5 -> 1.6: support of the z coordinate of a "point": "(x,y,z,r)"
+        self.__format = "1.6"
 
     # -----------------------------------------------------------------------
 
