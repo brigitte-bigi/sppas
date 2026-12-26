@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,6 +42,7 @@
 import unittest
 
 from sppas.src.anndata.anndataexc import TrsAddError
+from sppas.src.anndata.anndataexc import TrsRemoveError
 from sppas.src.anndata.anndataexc import HierarchyAssociationError
 
 from sppas.src.anndata.ann.annlocation import sppasLocation
@@ -445,3 +446,59 @@ class TestTranscription(unittest.TestCase):
             parent.remove(a.get_lowest_localization(), a.get_highest_localization())
         with self.assertRaises(HierarchyAssociationError):
             child.remove(1, 3)
+
+    # -----------------------------------------------------------------------
+
+    def test_tiers_with_same_annotations(self):
+        """Two tiers with the same annotations are two different tiers."""
+        trs = sppasTranscription("trs")
+        trs.create_tier("a")
+        tier_b = trs.create_tier("b")
+        self.assertEqual(1, trs.get_tier_index("b"))
+        self.assertTrue(tier_b in trs)
+        self.assertTrue(tier_b.copy() in trs)
+        self.assertIs(tier_b, trs.pop(trs.get_tier_index("b")))
+        self.assertEqual(["a"], [tier.get_name() for tier in trs])
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_missing(self):
+        trs = sppasTranscription("trs")
+        with self.assertRaises(TrsRemoveError):
+            trs.remove_media(sppasMedia("audio.wav"))
+        with self.assertRaises(TrsRemoveError):
+            trs.remove_ctrl_vocab(sppasCtrlVocab("vocab"))
+
+    # -----------------------------------------------------------------------
+
+    def test_set_tier_index(self):
+        """No tier is lost if the index is not valid."""
+        trs = sppasTranscription("trs")
+        tiers = [trs.create_tier(name) for name in ("a", "b", "c")]
+        for index in ("1", None, 1.5):
+            with self.assertRaises(IndexError):
+                trs.set_tier_index_id(tiers[1].get_id(), index)
+            with self.assertRaises(IndexError):
+                trs.set_tier_index("b", index)
+            self.assertEqual(["a", "b", "c"], [tier.get_name() for tier in trs])
+        trs.set_tier_index_id(tiers[2].get_id(), 0)
+        trs.set_tier_index("a", 2)
+        self.assertEqual(["c", "b", "a"], [tier.get_name() for tier in trs])
+
+    # -----------------------------------------------------------------------
+
+    def test_max_loc_nested(self):
+        """The last annotation is inside the first one."""
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier("tier")
+        for begin, end in ((0, 10), (2, 5)):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))))
+        self.assertEqual(10, trs.get_max_loc().get_midpoint())
+        self.assertEqual(0, trs.get_min_loc().get_midpoint())
+
+        # the last annotation is shorter than the radius
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier("tier")
+        for begin, end in ((0., 1.), (1., 1.03)):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin, 0.01), sppasPoint(end, 0.04))))
+        self.assertEqual(1.03, trs.get_max_loc().get_midpoint())

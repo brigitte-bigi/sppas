@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -235,7 +235,7 @@ class sppasHierarchy(sppasMetaData):
                                            parent.get_name())
 
         # A tier can't be its own child/parent
-        if parent_tier == child_tier:
+        if parent_tier is child_tier:
             raise HierarchyChildTierError(child_tier.get_name())
 
         # Check for TimeAlignment
@@ -255,9 +255,10 @@ class sppasHierarchy(sppasMetaData):
             uncles = self.get_children(ancestor)
             family.extend(uncles)
         family.extend(ancestors)
-        if child_tier in family:
-            raise HierarchyAncestorTierError(child_tier.get_name(),
-                                             parent_tier.get_name())
+        for relative in family:
+            if relative is child_tier:
+                raise HierarchyAncestorTierError(child_tier.get_name(),
+                                                 parent_tier.get_name())
 
     # -----------------------------------------------------------------------
     # Setters

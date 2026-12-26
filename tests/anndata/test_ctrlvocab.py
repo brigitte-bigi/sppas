@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -118,3 +118,27 @@ class TestCtrlVocab(unittest.TestCase):
         self.assertFalse(voc.remove(sppasTag("example")))
         with self.assertRaises(AnnDataTypeError):
             voc.remove("definition")
+
+    # -----------------------------------------------------------------------
+
+    def test_fuzzy_tags(self):
+        """An entry is found with a tag which is equal but not identical."""
+        for tag_type, content, near in (("point", (0, 0, 5), (1, 1, 5)),
+                                        ("rect", (0, 0, 10, 10, 1), (1, 1, 10, 10, 1))):
+            voc = sppasCtrlVocab("fuzzy")
+            voc.add(sppasTag(content, tag_type), "description")
+            tag = sppasTag(near, tag_type)
+            self.assertTrue(voc.contains(tag))
+            self.assertEqual("description", voc.get_tag_description(tag))
+            voc.set_tag_description(tag, "other")
+            self.assertEqual(1, len(voc))
+            self.assertEqual("other", voc.get_tag_description(sppasTag(content, tag_type)))
+            self.assertTrue(voc.remove(tag))
+            self.assertEqual(0, len(voc))
+
+        # the same content is searched at first
+        voc = sppasCtrlVocab("points")
+        voc.add(sppasTag((0, 0, 5), "point"), "first")
+        voc.add(sppasTag((12, 0, 5), "point"), "second")
+        voc.add(sppasTag((30, 0, 20), "point"), "third")
+        self.assertEqual("second", voc.get_tag_description(sppasTag((12, 0, 5), "point")))

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -108,7 +108,7 @@ class sppasCtrlVocab(sppasMetaData):
         if self.contains(tag) is False:
             raise CtrlVocabContainsError(tag)
 
-        return self.__entries[tag]
+        return self.__entries[self.__get_entry(tag)]
 
     # ------------------------------------------------------------------------
 
@@ -135,12 +135,7 @@ class sppasCtrlVocab(sppasMetaData):
         if isinstance(tag, sppasTag) is False:
             raise AnnDataTypeError(tag, "sppasTag")
 
-        for entry in self.__entries:
-            if tag == entry:
-                # compare the content and the type...
-                return True
-
-        return False
+        return self.__get_entry(tag) is not None
 
     # -----------------------------------------------------------------------
 
@@ -195,7 +190,7 @@ class sppasCtrlVocab(sppasMetaData):
         if self.contains(tag) is False:
             return False
 
-        del self.__entries[tag]
+        del self.__entries[self.__get_entry(tag)]
         return True
 
     # ------------------------------------------------------------------------
@@ -212,7 +207,29 @@ class sppasCtrlVocab(sppasMetaData):
             raise CtrlVocabContainsError(tag)
 
         su = sppasUnicode(description)
-        self.__entries[tag] = su.to_strip()
+        self.__entries[self.__get_entry(tag)] = su.to_strip()
+
+    # -----------------------------------------------------------------------
+
+    def __get_entry(self, tag):
+        """Return the tag of the vocabulary which is equal to the given one.
+
+        Two fuzzy points or two fuzzy rects can be equal with different
+        contents: the entry with the same content is searched at first.
+
+        :param tag: (sppasTag)
+        :returns: (sppasTag) None if the tag is not in the vocabulary
+
+        """
+        if tag in self.__entries:
+            return tag
+
+        for entry in self.__entries:
+            if tag == entry:
+                # compare the content and the type...
+                return entry
+
+        return None
 
     # -----------------------------------------------------------------------
     # Overloads

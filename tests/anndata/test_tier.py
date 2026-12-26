@@ -1178,3 +1178,151 @@ class TestTier(unittest.TestCase):
                 self.assertEqual(1, len(tier))
                 self.assertEqual(3., tier[0].get_location().get_best().get_interval(0).get_end().get_midpoint())
                 self.assertEqual(9., tier[0].get_location().get_best().get_end().get_midpoint())
+
+# ---------------------------------------------------------------------------
+
+
+class TestTierCorrections(unittest.TestCase):
+    """Order, search and modifications of the annotations of a tier."""
+
+    @staticmethod
+    def create_tier(*bounds):
+        """Return a tier with the given intervals, or points if numbers."""
+        tier = sppasTier("tier")
+        for value in bounds:
+            if isinstance(value, tuple):
+                localization = sppasInterval(sppasPoint(value[0]), sppasPoint(value[1]))
+            else:
+                localization = sppasPoint(value)
+            tier.add(sppasAnnotation(sppasLocation(localization)))
+        return tier
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def bounds(tier):
+        """Return the midpoints of the bounds of the annotations."""
+        return [(ann.get_lowest_localization().get_midpoint(),
+                 ann.get_highest_localization().get_midpoint()) for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def test_add_points_any_order(self):
+        """The points are sorted, whatever the order they are added."""
+        for points in ((1., 2., 3., 4., 2.5), (1., 2., 3., 0.5), (3., 2., 1.), (2., 3., 1., 4.)):
+            tier = self.create_tier(*points)
+            self.assertEqual(sorted(points), tier.get_midpoint_points())
+            for i, point in enumerate(sorted(points)):
+                self.assertEqual(i, tier.index(sppasPoint(point)))
+
+        # the returned value is the index of the new annotation
+        tier = self.create_tier(1., 2., 3.)
+        self.assertEqual(1, tier.add(sppasAnnotation(sppasLocation(sppasPoint(1.5)))))
+        self.assertEqual(4, tier.add(sppasAnnotation(sppasLocation(sppasPoint(9.)))))
+        with self.assertRaises(TierAddError):
+            tier.add(sppasAnnotation(sppasLocation(sppasPoint(2.))))
+
+        # with a radius, two points can overlap
+        tier = sppasTier("radius")
+        for point in (1., 2., 3., 1.95):
+            tier.add(sppasAnnotation(sppasLocation(sppasPoint(point, 0.1))))
+        self.assertEqual([1., 1.95, 2., 3.], tier.get_midpoint_points())
+
+    # -----------------------------------------------------------------------
+
+    def test_search_nested(self):
+        """An annotation can be inside another one."""
+        tier = self.create_tier((0, 10), (2, 5), (3, 4), (12, 15))
+        self.assertEqual([0, 1, 2, 3], [tier.get_annotation_index(ann) for ann in tier])
+        self.assertEqual([0, 1, 2, 3], [tier.rindex(sppasPoint(end)) for end in (10, 5, 4, 15)])
+        self.assertEqual(-1, tier.rindex(sppasPoint(6)))
+        self.assertEqual([0], tier.find(sppasPoint(6), sppasPoint(8), indexes=True))
+        self.assertEqual([0, 1], tier.find(sppasPoint(4), sppasPoint(8), indexes=True))
+        self.assertEqual([0, 1, 2], tier.find(sppasPoint(4), sppasPoint(8), indexes=True, radius_overlaps=True))
+        self.assertEqual([1, 2], tier.find(sppasPoint(2), sppasPoint(9), overlaps=False, indexes=True))
+
+        # the last annotation is inside the first one
+        tier = self.create_tier((1, 7), (3, 5))
+        self.assertEqual([0], tier.find(sppasPoint(6), sppasPoint(8), indexes=True))
+        self.assertEqual([0, 1], tier.find(None, None, indexes=True))
+        self.assertEqual([], tier.find(sppasPoint(8), sppasPoint(9), indexes=True))
+
+        # a moment must be a point
+        with self.assertRaises(TypeError):
+            tier.find("x", sppasPoint(0))
+
+    # -----------------------------------------------------------------------
+
+    def test_merge_nested(self):
+        """The end is the highest one."""
+        for idx, direction in ((0, 1), (1, -1)):
+            tier = self.create_tier((0, 10), (2, 5))
+            self.assertTrue(tier.merge(idx, direction))
+            self.assertEqual([(0, 10)], self.bounds(tier))
+
+        # there's nothing after the last annotation, nor before the first one
+        for bounds in (((1, 2), (3, 4), (5, 6)), ((0, 10), (2, 5)), ((0, 1),)):
+            tier = self.create_tier(*bounds)
+            with self.assertRaises(AnnDataIndexError):
+                tier.merge(-1, 1)
+            with self.assertRaises(IndexError):
+                tier.merge(-len(bounds), -1)
+            self.assertEqual(list(bounds), self.bounds(tier))
+
+        # a valid negative index
+        tier = self.create_tier((1, 2), (3, 4), (5, 6))
+        self.assertTrue(tier.merge(-1, -1))
+        self.assertEqual([(1, 2), (3, 6)], self.bounds(tier))
+
+    # -----------------------------------------------------------------------
+
+    def test_near_any_moment(self):
+        """The nearest annotation in the 3 directions."""
+        tier = self.create_tier((2, 4), (4, 7))
+        self.assertEqual([-1, 1, 1], [tier.near(sppasPoint(7), d) for d in (1, 0, -1)])
+        tier = self.create_tier((0, 1), (2, 3), (3, 4), (6, 7))
+        self.assertEqual([3, 2, 2], [tier.near(sppasPoint(4), d) for d in (1, 0, -1)])
+        self.assertEqual([3, 2, 2], [tier.near(sppasPoint(5), d) for d in (1, 0, -1)])
+        self.assertEqual([-1, 3, 3], [tier.near(sppasPoint(9), d) for d in (1, 0, -1)])
+        self.assertEqual([1, 0, 0], [tier.near(sppasPoint(1), d) for d in (1, 0, -1)])
+        # points
+        tier = self.create_tier(0, 1, 7)
+        self.assertEqual([2, 1, 1], [tier.near(sppasPoint(3), d) for d in (1, 0, -1)])
+        self.assertEqual([2, 2, 1], [tier.near(sppasPoint(6), d) for d in (1, 0, -1)])
+        self.assertEqual([0, 0, -1], [tier.near(sppasPoint(-1), d) for d in (1, 0, -1)])
+        # nested
+        tier = self.create_tier((0, 8), (1, 3), (12, 13))
+        self.assertEqual([2, 0, 0], [tier.near(sppasPoint(9), d) for d in (1, 0, -1)])
+        self.assertEqual([2, 0, 1], [tier.near(sppasPoint(6), d) for d in (1, 0, -1)])
+
+    # -----------------------------------------------------------------------
+
+    def test_create_before_first(self):
+        """The type of the begin is the one of the times, not of the labels."""
+        for begin, end, zero in ((1, 2, 0), (1., 2., 0.)):
+            for tag in (sppasTag("a"), sppasTag(3, "int"), sppasTag(3., "float"), None):
+                tier = sppasTier("tier")
+                location = sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end)))
+                tier.create_annotation(location, [sppasLabel(tag)])
+                ann = tier.create_annotation_before(0)
+                self.assertIs(tier[0], ann)
+                self.assertEqual([(zero, begin), (begin, end)], self.bounds(tier))
+                self.assertIs(type(zero), type(ann.get_lowest_localization().get_midpoint()))
+
+    # -----------------------------------------------------------------------
+
+    def test_types_of_labels(self):
+        """All the labels of a tier have the same type."""
+        tags = (sppasTag("a"), sppasTag(1, "int"), sppasTag(1., "float"), sppasTag(True, "bool"),
+                sppasTag((1, 2), "point"), sppasTag((1, 2, 3, 4), "rect"))
+        for first in tags:
+            for second in tags:
+                tier = self.create_tier((0, 1), (1, 2))
+                tier[0].set_labels([sppasLabel(first)])
+                if first.get_type() == second.get_type():
+                    tier[1].set_labels([sppasLabel(second)])
+                    self.assertTrue(tier[1].is_labelled())
+                else:
+                    with self.assertRaises(AnnDataTypeError):
+                        tier[1].set_labels([sppasLabel(second)])
+                    self.assertFalse(tier[1].is_labelled())

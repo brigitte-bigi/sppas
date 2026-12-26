@@ -292,7 +292,7 @@ class sppasTier(sppasMetaData):
             raise AnnDataIndexError(idx)
 
         if idx == 0:
-            if self.is_int():
+            if ann.get_lowest_localization().is_int():
                 begin = sppasPoint(0)
             else:
                 begin = sppasPoint(0.)
@@ -374,47 +374,7 @@ class sppasTier(sppasMetaData):
 
         """
         self.validate_annotation(annotation)
-        try:
-            self.append(annotation)
-        except Exception:
-
-            if annotation.location_is_point():
-                index = self.index(annotation.get_lowest_localization())
-                if index != -1:
-                    if self.__ann[index].get_lowest_localization().get_midpoint() == \
-                            annotation.get_lowest_localization().get_midpoint():
-                        raise TierAddError(index)
-                    self.__ann.insert(index + 1, annotation)
-                    return index + 1
-                else:
-                    index = self.near(annotation.get_lowest_localization(), direction=-1)
-                    self.__ann.insert(index, annotation)
-                    return index
-
-            else:
-                index = self.mindex(annotation.get_lowest_localization(), bound=0)
-
-                # We go further to look at the next localizations until the begin is smaller.
-                while index + 1 < len(self.__ann) and \
-                        self.__ann[index + 1].get_lowest_localization() < annotation.get_lowest_localization():
-                    index += 1
-                # We go further to look at the next localizations until the end is smaller.
-                while index + 1 < len(self.__ann) and \
-                        self.__ann[index + 1].get_lowest_localization() == annotation.get_lowest_localization() and \
-                        self.__ann[index + 1].get_highest_localization() < annotation.get_highest_localization():
-                    index += 1
-
-                if self.__ann[index].get_location() == annotation.get_location():
-                    raise TierAddError(index)
-
-                if index+1 < len(self.__ann):
-                    if self.__ann[index+1].get_location() == annotation.get_location():
-                        raise TierAddError(index+1)
-
-                self.__ann.insert(index + 1, annotation)
-                return index + 1
-
-        return len(self.__ann) - 1
+        return self.__insert(annotation)
 
     # -----------------------------------------------------------------------
 
@@ -424,28 +384,28 @@ class sppasTier(sppasMetaData):
         :param begin: (sppasPoint)
         :param end: (sppasPoint)
         :param overlaps: (bool)
+        No annotation is removed if it invalidates the hierarchy.
+
         :returns: the number of removed annotations
-        :raises: HierarchyContainsError
+        :raises: HierarchyAlignmentError, HierarchyAssociationError
 
         """
         if end < begin:
             raise IntervalBoundsError(begin, end)
 
-        annotations = self.find(begin, end, overlaps)
+        indexes = self.find(begin, end, overlaps, indexes=True)
 
-        copied_anns = list()
-        for a in reversed(annotations):
-            copied_anns.append(a.copy())
-            self.__ann.remove(a)
+        previous_anns = list(self.__ann)
+        for i in reversed(indexes):
+            self.__ann.pop(i)
 
-        if self.__parent is not None:
-            try:
-                self.validate()
-            except:
-                for a in copied_anns:
-                    self.add(a)
+        try:
+            self.validate()
+        except Exception:
+            self.__ann = previous_anns
+            raise
 
-        return len(copied_anns)
+        return len(indexes)
 
     # -----------------------------------------------------------------------
 
@@ -455,23 +415,24 @@ class sppasTier(sppasMetaData):
         If no index is specified, pop() removes
         and returns the last annotation in the tier.
 
+        The annotation is not removed if it invalidates the hierarchy.
+
         :param index: (int) Index of the annotation to remove.
-        :raises: HierarchyContainsError
+        :raises: AnnDataIndexError, HierarchyAlignmentError, \
+        HierarchyAssociationError
 
         """
+        previous_anns = list(self.__ann)
         try:
-            ann = self.__ann[index]
-            copied_ann = ann.copy()
+            self.__ann.pop(index)
         except IndexError:
             raise AnnDataIndexError(index)
 
-        self.__ann.pop(index)
-        if self.__parent is not None:
-            try:
-                self.validate()
-            except:
-                self.__ann.insert(index, copied_ann)
-                raise
+        try:
+            self.validate()
+        except Exception:
+            self.__ann = previous_anns
+            raise
 
     # -----------------------------------------------------------------------
 
@@ -484,12 +445,12 @@ class sppasTier(sppasMetaData):
 
         """
         nb = 0
-        for a in reversed(self.__ann):
-            if a.is_labelled() is False:
+        for i in reversed(range(len(self.__ann))):
+            if self.__ann[i].is_labelled() is False:
                 try:
-                    self.__ann.remove(a)
+                    self.pop(i)
                     nb += 1
-                except:
+                except ValueError:
                     # we should write a message to logging
                     pass
         return nb
@@ -537,15 +498,21 @@ class sppasTier(sppasMetaData):
             cut_point = localization.middle()
         else:
             cut_point = from_time
+        previous_anns = list(self.__ann)
         try:
             localization.set_end(cut_point)
-            self.validate()
 
             # Create the - next - new annotation and return it
             if to_time is not None:
                 cut_point = to_time
-            new_ann = self.create_annotation(sppasLocation(sppasInterval(cut_point.copy(), end)))
-        except:
+            new_ann = sppasAnnotation(sppasLocation(sppasInterval(cut_point.copy(), end)))
+
+            # The hierarchy can be validated only with both annotations
+            self.__insert(new_ann)
+            self.validate()
+            self.validate_annotation(new_ann)
+        except Exception:
+            self.__ann = previous_anns
             localization.set_end(end)
             raise
 
@@ -591,6 +558,10 @@ class sppasTier(sppasMetaData):
             merge_idx = idx - 1
         merge_ann = self.__ann[merge_idx]
 
+        # The annotation at index 0 is not the next one of the last annotation
+        if direction > 0 and merge_idx == 0:
+            raise AnnDataIndexError(idx)
+
         merge_labels = [l.copy() for l in merge_ann.get_labels()]
         merge_loc = merge_ann.get_location().get_best()
 
@@ -600,11 +571,15 @@ class sppasTier(sppasMetaData):
         labels = self.__ann[idx].get_labels()
 
         try:
-            # Modify the localization at idx
+            # Modify the localization at idx. The end is the highest one: an
+            # annotation can be inside the other one.
             if direction > 0:
-                localization.set_end(merge_loc.get_end())
+                if merge_loc.get_end() >= localization.get_end():
+                    localization.set_end(merge_loc.get_end())
                 new_labels = labels + merge_labels
             else:
+                if merge_loc.get_end() > localization.get_end():
+                    localization.set_end(merge_loc.get_end())
                 localization.set_begin(merge_loc.get_begin())
                 new_labels = merge_labels + labels
             # will raise an exception is modifs imply to brake hierarchy
@@ -770,9 +745,11 @@ class sppasTier(sppasMetaData):
         if begin is None:
             begin = self.get_first_point()
         if end is None:
-            end = self.get_last_point()
+            end = self.__get_highest_point()
         # Out of interval!
-        if begin > self.get_last_point() or end < self.get_first_point():
+        if begin > self.get_last_point() and begin > self.__get_highest_point():
+            return []
+        if end < self.get_first_point():
             return []
 
         annotations = list()
@@ -964,32 +941,13 @@ class sppasTier(sppasMetaData):
         if self.is_point() is True:
             return -1
 
-        lo = 0
-        hi = len(self.__ann)
-        mid = (lo + hi) // 2
-        found = False
-        while lo < hi:
-            mid = (lo + hi) // 2
-            a = self.__ann[mid]
-            if moment < a.get_highest_localization():
-                hi = mid
-            elif moment > a.get_highest_localization():
-                lo = mid + 1
-            else:
-                found = True
-                break
+        # An annotation can be inside another one: the highest localizations
+        # are not sorted. We go back to look at the previous localizations.
+        for i in reversed(range(self.__nb_starting_before(moment))):
+            if self.__ann[i].get_highest_localization() == moment:
+                return i
 
-        if found is False:
-            return -1
-        if mid == len(self.__ann) - 1:
-            return mid
-
-        # We go further to look at the next localizations until they are different.
-        while mid+1 < len(self.__ann) and \
-                self.__ann[mid+1].get_highest_localization() == moment:
-            mid += 1
-
-        return mid
+        return -1
 
     # -----------------------------------------------------------------------
 
@@ -1035,47 +993,36 @@ class sppasTier(sppasMetaData):
         if len(self.__ann) == 1:
             return 0
 
-        index = self.__find(moment, radius_overlaps=False, closest=True)
-        if index == -1:
-            return -1
-        a = self.__ann[index]
-
         # forward
         if direction == 1:
-            if moment <= a.get_lowest_localization():
-                return index
-            if index + 1 < len(self.__ann):
-                return index + 1
-            return -1
+            return self.__find_after(moment)
 
         # backward
-        elif direction == -1:
-            if moment >= a.get_highest_localization():
-                return index
-            if index-1 >= 0:
-                return index-1
-            return -1
+        if direction == -1:
+            return self.__find_before(moment)
 
         # direction == 0 (select the nearest)
 
         # if time is during an annotation
-        a = self.__ann[index]
-        if a.get_lowest_localization() <= moment <= a.get_highest_localization():
+        index = self.__find(moment)
+        if index != -1:
             return index
 
-        # then, the nearest is either the current or the next annotation
-        _next = index + 1
-        if _next >= len(self.__ann):
-            # no next
-            return index
+        # then, the nearest is either the previous or the next annotation
+        _prev = self.__find_before(moment)
+        _next = self.__find_after(moment)
+        if _prev == -1:
+            return _next
+        if _next == -1:
+            return _prev
 
         time = moment.get_midpoint()
-        prev_time = self.__ann[index].get_highest_localization().get_midpoint()
+        prev_time = self.__ann[_prev].get_highest_localization().get_midpoint()
         next_time = self.__ann[_next].get_lowest_localization().get_midpoint()
         if abs(time - prev_time) > abs(next_time - time):
             return _next
 
-        return index
+        return _prev
 
     # -----------------------------------------------------------------------
     # Labels
@@ -1234,7 +1181,7 @@ class sppasTier(sppasMetaData):
                     raise CtrlVocabContainsError(tag)
 
         # in this tier, no typed tag is already assigned.
-        if (self.is_bool() or self.is_float() or self.is_int() or self.is_string()) is False:
+        if self.get_labels_type() == "":
             return
 
         # check if the current label has the same tag type than
@@ -1507,96 +1454,177 @@ class sppasTier(sppasMetaData):
 
         :param x: (sppasPoint)
         :param radius_overlaps: (bool)
-        :param closest: (bool) return the closest if there's no annotation on x
+        :param closest: (bool) return the last annotation starting before x, \
+        or the first annotation, if there's no annotation on x
         :return: (int) -1 if not found and closest is False.
 
         """
-        # No annotations in the tier
-        if len(self.__ann) == 0:
-            return -1
-        # x is before the first one
-        if x < self.__ann[0].get_highest_localization():
-            if closest is False:
-                return -1
-            return 0
-        # x is after the last one
-        if x > self.__ann[-1].get_highest_localization():
-            if closest is False:
-                return -1
-            return len(self.__ann) - 1
-        # Only one annotation in the tier
-        if len(self.__ann) == 1:
-            if closest is True:
-                return 0
-            if self.__ann[0].get_lowest_localization() <= x < self.__ann[0].get_highest_localization():
-                return 0
-            return -1
+        # The annotations which can contain x are not starting after it
+        nb = self.__nb_starting_before(x)
 
-        # More than one annotation in the tier.
-        is_point = self.is_point()
-        lo = 0
-        hi = len(self.__ann)  # - 1
-        mid = int(float(lo + hi) / 2.)
-
-        # Dichotomy search for the ann idx.
-        found = False
-        while found is False and lo < hi:
-            mid = int(float(lo + hi) / 2.)
-            a = self.__ann[mid]
-            if is_point is True:
-                p = a.get_location().get_best()
-                if p == x:
-                    found = True
-                elif x < p:
-                    hi = mid
-                else:
-                    lo = mid + 1
-            else:  # Interval or Disjoint
-                b = a.get_lowest_localization()
-                e = a.get_highest_localization()
-                # SPPAS 4.12
-                # if b <= x < e:
-                #     return mid
-                # later versions:
-                if radius_overlaps is False:
-                    if b.get_midpoint() <= x < e.get_midpoint():
-                        found = True
-                else:
-                    if b <= x <= e:
-                        found = True
-
-                if found is False:
-                    if x <= e:
-                        hi = mid
-                    else:
-                        lo = mid + 1
-
-        if found is True:
-            # The dichotomy search returns randomly an annotation which contains x.
-            # The expected result is the first one. So, store all matching ann
-            # indexes in a list then get the right one.
-            tmp_annotations = list()
-            tmp_annotations.append(mid)
-            i = mid
-            # Go backward into the list of anns, from mid.
-            for ann in reversed(self.__ann[:mid]):
-                i = i - 1
-                b = ann.get_lowest_localization()
-                e = ann.get_highest_localization()
-                if radius_overlaps is False:
-                    if b < x < e:
-                        tmp_annotations.append(i)
-                else:
-                    if b <= x <= e:
-                        tmp_annotations.append(i)
-                if b > x:
+        if self.is_point() is True:
+            for i in reversed(range(nb)):
+                if self.__ann[i].get_lowest_localization() < x:
                     break
-            return tmp_annotations[-1]
+                nb = i
+            if nb < len(self.__ann) and self.__ann[nb].get_lowest_localization() == x:
+                return nb
 
-        # No annotation found.
+        else:
+            for i in range(nb):
+                e = self.__ann[i].get_highest_localization()
+                if radius_overlaps is True:
+                    if x <= e:
+                        return i
+                elif x < e.get_midpoint():
+                    if self.__ann[i].get_lowest_localization().get_midpoint() <= x:
+                        return i
+
         if closest is False:
             return -1
-        return mid
+        return max(0, nb - 1)
+
+    # -----------------------------------------------------------------------
+
+    def __get_highest_point(self):
+        """Return the highest end of the annotations of a tier not empty.
+
+        An annotation can be inside another one: the last annotation is not
+        always the one with the highest end.
+
+        :return: (sppasPoint)
+
+        """
+        highest = self.get_last_point()
+        for ann in self.__ann:
+            if ann.get_highest_localization().get_midpoint() > highest.get_midpoint():
+                highest = ann.get_highest_localization()
+
+        return highest
+
+    # -----------------------------------------------------------------------
+
+    def __nb_starting_before(self, moment):
+        """Return the number of annotations starting before or at a moment.
+
+        :param moment: (sppasPoint)
+        :return: (int)
+
+        """
+        lo = 0
+        hi = len(self.__ann)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if self.__ann[mid].get_lowest_localization() > moment:
+                hi = mid
+            else:
+                lo = mid + 1
+
+        return lo
+
+    # -----------------------------------------------------------------------
+
+    def __find_after(self, moment):
+        """Return the index of the 1st annotation starting after a moment.
+
+        :param moment: (sppasPoint)
+        :return: (int) The annotation can start at the moment. -1 if none.
+
+        """
+        lo = 0
+        hi = len(self.__ann)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if self.__ann[mid].get_lowest_localization() < moment:
+                lo = mid + 1
+            else:
+                hi = mid
+
+        if lo == len(self.__ann):
+            return -1
+        return lo
+
+    # -----------------------------------------------------------------------
+
+    def __find_before(self, moment):
+        """Return the index of the last annotation ending before a moment.
+
+        :param moment: (sppasPoint)
+        :return: (int) The annotation can end at the moment. -1 if none.
+
+        """
+        nb = self.__nb_starting_before(moment)
+        if self.is_point() is True:
+            return nb - 1
+
+        # An annotation can be inside another one: the last annotation is not
+        # always the one with the highest end.
+        index = -1
+        highest = None
+        for i in reversed(range(nb)):
+            e = self.__ann[i].get_highest_localization()
+            if highest is None or e.get_midpoint() > highest:
+                if e <= moment:
+                    index = i
+                    highest = e.get_midpoint()
+
+        return index
+
+    # -----------------------------------------------------------------------
+
+    def __insert(self, annotation):
+        """Insert an annotation in sorted order, without any validation.
+
+        :param annotation: (sppasAnnotation)
+        :raises: TierAddError
+        :return: (int) the index of the annotation in the tier
+
+        """
+        location = annotation.get_location()
+        begin = annotation.get_lowest_localization()
+        end = annotation.get_highest_localization()
+
+        if annotation.location_is_point():
+            # Two points are at the same place only if their midpoints are the
+            # same: they can overlap, because of their radius.
+            index = 0
+            hi = len(self.__ann)
+            while index < hi:
+                mid = (index + hi) // 2
+                if self.__ann[mid].get_lowest_localization().get_midpoint() > begin.get_midpoint():
+                    hi = mid
+                else:
+                    index = mid + 1
+            if index > 0 and \
+                    self.__ann[index - 1].get_lowest_localization().get_midpoint() == begin.get_midpoint():
+                raise TierAddError(index - 1)
+
+        elif len(self.__ann) == 0 or self.__ann[-1].get_highest_localization() <= begin:
+            index = len(self.__ann)
+
+        else:
+            index = self.mindex(begin, bound=0)
+
+            # We go further to look at the next localizations until the begin is smaller.
+            while index + 1 < len(self.__ann) and \
+                    self.__ann[index + 1].get_lowest_localization() < begin:
+                index += 1
+            # We go further to look at the next localizations until the end is smaller.
+            while index + 1 < len(self.__ann) and \
+                    self.__ann[index + 1].get_lowest_localization() == begin and \
+                    self.__ann[index + 1].get_highest_localization() < end:
+                index += 1
+
+            if self.__ann[index].get_location() == location:
+                raise TierAddError(index)
+
+            if index + 1 < len(self.__ann):
+                if self.__ann[index + 1].get_location() == location:
+                    raise TierAddError(index + 1)
+            index += 1
+
+        self.__ann.insert(index, annotation)
+        return index
 
     # -----------------------------------------------------------------------
 

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -227,7 +227,7 @@ class sppasTranscription(sppasMetaData):
             raise AnnDataTypeError(old_media, "sppasMedia")
 
         if old_media not in self._media:
-            raise TrsRemoveError(old_media.get_filename())
+            raise TrsRemoveError(old_media.get_filename(), self._name)
 
         self._media.remove(old_media)
         for tier in self._tiers:
@@ -408,7 +408,7 @@ class sppasTranscription(sppasMetaData):
             raise AnnDataTypeError(old_ctrl_vocab, "sppasCtrlVocab")
 
         if old_ctrl_vocab not in self._ctrlvocab:
-            raise TrsRemoveError(old_ctrl_vocab.get_name())
+            raise TrsRemoveError(old_ctrl_vocab.get_name(), self._name)
 
         self._ctrlvocab.remove(old_ctrl_vocab)
         for tier in self._tiers:
@@ -446,13 +446,27 @@ class sppasTranscription(sppasMetaData):
         :param child_tier: (Tier) The child tier to be linked to reftier
 
         """
-        if parent_tier not in self._tiers:
+        if self.__is_own_tier(parent_tier) is False:
             raise TrsInvalidTierError(parent_tier.get_name(), self._name)
 
-        if child_tier not in self._tiers:
+        if self.__is_own_tier(child_tier) is False:
             raise TrsInvalidTierError(parent_tier.get_name(), self._name)
 
         self._hierarchy.add_link(link_type, parent_tier, child_tier)
+
+    # -----------------------------------------------------------------------
+
+    def __is_own_tier(self, tier):
+        """Return True if the given instance is one of the tiers.
+
+        :param tier: (sppasTier)
+        :returns: (bool) False for another tier with the same annotations
+
+        """
+        for t in self._tiers:
+            if t is tier:
+                return True
+        return False
 
     # -----------------------------------------------------------------------
 
@@ -482,7 +496,8 @@ class sppasTranscription(sppasMetaData):
                 else:
                     lowest = min([l[0].get_begin() for l in location])
                     highest = max([l[0].get_end() for l in location])
-                anns = parent_tier.find(lowest, highest)
+                # A point can be at the bounds of the annotations of the parent
+                anns = parent_tier.find(lowest, highest, radius_overlaps=location.is_point())
 
                 # Check if all localization are matching,
                 # so without checking the scores.
@@ -498,16 +513,15 @@ class sppasTranscription(sppasMetaData):
                     if point not in points:
                         raise TierHierarchyError(tier.get_name())
 
-        else:
-            # if current tier is a parent
-            for child_tier in self._hierarchy.get_children(tier):
-                link_type = self._hierarchy.get_hierarchy_type(child_tier)
+        # if current tier is a parent -- it can be a child too
+        for child_tier in self._hierarchy.get_children(tier):
+            link_type = self._hierarchy.get_hierarchy_type(child_tier)
 
-                # Ensure the hierarchy is still valid with children
-                if link_type == "TimeAssociation":
-                    sppasHierarchy.validate_time_association(tier, child_tier)
-                elif link_type == "TimeAlignment":
-                    sppasHierarchy.validate_time_alignment(tier, child_tier)
+            # Ensure the hierarchy is still valid with children
+            if link_type == "TimeAssociation":
+                sppasHierarchy.validate_time_association(tier, child_tier)
+            elif link_type == "TimeAlignment":
+                sppasHierarchy.validate_time_alignment(tier, child_tier)
 
     # -----------------------------------------------------------------------
 
@@ -526,14 +540,14 @@ class sppasTranscription(sppasMetaData):
                 sppasHierarchy.validate_time_association(parent_tier, tier)
             if link_type == "TimeAlignment":
                 sppasHierarchy.validate_time_alignment(parent_tier, tier)
-        else:
-            # Given tier is a parent
-            for child_tier in self._hierarchy.get_children(tier):
-                link_type = self._hierarchy.get_hierarchy_type(child_tier)
-                if link_type == "TimeAssociation":
-                    sppasHierarchy.validate_time_association(tier, child_tier)
-                elif link_type == "TimeAlignment":
-                    sppasHierarchy.validate_time_alignment(tier, child_tier)
+
+        # Given tier is a parent -- it can be a child too
+        for child_tier in self._hierarchy.get_children(tier):
+            link_type = self._hierarchy.get_hierarchy_type(child_tier)
+            if link_type == "TimeAssociation":
+                sppasHierarchy.validate_time_association(tier, child_tier)
+            elif link_type == "TimeAlignment":
+                sppasHierarchy.validate_time_alignment(tier, child_tier)
 
     # -----------------------------------------------------------------------
     # Tiers
@@ -632,9 +646,10 @@ class sppasTranscription(sppasMetaData):
         """
         name = sppasUnicode(name).to_strip()
         t = self.find(name, case_sensitive)
-        if t is None:
-            return -1
-        return self._tiers.index(t)
+        for i, tier in enumerate(self._tiers):
+            if tier is t:
+                return i
+        return -1
 
     # -----------------------------------------------------------------------
 
@@ -664,10 +679,12 @@ class sppasTranscription(sppasMetaData):
         if old_index == -1:
             raise IndexError("No tier with identifier {:s}".format(identifier))
 
+        tier = self._tiers.pop(old_index)
         try:
-            self._tiers.insert(new_index, self._tiers.pop(old_index))
-        except:
-            raise IndexError("{:d} is not a valid index for tier {:s}"
+            self._tiers.insert(new_index, tier)
+        except TypeError:
+            self._tiers.insert(old_index, tier)
+            raise IndexError("{!s:s} is not a valid index for tier {:s}"
                              "".format(new_index, identifier))
 
     # -----------------------------------------------------------------------
@@ -687,9 +704,11 @@ class sppasTranscription(sppasMetaData):
         if old_index == -1:
             raise IndexError
 
+        tier = self._tiers.pop(old_index)
         try:
-            self._tiers.insert(new_index, self._tiers.pop(old_index))
-        except:
+            self._tiers.insert(new_index, tier)
+        except TypeError:
+            self._tiers.insert(old_index, tier)
             raise IndexError
 
     # -----------------------------------------------------------------------
@@ -809,11 +828,11 @@ class sppasTranscription(sppasMetaData):
         for tier in self:
             if tier.is_empty():
                 continue
-            last_loc = tier.get_last_point()
-            if last_loc.is_point():
-                last_point = last_loc
-            else:
-                last_point = last_loc.get_end()
+            last_point = tier.get_last_point()
+            # The last annotation can be inside another one
+            for ann in tier:
+                if ann.get_highest_localization().get_midpoint() > last_point.get_midpoint():
+                    last_point = ann.get_highest_localization()
             if max_point is None or last_point > max_point:
                 max_point = last_point
 
