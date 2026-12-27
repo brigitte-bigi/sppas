@@ -49,13 +49,14 @@ from sppas.core.config import cfg
 from sppas.ui import _
 from sppas.ui.swapp.nodes import swappActionButton
 from sppas.ui.swapp.nodes import swappMessageParagraph
-from sppas.ui.swapp.nodes import swappToggleSection
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 
 # ---------------------------------------------------------------------------
 
 
+# Mes réglages
+MSG_SETTINGS = _("My settings")
 # Ce que SPPAS retient d'un lancement à l'autre.
 MSG_PURPOSE = _("The choices SPPAS is remembering from one launch to the next one.")
 
@@ -75,17 +76,12 @@ MSG_ONLINE = _("SPPAS online does not allow the configuration to be customized."
 
 # Ce que SPPAS écrit dans le Journal
 MSG_JOURNAL = _("What SPPAS writes in the Journal")
-# Debug
-MSG_LOG_DEBUG = _("Debug")
-# Information
-MSG_LOG_INFO = _("Info")
-# Avertissement
-MSG_LOG_WARNING = _("Warning")
-# De tout dire à ne signaler que ce qui cloche. Le debug ajoute les messages
-# destinés au développement : utiles dans un message de feedback, encombrants
-# le reste du temps.
-MSG_LOG_SAYS = _("From saying everything to reporting only what goes wrong. Debug adds the messages meant for "
-                 "the development: useful in a feedback message, cluttering the rest of the time.")
+# Tout, y compris les messages destinés au développement
+MSG_LOG_DEBUG = _("Everything, including the messages meant for the development")
+# Les informations, les avertissements et les erreurs
+MSG_LOG_INFO = _("The information, the warnings and the errors")
+# Seulement les avertissements et les erreurs
+MSG_LOG_WARNING = _("Only the warnings and the errors")
 
 # Les traitements longs
 MSG_PROCESS = _("The long processes")
@@ -99,8 +95,8 @@ MSG_PROCESS_SAYS = _("If your computer is slow, increase these durations. The th
                      "three times the second one: if the second one is 10 seconds, the third one is at "
                      "least 30 seconds.")
 
-# Ce qui se règle ailleurs
-MSG_ELSEWHERE = _("What is set elsewhere")
+# Autres réglages
+MSG_ELSEWHERE = _("Other settings")
 # L'affichage - couleurs, contraste, taille du texte - se règle dans la barre de chaque page.
 MSG_ACCESSIBILITY = _("The display -- colors, contrast, text size -- is set in the bar of every page.")
 # Les composantes installées se règlent dans l'application Setup.
@@ -170,9 +166,7 @@ class swappConfigurationView(swappBaseView):
     def _populate_head_css(self):
         """Override. No stylesheet of its own.
 
-        The toggle group of Whakerexa is the only component this page shows
-        beyond the shared stylesheets, and its sheet is loaded by the base
-        view.
+        The page shows no component beyond the shared stylesheets.
 
         """
         pass
@@ -202,15 +196,22 @@ class swappConfigurationView(swappBaseView):
         :param enabled: (bool) The configuration can be saved.
 
         """
-        _purpose = HTMLNode(self._htree.body_main.identifier, None, "p", value=MSG_PURPOSE)
-        self._htree.body_main.append_child(_purpose)
+        _settings = TagNode(self._htree.body_main.identifier, None, "section")
+        _settings.set_attribute("id", "configuration_settings")
+        self._htree.body_main.append_child(_settings)
+
+        _title = HTMLNode(_settings.identifier, None, "h2", value=MSG_SETTINGS)
+        _settings.append_child(_title)
+
+        _purpose = HTMLNode(_settings.identifier, None, "p", value=MSG_PURPOSE)
+        _settings.append_child(_purpose)
 
         # The form posts to the page itself, query string included, so the
         # accessibility parameters of Whakerexa are preserved.
-        _form = TagNode(self._htree.body_main.identifier, None, "form")
+        _form = TagNode(_settings.identifier, None, "form")
         _form.set_attribute("id", "configuration_choices")
         _form.set_attribute("method", "post")
-        self._htree.body_main.append_child(_form)
+        _settings.append_child(_form)
 
         self._append_files_section(_form)
         self._append_journal_section(_form)
@@ -247,33 +248,32 @@ class swappConfigurationView(swappBaseView):
         :param parent: (TagNode) The form of the page
 
         """
-        _fieldset = TagNode(parent.identifier, None, "fieldset")
-        _fieldset.set_attribute("id", "configuration_files")
-        _fieldset.set_attribute("class", "fieldsetsconfig")
-        parent.append_child(_fieldset)
+        _section = TagNode(parent.identifier, None, "section")
+        _section.set_attribute("id", "configuration_files")
+        parent.append_child(_section)
 
-        _legend = HTMLNode(_fieldset.identifier, None, "legend", value=MSG_FILES)
-        _fieldset.append_child(_legend)
+        _title = HTMLNode(_section.identifier, None, "h3", value=MSG_FILES)
+        _section.append_child(_title)
 
         # A control is written beside its label, not inside it: wexa.css
         # hides a control put inside a label, which is how it dresses one
         # as a button.
         ident = "configuration_interoperability"
-        _check = EmptyNode(_fieldset.identifier, ident, "input")
+        _check = EmptyNode(_section.identifier, ident, "input")
         _check.set_attribute("id", ident)
         _check.set_attribute("type", "checkbox")
         _check.set_attribute("name", ident)
         if cfg.interoperability is True:
             _check.set_attribute("checked", None)
-        _fieldset.append_child(_check)
+        _section.append_child(_check)
 
-        _label = HTMLNode(_fieldset.identifier, None, "label", value=MSG_INTEROPERABILITY)
+        _label = HTMLNode(_section.identifier, None, "label", value=MSG_INTEROPERABILITY)
         _label.set_attribute("for", ident)
-        _fieldset.append_child(_label)
+        _section.append_child(_label)
 
-        _says = HTMLNode(_fieldset.identifier, None, "p", value=MSG_INTEROPERABILITY_SAYS)
+        _says = HTMLNode(_section.identifier, None, "p", value=MSG_INTEROPERABILITY_SAYS)
         _says.set_attribute("class", "details")
-        _fieldset.append_child(_says)
+        _section.append_child(_says)
 
     # -----------------------------------------------------------------------
 
@@ -281,37 +281,44 @@ class swappConfigurationView(swappBaseView):
     def _append_journal_section(parent: TagNode, enabled: bool = True):
         """Append the choice weighing on what SPPAS is saying.
 
-        The levels are the ones of the logging system: the normal one is
-        the default of the configuration, the other is the lowest, which
-        lets every message through.
+        The levels are the ones of the logging system. Each one is a
+        threshold: its choice says which messages are written.
 
         :param parent: (TagNode) The form of the page
         :param enabled: (bool) The level can be changed
 
         """
-        _fieldset = TagNode(parent.identifier, None, "fieldset")
-        _fieldset.set_attribute("id", "configuration_journal")
-        _fieldset.set_attribute("class", "fieldsetsconfig")
-        if enabled is False:
-            _fieldset.set_attribute("disabled", None)
-        parent.append_child(_fieldset)
+        _section = TagNode(parent.identifier, None, "section")
+        _section.set_attribute("id", "configuration_journal")
+        _section.set_attribute("role", "radiogroup")
+        _section.set_attribute("aria-labelledby", "configuration_journal_title")
+        parent.append_child(_section)
 
-        _legend = HTMLNode(_fieldset.identifier, None, "legend", value=MSG_JOURNAL)
-        _fieldset.append_child(_legend)
-
-        # The toggle group of Whakerexa: mutually-exclusive choices reading
-        # as one connected control.
-        _group = swappToggleSection(_fieldset.identifier, None, "configuration_log_level", MSG_JOURNAL)
-        _fieldset.append_child(_group)
+        _title = HTMLNode(_section.identifier, None, "h3", value=MSG_JOURNAL)
+        _title.set_attribute("id", "configuration_journal_title")
+        _section.append_child(_title)
 
         current = swappConfigurationView.level_of(cfg.log_level)
         for level, message in zip(swappConfigurationView.LOG_LEVELS,
                                   (MSG_LOG_DEBUG, MSG_LOG_INFO, MSG_LOG_WARNING)):
-            _group.append_choice("configuration_log_" + str(level), str(level), message, checked=(level == current))
+            _line = TagNode(_section.identifier, None, "p")
+            _section.append_child(_line)
 
-        _says = HTMLNode(_fieldset.identifier, None, "p", value=MSG_LOG_SAYS)
-        _says.set_attribute("class", "details")
-        _fieldset.append_child(_says)
+            ident = "configuration_log_" + str(level)
+            _radio = EmptyNode(_line.identifier, ident, "input")
+            _radio.set_attribute("id", ident)
+            _radio.set_attribute("type", "radio")
+            _radio.set_attribute("name", "configuration_log_level")
+            _radio.set_attribute("value", str(level))
+            if level == current:
+                _radio.set_attribute("checked", None)
+            if enabled is False:
+                _radio.set_attribute("disabled", None)
+            _line.append_child(_radio)
+
+            _label = HTMLNode(_line.identifier, None, "label", value=message)
+            _label.set_attribute("for", ident)
+            _line.append_child(_label)
 
     # -----------------------------------------------------------------------
 
@@ -322,18 +329,17 @@ class swappConfigurationView(swappBaseView):
         :param parent: (TagNode) The form of the page
 
         """
-        _fieldset = TagNode(parent.identifier, None, "fieldset")
-        _fieldset.set_attribute("id", "configuration_process")
-        _fieldset.set_attribute("class", "fieldsetsconfig")
-        parent.append_child(_fieldset)
+        _section = TagNode(parent.identifier, None, "section")
+        _section.set_attribute("id", "configuration_process")
+        parent.append_child(_section)
 
-        _legend = HTMLNode(_fieldset.identifier, None, "legend", value=MSG_PROCESS)
-        _fieldset.append_child(_legend)
+        _title = HTMLNode(_section.identifier, None, "h3", value=MSG_PROCESS)
+        _section.append_child(_title)
 
         for ident, message in zip(PROCESS_DURATIONS,
                                   (MSG_PROCESS_QUESTION, MSG_PROCESS_MOMENT, MSG_PROCESS_INTERRUPTED)):
-            _line = TagNode(_fieldset.identifier, None, "p")
-            _fieldset.append_child(_line)
+            _line = TagNode(_section.identifier, None, "p")
+            _section.append_child(_line)
 
             _label = HTMLNode(_line.identifier, None, "label", value=message)
             _label.set_attribute("for", ident)
@@ -349,9 +355,9 @@ class swappConfigurationView(swappBaseView):
             _input.set_attribute("value", str(getattr(swapp_settings, PROCESS_DURATIONS[ident])))
             _line.append_child(_input)
 
-        _says = HTMLNode(_fieldset.identifier, None, "p", value=MSG_PROCESS_SAYS)
+        _says = HTMLNode(_section.identifier, None, "p", value=MSG_PROCESS_SAYS)
         _says.set_attribute("class", "details")
-        _fieldset.append_child(_says)
+        _section.append_child(_says)
 
     # -----------------------------------------------------------------------
 

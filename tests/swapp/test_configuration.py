@@ -47,6 +47,7 @@ from html.parser import HTMLParser
 from sppas.core.config import cfg
 from sppas.core.config import lgs
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
+from sppas.ui.swapp.pages import configuration_view
 from sppas.ui.swapp.pages.configuration_maker import swappConfigurationResponseRecipe
 
 # ---------------------------------------------------------------------------
@@ -58,8 +59,8 @@ SAVE_DEBUG = {"event_bake": "handle_configuration_save",
 # ---------------------------------------------------------------------------
 
 
-class swappFieldsetReader(HTMLParser):
-    """Read the attributes of the fieldsets of a page."""
+class swappSectionReader(HTMLParser):
+    """Read the titles of a page, and the attributes of its fields."""
 
     def __init__(self, page: str):
         """Read the given page.
@@ -67,15 +68,32 @@ class swappFieldsetReader(HTMLParser):
         :param page: (str) The HTML of a page
 
         """
-        super(swappFieldsetReader, self).__init__(convert_charrefs=True)
-        self.fieldsets = dict()
+        super(swappSectionReader, self).__init__(convert_charrefs=True)
+        self.titles = list()
+        self.fields = dict()
+        self.__sections = list()
+        self.__title = ""
         self.feed(page)
         self.close()
 
     def handle_starttag(self, tag, attrs):
         _attributes = dict(attrs)
-        if tag == "fieldset" and "id" in _attributes:
-            self.fieldsets[_attributes["id"]] = _attributes
+        if tag == "section":
+            self.__sections.append(_attributes.get("id", ""))
+        elif tag in ("h2", "h3"):
+            self.__title = tag
+        elif tag == "input" and "id" in _attributes:
+            self.fields[_attributes["id"]] = _attributes
+
+    def handle_endtag(self, tag):
+        if tag == "section":
+            self.__sections.pop()
+        elif tag == self.__title:
+            self.__title = ""
+
+    def handle_data(self, data):
+        if self.__title != "" and len(self.__sections) > 0:
+            self.titles.append((self.__title, tuple(self.__sections), data.strip()))
 
 # ---------------------------------------------------------------------------
 
@@ -87,8 +105,9 @@ class TestLogLevel(unittest.TestCase):
         """The levels of the Journal can be chosen."""
         with mock.patch.object(swapp_settings, "served_locally", True):
             page = swappConfigurationResponseRecipe().bake({})
-        attributes = swappFieldsetReader(page).fieldsets["configuration_journal"]
-        self.assertNotIn("disabled", attributes)
+        fields = swappSectionReader(page).fields
+        for level in ("10", "20", "30"):
+            self.assertNotIn("disabled", fields["configuration_log_" + level])
 
     # -----------------------------------------------------------------------
 
@@ -96,8 +115,27 @@ class TestLogLevel(unittest.TestCase):
         """The levels of the Journal can be chosen: the button which saves is the one disabled."""
         with mock.patch.object(swapp_settings, "served_locally", False):
             page = swappConfigurationResponseRecipe().bake({})
-        attributes = swappFieldsetReader(page).fieldsets["configuration_journal"]
-        self.assertNotIn("disabled", attributes)
+        fields = swappSectionReader(page).fields
+        for level in ("10", "20", "30"):
+            self.assertNotIn("disabled", fields["configuration_log_" + level])
+
+    # -----------------------------------------------------------------------
+
+    def test_the_choice_of_the_level(self):
+        """Each level is a radio button with its own label, and only the current one is checked."""
+        for current in (10, 20, 30):
+            with mock.patch.object(type(cfg), "log_level", current):
+                page = swappConfigurationResponseRecipe().bake({})
+            fields = swappSectionReader(page).fields
+            for level in (10, 20, 30):
+                field = fields["configuration_log_" + str(level)]
+                self.assertEqual("radio", field["type"])
+                self.assertEqual("configuration_log_level", field["name"])
+                self.assertEqual(str(level), field["value"])
+                self.assertEqual(level == current, "checked" in field)
+                self.assertIn('<label for="configuration_log_' + str(level) + '">', page)
+        self.assertIn('role="radiogroup" aria-labelledby="configuration_journal_title"', page)
+        self.assertIn('<h3 id="configuration_journal_title">', page)
 
     # -----------------------------------------------------------------------
 
@@ -129,17 +167,23 @@ class TestLogLevel(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestConfigurationFieldsets(unittest.TestCase):
-    """The fieldsets of the page have the class which gives them their margin."""
+class TestConfigurationSections(unittest.TestCase):
+    """The settings of the user are a section, which holds a section for each family."""
 
-    def test_the_class_of_every_fieldset(self):
-        """Every fieldset of the page has the class fieldsetsconfig."""
+    def test_the_titles_of_the_sections(self):
+        """The settings of the user have a title of level 2, and each family has one of level 3."""
         page = swappConfigurationResponseRecipe().bake({})
-        fieldsets = swappFieldsetReader(page).fieldsets
-        self.assertEqual({"configuration_files", "configuration_journal", "configuration_process"}, set(fieldsets))
-        self.assertEqual(page.count("<fieldset"), len(fieldsets))
-        for ident in fieldsets:
-            self.assertEqual("fieldsetsconfig", fieldsets[ident]["class"])
+        settings = "configuration_settings"
+        expected = [
+            ("h2", (settings,), configuration_view.MSG_SETTINGS),
+            ("h3", (settings, "configuration_files"), configuration_view.MSG_FILES),
+            ("h3", (settings, "configuration_journal"), configuration_view.MSG_JOURNAL),
+            ("h3", (settings, "configuration_process"), configuration_view.MSG_PROCESS),
+            ("h2", ("configuration_elsewhere",), configuration_view.MSG_ELSEWHERE)
+        ]
+        titles = [title for title in swappSectionReader(page).titles if title[1][0].startswith("configuration_")]
+        self.assertEqual(expected, titles)
+        self.assertNotIn("<fieldset", page)
 
 # ---------------------------------------------------------------------------
 
