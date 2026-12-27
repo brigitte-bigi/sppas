@@ -55,15 +55,15 @@ from ..swapp_core.swappsg import swapp_settings
 from ..services.process import swappProcessManager
 
 from .annotate_record import swappAnnotateRecord
-from .annotate_panels import swappActionAnnotatePanel
-from .annotate_panels import swappAnnotationsPanel
-from .annotate_panels import swappFilesAnnotatePanel
-from .annotate_panels import swappFollowedReport
-from .annotate_panels import swappLogAnnotatePanel
-from .annotate_panels import swappReportsPanel
-from .annotate_panels import swappResultsPanel
-from .annotate_panels import get_report_node
-from .annotate_panels import MSG_STEP_RUN
+from .nodes.annotate_steps import swappActionAnnotatePanel
+from .nodes.annotate_selection import swappAnnotationsPanel
+from .nodes.annotate_files import swappFilesAnnotatePanel
+from .nodes.annotate_outcome import swappFollowedReport
+from .nodes.annotate_outcome import swappLogAnnotatePanel
+from .nodes.annotate_kept_reports import swappReportsPanel
+from .nodes.annotate_outcome import swappResultsPanel
+from .nodes.annotate_outcome import get_report_node
+from .nodes.annotate_steps import MSG_STEP_RUN
 
 # ---------------------------------------------------------------------------
 

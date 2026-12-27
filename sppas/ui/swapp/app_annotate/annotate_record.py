@@ -46,7 +46,7 @@ from sppas.src.annotations import sppasParam
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
-from .annotate_annotations import LANG_NONE
+from .model.annotate_annotations import LANG_NONE
 
 # ---------------------------------------------------------------------------
 

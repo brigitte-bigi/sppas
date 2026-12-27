@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_annotate.annotate_run.py
+:filename: sppas.ui.swapp.app_annotate.model.annotate_run.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The run of the selected annotations, in a thread.
@@ -51,8 +51,8 @@ from sppas.src.annotations import sppasParam
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
-from ..swapp_core.swappsg import swapp_settings
-from ..services.process import swappProcess
+from ...swapp_core.swappsg import swapp_settings
+from ...services.process import swappProcess
 
 from .annotate_provision import swappModelProvision
 

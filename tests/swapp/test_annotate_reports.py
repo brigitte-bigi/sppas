@@ -50,9 +50,9 @@ import unittest
 from unittest.mock import patch
 
 from sppas.core.coreutils import sppasTrash
-from sppas.ui.swapp.app_annotate import annotate_reports
-from sppas.ui.swapp.app_annotate.annotate_reports import swappModelReports
-from sppas.ui.swapp.app_annotate.annotate_reports import REPORT_STATES
+from sppas.ui.swapp.app_annotate.model import annotate_reports
+from sppas.ui.swapp.app_annotate.model.annotate_reports import swappModelReports
+from sppas.ui.swapp.app_annotate.model.annotate_reports import REPORT_STATES
 
 # ---------------------------------------------------------------------------
 

@@ -46,10 +46,10 @@ from sppas.core.config import paths
 from ..swapp_core.swappsg import swapp_settings
 from ..services.files import swappFilesManager
 
-from .annotate_annotations import swappModelAnnotations
-from .annotate_reports import swappModelReports
-from .annotate_provision import swappModelProvision
-from .annotate_run import swappModelRun
+from .model.annotate_annotations import swappModelAnnotations
+from .model.annotate_reports import swappModelReports
+from .model.annotate_provision import swappModelProvision
+from .model.annotate_run import swappModelRun
 
 # ---------------------------------------------------------------------------
 

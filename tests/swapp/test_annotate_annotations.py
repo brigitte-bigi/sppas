@@ -55,7 +55,7 @@ from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.param import annotationParam
 
-from sppas.ui.swapp.app_annotate.annotate_annotations import swappModelAnnotations
+from sppas.ui.swapp.app_annotate.model.annotate_annotations import swappModelAnnotations
 
 # ---------------------------------------------------------------------------
 

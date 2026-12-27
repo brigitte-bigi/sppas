@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_annotate.annotate_annotations.py
+:filename: sppas.ui.swapp.app_annotate.model.annotate_annotations.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The annotations, the kinds of output file and the languages, as the API declares them.

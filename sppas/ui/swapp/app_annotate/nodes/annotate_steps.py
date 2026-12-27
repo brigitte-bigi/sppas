@@ -1,0 +1,337 @@
+"""
+:filename: sppas.ui.swapp.app_annotate.nodes.annotate_steps.py
+:author: Brigitte Bigi
+:contact: contact@sppas.org
+:summary: The six steps of the Annotate application.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
+          ##  ##         ##         #########        ##        analysis
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
+     ######   ##         ##         ##     ##   ######
+
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+    This banner notice must not be removed.
+
+    -------------------------------------------------------------------------
+
+"""
+
+from __future__ import annotations
+
+from whakerpy.htmlmaker import EmptyNode
+from whakerpy.htmlmaker import HTMLNode
+from whakerpy.htmlmaker import TagNode
+
+from sppas.ui import _
+
+from ...nodes import swappActionButton
+from ...nodes import swappMessageParagraph
+
+from ..model.annotate_annotations import LANG_NONE
+from ..model.annotate_annotations import LANG_MIX
+
+# ---------------------------------------------------------------------------
+
+MSG_STEP_FORMAT = _("Choose the output file format(s)")
+MSG_STEP_LANG = _("Fix the language(s)")
+MSG_STEP_ANNCHOICE = _("Select and configure annotations")
+MSG_STEP_FILES = _("Add files")
+MSG_STEP_RUN = _("Perform the annotations")
+MSG_STEP_REPORT = _("Read the procedure outcome report")
+MSG_TYPE = _("{:s} annotations")
+MSG_TYPE_NONE = _("no annotation selected")
+MSG_FILES_STATE = _("{:d} files selected")
+MSG_FILES_CHOOSE = _("Choose the files")
+MSG_MERGE = _("Create -merge files")
+MSG_BTN_RUN = _("Let's go!")
+MSG_RUN_MISSING = _("No annotation is selected.")
+MSG_BTN_REPORT = _("Show report")
+MSG_REPORT_MISSING = _("No report is checked.")
+MSG_RESET = _("Reset")
+
+# ---------------------------------------------------------------------------
+
+
+class swappActionAnnotatePanel(TagNode):
+    """The six steps, in their order and with their titles, and the Reset button.
+
+    Every field belongs to the form of the run, which the view
+    writes first: a field is tied to it by its attribute "form".
+
+    """
+
+    def __init__(self, parent: str, kinds: dict, extensions: dict, languages: list, lang: str,
+                 types: list, holding: list, disabled_types: list, files: int, merge: bool, selected: list,
+                 report: str, beside: bool):
+        """Create the panel of the steps.
+
+        :param parent: (str) Identifier of the node the panel is appended to
+        :param kinds: (dict) key=kind, value=(list of extensions, default extension)
+        :param extensions: (dict) The extension chosen for each kind
+        :param languages: (list of str) The languages the annotations have resources for
+        :param lang: (str) The language chosen for the page, empty if none
+        :param types: (list of str) The types of the annotations
+        :param holding: (list of str) The types which hold a selected annotation
+        :param disabled_types: (list of str) The types whose annotations cannot be performed
+        :param files: (int) Number of files selected
+        :param merge: (bool) The merge option is checked
+        :param selected: (list of str) The keys of the selected annotations
+        :param report: (str) The name of the checked report, empty if none
+        :param beside: (bool) The panel of the reports is shown beside this one
+
+        """
+        _class = "width_70 annotate-steps"
+        if beside is False:
+            _class = "width_full annotate-steps"
+        super(swappActionAnnotatePanel, self).__init__(parent, None, "section",
+                                                       attributes={"id": "annotate_actions_panel",
+                                                                   "class": _class})
+
+        _steps = TagNode(self.identifier, None, "ol", attributes={"class": "enumerate-cards"})
+        self.append_child(_steps)
+        swappActionAnnotatePanel.__append_formats(_steps, kinds, extensions)
+        swappActionAnnotatePanel.__append_languages(_steps, languages, lang)
+        swappActionAnnotatePanel.__append_types(_steps, types, holding, disabled_types)
+        swappActionAnnotatePanel.__append_files(_steps, files)
+        swappActionAnnotatePanel.__append_run(_steps, merge, len(selected) > 0)
+        swappActionAnnotatePanel.__append_report(_steps, len(report) > 0)
+
+        _p = TagNode(self.identifier, None, "p")
+        self.append_child(_p)
+        _p.append_child(HTMLNode(_p.identifier, None, "button", value=MSG_RESET,
+                                 attributes={"type": "submit", "form": "annotate_form",
+                                             "name": "event_bake", "value": "annotate_reset"}))
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_step(steps: TagNode, number: int, title: str) -> TagNode:
+        """Append one step with its title, and return it.
+
+        :param steps: (TagNode) The list of the steps
+        :param number: (int) Number of the step, from 1
+        :param title: (str) Title of the step
+        :return: (TagNode) The item of the step
+
+        """
+        _item = TagNode(steps.identifier, None, "li", attributes={"class": "enumerate-cards-item"})
+        steps.append_child(_item)
+        _item.append_child(HTMLNode(_item.identifier, None, "p", value=title,
+                                    attributes={"id": "annotate_step{:d}_h".format(number)}))
+        return _item
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_button(parent: TagNode, value: str, text: str, attributes: dict) -> TagNode:
+        """Append a button of the form, its text in a span, and return it.
+
+        :param parent: (TagNode) The node the button is appended to
+        :param value: (str) The task the button sends
+        :param text: (str) The text of the button
+        :param attributes: (dict) The other attributes of the button
+        :return: (TagNode) The button
+
+        """
+        _attributes = {"type": "submit", "form": "annotate_form", "name": "event_bake", "value": value}
+        for _key in attributes:
+            _attributes[_key] = attributes[_key]
+        _button = TagNode(parent.identifier, None, "button", attributes=_attributes)
+        parent.append_child(_button)
+        _button.append_child(HTMLNode(_button.identifier, None, "span", value=text))
+        return _button
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_action_button(parent: TagNode, value: str, text: str, attributes: dict) -> None:
+        """Append the button of an action of the form, its text in a span.
+
+        :param parent: (TagNode) The node the button is appended to
+        :param value: (str) The task the button sends
+        :param text: (str) The text of the button
+        :param attributes: (dict) The other attributes of the button
+
+        """
+        _attributes = {"type": "submit", "form": "annotate_form", "name": "event_bake", "value": value,
+                       "class": "width_full"}
+        for _key in attributes:
+            _attributes[_key] = attributes[_key]
+        _button = swappActionButton(parent.identifier, None, attributes=_attributes)
+        parent.append_child(_button)
+        _button.append_child(HTMLNode(_button.identifier, None, "span", value=text))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_formats(steps: TagNode, kinds: dict, extensions: dict) -> None:
+        """Step 1: one choice per kind of output file, the chosen extension selected."""
+        _item = swappActionAnnotatePanel.__append_step(steps, 1, MSG_STEP_FORMAT)
+        _group = TagNode(_item.identifier, None, "div",
+                         attributes={"role": "group", "aria-labelledby": "annotate_step1_h"})
+        _item.append_child(_group)
+        _wrap = TagNode(_group.identifier, None, "div", attributes={"class": "wrap-panel width_full"})
+        _group.append_child(_wrap)
+
+        for _kind in kinds:
+            _extensions, _default = kinds[_kind]
+            _chosen = extensions.get(_kind, _default)
+            _span = TagNode(_wrap.identifier, None, "span", attributes={"class": "wrap-item width_50"})
+            _wrap.append_child(_span)
+            _select = TagNode(_span.identifier, None, "select",
+                              attributes={"id": "annotate_ext_" + _kind, "name": "annotate_ext_" + _kind,
+                                          "form": "annotate_form", "aria-label": _kind})
+            _span.append_child(_select)
+            for _extension in _extensions:
+                _attributes = {"value": _extension}
+                if _extension == _chosen:
+                    _attributes["selected"] = None
+                _select.append_child(HTMLNode(_select.identifier, None, "option", value=_extension,
+                                              attributes=_attributes))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_languages(steps: TagNode, languages: list, lang: str) -> None:
+        """Step 2: the choice of the language of the page, the chosen one selected."""
+        _item = swappActionAnnotatePanel.__append_step(steps, 2, MSG_STEP_LANG)
+        _div = TagNode(_item.identifier, None, "div")
+        _item.append_child(_div)
+        _span = TagNode(_div.identifier, None, "span", attributes={"class": "wrap-item"})
+        _div.append_child(_span)
+        _select = TagNode(_span.identifier, None, "select",
+                          attributes={"id": "annotate_lang", "name": "annotate_lang",
+                                      "form": "annotate_form", "aria-labelledby": "annotate_step2_h"})
+        _span.append_child(_select)
+
+        _choices = list(languages)
+        _choices.append(LANG_NONE)
+        if lang == LANG_MIX:
+            _choices.append(LANG_MIX)
+        _selected = lang
+        if len(_selected) == 0:
+            _selected = LANG_NONE
+        for _lang in sorted(_choices):
+            _attributes = {"value": _lang}
+            if _lang == _selected:
+                _attributes["selected"] = None
+            _select.append_child(HTMLNode(_select.identifier, None, "option", value=_lang,
+                                          attributes=_attributes))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_types(steps: TagNode, types: list, holding: list, disabled_types: list) -> None:
+        """Step 3: one button per type, saying when it holds no selected annotation, and disabled when its annotations cannot be performed."""
+        _item = swappActionAnnotatePanel.__append_step(steps, 3, MSG_STEP_ANNCHOICE)
+        _group = TagNode(_item.identifier, None, "div",
+                         attributes={"role": "group", "aria-labelledby": "annotate_step3_h"})
+        _item.append_child(_group)
+
+        for _type in types:
+            _attributes = {"type": "submit", "form": "annotate_form", "name": "event_bake",
+                           "value": "annotate_annotations_" + _type, "class": "width_full",
+                           "id": "annotate_type_" + _type}
+            if _type in disabled_types:
+                _attributes["disabled"] = None
+            _button = TagNode(_group.identifier, None, "button", attributes=_attributes)
+            _group.append_child(_button)
+            if (_type in holding) is False:
+                _button.append_child(HTMLNode(_button.identifier, None, "span",
+                                              attributes={"data-icon": "no", "role": "img",
+                                                          "aria-label": MSG_TYPE_NONE}))
+            _button.append_child(HTMLNode(_button.identifier, None, "span", value=MSG_TYPE.format(_type)))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_files(steps: TagNode, files: int) -> None:
+        """Step 4: how many files are selected, and the way to choose them."""
+        _item = swappActionAnnotatePanel.__append_step(steps, 4, MSG_STEP_FILES)
+        _group = TagNode(_item.identifier, None, "div",
+                         attributes={"role": "group", "aria-labelledby": "annotate_step4_h"})
+        _item.append_child(_group)
+        _group.append_child(HTMLNode(_group.identifier, None, "p", value=MSG_FILES_STATE.format(files),
+                                     attributes={"id": "annotate_files_state"}))
+        swappActionAnnotatePanel.__append_button(_group, "annotate_files", MSG_FILES_CHOOSE, {"class": "width_full"})
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_run(steps: TagNode, merge: bool, selected: bool) -> None:
+        """Step 5: the merge option, and the button which performs, disabled when no annotation is selected."""
+        _item = swappActionAnnotatePanel.__append_step(steps, 5, MSG_STEP_RUN)
+        _group = TagNode(_item.identifier, None, "div",
+                         attributes={"role": "group", "aria-labelledby": "annotate_step5_h"})
+        _item.append_child(_group)
+
+        _p = TagNode(_group.identifier, None, "p")
+        _group.append_child(_p)
+        _attributes = {"type": "checkbox", "id": "annotate_merge", "name": "annotate_merge",
+                       "value": "True", "form": "annotate_form"}
+        if merge is True:
+            _attributes["checked"] = None
+        _p.append_child(EmptyNode(_p.identifier, None, "input", attributes=_attributes))
+        _p.append_child(HTMLNode(_p.identifier, None, "label", value=MSG_MERGE,
+                                 attributes={"for": "annotate_merge"}))
+
+        if selected is True:
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_perform", MSG_BTN_RUN,
+                                                            {"data-icon": "play"})
+        else:
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_perform", MSG_BTN_RUN,
+                                                            {"disabled": None,
+                                                             "aria-describedby": "annotate_perform_state",
+                                                             "data-icon": "play"})
+            _group.append_child(swappMessageParagraph(_group.identifier, "annotate_perform_state",
+                                                      MSG_RUN_MISSING, missing=True))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_report(steps: TagNode, checked: bool) -> None:
+        """Step 6: the button which shows the checked report, disabled when no report is checked."""
+        _item = swappActionAnnotatePanel.__append_step(steps, 6, MSG_STEP_REPORT)
+        _group = TagNode(_item.identifier, None, "div",
+                         attributes={"role": "group", "aria-labelledby": "annotate_step6_h"})
+        _item.append_child(_group)
+
+        if checked is True:
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_show", MSG_BTN_REPORT,
+                                                            {"data-icon": "file"})
+        else:
+            swappActionAnnotatePanel.__append_action_button(_group, "annotate_show", MSG_BTN_REPORT,
+                                                            {"disabled": None,
+                                                             "aria-describedby": "annotate_show_state",
+                                                             "data-icon": "file"})
+
+        # What says no report is checked is always written, and hidden when
+        # one is: checking a report in the page makes no request.
+        _state = swappMessageParagraph(_group.identifier, "annotate_show_state", MSG_REPORT_MISSING, missing=True)
+        if checked is True:
+            _state.add_attribute("class", "hidden")
+        _group.append_child(_state)

@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_annotate.annotate_provision.py
+:filename: sppas.ui.swapp.app_annotate.model.annotate_provision.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The access of Annotate to the provision of files.
@@ -38,7 +38,7 @@
 
 """
 
-from ..swapp_base.swapp_provision import swappBaseProvision
+from ...swapp_base.swapp_provision import swappBaseProvision
 
 # ---------------------------------------------------------------------------
 

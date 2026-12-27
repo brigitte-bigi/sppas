@@ -824,7 +824,10 @@
 		<p>
 			The application lives in <code>sppas/ui/swapp/app_annotate/</code>. It follows the MVC
 			pattern shared by every application of the swapp package. What each class holds, and why,
-			is the subject of the Modeling chapter; this section says where to look.
+			is the subject of the Modeling chapter; this section says where to look. The model, the
+			view and the controller stand at the same level, at the root of the application. The
+			package <code>model/</code> holds the modules the model delegates to, and the package
+			<code>nodes/</code> holds the panels the view is made of.
 		</p>
 
 		<ul>
@@ -842,21 +845,26 @@
 			<li><code>annotate_model.py</code> -- <code>swappAnnotateModel</code>, the only interface
 				the controller reaches. It makes the four models below, and nothing else reaches
 				them.</li>
-			<li><code>annotate_annotations.py</code> -- <code>swappModelAnnotations</code>: the
+			<li><code>model/annotate_annotations.py</code> -- <code>swappModelAnnotations</code>: the
 				annotations and what each declares, whether it is installed and why not, the files
 				and the annotations it requires, the kinds of output file and the languages.</li>
-			<li><code>annotate_run.py</code> -- <code>swappModelRun</code>, which runs the annotations
+			<li><code>model/annotate_run.py</code> -- <code>swappModelRun</code>, which runs the annotations
 				in the thread of <code>sppasAnnotationsManager</code> and follows them,
 				<code>swappRootResult</code>, what came of one root of the batch, and
 				<code>swappRunResults</code>, the file the results of a run are written in.</li>
-			<li><code>annotate_reports.py</code> -- <code>swappModelReports</code>, the reports which
+			<li><code>model/annotate_reports.py</code> -- <code>swappModelReports</code>, the reports which
 				are kept, and <code>swappReportLine</code>, one line of a report with the state it
 				bears.</li>
-			<li><code>annotate_provision.py</code> -- <code>swappModelProvision</code>, what the service
+			<li><code>model/annotate_provision.py</code> -- <code>swappModelProvision</code>, what the service
 				of the files is asked for: the batch, and the address a produced file is reached
 				at.</li>
-			<li><code>annotate_view.py</code> and <code>annotate_panels.py</code> -- the HTML tree, and
-				the panels it is made of.</li>
+			<li><code>annotate_view.py</code> -- the HTML tree, made of the panels of
+				<code>nodes/</code>: <code>nodes/annotate_steps.py</code>, the six steps;
+				<code>nodes/annotate_kept_reports.py</code>, the reports which are kept;
+				<code>nodes/annotate_selection.py</code>, the annotations of one type;
+				<code>nodes/annotate_files.py</code>, the files; <code>nodes/annotate_outcome.py</code>,
+				the procedure outcome report and the results; and <code>nodes/annotate_head.py</code>,
+				the way back and the title of a panel.</li>
 		</ul>
 
 	</section>
@@ -2736,6 +2744,11 @@
 
 			<p>In <code>sppas/ui/swapp/app_annotate/</code>. One module per kind of
 			knowledge, and every procedure has one module and one only.</p>
+
+			<p>The modules annotations, run, reports and provision stand in the package
+			<code>model/</code>. The panels of the presentation stand in the package
+			<code>nodes/</code>. The model, the view, the controller and the record stand at the
+			root of the application.</p>
 
 			<table>
 			<thead>

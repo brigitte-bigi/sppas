@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_annotate.annotate_reports.py
+:filename: sppas.ui.swapp.app_annotate.model.annotate_reports.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The reports of the annotations which are kept.
