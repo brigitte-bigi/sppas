@@ -45,6 +45,7 @@
 
 from __future__ import annotations
 import json
+import re
 import unittest
 from unittest import mock
 from html.parser import HTMLParser
@@ -142,6 +143,26 @@ class TestSetupChoices(unittest.TestCase):
         name = "feature_" + self.feature + "_input"
         self.assertIn(name, reader.inputs)
         return "checked" in reader.inputs[name]
+
+    # -----------------------------------------------------------------------
+
+    def test_the_current_step_is_not_said_by_its_color_only(self):
+        """A single step is the current one, and an attribute says it."""
+        answered = "".join(str(written) for written in self.browse("next_fieldset", LANG_INDEX).values())
+        self.assertEqual(1, answered.count('aria-current="step"'))
+        self.assertIsNotNone(re.search(r'<li[^>]*class="active"[^>]*aria-current="step"', answered))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_button_which_installs_differs_from_the_other_ones(self):
+        """It is the only one with the class Whakerexa has for an action which validates."""
+        for index in range(LANG_INDEX, LANG_INDEX + 2):
+            answered = self.browse("next_fieldset", index)
+        written = "".join(str(content) for content in answered.values())
+        button = re.search(r'<button[^>]*id="install_btn"[^>]*>', written)
+        self.assertIsNotNone(button)
+        self.assertIn("success-button", button.group(0))
+        self.assertEqual(1, written.count("success-button"))
 
     # -----------------------------------------------------------------------
 

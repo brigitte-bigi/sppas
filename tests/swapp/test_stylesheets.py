@@ -91,6 +91,12 @@ GRADIENTS_SELECTORS = {":root": ":root:not(.dark)", ":root.dark": ":root.dark"}
 # The selector of what the pairs give to the variables, in the two modes.
 COMMON_SELECTOR = ":root:not(.dark), :root.dark"
 
+# What the sheets write and the gallery does not show: the modes, which its two
+# buttons change, the menu of a page, which is on its edge, the state of a page
+# which waits for the answer of the Desktop, and the panels which are children
+# of the main content of a page.
+NOT_IN_THE_GALLERY = {"dark", "contrast", "nav-wexa", "side", "nav-content", "exit-waiting", "panel-item"}
+
 # The sheets of Whakerexa loaded by every page of swapp.
 WEXA_SHEETS = ("wexa.css", "layout.css", "button.css", "menu.css", "dialog.css")
 
@@ -273,6 +279,49 @@ class TestStylesheets(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_gallery_shows_what_the_sheets_write(self):
+        """Each class and each identifier of the sheets the gallery loads is in one of its samples."""
+        folder = os.path.dirname(os.path.dirname(swapp_settings.css))
+        content = read_sheet(os.path.join(folder, "swapp.html"))
+        start = content.index("<h1>The gallery</h1>")
+        samples = content[start:content.index("<h1>The theme</h1>")]
+        shown = set(re.findall(r'\sid="([^"]+)"', samples))
+        for names in re.findall(r'\sclass="([^"]+)"', samples):
+            shown |= set(names.split())
+
+        sheets = re.findall(r'href="css/([\w.]+)"', content)
+        for name in ("main_swapp.css", "main_swapp_identity.css", "app_annotate.css", "app_convert.css",
+                     "app_dashboard.css", "app_plugins.css", "app_setup.css"):
+            self.assertIn(name, sheets)
+        for name in sheets:
+            selectors = " ".join(re.findall(r"([^{};]+){", read_sheet(swapp_settings.css + name)))
+            written = set(re.findall(r"[.#]([a-zA-Z][\w-]*)", selectors))
+            self.assertEqual(set(), written - shown - NOT_IN_THE_GALLERY, name)
+
+    # -----------------------------------------------------------------------
+
+    def test_gallery_is_complete(self):
+        """An identifier is there once, and the images of the samples exist."""
+        folder = os.path.dirname(os.path.dirname(swapp_settings.css))
+        content = read_sheet(os.path.join(folder, "swapp.html"))
+        identifiers = re.findall(r'\sid="([^"]+)"', content)
+        self.assertEqual(len(set(identifiers)), len(identifiers))
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        for name in set(re.findall(r'<img[^>]*\ssrc="([^"]+)"', content)):
+            self.assertTrue(os.path.isfile(os.path.join(root, folder, name)), name)
+
+    # -----------------------------------------------------------------------
+
+    def test_gallery_shows_the_buttons_of_a_state(self):
+        """The buttons which say the reach of their action are among the samples of buttons."""
+        content = read_sheet(os.path.join(os.path.dirname(os.path.dirname(swapp_settings.css)), "swapp.html"))
+        start = content.index("<h2>The buttons</h2>")
+        samples = content[start:content.index("<h2>", start + 1)]
+        for name in ("success-button", "warning-button", "danger-button"):
+            self.assertIn('class="' + name + '"', samples)
+
+    # -----------------------------------------------------------------------
+
     def test_rules_of_the_own_pages_are_in_the_identity(self):
         """The websites and the spin-off have none of them: main_swapp.css does not hold them."""
         identity = read_sheet(swapp_settings.css + "main_swapp_identity.css")
@@ -302,6 +351,34 @@ class TestStylesheets(unittest.TestCase):
             if re.search(r"\d+rem\b", line) is not None:
                 with self.subTest(line=line.strip()):
                     self.assertIn("--size-divisor", line)
+
+    # -----------------------------------------------------------------------
+
+    def test_sizes_of_the_apps_follow_the_text(self):
+        """The apps have no size in rem."""
+        for name in ("app_annotate.css", "app_convert.css", "app_dashboard.css", "app_plugins.css",
+                     "app_tailorphon.css", "main_swapp_identity.css"):
+            with self.subTest(sheet=name):
+                self.assertIsNone(re.search(r"\d+rem\b", read_sheet(swapp_settings.css + name)))
+
+    # -----------------------------------------------------------------------
+
+    def test_apps_keep_the_icon_of_a_button(self):
+        """The space between an icon and its text is the one of main_swapp.css in all the apps."""
+        annotate = read_sheet(swapp_settings.css + "app_annotate.css")
+        self.assertNotIn("#annotate_panels", annotate)
+        self.assertEqual("var(--typography-spacing-horizontal)",
+                         value_of(annotate, ".annotate-steps button > [data-icon] > svg", "margin-right"))
+
+    # -----------------------------------------------------------------------
+
+    def test_rows_of_the_formats_are_not_striped(self):
+        """The rule of Convert has the cells of the one of Whakerexa, which colors a row out of two."""
+        rows = "tbody tr:nth-child(even) "
+        table = "#convert_destination_section table[aria-labelledby=\"convert_formats_h\"] "
+        selector = table + rows + "td, " + table + rows + "th"
+        self.assertEqual("var(--table-cell-bg-color)",
+                         value_of(read_sheet(swapp_settings.css + "app_convert.css"), selector, "background-color"))
 
     # -----------------------------------------------------------------------
 
@@ -390,26 +467,70 @@ class TestStylesheets(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_setup_does_not_depend_on_the_theme(self):
-        """The reader chooses a theme: the colors of the Setup stay."""
+    def test_setup_has_the_colors_of_the_theme(self):
+        """The Setup writes no color: it reads variables that all the themes know."""
         setup = read_sheet(swapp_settings.css + "app_setup.css")
-        known = self.wexa | declared_in(self.main) | declared_in(setup)
-        self.assertEqual(set(), required_by(setup) - known)
+        self.assertIsNone(re.search(r"rgba?\(|#[0-9a-fA-F]{3,8}\s*[;,)]", setup))
+        self.assertEqual({"--header-height", "--breadcrumb-font-size", "--breadcrumb-height"}, declared_in(setup))
+        self.assertEqual(set(), required_by(setup) - self.wexa - declared_in(setup))
 
     # -----------------------------------------------------------------------
 
-    def test_setup_caption_is_readable(self):
-        """The caption of a table is read on the background of the fieldset."""
+    def test_setup_steps_are_readable(self):
+        """The current step is a button with inverted colors: it differs from the next ones with any theme."""
         setup = read_sheet(swapp_settings.css + "app_setup.css")
-        common = value_of(setup, ":root", "--table-caption-fg-color")
-        for selector in (":root:not(.dark)", ".dark"):
-            background = value_of(setup, selector, "--wizard-fieldset-bg-image")
-            caption = value_of(setup, selector, "--table-caption-fg-color")
-            if len(caption) == 0:
-                caption = common
-            self.assertEqual(3, len(colors_in(background)))
-            for color in colors_in(background):
-                self.assertGreaterEqual(contrast_ratio(colors_in(caption)[0], color), 4.5, selector)
+        for selector, foreground, background in (
+                (".breadcrumb li", "--buttons-fg-color", "--buttons-bg-color"),
+                (".breadcrumb li.active", "--buttons-bg-color", "--buttons-fg-color"),
+                (".breadcrumb li.visited", "--table-head-fg-color", "--table-head-bg-color")):
+            self.assertEqual("var(" + foreground + ")", value_of(setup, selector, "color"))
+            self.assertEqual("var(" + background + ")", value_of(setup, selector, "background"))
+        self.assertEqual("var(--font-weight-bold)", value_of(setup, ".breadcrumb li.active", "font-weight"))
+
+        # The light mode is written before the dark one.
+        for sheet in ("wexa.css", "themes/wexa_theme_aurora.css", "themes/wexa_theme_desert.css",
+                      "themes/wexa_theme_highcontrast.css"):
+            rules = read_sheet(swapp_settings.wexa_statics + "css/" + sheet)
+            for role in ("buttons", "table-head"):
+                colors = list()
+                for name in ("fg", "bg"):
+                    colors.append(re.findall("--{:s}-{:s}-color:".format(role, name)
+                                             + r"\s*rgb\((\d+),? (\d+),? (\d+)\)", rules))
+                    self.assertEqual(2, len(colors[-1]), (sheet, role, name))
+                for foreground, background in zip(colors[0], colors[1]):
+                    ratio = contrast_ratio([int(c) for c in foreground], [int(c) for c in background])
+                    self.assertGreaterEqual(ratio, 4.5, (sheet, role))
+
+    # -----------------------------------------------------------------------
+
+    def test_buttons_on_one_line_are_aligned(self):
+        """A button with an icon is aligned on the ones without: the baseline of its drawing is not used."""
+        selector = "button:where(:not(.menuitem, [name='menu-button'], [name='popup-close-btn']))"
+        self.assertEqual("middle", value_of(self.main, selector, "vertical-align"))
+
+    # -----------------------------------------------------------------------
+
+    def test_text_over_the_color_of_a_state_is_readable(self):
+        """Under the pointer, the background of a success-button is the color of the state."""
+        state = ":enabled:is(:hover, :active, :focus)"
+        selector = ", ".join("." + name + "-button" + state for name in ("danger", "warning", "success"))
+        self.assertEqual("var(--dialog-icon-color)", value_of(self.main, selector, "color"))
+
+        rules = read_sheet(swapp_settings.wexa_statics + "css/wexa.css")
+        for mode, text in ((":root:not(.dark)", "light"), (".dark", "dark")):
+            given = value_of(self.theme, mode if text == "light" else ":root.dark", "--success-color")
+            for color in (given, value_of(rules, mode, "--success-color")):
+                if len(color) > 0:
+                    ratio = contrast_ratio(colors_in(color)[0],
+                                           colors_in(value_of(rules, mode, "--dialog-icon-color"))[0])
+                    self.assertGreaterEqual(ratio, 4.5, (text, color))
+
+    # -----------------------------------------------------------------------
+
+    def test_checkbox_of_the_nodes_is_in_the_common_sheet(self):
+        """swappHTMLCheckboxNode can be used by any app."""
+        self.assertEqual("flex", value_of(self.main, "label.focusable", "display"))
+        self.assertNotIn("focusable", read_sheet(swapp_settings.css + "app_setup.css"))
 
     # -----------------------------------------------------------------------
 

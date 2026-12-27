@@ -37,11 +37,4 @@
     -------------------------------------------------------------------------
 */
 
-/*
-==================================  MENU  =====================================
-*/
-
-/* The menu stands at the top of the main content, with no padding above it. */
-#tailorphon_form {
-    padding-top: 0;
-}
+/* The page of Tailorphon has no rule of its own. */

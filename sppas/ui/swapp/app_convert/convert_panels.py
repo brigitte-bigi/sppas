@@ -139,13 +139,10 @@ def get_support_icon(parent: str, supported: bool) -> HTMLNode:
     :return: (HTMLNode)
 
     """
-    _icon = "no"
-    _text = MSG_NOT_SUPPORTED
     if supported is True:
-        _icon = "yes"
-        _text = MSG_SUPPORTED
+        return swappStatusIcon(parent, None, "ok", MSG_SUPPORTED)
     return HTMLNode(parent, None, "span", value="",
-                    attributes={"data-icon": _icon, "role": "img", "aria-label": _text})
+                    attributes={"data-icon": "no", "role": "img", "aria-label": MSG_NOT_SUPPORTED})
 
 # ---------------------------------------------------------------------------
 

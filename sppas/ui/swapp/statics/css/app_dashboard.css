@@ -38,14 +38,14 @@
 */
 
 /*
-=================================  BUTTONS  ===================================
+=================================  DIALOGS  ===================================
 */
 
-/* The dialogs baked into the Dashboard: agreement and Infos invite.
-   In the page flow: the native <dialog> is absolute (browser style) and
-   would float over the content and the menu. */
+/* The dialog of the license and the one of the Journal are in the flow of the
+   page: a dialog has an absolute position by default, and would be over the
+   content and the menu. */
 #agreement_dialog,
 #trace_dialog {
     position: static;
-    margin: 1rem auto;
+    margin: var(--font-size) auto;
 }

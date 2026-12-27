@@ -38,40 +38,29 @@
 */
 
 /*
-=================================  STEPS  =====================================
+============================  HEAD OF A PANEL  ===============================
 */
 
-/* The drawing of a button is set apart from its text. */
-#annotate_panels [data-icon] > svg {
-    margin-right: calc(0.5 * var(--font-size));
-}
-
-/*
-==========================  LIST OF ANNOTATIONS  =============================
-*/
-
-/* The way back and the name of a panel are one line, in every panel which
-   has a way back: it is read before the name, and a line of its own for a
-   single command says that something else was there. */
+/* The button which goes back and the title of the panel are on one line, and
+   a space is under them. */
 .annotate-head {
     display: flex;
     align-items: center;
     column-gap: var(--typography-spacing-horizontal);
+    margin-bottom: var(--typography-spacing-vertical);
 }
 
 .annotate-head > h3 {
     margin: 0;
 }
 
-/* What the head names begins below it, and not against it. */
-.annotate-head {
-    margin-bottom: var(--typography-spacing-vertical);
-}
+/*
+==========================  LIST OF ANNOTATIONS  =============================
+*/
 
-/* A drawing which leads to a published work is reached like any command, so
-   it is drawn at the size of one. It is a link and not a button: what gives
-   a button the space between its border and what it holds does not reach it,
-   and the outline of the focus would be drawn on the drawing itself. */
+/* The link to a published work is as large as a button. It is not one: it
+   has neither the display nor the padding of a button, and without them its
+   outline would be on the icon. */
 .annotate-annotations .icon-button {
     --icon-button-size: calc(var(--font-size) * 3);
     display: inline-flex;
@@ -80,15 +69,13 @@
     padding: calc(0.3 * var(--font-size));
 }
 
-/* How far a development has gone is read in the bar which shows it: a number
-   written under a bar is read as a second thing. */
+/* The progress of a development and its percentage are in the same cell of
+   a grid: the percentage is centered on the progress. */
 .annotate-annotations .annotate-ann-devel {
     display: grid;
     margin: 0;
 }
 
-/* The bar and the number are the same cell of the grid: the number is then
-   centered on the bar itself, and not on the line which holds it. */
 .annotate-annotations .annotate-ann-devel > progress,
 .annotate-annotations .annotate-ann-devel > span {
     grid-area: 1 / 1;
@@ -101,23 +88,22 @@
 .annotate-annotations .annotate-ann-devel > span {
     align-self: center;
     justify-self: center;
-    /* A bar is drawn by the browser itself, and it is drawn over what shares
-       its cell: the number says it comes after. */
+    /* The browser displays a progress over the other element of its cell:
+       the percentage is explicitly put above it. */
     position: relative;
     z-index: 1;
     font-size: calc(0.8 * var(--font-size));
     font-weight: var(--font-weight-semibold);
-    /* The number is read on what is done as well as on what is left: it takes
-       the color of the track, and the color of the bar draws its outline. */
+    /* The percentage is over the value of the progress and over its track:
+       it has the color of the track, and a shadow of the color of the value. */
     color: var(--progress-bg-color);
     text-shadow: 0 0 calc(0.12 * var(--font-size)) var(--progress-fg-color);
 }
 
 /* The files and the annotations an annotation requires are a precision given
-   after its description, and not a part of it: it is set apart in italics.
-   Each term and its description are read on one line, the terms in a column
-   of their own: the list takes as many lines as it has terms. The terms and
-   the descriptions of a line share their baseline. */
+   after its description: they are in italics. Each term and its description
+   are on one line, aligned on their baseline, and the terms are in a column
+   of their own. */
 .annotate-annotations .annotate-ann-precision {
     font-style: italic;
     display: grid;
@@ -129,9 +115,9 @@
 =====================  PROCEDURE OUTCOME REPORT  =============================
 */
 
-/* The API writes the state at the head of a line of result, and the color
-   only says again what the text says: it is carried by the mark alone, as
-   the interface of the desktop carries it, and never by the whole line. */
+/* The API writes the state at the beginning of a line of result. Only this
+   word has the color of the state, not the whole line: the color repeats
+   what the text says. */
 .annotate-report .ok {
     color: var(--success-color);
 }
@@ -148,14 +134,13 @@
     color: var(--info-color);
 }
 
-/* What was passed over is said and not shown: it keeps the color of the text
-   it stands in. */
+/* What was ignored keeps the color of the text around it. */
 .annotate-report .ignore {
     color: inherit;
 }
 
-/* The reports are options of one choice and not items read in a text: they
-   take no marker, and no room for one. */
+/* The reports are the options of a group of radio buttons: an item has
+   neither a marker nor the space of one. */
 .annotate-reports > li::before {
     content: none;
 }
@@ -168,46 +153,42 @@
 =========================  THE SIX STEPS  ====================================
 */
 
-/* A step is a card: its number, its name against it, and what acts on it
-   against the right edge. */
+/* A step is a card: its number, its name beside it, and its fields and its
+   buttons at the right. It takes the whole width of its column, with half
+   the padding of a card, since it holds a single line. */
+.annotate-steps .enumerate-cards-item {
+    max-width: 100%;
+    width: 100%;
+    padding: calc(var(--font-size) * 0.55);
+}
+
 .annotate-steps .enumerate-cards-item > p {
     flex: 1 1 auto;
     margin: 0;
 }
 
-/* What acts takes a share of the card and no more: a button as wide as the
-   card is read as a band and not as a command. */
+/* The fields and the buttons take a part of the card only. They have the
+   size and the weight of any text: the ones of a card are for its name. */
 .annotate-steps .enumerate-cards-item > div {
     flex: 0 0 40%;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     row-gap: var(--wrap-panel-gap);
-}
-
-/* The weight of a card is the weight of what names it, and not of what is
-   set on it. */
-.annotate-steps .enumerate-cards-item > div {
     font-weight: var(--font-weight-normal);
     font-size: var(--font-size);
 }
 
-/* The buttons of the types and the two which act take the width of their
-   column. */
+/* The buttons of the types, the one which runs and the one which shows the
+   report take the width of their column. */
 .annotate-steps button.action-button,
 .annotate-steps .enumerate-cards-item > div > div > button {
     width: 100%;
 }
 
-/* A card of a step holds a line and not a paragraph: half the inner margin
-   of a card is enough, and the six steps come back above the fold. */
-.annotate-steps .enumerate-cards-item {
-    padding: calc(var(--font-size) * 0.55);
-}
-
-/* The steps stand in a column which is already narrower than the page: a
-   card takes the width of that column, and is not narrowed again. */
-.annotate-steps .enumerate-cards-item {
-    max-width: 100%;
-    width: 100%;
+/* The button of a type with no selected annotation has an icon, in an
+   element of its own because it has a text alternative: the space between
+   the icon and the text is the one of any button. */
+.annotate-steps button > [data-icon] > svg {
+    margin-right: var(--typography-spacing-horizontal);
 }

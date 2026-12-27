@@ -37,96 +37,23 @@
     -------------------------------------------------------------------------
 */
 
-:root{
-    --breadcrumb-font-size: calc(var(--font-size) * 0.9);
-    /* the ends are clipped by the inner edge of the border of the tour */
-    --inner-radius: calc(var(--border-radius) - var(--border-width));
-    --breacrumb-height: calc(var(--breadcrumb-font-size) * 3);
-
-    --header-height: max((calc(6 * var(--font-size)) / var(--size-divisor)), 4rem);
-
-}
-
-/* ── Colors of the Setup, the same in every mode ───────────── */
+/* ── Sizes ─────────────────────────────────────────────────── */
 
 :root {
-    /* Steps of the Setup: a pair per state, because a step is drawn on its
-       own ground, not on the one of the page. The arrow of a step is cut out
-       of its own color, so its shadow is the same in every mode. */
-    --breadcrumb-shadow-color: rgba(10, 10, 30, 0.5);
-    --breadcrumb-shadow-color-alt: rgba(240, 240, 255, 0.3);
+    /* The header contains the steps. */
+    --header-height: max((calc(6 * var(--font-size)) / var(--size-divisor)), 4rem);
 
-    /* Setup: the caption of a table */
-    --table-caption-fg-color: rgb(30, 30, 40);
-    --wizard-legend-bg-color: rgb(70, 80, 150);
-    --wizard-legend-fg-color: rgb(245, 250, 255);
-    --install-button-bg-color: rgba(65, 107, 45, 0.65);
-    --scrollbar-thumb-color: rgb(102, 102, 102);
-    --scrollbar-track-color: rgb(34, 42, 68);
-}
-
-/* ── Colors of the Setup, light mode ───────────────────────── */
-
-:root:not(.dark) {
-    --wizard-fieldset-bg-image: linear-gradient(120deg, rgb(210, 210, 250) 0%, rgb(233, 233, 242) 50%, rgb(241, 223, 245) 100%);
-
-    --breadcrumb-bg-color-inactive: rgb(20, 30, 80);
-    --breadcrumb-fg-color-inactive: rgb(235, 240, 250);
-    --breadcrumb-bg-color-active: rgb(220, 230, 255);
-    --breadcrumb-fg-color-active: rgb(15, 20, 55);
-    --breadcrumb-bg-color-visited: rgb(190, 200, 215);
-    --breadcrumb-fg-color-visited: rgb(15, 20, 55);
-}
-
-/* ── Colors of the Setup, dark mode ────────────────────────── */
-
-@media screen {
-    .dark {
-        --wizard-fieldset-bg-image: linear-gradient(120deg, rgb(8, 16, 45) 0%, rgb(12, 28, 70) 50%, rgb(18, 40, 90) 100%);
-
-        /* The caption of a table: the color of Whakerexa in this mode */
-        --table-caption-fg-color: rgb(168, 185, 218);
-
-        --breadcrumb-bg-color-inactive: rgb(150, 180, 225);
-        --breadcrumb-fg-color-inactive: rgb(8, 20, 50);
-        --breadcrumb-bg-color-active: rgb(10, 30, 75);
-        --breadcrumb-fg-color-active: rgb(225, 236, 255);
-        --breadcrumb-bg-color-visited: rgb(35, 60, 110);
-        --breadcrumb-fg-color-visited: rgb(225, 236, 255);
-    }
-}
-
-/* Make checkboxes and their labels perfectly aligned */
-
-label.focusable {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-label.focusable input[type="checkbox"] {
-  vertical-align: middle;
-  margin: 0;
-  position: relative;
-  top: 0;
-  transform: translateY(1px);  /* value depends on browser */
+    --breadcrumb-font-size: calc(var(--font-size) * 0.9);
+    --breadcrumb-height: calc(var(--breadcrumb-font-size) * 3);
 }
 
 /*
-===============================  LOGOS  =================================
+=================================  STEPS  =====================================
 */
 
-#logos_container {
-    margin-top: 1rem;
-    margin-bottom: 1rem;
-}
-
-/*
-===============================  BREADCRUMB  =================================
-*/
-
-/* wexa.css gives an 'ol' a margin below and its items a left indent: the
-   border would else be drawn away from the steps it surrounds. */
+/* wexa.css gives an 'ol' a margin below and its items a left indent: without
+   them, the border is around the steps. The content is cut by the rounded
+   corners. */
 .breadcrumb {
     overflow: hidden;
     display: inline-flex;
@@ -136,199 +63,129 @@ label.focusable input[type="checkbox"] {
     border-radius: var(--border-radius);
 }
 
-/* Styling the list of wizard items like arrows.
-Inspired from: https://codepen.io/arkev/pen/nRGEYZ
-*/
-ol.breadcrumb > li:before  {
-    color: var(--breadcrumb-bg-color-active);
-    /* wexa.css pulls the marker out of the container with a negative
-       margin, and the breadcrumb hides its overflow */
+/* A step has the colors of a button. Its height is the one of its line, and
+   its text is on a single line. */
+.breadcrumb li {
+    position: relative;
+    flex: 1 1 0;
+    margin: 0;
+    padding-left: var(--font-size);
+    padding-right: var(--font-size);
+    font-size: var(--breadcrumb-font-size);
+    line-height: var(--breadcrumb-height);
+    white-space: nowrap;
+    color: var(--buttons-fg-color);
+    background: var(--buttons-bg-color);
+}
+
+/* The arrow of the previous step is over the beginning of a step. */
+.breadcrumb li + li {
+    padding-left: calc(3 * var(--font-size));
+}
+
+/* The number of a step has the color of its text. wexa.css puts it outside
+   the item with a negative margin, where it would be hidden. */
+.breadcrumb li::before {
     width: auto;
     margin-inline-start: 0;
+    color: inherit;
 }
 
-.breadcrumb li {
-	text-decoration: none;
-	outline: none;
-	display: block;
-	float: left;
-	flex: 1 1 0;
-	margin: 0;
-	font-size: var(--breadcrumb-font-size);
-	line-height: var(--breacrumb-height);
-    color: var(--breadcrumb-fg-color-inactive);
-    background: var(--breadcrumb-bg-color-inactive);
-	position: relative;
-    padding-left: 3rem;
-    padding-right: 1rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+/* The steps which are done have the colors of the head of a table. */
+.breadcrumb li.visited {
+    color: var(--table-head-fg-color);
+    background: var(--table-head-bg-color);
 }
 
-.breadcrumb li:first-child {
-    padding-left: 1rem;
-    border-radius: var(--inner-radius) 0 0 var(--inner-radius);
+/* The current step has the colors of a button, inverted, and it is bold, like
+   the current page in a menu of Whakerexa. */
+.breadcrumb li.active {
+    color: var(--buttons-bg-color);
+    background: var(--buttons-fg-color);
+    font-weight: var(--font-weight-bold);
 }
 
-.breadcrumb li:last-child {
-    border-radius: 0 var(--inner-radius) var(--inner-radius) 0;
-    padding-right: 1.5rem;
-}
-
-.breadcrumb li.active, .breadcrumb li.active:before {
-    background: var(--breadcrumb-bg-color-active);
-    color: var(--breadcrumb-fg-color-active);
-}
-
-
-/* Adding the arrows for the breadcrumbs */
-.breadcrumb li:after {
-    z-index: 1;  /* prevent the arrows from getting buried under the next link */
+/* A step followed by another one ends with an arrow: a rotated square, which
+   has the background of its step, and an edge of the color of its text. Its
+   corner which is over the text of the step is rounded, not to hide it.
+   Inspired from: https://codepen.io/arkev/pen/nRGEYZ */
+.breadcrumb li:has(+ li)::after {
+    z-index: 1;  /* over the next step */
     content: '';
     position: absolute;
     top: 0;
-    right: -1.25rem;  /* half of square's length */
-    /* width/height must be the line-height of the wizard (+padding?). */
-    width: 2.8rem;
-    height: var(--breacrumb-height);
+    right: calc(-1.25 * var(--font-size));  /* about half of the width */
+    width: calc(2.8 * var(--font-size));
+    height: var(--breadcrumb-height);
     transform: scale(0.707) rotate(45deg);
-    background: var(--breadcrumb-bg-color-inactive);
-    /* Arrow design using box shadow.*/
-    box-shadow: 2px -2px 0 2px var(--breadcrumb-shadow-color), 3px -3px 0 2px var(--breadcrumb-shadow-color-alt);
-    border-radius: 0 5px 0 50px;
+    background: inherit;
+    border-radius: 0 calc(0.3 * var(--font-size)) 0 100%;
+    box-shadow: 2px -2px 0 0 currentColor;
 }
 
-.breadcrumb li.active:after {
-    background: var(--breadcrumb-bg-color-active);
-}
+/*
+===============================  FIELDSET  ====================================
+*/
 
-/* No arrow after the last item */
-.breadcrumb li:last-child:after {
-	content: none;
-}
-
-.breadcrumb li:before {
-	line-height: calc(var(--breacrumb-height) / 2);
-	position: relative;
-}
-
-.breadcrumb li.visited, .breadcrumb li.visited:before, .breadcrumb li.visited:after {
-    background: var(--breadcrumb-bg-color-visited);
-    color: var(--breadcrumb-fg-color-visited);
-}
-
-
-/* ====================== FIELDSET Content ================== */
-
+/* The content of a step is in a fieldset with the colors of a card. All of
+   them have the same height, so that the buttons under it do not move from
+   one step to the next: a long content scrolls. */
 .wizard-fieldset {
-    min-height: 360px;
-    max-height: 600px;
-    height: 500px;
-
-    overflow: scroll;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
-    transform-origin: top left;
-    display: block;
-    transition: all 0.4s;
-
-    margin: auto;
-    margin-top: 1rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 0.8rem;
+    height: calc(31 * var(--font-size));
+    margin: var(--font-size) auto calc(1.5 * var(--font-size)) auto;
+    overflow: auto;
+    color: var(--card-fg-color);
+    background: var(--card-bg-color);
 }
 
+/* The browser draws light scrollbars, whatever the mode is. */
 .dark .wizard-fieldset {
-    scrollbar-color: var(--scrollbar-thumb-color) var(--scrollbar-track-color);
+    scrollbar-color: var(--border-color) transparent;
 }
 
-.wizard-fieldset {
-    background: var(--wizard-fieldset-bg-image);
+#logos_container {
+    margin-top: var(--font-size);
+    margin-bottom: var(--font-size);
 }
 
-.wizard-fieldset legend {
-    background-color: var(--wizard-legend-bg-color);
-    color: var(--wizard-legend-fg-color);
-    vertical-align: center;
-    font-size: calc(var(--font-size) * 1.10);
-    font-weight: var(--font-weight-semibold);
-    border-radius: var(--border-radius);
-    padding-bottom: 0.5rem;
-    padding-top: 0.5rem;
-    padding-left: 1rem;
-    padding-right: 1rem;
-    margin-bottom: 1rem;
-    margin-left: 3rem;
-}
+/*
+===============================  FEATURES  ====================================
+*/
 
-
-/* ====================== OTHERS ================== */
-
+/* The caption says what to do: it is before the features. */
 .features-table {
-    width: 100%;
-    padding: 0;
-    margin: 0;
     caption-side: top;
 }
 
-.features-table td:first-child {
-    overflow: hidden;
+.features-table .checkable_col {
+    width: calc(12 * var(--font-size));
     white-space: nowrap;
-    text-overflow: ellipsis;
-    width: 12rem;
-}
-
-.features-caption {
-    background-color: transparent;
-    color:var(--table-caption-fg-color);
-    border-bottom: var(--border-width) solid var(--border-color-alt);
-    text-align: left;
-    padding-left: 0;
-    padding-top: 0.5rem;
-    padding-bottom: var(--typography-spacing-vertical);
-    font-weight: var(--font-weight-semibold);
-}
-
-.features-table td, .features-table th {
-    border-bottom: var(--border-width-alt) solid var(--border-color-alt);
 }
 
 .p-brief {
-    font-weight: bold;
-    padding-top: 0.1rem;
-    padding-bottom: 0.2rem;
+    font-weight: var(--font-weight-bold);
+    padding-top: calc(0.1 * var(--font-size));
+    padding-bottom: calc(0.2 * var(--font-size));
     margin: 0;
 }
 
 .p-descr {
     margin: 0;
-    padding-bottom: 0.1rem;
+    padding-bottom: calc(0.1 * var(--font-size));
 }
 
-/* same content and counter than the global ol li */
-.license-ol li {
-    line-height: calc(1.5*var(--typography-spacing-vertical));
-}
+/*
+===============================  LICENSES  ====================================
+*/
 
-.license-ol li:before {
+/* The number of a license is in a frame, beside its text. */
+.license-ol li::before {
     color: var(--fg-color-alt);
     background-color: var(--bg-color-alt);
     border: var(--outline-size) solid var(--border-color);
     border-radius: var(--border-radius-alt);
-    padding-left: 0.5rem;
-    padding-right: 0.4rem;
-    margin-right: 0.5rem;
+    padding-left: calc(0.5 * var(--font-size));
+    padding-right: calc(0.4 * var(--font-size));
+    margin-right: calc(0.5 * var(--font-size));
     margin-inline-start: 0;
-}
-
-/* Custom buttons */
-
-.install-button {
-    background: var(--install-button-bg-color);
-}
-
-/* ----------- Styling others ----------- */
-
-input[type=checkbox] {
-    margin-left: 0;
 }

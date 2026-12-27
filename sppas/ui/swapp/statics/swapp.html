@@ -16,10 +16,14 @@
     <link rel="stylesheet" href="../whakerexa/wexa_statics/css/dialog.css" type="text/css" media="all" />
     <link rel="stylesheet" href="../whakerexa/wexa_statics/css/togglegroup.css" type="text/css" media="all" />
     <link rel="stylesheet" href="../whakerexa/wexa_statics/css/extras/book.css" type="text/css" media="all" />
+    <!-- Before main_swapp.css: the height of a header is not the one of the Setup. -->
+    <link rel="stylesheet" href="css/app_setup.css" type="text/css" media="all" />
     <link rel="stylesheet" href="css/main_swapp.css" type="text/css" media="all" />
     <link rel="stylesheet" href="css/main_swapp_identity.css" type="text/css" media="all" />
     <link id="wexa-theme" rel="stylesheet" href="css/main_swapp_theme.css" type="text/css" />
     <link rel="stylesheet" href="css/app_annotate.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="css/app_convert.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="css/app_dashboard.css" type="text/css" media="all" />
     <link rel="stylesheet" href="css/app_plugins.css" type="text/css" media="all" />
 
     <!-- What the gallery needs to show its samples: the colors are the ones of the theme. -->
@@ -29,7 +33,8 @@
         }
 
         /* The gallery: its titles are samples, and have no number. */
-        .gallery .sample-headings > *::before {
+        .gallery .sample-headings > *::before,
+        .gallery .sample :is(h1, h2, h3, h4)::before {
             content: none;
         }
 
@@ -226,6 +231,30 @@
 	<!-- ----------------------------------------------------------- -->
 
 	<section class="ssection">
+	<h2>The header and the footer of a page</h2>
+
+		<p>The background of the splash of the footer is transparent: its brightness depends on the mode.</p>
+
+		<div class="sample">
+			<div class="page-sample">
+				<div class="sample-header">
+					<section id="link-title-header">
+						<h1 class="fixed-almost-top">SPPAS 5.2 » Dashboard</h1>
+					</section>
+				</div>
+				<div class="sample-footer center">
+					<img src="images/sppas-splash-v5.png" id="splash" alt="">
+					<p class="copyright">Copyright (C) 2011-2026 Brigitte Bigi, CNRS</p>
+					<a data-icon="scrolltop" href="#header-content" role="button" aria-label="Back to the top of the page" class="footer-button"></a>
+				</div>
+			</div>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
 	<h2>The applications</h2>
 
 		<p>The button of a card is shown when the pointer is on it. The last card is an application which is not available.</p>
@@ -331,7 +360,13 @@
 		</p>
 
 		<p>
-			<button type="button">Install</button>
+			<button type="button" class="success-button" data-icon="install"><span>Install</span></button>
+			<button type="button" class="warning-button">Replace the file</button>
+			<button type="button" class="danger-button">Delete the file</button>
+		</p>
+
+		<p>
+			<button type="button">Next</button>
 			<button type="reset">Reset</button>
 			<button type="button" disabled>Not available</button>
 		</p>
@@ -418,6 +453,20 @@
 			<button type="button" disabled>Take back all</button>
 		</div>
 
+		<p>Files are dragged over the field.</p>
+
+		<div class="dropzone dragged-over">
+			<button type="button">Select files</button>
+		</div>
+
+		<p>The icons of the results: written, written with a warning, refused.</p>
+
+		<p>
+			<span class="file-status-ok" data-icon="yes" role="img" aria-label="written"></span>
+			<span class="file-status-warning" data-icon="warning" role="img" aria-label="written, with a warning"></span>
+			<span class="file-status-error" data-icon="no" role="img" aria-label="refused"></span>
+		</p>
+
 	</section>
 
 	<!-- ----------------------------------------------------------- -->
@@ -445,11 +494,538 @@
 	<section class="ssection">
 	<h2>The steps of Annotate</h2>
 
-		<div class="annotate-steps"><ol class="enumerate-cards">
-			<li class="enumerate-cards-item"><p>Fix the language(s)</p><div><select aria-label="Language"><option>French</option></select></div></li>
-			<li class="enumerate-cards-item"><p>Add files</p><div><p>2 files selected</p><button type="button" class="width_full"><span>Choose the files</span></button></div></li>
-			<li class="enumerate-cards-item"><p>Perform the annotations</p><div><button type="button" class="action-button width_full" data-icon="play"><span>Let's go!</span></button></div></li>
-		</ol></div>
+		<div class="sample">
+			<div class="flex-panel">
+				<section id="annotate_actions_panel" class="width_70 annotate-steps">
+					<ol class="enumerate-cards">
+						<li class="enumerate-cards-item">
+							<p id="annotate_step1_h">Choose the output file format(s)</p>
+							<div role="group" aria-labelledby="annotate_step1_h">
+								<div class="wrap-panel width_full">
+									<span class="wrap-item width_50">
+										<select id="annotate_ext_ANNOT" name="annotate_ext_ANNOT" aria-label="ANNOT">
+											<option value=".xra" selected>.xra</option>
+											<option value=".TextGrid">.TextGrid</option>
+											<option value=".eaf">.eaf</option>
+										</select>
+									</span>
+									<span class="wrap-item width_50">
+										<select id="annotate_ext_IMAGE" name="annotate_ext_IMAGE" aria-label="IMAGE">
+											<option value=".png">.png</option>
+											<option value=".PNG">.PNG</option>
+											<option value=".jpg" selected>.jpg</option>
+										</select>
+									</span>
+									<span class="wrap-item width_50">
+										<select id="annotate_ext_VIDEO" name="annotate_ext_VIDEO" aria-label="VIDEO">
+											<option value=".mp4" selected>.mp4</option>
+											<option value=".avi">.avi</option>
+											<option value=".mkv">.mkv</option>
+										</select>
+									</span>
+									<span class="wrap-item width_50">
+										<select id="annotate_ext_AUDIO" name="annotate_ext_AUDIO" aria-label="AUDIO">
+											<option value=".wav" selected>.wav</option>
+											<option value=".wave">.wave</option>
+											<option value=".aif">.aif</option>
+										</select>
+									</span>
+								</div>
+							</div>
+						</li>
+						<li class="enumerate-cards-item">
+							<p id="annotate_step2_h">Fix the language(s)</p>
+							<div>
+								<span class="wrap-item">
+									<select id="annotate_lang" name="annotate_lang" aria-labelledby="annotate_step2_h">
+										<option value="---" selected>---</option>
+										<option value="und">und</option>
+									</select>
+								</span>
+							</div>
+						</li>
+						<li class="enumerate-cards-item">
+							<p id="annotate_step3_h">Select and configure annotations</p>
+							<div role="group" aria-labelledby="annotate_step3_h">
+								<button type="button" class="width_full" id="annotate_type_STANDALONE"><span data-icon="no" role="img" aria-label="no annotation selected"></span> <span>STANDALONE annotations</span></button>
+								<button type="button" class="width_full" id="annotate_type_SPEAKER"><span data-icon="no" role="img" aria-label="no annotation selected"></span> <span>SPEAKER annotations</span></button>
+								<button type="button" class="width_full" id="annotate_type_INTERACTION"><span data-icon="no" role="img" aria-label="no annotation selected"></span> <span>INTERACTION annotations</span></button>
+							</div>
+						</li>
+						<li class="enumerate-cards-item">
+							<p id="annotate_step4_h">Add files</p>
+							<div role="group" aria-labelledby="annotate_step4_h">
+								<p id="annotate_files_state">0 files selected</p>
+								<button type="button" class="width_full"><span>Choose the files</span></button>
+							</div>
+						</li>
+						<li class="enumerate-cards-item">
+							<p id="annotate_step5_h">Perform the annotations</p>
+							<div role="group" aria-labelledby="annotate_step5_h">
+								<p>
+									<input type="checkbox" id="annotate_merge" name="annotate_merge" value="True">
+									<label for="annotate_merge">Create -merge files</label>
+								</p>
+								<button class="action-button width_full" type="button" disabled aria-describedby="annotate_perform_state" data-icon="play"><span>Let's go!</span></button>
+								<p id="annotate_perform_state" class="missing">No annotation is selected.</p>
+							</div>
+						</li>
+						<li class="enumerate-cards-item">
+							<p id="annotate_step6_h">Read the procedure outcome report</p>
+							<div role="group" aria-labelledby="annotate_step6_h">
+								<button class="action-button width_full" type="button" disabled aria-describedby="annotate_show_state" data-icon="file"><span>Show report</span></button>
+								<p id="annotate_show_state" class="missing">No report is checked.</p>
+							</div>
+						</li>
+					</ol>
+					<p>
+						<button type="button">Reset</button>
+					</p>
+				</section>
+				<section id="annotate_reports_panel" class="width_30">
+					<h3 id="annotate_reports_h">Reports:</h3>
+					<p>
+						<button type="button" data-icon="delete-checked"><span>Del checked</span></button>
+						<button type="button" data-icon="delete-unchecked"><span>Del all</span></button>
+					</p>
+					<ul class="annotate-reports" role="radiogroup" aria-labelledby="annotate_reports_h">
+						<li>
+							<input type="radio" id="annotate_report_1" name="annotate_report" value="sppas_report_2026-12-24_0002.txt">
+							<label for="annotate_report_1">sppas_report_2026-12-24_0002.txt</label>
+						</li>
+						<li>
+							<input type="radio" id="annotate_report_2" name="annotate_report" value="sppas_report_2026-12-24_0001.txt" checked>
+							<label for="annotate_report_2">sppas_report_2026-12-24_0001.txt</label>
+						</li>
+					</ul>
+				</section>
+			</div>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The annotations of a type</h2>
+
+		<div class="sample">
+			<section id="annotate_annotations_panel" class="annotate-annotations" aria-labelledby="annotate_standalone_h">
+				<div class="annotate-head">
+					<button type="button" data-icon="arrow-up"><span>Back</span></button>
+					<h3 id="annotate_standalone_h">Select annotations of type STANDALONE</h3>
+				</div>
+				<ul class="panels-list">
+					<li>
+						<div class="flex-panel">
+							<div class="flex-item width_25">
+								<p class="panels-name">
+									<label class="switch" for="annotate_ann_intsint"><input type="checkbox" role="switch" id="annotate_ann_intsint" name="annotate_ann_intsint" value="True"> <span class="switch-slider switch-no-text round"></span></label>
+									<label for="annotate_ann_intsint" id="annotate_name_intsint">INTSINT</label>
+								</p>
+								<p>
+									<button type="button" class="text-reveal-button" data-icon="parameters"><span>Configure...</span></button>
+								</p>
+							</div>
+							<div class="flex-item width_10">
+								<a href="https://www.researchgate.net/profile/Daniel-Hirst/publication/228409777_The_analysis_by_synthesis_of_speech_melody_from_data_to_models/links/004635173b4dbe2dbf000000/The-analysis-by-synthesis-of-speech-melody-from-data-to-models.pdf" class="icon-button" data-icon="file" aria-label="https://www.researchgate.net/profile/Daniel-Hirst/publication/228409777_The_analysis_by_synthesis_of_speech_melody_from_data_to_models/links/004635173b4dbe2dbf000000/The-analysis-by-synthesis-of-speech-melody-from-data-to-models.pdf" title="https://www.researchgate.net/profile/Daniel-Hirst/publication/228409777_The_analysis_by_synthesis_of_speech_melody_from_data_to_models/links/004635173b4dbe2dbf000000/The-analysis-by-synthesis-of-speech-melody-from-data-to-models.pdf" target="_blank" rel="noopener"></a>
+							</div>
+							<div class="flex-item width_10">
+							</div>
+							<div class="flex-item width_45">
+								<p>Codes the intonation by means of an alphabet of 8 discrete symbols: INternational Transcription System for INTonation. Proposed by D. Hirst.</p>
+								<dl class="annotate-ann-precision">
+									<dt>
+										Required files
+									</dt>
+									<dd>
+										annotated file
+									</dd>
+									<dt>
+										Required annotation
+									</dt>
+									<dd>
+										Momel
+									</dd>
+								</dl>
+							</div>
+						</div>
+					</li>
+					<li>
+						<div class="flex-panel">
+							<div class="flex-item width_25">
+								<p class="panels-name">
+									<label class="switch" for="annotate_ann_fillipus"><input type="checkbox" role="switch" id="annotate_ann_fillipus" name="annotate_ann_fillipus" value="True"> <span class="switch-slider switch-no-text round"></span></label>
+									<label for="annotate_ann_fillipus" id="annotate_name_fillipus">Fill in IPUs</label>
+								</p>
+								<p>
+									<button type="button" class="text-reveal-button" data-icon="parameters"><span>Configure...</span></button>
+								</p>
+							</div>
+							<div class="flex-item width_10">
+								<p class="annotate-ann-devel">
+									<progress id="annotate_devel_fillipus" value="95" max="100" aria-label="Development"></progress>
+									<span>95%</span>
+								</p>
+							</div>
+							<div class="flex-item width_10">
+							</div>
+							<div class="flex-item width_45">
+								<p>Searches for Inter-Pausal Units and fills in with a given transcription. Important: it can be used only for controlled speech. Produces an annotated file with the IPUs filled with the transcription.</p>
+								<dl class="annotate-ann-precision">
+									<dt>
+										Required files
+									</dt>
+									<dd>
+										audio, annotated file
+									</dd>
+								</dl>
+							</div>
+						</div>
+					</li>
+					<li>
+						<div class="flex-panel">
+							<div class="flex-item width_25">
+								<p class="panels-name">
+									<label class="switch" for="annotate_ann_textnorm"><input type="checkbox" role="switch" id="annotate_ann_textnorm" name="annotate_ann_textnorm" value="True"> <span class="switch-slider switch-no-text round"></span></label>
+									<label for="annotate_ann_textnorm" id="annotate_name_textnorm">Text Normalization</label>
+								</p>
+								<p>
+									<button type="button" class="text-reveal-button" data-icon="parameters"><span>Configure...</span></button>
+								</p>
+							</div>
+							<div class="flex-item width_10">
+								<a href="http://link.springer.com/chapter/10.1007/978-3-319-08958-4_42" class="icon-button" data-icon="external-link" aria-label="http://link.springer.com/chapter/10.1007/978-3-319-08958-4_42" title="http://link.springer.com/chapter/10.1007/978-3-319-08958-4_42" target="_blank" rel="noopener"></a>
+								<a href="https://ieeexplore.ieee.org/document/7357891" class="icon-button" data-icon="external-link" aria-label="https://ieeexplore.ieee.org/document/7357891" title="https://ieeexplore.ieee.org/document/7357891" target="_blank" rel="noopener"></a>
+							</div>
+							<div class="flex-item width_10">
+								<select id="annotate_lang_textnorm" name="annotate_lang_textnorm" aria-label="Language of Text Normalization">
+									<option value="---" selected>---</option>
+									<option value="und">und</option>
+								</select>
+							</div>
+							<div class="flex-item width_45">
+								<p>Converts orthography of transcribed IPUs into a normalized tokenized form: word segmented, numerals converted into words, expanded abbreviations, punctuation removed, etc. Produces the IPUs with normalized tokens.</p>
+								<dl class="annotate-ann-precision">
+									<dt>
+										Required files
+									</dt>
+									<dd>
+										annotated file
+									</dd>
+								</dl>
+							</div>
+						</div>
+					</li>
+				</ul>
+			</section>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The report of Annotate, and its results</h2>
+
+		<div class="sample">
+			<section id="annotate_log_panel" aria-labelledby="annotate_log_h">
+				<div class="annotate-head">
+					<button type="button" data-icon="arrow-up"><span>Back</span></button>
+					<h3 id="annotate_log_h">Procedure outcome report</h3>
+				</div>
+				<p id="annotate_report_file">Report file: sppas_report_2026-12-24_0001.txt</p>
+				<pre id="annotate_report" class="annotate-report"><code>SPPAS 5.2
+Text Normalization
+   <span class="ok">[    OK   ]</span> oriana1.xra: written.
+   <span class="info">[  INFO   ]</span> The language is French.
+   <span class="warning">[ WARNING ]</span> A word is not in the dictionary.
+   <span class="error">[  ERROR  ]</span> oriana3.xra: no tier with a transcription.
+   <span class="ignore">[ IGNORED ]</span> oriana4.xra: nothing to do.</code></pre>
+			</section>
+			<section aria-labelledby="annotate_results_h">
+				<h4 id="annotate_results_h">Results</h4>
+				<table>
+					<caption>One line per root of the batch</caption>
+					<thead>
+						<tr>
+							<th scope="col">Root</th>
+							<th scope="col">Status</th>
+							<th scope="col">Result</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">oriana1</th>
+							<td><span class="file-status-ok" data-icon="yes" role="img" aria-label="written"></span></td>
+							<td>
+								<ul>
+									<li><a href="#main-content" download="oriana1-token.xra">oriana1-token.xra</a></li>
+									<li><a href="#main-content" download="oriana1-phon.xra">oriana1-phon.xra</a></li>
+								</ul>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">oriana3</th>
+							<td><span class="file-status-error" data-icon="no" role="img" aria-label="refused"></span></td>
+							<td></td>
+						</tr>
+					</tbody>
+				</table>
+				<p><a href="#main-content" download="">Download all the files</a></p>
+			</section>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The formats of Convert</h2>
+
+		<p>The formats are grouped by software. What the chosen one does not support is beside them.</p>
+
+		<div class="sample">
+			<section id="convert_destination_section" class="panel">
+				<h2 id="convert_formats_h">Destination format</h2>
+				<div class="flex-panel">
+					<section class="flex-item width_50" aria-labelledby="convert_formats_h">
+						<table aria-labelledby="convert_formats_h">
+							<thead>
+								<tr>
+									<th scope="col">Software</th>
+									<th scope="col">Format</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" rowspan="2">SPPAS4</th>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_xra" value=".xra">
+										<label for="convert_dest_xra">xra</label>
+									</td>
+								</tr>
+								<tr>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_tra" value=".tra">
+										<label for="convert_dest_tra">tra</label>
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" rowspan="3">Praat</th>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_TextGrid" value=".TextGrid">
+										<label for="convert_dest_TextGrid">TextGrid</label>
+									</td>
+								</tr>
+								<tr>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_IntensityTier" value=".IntensityTier">
+										<label for="convert_dest_IntensityTier">IntensityTier</label>
+									</td>
+								</tr>
+								<tr>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_PitchTier" value=".PitchTier">
+										<label for="convert_dest_PitchTier">PitchTier</label>
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" rowspan="1">Elan</th>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_eaf" value=".eaf" checked>
+										<label for="convert_dest_eaf">eaf</label>
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" rowspan="2">AnnotationPro</th>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_ant" value=".ant">
+										<label for="convert_dest_ant">ant</label>
+									</td>
+								</tr>
+								<tr>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_antx" value=".antx">
+										<label for="convert_dest_antx">antx</label>
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" rowspan="1">Phonedit</th>
+									<td>
+										<input type="radio" name="convert_destination" id="convert_dest_mrk" value=".mrk">
+										<label for="convert_dest_mrk">mrk</label>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</section>
+					<section id="convert_destination" class="flex-item width_50" aria-live="polite">
+						<div id="convert_holds_eaf">
+							<p>Not supported by this format:</p>
+							<ul>
+								<li>Point</li>
+								<li>Overlaps</li>
+								<li>Vagueness</li>
+								<li>Alt. loc</li>
+								<li>Alt. tag</li>
+								<li>Typed tags</li>
+								<li>Geom. tags</li>
+							</ul>
+						</div>
+					</section>
+				</div>
+			</section>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The comparison of the formats</h2>
+
+		<div class="sample">
+			<div class="scrolled-panel">
+				<table id="convert_compare_table">
+					<caption>Formats and the properties each supports</caption>
+					<thead>
+						<tr>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="format">Format</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="metadata">Metadata</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="multi_tiers">Multi tiers</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="no_tiers">No tier</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="point">Point</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="interval">Interval</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="gaps">Gaps</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="overlaps">Overlaps</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="hierarchy">Hierarchy</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="ctrl_vocab">Ctrl vocab</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="media">Media</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="radius">Vagueness</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="alt_localization">Alt. loc</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="alt_tag">Alt. tag</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="tag_types">Typed tags</button>
+							</th>
+							<th scope="col">
+								<button type="button" class="sortatable" data-sort="tag_geometry">Geom. tags</button>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">xra</th>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+						</tr>
+						<tr>
+							<th scope="row">TextGrid</th>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+						</tr>
+						<tr>
+							<th scope="row">eaf</th>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+						</tr>
+						<tr>
+							<th scope="row">ant</th>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="1"><span class="file-status-ok" data-icon="yes" role="img" aria-label="supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+							<td data-sort-value="0"><span data-icon="no" role="img" aria-label="not supported"></span></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
 
 	</section>
 
@@ -470,6 +1046,187 @@
 				<div class="flex-item width_65"><p>Extract segments of an audio file.</p></div>
 			</div></li>
 		</ul>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The filters of tiers</h2>
+
+		<p>The first time relations. The table scrolls in its panel.</p>
+
+		<div class="sample">
+			<div class="scrolled-panel" role="group" tabindex="0" aria-label="Time relations">
+				<table id="filters_relations" aria-label="Time relations">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">Option</th>
+							<th scope="col">Description</th>
+							<th scope="col">X: Interval, Y: Interval</th>
+							<th scope="col">X: Interval, Y: Point</th>
+							<th scope="col">X: Point, Y: Interval</th>
+							<th scope="col">X: Point, Y: Point</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">
+								<label class="switch" for="filters_equals_chosen"><input type="checkbox" role="switch" id="filters_equals_chosen" name="filters_equals_chosen" value="True" aria-describedby="filters_equals_chosen_description" checked> <span class="switch-slider switch-no-text round"></span></label>
+								<label for="filters_equals_chosen" id="filters_equals_chosen_label">Equals</label>
+							</th>
+							<td class="filters-texts"></td>
+							<td id="filters_equals_chosen_description" class="filters-texts">X and Y begin together and end together.</td>
+							<td>
+								<pre role="img" aria-label="X and Y begin together and end together.">X |-----|
+Y |-----|</pre>
+							</td>
+							<td>Non efficient</td>
+							<td>Non efficient</td>
+							<td>
+								<pre role="img" aria-label="X and Y begin together and end together.">X |
+Y |</pre>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<label class="switch" for="filters_before_chosen"><input type="checkbox" role="switch" id="filters_before_chosen" name="filters_before_chosen" value="True" aria-describedby="filters_before_chosen_description"> <span class="switch-slider switch-no-text round"></span></label>
+								<label for="filters_before_chosen" id="filters_before_chosen_label">Before</label>
+							</th>
+							<td class="filters-texts">
+								<div role="group" aria-labelledby="filters_before_chosen_label">
+									<p>
+										<label for="filters_before_max_delay" id="filters_before_max_delay_label">Max delay in seconds:</label>
+										<input id="filters_before_max_delay" name="filters_before_max_delay" type="number" min="0" step="0.01" value="3.0">
+									</p>
+									<p>
+										<label for="filters_before_length" id="filters_before_length_label">Duration of X, compared to the one of Y:</label>
+										<select id="filters_before_length" name="filters_before_length">
+											<option value="any" selected>any</option>
+											<option value="shorter">shorter</option>
+											<option value="equal">as long</option>
+											<option value="longer">longer</option>
+										</select>
+									</p>
+								</div>
+							</td>
+							<td id="filters_before_chosen_description" class="filters-texts">X ends, then Y begins later.</td>
+							<td>
+								<pre role="img" aria-label="X ends, then Y begins later.">X |-----|
+Y               |-----|</pre>
+							</td>
+							<td>
+								<pre role="img" aria-label="X ends, then Y begins later.">X |-----|
+Y               |</pre>
+							</td>
+							<td>
+								<pre role="img" aria-label="X ends, then Y begins later.">X |
+Y   |-----|</pre>
+							</td>
+							<td>
+								<pre role="img" aria-label="X ends, then Y begins later.">X |
+Y   |</pre>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<label class="switch" for="filters_after_chosen"><input type="checkbox" role="switch" id="filters_after_chosen" name="filters_after_chosen" value="True" aria-describedby="filters_after_chosen_description"> <span class="switch-slider switch-no-text round"></span></label>
+								<label for="filters_after_chosen" id="filters_after_chosen_label">After</label>
+							</th>
+							<td class="filters-texts">
+								<div role="group" aria-labelledby="filters_after_chosen_label">
+									<p>
+										<label for="filters_after_max_delay" id="filters_after_max_delay_label">Max delay in seconds:</label>
+										<input id="filters_after_max_delay" name="filters_after_max_delay" type="number" min="0" step="0.01" value="3.0">
+									</p>
+									<p>
+										<label for="filters_after_length" id="filters_after_length_label">Duration of X, compared to the one of Y:</label>
+										<select id="filters_after_length" name="filters_after_length">
+											<option value="any" selected>any</option>
+											<option value="shorter">shorter</option>
+											<option value="equal">as long</option>
+											<option value="longer">longer</option>
+										</select>
+									</p>
+								</div>
+							</td>
+							<td id="filters_after_chosen_description" class="filters-texts">Y ends, then X begins later.</td>
+							<td>
+								<pre role="img" aria-label="Y ends, then X begins later.">X               |-----|
+Y |-----|</pre>
+							</td>
+							<td>
+								<pre role="img" aria-label="Y ends, then X begins later.">X               |
+Y |-----|</pre>
+							</td>
+							<td>
+								<pre role="img" aria-label="Y ends, then X begins later.">X   |-----|
+Y |</pre>
+							</td>
+							<td>
+								<pre role="img" aria-label="Y ends, then X begins later.">X   |
+Y |</pre>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<label class="switch" for="filters_meets_chosen"><input type="checkbox" role="switch" id="filters_meets_chosen" name="filters_meets_chosen" value="True" aria-describedby="filters_meets_chosen_description"> <span class="switch-slider switch-no-text round"></span></label>
+								<label for="filters_meets_chosen" id="filters_meets_chosen_label">Meets</label>
+							</th>
+							<td class="filters-texts">
+								<div role="group" aria-labelledby="filters_meets_chosen_label">
+									<p>
+										<label for="filters_meets_length" id="filters_meets_length_label">Duration of X, compared to the one of Y:</label>
+										<select id="filters_meets_length" name="filters_meets_length">
+											<option value="any" selected>any</option>
+											<option value="shorter">shorter</option>
+											<option value="equal">as long</option>
+											<option value="longer">longer</option>
+										</select>
+									</p>
+								</div>
+							</td>
+							<td id="filters_meets_chosen_description" class="filters-texts">Y begins exactly when X ends.</td>
+							<td>
+								<pre role="img" aria-label="Y begins exactly when X ends.">X |-----|
+Y        |-----|</pre>
+							</td>
+							<td>Non efficient</td>
+							<td>Non efficient</td>
+							<td>Non efficient</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<label class="switch" for="filters_metby_chosen"><input type="checkbox" role="switch" id="filters_metby_chosen" name="filters_metby_chosen" value="True" aria-describedby="filters_metby_chosen_description"> <span class="switch-slider switch-no-text round"></span></label>
+								<label for="filters_metby_chosen" id="filters_metby_chosen_label">Met by</label>
+							</th>
+							<td class="filters-texts">
+								<div role="group" aria-labelledby="filters_metby_chosen_label">
+									<p>
+										<label for="filters_metby_length" id="filters_metby_length_label">Duration of X, compared to the one of Y:</label>
+										<select id="filters_metby_length" name="filters_metby_length">
+											<option value="any" selected>any</option>
+											<option value="shorter">shorter</option>
+											<option value="equal">as long</option>
+											<option value="longer">longer</option>
+										</select>
+									</p>
+								</div>
+							</td>
+							<td id="filters_metby_chosen_description" class="filters-texts">X begins exactly when Y ends.</td>
+							<td>
+								<pre role="img" aria-label="X begins exactly when Y ends.">X        |-----|
+Y |-----|</pre>
+							</td>
+							<td>Non efficient</td>
+							<td>Non efficient</td>
+							<td>Non efficient</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
 
 	</section>
 
@@ -501,10 +1258,311 @@
 		<p id="sample_progress">Speech segmentation, 3 files out of 8</p>
 		<p><progress value="35" max="100" aria-labelledby="sample_progress">35%</progress></p>
 
+		<p id="sample_endless">The installation of a plugin, which has no value</p>
+		<p><progress aria-labelledby="sample_endless"></progress></p>
+
 		<p class="log-debug">Debug: the file is opened.</p>
 		<p class="log-info">Information: the annotation starts.</p>
 		<p class="log-warning">Warning: a word is not in the dictionary.</p>
 		<p class="log-error">Error: the file is not readable.</p>
+		<p class="log-critical">Critical: SPPAS stops.</p>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The Journal</h2>
+
+		<div class="sample">
+			<form id="trace_actions">
+				<button type="button">Refresh</button>
+				<button type="button">Save</button>
+				<button type="button">Clear</button>
+			</form>
+			<p class="status-message log-info">The source code is up to date.</p>
+			<section class="toggle-group center" role="radiogroup" aria-label="Panels to display">
+				<label class="menuitem" for="trace_view_left"><input type="radio" id="trace_view_left" name="trace_panel_view" value="left"> <span>Left</span></label>
+				<label class="menuitem" for="trace_view_both"><input type="radio" id="trace_view_both" name="trace_panel_view" value="both" checked> <span>Both</span></label>
+				<label class="menuitem" for="trace_view_right"><input type="radio" id="trace_view_right" name="trace_panel_view" value="right"> <span>Right</span></label>
+			</section>
+			<section id="trace_panels" class="flex-panel">
+				<section id="trace_api_panel" class="width_50">
+					<h3>What SPPAS did, and why</h3>
+					<pre id="trace_api_content">2026-12-24 14:27:11 [INFO] Speech segmentation of oriana1.wav, with the acoustic model of the French language, on one single line.
+2026-12-24 14:27:12 [WARNING] A word is not in the dictionary.</pre>
+				</section>
+				<section id="trace_ui_panel" class="width_50">
+					<h3>How the interface is running</h3>
+					<pre id="trace_ui_content">2026-12-24 14:27:10 [INFO] The page of Annotate is sent.</pre>
+				</section>
+			</section>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The Trash page</h2>
+
+		<div class="sample">
+			<table id="trash_table" aria-label="The files of the trash">
+				<thead>
+					<tr>
+						<th scope="col">
+							<button type="button" class="sortatable" data-sort="type">Type</button>
+						</th>
+						<th scope="col">
+							<button type="button" class="sortatable" data-sort="name">Name</button>
+						</th>
+						<th scope="col">
+							<button type="button" class="sortatable" data-sort="size">Size</button>
+						</th>
+						<th scope="col">
+							<button type="button" class="sortatable sort-asc" data-sort="moment">Date</button>
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td class="trash-type center" data-sort-value="File"><span data-icon="file" role="img" aria-label="File"></span></td>
+						<th scope="row">one.csv</th>
+						<td class="trash-size" data-sort-value="981">981B</td>
+						<td class="trash-date" data-sort-value="20261224142711">2026-12-24 14:27:11</td>
+					</tr>
+					<tr>
+						<td class="trash-type center" data-sort-value="File"><span data-icon="file" role="img" aria-label="File"></span></td>
+						<th scope="row">one.mp4</th>
+						<td class="trash-size" data-sort-value="12181">12kB</td>
+						<td class="trash-date" data-sort-value="20261224142711">2026-12-24 14:27:11</td>
+					</tr>
+					<tr>
+						<td class="trash-type center" data-sort-value="Folder"><span data-icon="folder" role="img" aria-label="Folder"></span></td>
+						<th scope="row">sppas_deposit_local</th>
+						<td class="trash-size" data-sort-value="63">63B</td>
+						<td class="trash-date" data-sort-value="20261224185150">2026-12-24 18:51:50</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The About page</h2>
+
+		<p>The website is a link of the Dashboard too.</p>
+
+		<div class="sample">
+			<article class="version-block">
+				<p><span class="green" aria-hidden="true">✔</span> <span>The « sppas » source code is up to date.</span></p>
+				<p class="details">Version 5.2.1 <a href="https://sppas.org/book_changes.html#latest" class="external-link" target="_blank">Release notes</a></p>
+			</article>
+			<article class="version-block">
+				<p><span class="red" aria-hidden="true">↻</span> <span>An update is available.</span></p>
+			</article>
+			<ul class="cards-panel links-panel">
+				<li><a id="download_button" class="card link-button" href="https://sourceforge.net/projects/sppas/files/" title="https://sourceforge.net/projects/sppas/files/" target="_blank" rel="noopener" aria-labelledby="download_text"><img src="images/badge-sourceforge.png" alt="Download" class="link-button-icon"> <span class="link-button-text" id="download_text">Download</span></a></li>
+				<li><a id="source_button" class="card link-button" href="https://github.com/brigitte-bigi/sppas" title="https://github.com/brigitte-bigi/sppas" target="_blank" rel="noopener" aria-labelledby="source_text"><img src="images/link_github.png" alt="Source code" class="link-button-icon"> <span class="link-button-text" id="source_text">Source code</span></a></li>
+			</ul>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The Setup: its steps</h2>
+
+		<p>A step which is done, the current one, and the next ones. A header has the width of the page, this sample has not.</p>
+
+		<div class="sample">
+			<div class="page-sample">
+				<div class="sample-header">
+					<ol class="breadcrumb">
+						<li class="visited">Welcome</li>
+						<li class="visited">License terms</li>
+						<li class="visited">Tools</li>
+						<li class="visited">Langs</li>
+						<li class="active" aria-current="step">Models</li>
+						<li>Extras</li>
+						<li>Installation</li>
+					</ol>
+				</div>
+			</div>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The Setup: the content of a step</h2>
+
+		<p>The first step, the one of the licenses and the one of the tools, then the buttons under them.</p>
+
+		<div class="sample">
+			<fieldset id="home_field" class="wizard-fieldset">
+				<legend>Welcome to the SetupWizard proposed by SPPAS 5.2.1</legend>
+				<p class="welcome-panel">SPPAS offers open source cross-platform, customizable automatic annotation and analysis solutions for audio and video media. The SetupWizard will install on your computer other components SPPAS is using for some of its features.</p>
+				<section aria-label="Organizations involved" class="panel logos-panel width_full" id="logos_container">
+					<img class="flex-item small-logo" src="logos/LPL_horiz.jpg" alt="LPL">
+					<img class="flex-item small-logo" src="logos/cnrs.png" alt="CNRS">
+					<img class="flex-item small-logo" src="logos/logo_AMU_bleu.png" alt="AMU">
+					<img class="flex-item small-logo" src="logos/GPLv3.png" alt="GPLv3">
+				</section>
+				<p>SPPAS is a Research Software package developed by Brigitte Bigi. She is a researcher at CNRS, 'Laboratoire Parole et Langage', Aix-en-Provence, France.</p>
+				<label for="check_ref_input" class="focusable"><input id="check_ref_input" type="checkbox" name="check_ref_input" value="I hereby undertake to cite a reference to SPPAS in my publications."> <span>I hereby undertake to cite a reference to SPPAS in my publications.</span></label>
+				<label for="check_prod_input" class="focusable"><input id="check_prod_input" type="checkbox" name="check_prod_input" value="I hereby undertake to acknowledge SPPAS in my commercial products."> <span>I hereby undertake to acknowledge SPPAS in my commercial products.</span></label>
+			</fieldset>
+			<fieldset id="license_field" class="wizard-fieldset">
+				<legend>Accept license terms of SPPAS source code</legend>
+				<ol class="license-ol">
+					<li>this software is governed by GNU AGPL version 3 or any later version;</li>
+					<li>the documentations of this software package are governed by GNU Free Documentation License, version 1.3;</li>
+					<li>the samples of this software package are under the terms of the CC-By-NC-4.0 - Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Public License;</li>
+					<li>both the plugins and resources of this software package have individual licenses. Please, read their documentation.</li>
+				</ol>
+				<label for="check_license_input" class="focusable"><input id="check_license_input" type="checkbox" name="check_license_input" value="I accept the terms of the license"> <span>I accept the terms of the license</span></label>
+				<hr>
+				<article>
+					<h2>GNU Affero General Public License version 3 or later</h2>
+					<p><a href="https://www.gnu.org/licenses/agpl-3.0.html">https://www.gnu.org/licenses/agpl-3.0.html</a></p>
+					<p>SPPAS is free software; you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.</p>
+					<p>SPPAS is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.</p>
+					<p>You should have received a copy of the GNU Affero General Public License along with SPPAS; if not, write to the Free Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA.</p>
+				</article>
+			</fieldset>
+			<fieldset id="fieldset_deps" class="wizard-fieldset">
+				<legend>Installation of external programs</legend>
+				<table class="features-table">
+					<caption class="features-caption">Check the boxes in the list below to enable a feature:</caption>
+					<tbody>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_sppas_input" class="focusable"><input id="feature_sppas_input" type="checkbox" name="feature_sppas_input" value="sppas" disabled> <span>sppas</span></label>
+							</td>
+							<td>
+								<p class="p-brief">SPPAS Source Code</p>
+								<p class="p-descr">Updates the internal 'sppas' Python package used by SPPAS. Pre-selected when an update is available.</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_wintools_input" class="focusable"><input id="feature_wintools_input" type="checkbox" name="feature_wintools_input" value="wintools" disabled> <span>wintools</span></label>
+							</td>
+							<td>
+								<p class="p-brief">Windows Executables</p>
+								<p class="p-descr">Installs Julius, FFmpeg and Praat executables inside the SPPAS package directory (no system-wide install). Required for Alignment, Speech-To-Text and Formants. By installing, you accept their respective BSD-3 and GPL-3 licenses (see included LICENSE files).</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_mactools_input" class="focusable"><input id="feature_mactools_input" type="checkbox" name="feature_mactools_input" value="mactools" checked> <span>mactools</span></label>
+							</td>
+							<td>
+								<p class="p-brief">macOS Executables</p>
+								<p class="p-descr">Installs Homebrew, then Julius, FFmpeg and Praat system-wide via Homebrew (requires administrator rights). Required for Alignment, Speech-To-Text and Formants. By installing, you accept their respective BSD-3 and GPL-3 licenses.</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_wxpython_input" class="focusable"><input id="feature_wxpython_input" type="checkbox" name="feature_wxpython_input" value="wxpython" checked> <span>wxpython</span></label>
+							</td>
+							<td>
+								<p class="p-brief">Desktop</p>
+								<p class="p-descr">Enables graphical interaction with SPPAS using its Desktop</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_tkinter_input" class="focusable"><input id="feature_tkinter_input" type="checkbox" name="feature_tkinter_input" value="tkinter" checked> <span>tkinter</span></label>
+							</td>
+							<td>
+								<p class="p-brief">Dialogs to choose files</p>
+								<p class="p-descr">Enables the dialogs in apps to choose the files and the folders of this computer</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_formants_input" class="focusable"><input id="feature_formants_input" type="checkbox" name="feature_formants_input" value="formants"> <span>formants</span></label>
+							</td>
+							<td>
+								<p class="p-brief">F1/F2 Formants detection</p>
+								<p class="p-descr">Enables the estimation of F1 and F2 formants, self-estimated or estimated by Praat via parselmouth tool</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_stt_input" class="focusable"><input id="feature_stt_input" type="checkbox" name="feature_stt_input" value="stt"> <span>stt</span></label>
+							</td>
+							<td>
+								<p class="p-brief">SpeechToText</p>
+								<p class="p-descr">Enables OpenAI Whisper for automatic speech to text transcription into the Inter Pausal Units</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_audioplay_input" class="focusable"><input id="feature_audioplay_input" type="checkbox" name="feature_audioplay_input" value="audioplay" checked> <span>audioplay</span></label>
+							</td>
+							<td>
+								<p class="p-brief">Audio playback support</p>
+								<p class="p-descr">Adds audio playback support in the SPPAS Edit page.</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_video_input" class="focusable"><input id="feature_video_input" type="checkbox" name="feature_video_input" value="video"> <span>video</span></label>
+							</td>
+							<td>
+								<p class="p-brief">Image and video support</p>
+								<p class="p-descr">Enables image and video processing. It is required for Face Detection, Face Landmarks, Person Face Identity, Anonymization annotations.</p>
+							</td>
+						</tr>
+						<tr>
+							<td class="checkable_col">
+								<label for="feature_mediapipe_input" class="focusable"><input id="feature_mediapipe_input" type="checkbox" name="feature_mediapipe_input" value="mediapipe"> <span>mediapipe</span></label>
+							</td>
+							<td>
+								<p class="p-brief">Mediapipe detections</p>
+								<p class="p-descr">Integrates Mediapipe for advanced video processing: used by the Face detection, Face landmarks and Hands detection annotations.</p>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</fieldset>
+			<section class="panel actions-panel width_70 center" id="setup_actions_section">
+				<button data-icon="back" id="setup_prev_btn" class="flex-item" type="button"><span>Back</span></button>
+				<button data-icon="install" id="setup_install_btn" class="success-button flex-item" type="button"><span>Install</span></button>
+				<button data-icon="cancel" id="setup_cancel_btn" class="flex-item" type="button"><span>Cancel</span></button>
+			</section>
+		</div>
+
+	</section>
+
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>The table of contents of a page</h2>
+
+		<p>The web sites use it, not the pages of swapp.</p>
+
+		<div class="sample">
+			<nav class="page-toc" aria-label="Contents">
+				<ol>
+					<li><a href="#main-content"><span class="toc-num">1</span> <span class="toc-label">Install</span></a></li>
+					<li><a href="#main-content"><span class="toc-num">2</span> <span class="toc-label">First steps</span></a></li>
+					<li><a href="#main-content"><span class="toc-num">3</span> <span class="toc-label">Annotate</span></a></li>
+					<li><a href="#main-content"><span class="toc-num">4</span> <span class="toc-label">Analyze</span></a></li>
+					<li><a href="#main-content"><span class="toc-num">5</span> <span class="toc-label">Get help</span></a></li>
+				</ol>
+			</nav>
+			<p>Write to <span class="email">contact@sppas.org</span> <img class="socialnet" src="logos/orcid.png" alt="ORCID"></p>
+			<img class="extra-large-logo" src="logos/sppas-logo-v5.png" alt="SPPAS">
+		</div>
 
 	</section>
 
@@ -519,6 +1577,34 @@
 		<dialog open role="alertdialog" class="success" aria-label="success"><p>The files are converted.</p><button type="button" class="action-button">OK</button></dialog>
 		<dialog open role="alertdialog" class="warning" aria-label="warning"><p>The changes are not saved.</p><button type="button" class="action-button">OK</button></dialog>
 		<dialog open role="alertdialog" class="error" aria-label="error"><p>The archive is not a plugin.</p><button type="button" class="action-button">OK</button></dialog>
+
+		<dialog open id="sample_question_0" role="alertdialog" class="question" aria-labelledby="sample_question_0_title" aria-describedby="sample_question_0_message">
+			<header>
+				<span id="sample_question_0_title">Question</span>
+			</header>
+			<div>
+				<p id="sample_question_0_message">The dictionary was modified. Do you want to save it?</p>
+			</div>
+			<form id="sample_question_0_action">
+				<button type="button" id="sample_question_1" data-icon="no"><span>No</span></button>
+				<button type="button" id="sample_question_2" data-icon="yes"><span>Yes</span></button>
+			</form>
+		</dialog>
+		<dialog open id="agreement_dialog" role="alertdialog" aria-labelledby="agree_p" class="info">
+			<p>By using SPPAS, you are encouraged to mention it in your publications or products, in accordance with the best practices of the AGPL license.</p>
+			<button id="agree_button" class="action-button" type="button">I agree</button>
+		</dialog>
+		<dialog open id="trace_dialog" role="alertdialog" aria-labelledby="trace_dialog_p" class="info">
+			<p>Please check the Journal tab regularly. It contains important information about what SPPAS is doing and whether each operation has completed successfully.</p>
+			<button id="trace_dialog_button" class="action-button" type="button">Open the Journal</button>
+		</dialog>
+		<dialog open aria-labelledby="progress_header">
+			<section id="progress_section">
+				<h3 id="progress_header">Speech segmentation</h3>
+				<progress id="percent_progress" max="100" value="35"></progress>
+				<p id="progress_text">oriana3.wav</p>
+			</section>
+		</dialog>
 
 	</section>
 
@@ -828,7 +1914,6 @@
 	<tr><th scope="col">Stylesheet</th><th scope="col">What is out of the rules</th><th scope="col">What it becomes</th></tr>
 	</thead>
 	<tbody>
-	<tr><th scope="row"><code>app_setup.css</code></th><td>25 colors: the steps, the fieldset, the captions, the button which installs, the scrollbar</td><td>the variables of the same role: a step is a button, the fieldset is a card</td></tr>
 	<tr><th scope="row"><code>main_swapp.css</code></th><td>the numbers of the table of contents of a page, and the text of a button of a dialog when the theme gives none</td><td>nothing: the numbers have the same colors in every mode, and the text has its color from Whakerexa</td></tr>
 	<tr><th scope="row"><code>page_menu.css</code></th><td>1 color</td><td>a variable of the same role</td></tr>
 	<tr><th scope="row"><code>errors.css</code></th><td>33 colors</td><td>nothing: an error page receives this stylesheet alone, and no theme</td></tr>
@@ -856,7 +1941,16 @@
 	<li>a link which downloads a file is at least 24 pixels high, whatever the size of the text is (WCAG 2.5.8),
 		and has a border, since it is not underlined (WCAG 1.4.1);</li>
 	<li>the sizes of <code>main_swapp.css</code> follow the size of the text: none of them is in <code>rem</code>,
-		except the variables of the header, the footer and the side menu.</li>
+		except the variables of the header, the footer and the side menu;</li>
+	<li>the Setup writes no color: its steps have the colors of a button and of the head of a table, its
+		fieldset the ones of a card, and the steps are readable with the themes of Whakerexa, in the two
+		modes;</li>
+	<li>the button which installs differs from the ones beside it: it has the class
+		<code>success-button</code> of Whakerexa, and its text is readable under the pointer as well;</li>
+	<li>the buttons which are on one line are aligned on their middle, with an icon or not;</li>
+	<li>the gallery has a sample of each class the stylesheets of swapp write, so that the display is verified
+		without launching SPPAS. Three stylesheets are not in it: <code>errors.css</code>, which is alone in its
+		page, <code>page_files.css</code> and <code>page_menu.css</code>, which no application uses yet.</li>
 	</ul>
 
 	<p>

@@ -306,6 +306,18 @@ label.switch + label {
     margin-left: var(--typography-spacing-horizontal);
 }
 
+/* ── Checkboxes: the box and its text, on one line ───────── */
+
+label.focusable {
+    display: flex;
+    align-items: center;
+    gap: calc(0.5 * var(--font-size));
+}
+
+label.focusable input[type="checkbox"] {
+    margin: 0;
+}
+
 /* ── blockquote ──────────────────────────────────────────── */
 
 blockquote {
@@ -442,6 +454,24 @@ button:where(:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-butt
    show their drawing, and the items of a menu, are left out. */
 button[data-icon]:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-button']) > svg {
     margin-right: var(--typography-spacing-horizontal);
+}
+
+/* The buttons on one line are aligned on their middle. By default, a button
+   is aligned on the baseline of its first element: the bottom of its drawing
+   if it has one, its text otherwise, and the two are not at the same height. */
+button:where(:not(.menuitem, [name='menu-button'], [name='popup-close-btn'])) {
+    vertical-align: middle;
+}
+
+/* The buttons which say the reach of their action, under the pointer or with
+   the focus: their background is the color of a state. button.css writes their
+   text with the background of the page, which some themes set transparent: it
+   has here the color of a text over a state, like the buttons of the alert
+   dialogs. */
+.danger-button:enabled:is(:hover, :active, :focus),
+.warning-button:enabled:is(:hover, :active, :focus),
+.success-button:enabled:is(:hover, :active, :focus) {
+    color: var(--dialog-icon-color);
 }
 
 /* ── Links which download a file ─────────────────────────── */

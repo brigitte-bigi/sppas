@@ -189,6 +189,7 @@ class swappSetupView(swappBaseView):
                     li.set_attribute("class", "visited")
                 elif i == cur_idx:
                     li.set_attribute("class", "active")
+                    li.set_attribute("aria-current", "step")
                 self.__breadcrumb.append_child(li)
 
     # -----------------------------------------------------------------------

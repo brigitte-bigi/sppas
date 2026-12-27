@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -90,7 +90,7 @@ class swappSetupActionsNode(HTMLNode):
         # --- b2 = Next or Install
         if install is True:
             b2 = self.__create_button_svg("install_btn", MSG_ACTION_INSTALL, "install")
-            b2.add_attribute("class", "install-button")
+            b2.add_attribute("class", "success-button")
         else:
             b2 = self.__create_button_svg("next_btn", MSG_ACTION_NEXT, "next")
         # b2 is disabled if last fieldset (no next fieldset)

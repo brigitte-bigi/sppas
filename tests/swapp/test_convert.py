@@ -77,6 +77,7 @@ from sppas.ui.swapp.app_convert.convert_conversion import swappModelConversion
 from sppas.ui.swapp.app_convert.convert_provision import swappModelProvision
 from sppas.ui.swapp.app_convert.convert_record import swappConversion
 from sppas.ui.swapp.app_convert.convert_panels import GENERAL_OPTIONS
+from sppas.ui.swapp.app_convert.convert_panels import get_support_icon
 from sppas.ui.swapp.app_convert.convert_panels import get_holds_id
 from sppas.ui.swapp.app_convert.convert_panels import get_unsupported_properties
 from sppas.ui.swapp.app_convert.convert_panels import swappResultsPanel
@@ -953,6 +954,15 @@ class TestConvertView(unittest.TestCase):
                                        ("refused", "file-status-error", "no")):
             _panel = swappResultsPanel("parent", [swappFileResult("a.xra", _status)])
             self.assertIn('class="{:s}" data-icon="{:s}"'.format(_class, _icon), _panel.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_a_supported_property_has_the_icon_of_a_success(self):
+        """Its color is the one of a success; what is not supported is not an error."""
+        self.assertIn('class="file-status-ok" data-icon="yes"', get_support_icon("parent", True).serialize())
+        _icon = get_support_icon("parent", False).serialize()
+        self.assertIn('data-icon="no"', _icon)
+        self.assertNotIn("file-status", _icon)
 
     # -----------------------------------------------------------------------
 

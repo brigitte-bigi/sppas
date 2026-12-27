@@ -803,8 +803,11 @@
 				<code>statics/js/convert_manager.js</code> does three things: it shows, among what the
 				server wrote, the block of the chosen format; it follows the progress; and it brings
 				the page back to its top, focus on the main content, once a reset was granted. The
-				stylesheet of the page is <code>statics/css/main_swapp.css</code>, with the grids,
-				the cards and the switches of Whakerexa under it.
+				stylesheets of the page are <code>statics/css/main_swapp.css</code>, with the grids,
+				the cards and the switches of Whakerexa under it, and
+				<code>statics/css/app_convert.css</code>, which holds what belongs to this page alone:
+				the rows of the table of the formats, which have the same background, and the place of
+				what the chosen format does not support.
 			</p>
 
 			<p>
@@ -4033,7 +4036,8 @@
 		<p>The table which compares the formats says whether a format supports a
 		property with an icon. The word is not repeated on every line: it is the text
 		alternative of the icon, "supported" or "not supported", read by a screen reader
-		and not shown.</p>
+		and not shown. The icon of a property which is supported is the one of a success, in
+		its color, <code>swappStatusIcon</code> of the package <code>nodes</code>.</p>
 
 		<p>Every property is on the same footing. This is a scientific application:
 		it states its data. Some properties exist almost nowhere but in SPPAS, and a
