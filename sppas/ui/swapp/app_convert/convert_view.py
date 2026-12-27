@@ -54,13 +54,13 @@ from ..services.process import swappProgressDialog
 from .convert_record import swappConvertRecord
 from sppas.ui.swapp.services.files.files_view import MSG_ADD_FILES
 
-from .convert_panels import swappFormatsPanel
-from .convert_panels import swappDestinationPanel
-from .convert_panels import swappComparePanel
-from .convert_panels import swappGeneralPanel
-from .convert_panels import ID_FORM
-from .convert_panels import ID_FORMATS
-from .convert_panels import swappResultsPanel
+from .nodes.convert_destination import swappFormatsPanel
+from .nodes.convert_destination import swappDestinationPanel
+from .nodes.convert_compare import swappComparePanel
+from .nodes.convert_options import swappGeneralPanel
+from .nodes.convert_options import ID_FORM
+from .nodes.convert_destination import ID_FORMATS
+from .nodes.convert_results import swappResultsPanel
 
 # ---------------------------------------------------------------------------
 

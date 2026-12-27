@@ -1,8 +1,8 @@
 """
-:filename: sppas.ui.swapp.app_convert.convert_remediation.py
+:filename: sppas.ui.swapp.app_convert.model.__init__.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The transformations of the annotations of a file.
+:summary: The init file of the package of the domains of Convert.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -38,36 +38,3 @@
 
 """
 
-
-class swappModelRemediation:
-    """Transform annotations in memory, as the answers of the options ask.
-
-    It is given a content and gives back a content: no file, no path, no
-    batch. A remediation produces a new content, which is verified again
-    against what the destination holds, and a remediation is applied at most
-    once for one file.
-
-    """
-
-    def remediate(self, content, properties: dict, answers: dict) -> tuple:
-        """Return a content the destination holds, or why it cannot.
-
-        :param content: (sppasTranscription) The content of one file
-        :param properties: (dict) True or False for every property of the destination
-        :param answers: (dict) The answer standing for each option, by option
-        :raises: NotImplementedError
-        :return: (tuple) The contents to be written, and the cause of a refusal or None
-
-        """
-        raise NotImplementedError
-
-    # -----------------------------------------------------------------------
-
-    def get_transformed(self) -> list:
-        """Return the remediations which changed the last content.
-
-        :raises: NotImplementedError
-        :return: (list of str) Empty when none did
-
-        """
-        raise NotImplementedError

@@ -53,7 +53,7 @@ from ..swapp_base.swapp_help import BACK_TASK
 from .convert_model import swappConvertModel
 from .convert_view import swappConvertView
 from .convert_controller import swappConvertController
-from .convert_panels import ID_FORM
+from .nodes.convert_options import ID_FORM
 
 # ---------------------------------------------------------------------------
 

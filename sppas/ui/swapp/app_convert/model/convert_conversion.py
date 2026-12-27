@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_convert.convert_conversion.py
+:filename: sppas.ui.swapp.app_convert.model.convert_conversion.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The conversion of the files of a batch.

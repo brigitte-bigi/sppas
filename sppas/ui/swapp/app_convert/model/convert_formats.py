@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_convert.convert_formats.py
+:filename: sppas.ui.swapp.app_convert.model.convert_formats.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The formats which can be written, and what each of them holds.

@@ -1,8 +1,8 @@
 """
-:filename: sppas.ui.swapp.app_convert.convert_provision.py
+:filename: sppas.ui.swapp.app_convert.nodes.__init__.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The access of Convert to the provision of files.
+:summary: The init file of the package of the HTML nodes of Convert.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -38,19 +38,3 @@
 
 """
 
-from ..swapp_base.swapp_provision import swappBaseProvision
-
-# ---------------------------------------------------------------------------
-
-
-class swappModelProvision(swappBaseProvision):
-    """Call the provision of files on files: the batch, and what comes back.
-
-    It is given the manager of that service, which the response holds, and it
-    is the only class of this application which calls it on files. It reads
-    the batch, says what it takes and gives back while the batch is
-    converted, gives back what was produced, and says when it has finished.
-
-    """
-
-    pass
