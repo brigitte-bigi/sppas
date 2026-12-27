@@ -53,6 +53,8 @@ from sppas.ui.swapp.nodes import swappHTMLModalDialog
 from sppas.ui.swapp.nodes import swappInformationDialog
 from sppas.ui.swapp.nodes import swappLink
 from sppas.ui.swapp.nodes import swappMessageParagraph
+from sppas.ui.swapp.nodes import swappPanelItem
+from sppas.ui.swapp.nodes import swappPanelsList
 from sppas.ui.swapp.nodes import swappProgressBar
 from sppas.ui.swapp.nodes import swappStatusIcon
 from sppas.ui.swapp.nodes import swappSwitchLabel
@@ -329,6 +331,49 @@ class TestSwitchLabel(unittest.TestCase):
         self.assertEqual("the_field", label.get_attribute_value("for"))
         self.assertNotIn("What it is about", switch.serialize())
         self.assertIn("What it is about", parent.serialize())
+
+# ---------------------------------------------------------------------------
+
+
+class TestPanelsList(unittest.TestCase):
+
+    def test_the_list(self):
+        panels = swappPanelsList("parent", "the_list", {"class": "center", "aria-label": "The items"})
+        self.assertEqual("ul", panels.tag)
+        self.assertEqual("the_list", panels.get_attribute_value("id"))
+        self.assertEqual("panels-list center", panels.get_attribute_value("class"))
+        self.assertEqual("The items", panels.get_attribute_value("aria-label"))
+        self.assertFalse(swappPanelsList("parent", None).has_attribute("id"))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_columns_of_an_item(self):
+        panels = swappPanelsList("parent", None)
+        item = swappPanelItem(panels.identifier)
+        panels.append_child(item)
+        self.assertEqual("li", item.tag)
+        for width in swappPanelItem.WIDTHS:
+            column = item.append_column(width)
+            self.assertEqual("flex-item width_{:d}".format(width), column.get_attribute_value("class"))
+        # The columns are all in the only child of the item.
+        self.assertEqual(1, item.children_size())
+        self.assertEqual(len(swappPanelItem.WIDTHS), panels.serialize().count("flex-item"))
+        with self.assertRaises(ValueError):
+            item.append_column(33)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_name_of_an_item(self):
+        item = swappPanelItem("parent")
+        column = item.append_column(25)
+        label = item.append_name(column, "the_field", "The name", True, {"form": "the_form"})
+        self.assertEqual("the_field", label.get_attribute_value("for"))
+        content = column.serialize()
+        self.assertIn('<p class="panels-name">', content)
+        self.assertIn('form="the_form"', content)
+        self.assertIn("checked", content)
+        # The switch is written before the name.
+        self.assertLess(content.index('class="switch"'), content.index("The name"))
 
 # ---------------------------------------------------------------------------
 

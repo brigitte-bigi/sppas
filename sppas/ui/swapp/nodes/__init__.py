@@ -55,6 +55,8 @@ from .dialogs.hmessages import swappYesNoDialog
 from .layout.apps_list import swappAppsList
 from .layout.hheader import swappHeader
 from .layout.hfooter import swappFooter
+from .layout.panels_list import swappPanelItem
+from .layout.panels_list import swappPanelsList
 from .feedback.message_paragraph import swappMessageParagraph
 from .feedback.progress import swappProgressBar
 from .feedback.status_icon import swappStatusIcon
@@ -80,6 +82,8 @@ __all__ = (
     "swappAppsList",
     "swappHeader",
     "swappFooter",
+    "swappPanelItem",
+    "swappPanelsList",
     "swappMessageParagraph",
     "swappProgressBar",
     "swappStatusIcon"

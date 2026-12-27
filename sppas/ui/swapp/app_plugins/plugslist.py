@@ -48,8 +48,9 @@ from whakerpy.htmlmaker import TagNode
 from sppas.ui import _
 
 from ..nodes import swappLink
+from ..nodes import swappPanelItem
+from ..nodes import swappPanelsList
 from ..nodes import swappStatusIcon
-from ..nodes import swappSwitchLabel
 from ..services.options import swappOptionsDialog
 
 # ---------------------------------------------------------------------------
@@ -67,7 +68,7 @@ MSG_FAILED = _("failed")
 # ---------------------------------------------------------------------------
 
 
-class swappPluginsList(TagNode):
+class swappPluginsList(swappPanelsList):
     """The installed plugins, one line each, in the order they are given.
 
     There is none when nothing is installed.
@@ -87,8 +88,7 @@ class swappPluginsList(TagNode):
         :param form_id: (str) Identifier of the form the fields and the buttons of a line belong to
 
         """
-        super(swappPluginsList, self).__init__(parent, "plugins_list", "ul",
-                                               attributes={"id": "plugins_list"})
+        super(swappPluginsList, self).__init__(parent, "plugins_list")
         for _plugin in plugins:
             _key = _plugin.get_key()
             _options = None
@@ -100,7 +100,7 @@ class swappPluginsList(TagNode):
 # ---------------------------------------------------------------------------
 
 
-class swappPluginDescription(TagNode):
+class swappPluginDescription(swappPanelItem):
     """The line of one plugin, in columns, and its two dialogs.
 
     What selects it, with its name, and what sets its options; what opens
@@ -122,19 +122,12 @@ class swappPluginDescription(TagNode):
         :param form_id: (str) Identifier of the form the fields and the buttons of the line belong to
 
         """
-        super(swappPluginDescription, self).__init__(parent, None, "li")
+        super(swappPluginDescription, self).__init__(parent)
         _key = plugin.get_key()
-        _flex = TagNode(self.identifier, None, "div", attributes={"class": "flex-panel"})
-        self.append_child(_flex)
 
         # What selects it, with its name; then what sets its options.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_25"})
-        _flex.append_child(_column)
-        _p = TagNode(_column.identifier, None, "p", attributes={"class": "plugins-name"})
-        _column.append_child(_p)
-        _switch = swappSwitchLabel(_p.identifier, "plugins_sel_" + _key, selected, {"form": form_id})
-        _p.append_child(_switch)
-        _p.append_child(_switch.get_text_label(plugin.get_name()))
+        _column = self.append_column(25)
+        self.append_name(_column, "plugins_sel_" + _key, plugin.get_name(), selected, {"form": form_id})
 
         _p = TagNode(_column.identifier, None, "p")
         _column.append_child(_p)
@@ -146,16 +139,14 @@ class swappPluginDescription(TagNode):
         _configure.append_child(HTMLNode(_configure.identifier, None, "span", value=MSG_CONFIGURE))
 
         # What opens its README.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_10"})
-        _flex.append_child(_column)
+        _column = self.append_column(10)
         _dialog_id = "plugin_about_" + _key
         _column.append_child(HTMLNode(_column.identifier, None, "button", value=MSG_ABOUT + "...",
                                       attributes={"type": "button", "aria-haspopup": "dialog",
                                                   "aria-controls": _dialog_id}))
 
         # What it says of itself.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_65"})
-        _flex.append_child(_column)
+        _column = self.append_column(65)
         _column.append_child(HTMLNode(_column.identifier, None, "p", value=plugin.get_descr()))
 
         # The window of its options, which the service of the options offers.

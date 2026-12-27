@@ -50,61 +50,6 @@
 ==========================  LIST OF ANNOTATIONS  =============================
 */
 
-/* The four parts of an annotation line up from one annotation to the next.
-   Their width is said here, because a part which takes the width of what it
-   holds gives every line its own, and there is no column left. What is not
-   taken stands at the end of the line, and never between two parts. Below
-   the breakpoint a line becomes a column, and the whole width is given back
-   to each part: nothing of this holds there. */
-@media only screen and (min-width: 1024px) {
-
-    .annotate-annotations li > .flex-panel {
-        justify-content: flex-start;
-    }
-
-    .annotate-annotations li > .flex-panel > .flex-item {
-        flex-grow: 0;
-        flex-shrink: 0;
-    }
-
-    .annotate-annotations li > .flex-panel > .width_10 {
-        width: 10%;
-    }
-
-    .annotate-annotations li > .flex-panel > .width_25 {
-        width: 25%;
-    }
-
-    .annotate-annotations li > .flex-panel > .width_45 {
-        width: 45%;
-    }
-
-}
-
-/* The switch of an annotation and its name stand on one line, and their
-   middles meet: a text which sits on the baseline of a box drawn beside it
-   lands higher or lower from one line to the next. */
-.annotate-annotations .annotate-ann-name {
-    display: flex;
-    align-items: center;
-    column-gap: var(--wrap-panel-gap);
-}
-
-/* One annotation is one block, told apart from the next by the ground it
-   stands on and the space around it: a list of lines of unequal height is
-   read as one block of text when nothing says where one ends. */
-.annotate-annotations li {
-    margin-bottom: var(--typography-spacing-vertical);
-    padding: var(--wrap-panel-gap);
-    background-color: var(--table-row-stripped-bg-color);
-}
-
-/* An annotation is not an item read in a text: it carries no marker. The
-   marker is drawn by a pseudo-element, which no list-style reaches. */
-.annotate-annotations > ul > li::before {
-    content: none;
-}
-
 /* The way back and the name of a panel are one line, in every panel which
    has a way back: it is read before the name, and a line of its own for a
    single command says that something else was there. */
@@ -121,20 +66,6 @@
 /* What the head names begins below it, and not against it. */
 .annotate-head {
     margin-bottom: var(--typography-spacing-vertical);
-}
-
-/* A line which centers what it holds centers the margins with it: the margin
-   a label carries under it would raise the switch above the name it is read
-   with. */
-.annotate-annotations .annotate-ann-name > .switch {
-    margin: 0;
-}
-
-/* What selects an annotation stands beside its name and is read with it: it
-   takes the size Whakerexa gives a switch posed in a line of text. */
-.annotate-annotations .switch {
-    --switch-width: calc(var(--font-size) * 3);
-    --switch-height: calc(var(--font-size) * 1.6);
 }
 
 /* A drawing which leads to a published work is reached like any command, so
@@ -180,16 +111,6 @@
        the color of the track, and the color of the bar draws its outline. */
     color: var(--progress-bg-color);
     text-shadow: 0 0 calc(0.12 * var(--font-size)) var(--progress-fg-color);
-}
-
-/* What configures an annotation stands under its name and against it: the
-   two are one thing, and a line of space between them makes two. */
-.annotate-annotations li > .flex-panel > .flex-item > p {
-    margin: 0;
-}
-
-.annotate-annotations li > .flex-panel > .flex-item > p + p {
-    margin-top: calc(0.5 * var(--wrap-panel-gap));
 }
 
 /* The files and the annotations an annotation requires are a precision given

@@ -51,8 +51,9 @@ from sppas.ui import _
 from ..nodes import swappActionButton
 from ..nodes import swappLink
 from ..nodes import swappMessageParagraph
+from ..nodes import swappPanelItem
+from ..nodes import swappPanelsList
 from ..nodes import swappStatusIcon
-from ..nodes import swappSwitchLabel
 from ..services.options import swappOptionsDialog
 
 from .annotate_annotations import LANG_NONE
@@ -505,7 +506,7 @@ class swappAnnotationsPanel(TagNode):
                                                                 "aria-labelledby": _title_id})
         append_head(self, _title_id, MSG_SELECT_TYPE.format(ann_type))
 
-        _list = TagNode(self.identifier, None, "ul")
+        _list = swappPanelsList(self.identifier, None)
         self.append_child(_list)
         for _annotation in annotations:
             _key = _annotation.get_key()
@@ -544,24 +545,16 @@ class swappAnnotationsPanel(TagNode):
         """
         _key = annotation.get_key()
         _name = annotation.get_name()
-        _item = TagNode(parent.identifier, None, "li")
+        _item = swappPanelItem(parent.identifier)
         parent.append_child(_item)
-        _flex = TagNode(_item.identifier, None, "div", attributes={"class": "flex-panel"})
-        _item.append_child(_flex)
 
         # What selects it, with its name, and what configures it.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_25"})
-        _flex.append_child(_column)
-        _p = TagNode(_column.identifier, None, "p", attributes={"class": "annotate-ann-name"})
-        _column.append_child(_p)
+        _column = _item.append_column(25)
         _attributes = {"form": "annotate_form"}
         if disabled is True:
             _attributes["disabled"] = None
-        _switch = swappSwitchLabel(_p.identifier, "annotate_ann_" + _key, selected, _attributes)
-        _p.append_child(_switch)
-        _label = _switch.get_text_label(_name)
+        _label = _item.append_name(_column, "annotate_ann_" + _key, _name, selected, _attributes)
         _label.set_attribute("id", "annotate_name_" + _key)
-        _p.append_child(_label)
         _p = TagNode(_column.identifier, None, "p")
         _column.append_child(_p)
         _attributes = {"type": "submit", "form": "annotate_form", "name": "event_bake",
@@ -574,8 +567,7 @@ class swappAnnotationsPanel(TagNode):
         _button.append_child(HTMLNode(_button.identifier, None, "span", value=MSG_CONFIGURE))
 
         # Its references, or the gauge of its development when it has none.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_10"})
-        _flex.append_child(_column)
+        _column = _item.append_column(10)
         _references = annotation.get_reference_identifiers()
         if len(_references) > 0:
             for _reference in _references:
@@ -601,8 +593,7 @@ class swappAnnotationsPanel(TagNode):
             _p.append_child(HTMLNode(_p.identifier, None, "span", value="{:d}%".format(_devel)))
 
         # The choice of its language, when it has language resources.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_10"})
-        _flex.append_child(_column)
+        _column = _item.append_column(10)
         _languages = annotation.get_langlist()
         if len(_languages) > 0:
             _attributes = {"id": "annotate_lang_" + _key, "name": "annotate_lang_" + _key,
@@ -624,8 +615,7 @@ class swappAnnotationsPanel(TagNode):
                                               attributes=_attributes))
 
         # Its description, after the reason why it is disabled.
-        _column = TagNode(_flex.identifier, None, "div", attributes={"class": "flex-item width_45"})
-        _flex.append_child(_column)
+        _column = _item.append_column(45)
         _descr = html.escape(annotation.get_descr().strip())
         if disabled is True:
             _descr = MSG_DISABLED + " " + _descr

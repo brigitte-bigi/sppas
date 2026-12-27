@@ -223,11 +223,11 @@
 		            </button>
 		            <h3>Select annotations of type STANDALONE</h3>
 		        </div>
-		        <ul>
+		        <ul class="panels-list">
 		            <li>
 		                <div class="flex-panel">
 		                    <div class="flex-item width_25">
-		                        <p class="annotate-ann-name">
+		                        <p class="panels-name">
 		                            <label class="switch">
 		                                <input tabindex="-1" type="checkbox" role="switch" value="True" checked />
 		                                <span class="switch-slider switch-no-text round"></span>
@@ -264,7 +264,7 @@
 		            <li>
 		                <div class="flex-panel">
 		                    <div class="flex-item width_25">
-		                        <p class="annotate-ann-name">
+		                        <p class="panels-name">
 		                            <label class="switch">
 		                                <input tabindex="-1" type="checkbox" role="switch" value="True" />
 		                                <span class="switch-slider switch-no-text round"></span>
@@ -303,7 +303,7 @@
 		            <li>
 		                <div class="flex-panel">
 		                    <div class="flex-item width_25">
-		                        <p class="annotate-ann-name">
+		                        <p class="panels-name">
 		                            <label class="switch">
 		                                <input tabindex="-1" type="checkbox" role="switch" value="True" disabled />
 		                                <span class="switch-slider switch-no-text round"></span>
@@ -885,7 +885,8 @@
 				<code>swappActionAnnotatePanel</code> -- the six steps and <b>Reset</b> -- and
 				<code>swappReportsPanel</code> side by side. Otherwise, one panel takes the body, its
 				way back and its title written by <code>append_head()</code>:
-				<code>swappAnnotationsPanel</code>, the annotations of one type, with one dialog of
+				<code>swappAnnotationsPanel</code>, the annotations of one type, in the list of panels
+				of the package <code>nodes</code>, <code>swappPanelsList</code>, with one dialog of
 				options per annotation; <code>swappFilesAnnotatePanel</code>, the files;
 				<code>swappLogAnnotatePanel</code>, the procedure outcome report, with the progress
 				above it while a run goes, and <code>swappResultsPanel</code> under it once the run has

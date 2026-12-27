@@ -65,10 +65,10 @@
     --nav-min-width: max(calc(4 * var(--font-size) / var(--size-divisor)), 3rem);
 
     --nav-item-min-width-h: max(calc(6rem / var(--size-divisor)), 4rem);
-    --nav-item-width-h:    calc(8rem / var(--size-divisor));
-    --nav-item-max-width-h: calc(15rem / var(--size-divisor));
+    --nav-item-width-h:    calc(8 * var(--font-size) / var(--size-divisor));
+    --nav-item-max-width-h: calc(15 * var(--font-size) / var(--size-divisor));
 
-    --nav-expanded-width: calc(10rem / var(--size-divisor));
+    --nav-expanded-width: calc(10 * var(--font-size) / var(--size-divisor));
     --nav-item-width-v-collapsed: calc(var(--nav-min-width) - var(--typography-spacing-horizontal));
     --nav-item-width-v-expanded: calc(var(--nav-expanded-width) - var(--typography-spacing-horizontal));
 
@@ -82,10 +82,10 @@
 /* ── Colors added to the ones of Whakerexa ───────────────── */
 
 /* Whakerexa does not declare these variables: each one has its value here,
-   so that a page is complete whatever its theme is. They are in @layer theme,
-   like the ones of wexa.css: a theme redefines the ones it wants, whatever
-   the selector it writes them with. Their values are variables of Whakerexa,
-   which follow the theme and the mode, except the numbers of the table of
+   so that a page is complete whatever its theme is. The themes of Whakerexa
+   do not know them: only main_swapp_theme.css can redefine them, and they are
+   in @layer theme for it. This is why their values are variables of
+   Whakerexa, which all the themes know, except the numbers of the table of
    contents. */
 
 @layer theme {
@@ -132,9 +132,9 @@
 @media screen and (max-width: 1023.98px) {
     :root {
         --nav-expanded-width: clamp(
-            calc(11rem / var(--size-divisor)),
+            calc(11 * var(--font-size) / var(--size-divisor)),
             70vw,
-            calc(22rem / var(--size-divisor))
+            calc(22 * var(--font-size) / var(--size-divisor))
         );
     }
 }
@@ -149,7 +149,7 @@
 /* ── Page structure ──────────────────────────────────────── */
 
 body > header {
-    padding-top: 1rem;
+    padding-top: var(--font-size);
     padding-left: var(--typography-spacing-horizontal);
     align-items: flex-start;
 }
@@ -166,7 +166,6 @@ body > header > h1 {
 
 /* The larger right padding keeps the content away from the scrollbar. */
 body > main {
-    /* margin: var(--typography-spacing-vertical) 0; */
     padding-top: var(--typography-spacing-vertical);
     padding-bottom: var(--typography-spacing-vertical);
     padding-left: var(--typography-spacing-horizontal);
@@ -176,7 +175,7 @@ body > main {
 body > main > h2 {
     padding-left: var(--border-radius-alt);
     padding-bottom: 0;
-    padding-top: 2rem;
+    padding-top: calc(2 * var(--font-size));
 }
 
 /* ── Side navigation ─────────────────────────────────────── */
@@ -202,18 +201,17 @@ nav#nav-content.nav-wexa.side {
     filter: brightness(1.3) saturate(1.1);
 }
 
-/* An item leading nowhere yet. wexa.css dims it with opacity, which SPPAS
-   does not use for it: what says it is the pointer, and the item keeps its
-   full ink. */
+/* An item leading nowhere yet. wexa.css reduces its opacity, which is not
+   used here: only the pointer says it, and the item keeps its colors. */
 #nav-content [role='menuitem'][aria-disabled='true'],
 #nav-content .menuitem[aria-disabled='true'] {
     opacity: 1;
     background: transparent;
 }
 
-/* A button which cannot act where SPPAS is served. It is dimmed with the
-   opacity of wexa.css, the one mark which holds whatever the colors of the
-   theme: an inactive component has no contrast to keep. */
+/* A button which cannot act where SPPAS is served. Its opacity is
+   the one of wexa.css, which says it whatever the colors of the theme are:
+   WCAG requires no contrast for an inactive component. */
 #nav-content .menuitem:disabled {
     opacity: 0.4;
     background: transparent;
@@ -323,18 +321,17 @@ dialog {
 
 /* ── Message dialogs: a sign, a sentence, a button ─────────── */
 
-/* The cross that closes a box is not the button that answers it. */
+/* The button which closes a dialog is not the one which answers it. */
 dialog button[name="popup-close-btn"] {
     align-self: flex-start;
-    background-color: var(--buttons-bg-color);
     color: var(--buttons-fg-color);
     border-color: var(--border-color);
 }
 
 /* ── Buttons of the alert dialogs: one single style, centered ── */
 
-/* Its look comes from button.action-button of this file, its color from the
-   kind of the box: the round and the button then answer each other. */
+/* Its style comes from button.action-button of this file, and its background
+   is the color of the role of the dialog, like the one of its icon. */
 dialog[role="alertdialog"] button {
     align-self: center;
     color: var(--dialog-icon-color, rgb(255, 255, 255));
@@ -418,10 +415,9 @@ progress:not([value])::-moz-progress-bar {
 
 /* ── Buttons ─────────────────────────────────────────────── */
 
-/* The button carrying an action -- launching an app, sending a message,
-   answering a box -- wears the colors of SPPAS, so that it is found before
-   anything else is read. One dressing for all of them: what a page adds is
-   where its button sits, never how it looks. */
+/* The button of an action: launching an app, sending a message, answering a
+   dialog. All of them have the same style: a page only sets the position of
+   its button. */
 button.action-button {
     background: var(--buttons-bg-color);
     color: var(--buttons-fg-color);
@@ -430,7 +426,6 @@ button.action-button {
     font-size: calc(var(--font-size) * 1.125);
     font-variant: small-caps;
     font-weight: var(--font-weight-semibold);
-    /*text-transform: uppercase;*/
     border-radius: var(--border-radius);
     box-shadow: none;
 }
@@ -482,7 +477,7 @@ a[download]:not(:has(> img))::after {
     width: -moz-fit-content;
     padding: 0;
     margin: 0;
-    margin-bottom: 1rem;
+    margin-bottom: var(--font-size);
     /* The size of a drawing is given by these two, never by a height on the
        svg: the icon manager writes both of them. */
     --icon-width: calc(var(--font-size) * 4.5);
@@ -494,9 +489,9 @@ a[download]:not(:has(> img))::after {
 }
 
 .copyright {
-    margin-top: 2rem;
-    margin-bottom: 1rem;
-    padding-bottom: 2rem;
+    margin-top: calc(2 * var(--font-size));
+    margin-bottom: var(--font-size);
+    padding-bottom: calc(2 * var(--font-size));
     line-height: 2;
 }
 
@@ -505,10 +500,10 @@ a[download]:not(:has(> img))::after {
 }
 
 .socialnet {
-    width:  2rem;
-    height: 2rem;
+    width:  calc(2 * var(--font-size));
+    height: calc(2 * var(--font-size));
     vertical-align: middle;
-    margin: 0.5rem;
+    margin: calc(0.5 * var(--font-size));
 }
 
 /* ── Cards of links: the Dashboard, the About page and a document ── */
@@ -569,38 +564,112 @@ section.logos-panel {
     display: inline-flex;
     flex-direction: row;
     justify-content: space-between;
-    border-radius: 1rem;
+    border-radius: var(--font-size);
 }
 
 section.actions-panel {
     display: flex;
     flex-direction: row;
     justify-content: space-evenly;
-    column-gap: 1rem;
+    column-gap: var(--font-size);
 }
 
-/* The room an icon takes is declared by the two variables, on the element
-   that asks for it: a height alone leaves the width to the framework, and
-   the drawing is then held in a box as wide as one letter. */
+/* The size of an icon is declared by the two variables, on the element which
+   holds it: with a height alone, the width is the one of Whakerexa, which
+   is too small. */
 .actions-panel button {
     --icon-width: calc(var(--font-size) * 2.1);
     --icon-height: calc(var(--font-size) * 2.1);
 }
 
+/* ── List of panels: the annotations of Annotate, the plugins ──
+   An item is a block, told apart from the next one by its background and
+   the space around it, and its content is in columns. */
+
+.panels-list > li {
+    margin-bottom: var(--typography-spacing-vertical);
+    padding: var(--wrap-panel-gap);
+    background-color: var(--table-row-stripped-bg-color);
+}
+
+/* An item has no marker. Whakerexa writes it with a pseudo-element, which
+   no list-style reaches. */
+.panels-list > li::before {
+    content: none;
+}
+
+/* The columns are aligned from one item to the next: their width does not
+   depend on what they hold. Below the breakpoint, the columns are one under
+   the other and take the whole width. */
+@media only screen and (min-width: 1024px) {
+
+    .panels-list > li > .flex-panel {
+        justify-content: flex-start;
+    }
+
+    .panels-list > li > .flex-panel > .flex-item {
+        flex-grow: 0;
+        flex-shrink: 0;
+    }
+
+    .panels-list > li > .flex-panel > .width_10 {
+        width: 10%;
+    }
+
+    .panels-list > li > .flex-panel > .width_25 {
+        width: 25%;
+    }
+
+    .panels-list > li > .flex-panel > .width_45 {
+        width: 45%;
+    }
+
+    /* This one takes what the other ones leave. */
+    .panels-list > li > .flex-panel > .width_65 {
+        flex-grow: 1;
+        flex-shrink: 1;
+    }
+
+}
+
+/* What is written in a column belongs together: the paragraphs are close to
+   each other. */
+.panels-list > li > .flex-panel > .flex-item > p {
+    margin: 0;
+}
+
+.panels-list > li > .flex-panel > .flex-item > p + p {
+    margin-top: calc(0.5 * var(--wrap-panel-gap));
+}
+
+/* The switch of an item and its name are on one line, and their middles are
+   aligned. */
+.panels-list .panels-name {
+    display: flex;
+    align-items: center;
+    column-gap: var(--wrap-panel-gap);
+}
+
+/* The switch has the size Whakerexa gives to the one of a line of text. The
+   margin a label has under it would put it above the name. */
+.panels-list .panels-name > .switch {
+    --switch-width: calc(var(--font-size) * 3);
+    --switch-height: calc(var(--font-size) * 1.6);
+    margin: 0;
+}
+
 /* ── Logos ───────────────────────────────────────────────── */
 
 .extra-large-logo {
-    width: 40rem;
-    min-width: 15rem;
+    width: calc(40 * var(--font-size));
+    min-width: calc(15 * var(--font-size));
 }
 
 /* ── Application cards ───────────────────────────────────── */
 
-/* The grid comes from .cards-panel of layout.css. What is written here is
-   what belongs to SPPAS: the ground of the panel. The square wexa.css writes
-   before an item, and its indent, are taken away from every panel of cards
-   by the rule of .cards-panel above: a grid of cards is read as a list, and
-   a list of cards wants neither of them. */
+/* The grid comes from .cards-panel of layout.css, which also removes the
+   marker of the items and their indent. The background of the panel is
+   written here. */
 .apps-panel {
     padding: calc(1 * var(--font-size));
     place-items: center;
@@ -650,13 +719,13 @@ section.actions-panel {
 }
 
 .app-content {
-    --flow-space: 0.9375rem;
+    --flow-space: calc(0.9375 * var(--font-size));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-self: flex-end;
     height: calc(14 * var(--font-size));
-    padding: 1.25rem;
+    padding: calc(1.25 * var(--font-size));
     background-color: inherit;
 }
 
@@ -675,7 +744,7 @@ section.actions-panel {
 }
 
 .app-container {
-    --flow-space: 1.25rem;
+    --flow-space: calc(1.25 * var(--font-size));
 }
 
 .app-title {
@@ -769,7 +838,6 @@ section.actions-panel {
 
     .contrast .app:hover .app-content,
     .contrast .app:focus-within .app-content {
-        /*transform: translateY(-5%);*/
         transition: transform 300ms ease-in;
     }
 
@@ -815,13 +883,14 @@ section.actions-panel {
 /* ── Page table of contents ──────────────────────────────── */
 
 .page-toc {
-    margin: 1.5rem 0 2.5rem 0;
+    margin: calc(1.5 * var(--font-size)) 0 calc(2.5 * var(--font-size)) 0;
 }
 
+/* A column is never wider than the page, whatever the size of the text is. */
 .page-toc ol {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(16 * var(--font-size))), 1fr));
+    gap: var(--font-size);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -839,9 +908,9 @@ section.actions-panel {
 
 .page-toc a {
     display: grid;
-    grid-template-columns: 4.5rem 1fr;
+    grid-template-columns: calc(4.5 * var(--font-size)) 1fr;
     align-items: center;
-    min-height: 5rem;
+    min-height: calc(5 * var(--font-size));
     text-decoration: none;
     color: var(--fg-color);
     background: transparent;
@@ -865,15 +934,15 @@ section.actions-panel {
     align-items: center;
     justify-content: center;
     align-self: stretch;
-    font-size: 1.6rem;
+    font-size: calc(1.6 * var(--font-size));
     font-weight: 800;
     color: var(--toc-num-fg-color);
     background: var(--toc-num-bg-color);
 }
 
 .page-toc .toc-label {
-    padding: 0 1.25rem;
-    font-size: 1.2rem;
+    padding: 0 calc(1.25 * var(--font-size));
+    font-size: calc(1.2 * var(--font-size));
     font-weight: 700;
     text-decoration: none;
     text-underline-offset: 0.16em;
@@ -934,7 +1003,7 @@ section.actions-panel {
     flex-direction: row;
     align-items: center;     /* vertical */
     justify-content: flex-start;
-    gap: 1.5rem;
+    gap: calc(1.5 * var(--font-size));
     font-size: calc(3 * var(--font-size));
     margin-top: 0;
     padding-top: 0;
@@ -942,11 +1011,6 @@ section.actions-panel {
 }
 
 /* ── Exit dialog ─────────────────────────────────────────── */
-
-#exit_dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(2px);
-}
 
 /* The exit waits for the answer of the Desktop: the page is still there to
    be read, and out of reach until the answer comes. The dialog itself is
@@ -1046,6 +1110,10 @@ body.exit-waiting > footer {
     color: var(--warning-color);
 }
 
+.file-status-error {
+    color: var(--error-color);
+}
+
 /* The border of a card says where its file stands, in the color of the icon
    which says it: added keeps the border of any card, deposited is the color
    of what traveled, refused and treated are the two of the icons. */
@@ -1060,8 +1128,4 @@ body.exit-waiting > footer {
 
 .card.file-treated {
     border-color: var(--success-color);
-}
-
-.file-status-error {
-    color: var(--error-color);
 }

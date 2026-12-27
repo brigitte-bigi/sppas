@@ -1428,6 +1428,11 @@
 		</p>
 
 		<p>
+			The list of the plugins is the list of panels of the package <code>nodes</code>,
+			<code>swappPanelsList</code>, which Annotate uses as well for its annotations.
+		</p>
+
+		<p>
 			Putting a plugin in and taking one out are not on a plugin: they are not what
 			one does to a plugin but what one does to the list, and they stand above the
 			list, in the section of the plugins. Where SPPAS answers from a server, they
@@ -1942,11 +1947,11 @@
                         Delete
             </button>
         </p>
-        <ul>
+        <ul class="panels-list">
             <li>
                 <div class="flex-panel">
                     <div class="flex-item width_25">
-                        <p>
+                        <p class="panels-name">
                             <label class="switch">
                                 <input type="checkbox" role="switch" value="True" tabindex="-1" checked />
                                 <span class="switch-slider switch-no-text round"></span>
@@ -1978,7 +1983,7 @@
             <li>
                 <div class="flex-panel">
                     <div class="flex-item width_25">
-                        <p>
+                        <p class="panels-name">
                             <label class="switch">
                                 <input type="checkbox" role="switch" value="True" tabindex="-1" />
                                 <span class="switch-slider switch-no-text round"></span>

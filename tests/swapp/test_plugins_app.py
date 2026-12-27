@@ -127,7 +127,7 @@ def install_for_tests(folder: str, identifier: str, name: str, descr: str, icon:
 
 def lines_of(page: str) -> list:
     """Return the lines of the plugins of a page, each one with its dialogs."""
-    _list = re.search(r'<ul id="plugins_list">(.*?)</ul>', page, re.S).group(1)
+    _list = re.search(r'<ul id="plugins_list" class="panels-list">(.*?)</ul>', page, re.S).group(1)
     return re.findall(r'<li>(.*?)</li>', _list, re.S)
 
 # ---------------------------------------------------------------------------

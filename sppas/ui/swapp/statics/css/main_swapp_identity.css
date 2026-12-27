@@ -222,11 +222,11 @@
 /* ── Version block of the About page ─────────────────────── */
 
 .version-block {
-    margin: 1rem 0;
+    margin: var(--font-size) 0;
 }
 
 .version-block .details {
-    margin-left: 1.6rem;
+    margin-left: calc(1.6 * var(--font-size));
 }
 
 /* ── Each line of the journal is colored by its logging level ── */
@@ -256,7 +256,7 @@
 
 #trace_actions {
     display: flex;
-    gap: 1rem;
+    gap: var(--font-size);
 }
 
 /* ── Panels of the Traces page: long lines scroll inside each panel ── */

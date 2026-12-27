@@ -43,6 +43,7 @@ import os
 import re
 import unittest
 
+from sppas.ui.swapp.nodes import swappPanelItem
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 # ---------------------------------------------------------------------------
@@ -284,6 +285,23 @@ class TestStylesheets(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn("#" + name, identity)
                 self.assertNotIn("#" + name, self.main)
+
+    # -----------------------------------------------------------------------
+
+    def test_each_width_of_a_panel_has_its_rule(self):
+        """The columns of a list of panels are aligned whatever the width the Python class gives them."""
+        for width in swappPanelItem.WIDTHS:
+            with self.subTest(width=width):
+                self.assertIn(".panels-list > li > .flex-panel > .width_{:d} {{".format(width), self.main)
+
+    # -----------------------------------------------------------------------
+
+    def test_sizes_follow_the_text(self):
+        """A rem is the same whatever the size of the text: only the variables of the layout have some."""
+        for line in self.main.split("\n"):
+            if re.search(r"\d+rem\b", line) is not None:
+                with self.subTest(line=line.strip()):
+                    self.assertIn("--size-divisor", line)
 
     # -----------------------------------------------------------------------
 

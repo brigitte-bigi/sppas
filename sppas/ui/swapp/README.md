@@ -23,7 +23,8 @@ package.
   common to the apps has its Python class there, which writes the HTML it is for.
   The name of the element ends the name of the class: `swappActionButton`,
   `swappStatusIcon`, `swappMessageParagraph`, `swappSwitchLabel`,
-  `swappToggleSection`, `swappLink`, `swappAppsList`;
+  `swappToggleSection`, `swappLink`, `swappAppsList`, `swappPanelsList` and its
+  `swappPanelItem`;
 - `swapp_base/` holds the base classes common to every app: `swapp_bakery.py`,
   `swapp_response.py`, `swapp_view.py`, `swapp_head.py`, and `swapp_help.py`
   and `swapp_help_button.py`, the view of the help of any app and the button
