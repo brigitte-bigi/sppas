@@ -351,7 +351,8 @@ class sppasAnnotation(sppasMetaData):
 
         """
         # No label previously defined
-        if len(self.__labels) == 0:
+        is_new = len(self.__labels) == 0
+        if is_new is True:
             label = sppasLabel(tag, score)
             self.__labels.append(label)
         else:
@@ -370,6 +371,8 @@ class sppasAnnotation(sppasMetaData):
         except:
             # restore
             label.remove(tag)
+            if is_new is True:
+                self.__labels.pop()
             raise
 
     # -----------------------------------------------------------------------
@@ -543,7 +546,9 @@ class sppasAnnotation(sppasMetaData):
     def set_best_localization(self, localization):
         """Set the best localization of the location.
 
-        The other localizations of the location, if any, are not changed.
+        The best score is assigned to the given localization. The other ones,
+        if any, are not changed, except if one of them is equal to the given
+        localization: it is removed, a localization can't be twice.
 
         :param localization: (sppasBaseLocalization)
         :raises: AnnDataTypeError, HierarchyContainsError, HierarchyTypeError
@@ -556,6 +561,10 @@ class sppasAnnotation(sppasMetaData):
                 best = loc
                 break
 
+        same = list()
+        if len(self.__location) > 1:
+            same = [loc for loc, score in self.__location if loc is not best and loc == localization]
+
         old_loc = best.copy()
         best.set(localization)
         if self.__parent is not None:
@@ -564,6 +573,13 @@ class sppasAnnotation(sppasMetaData):
             except Exception:
                 best.set(old_loc)
                 raise
+
+        for loc in same:
+            # both are equal: the best one must differ, not to be removed too
+            best.set(old_loc)
+            if loc != old_loc:
+                self.__location.remove(loc)
+            best.set(localization)
 
     # -----------------------------------------------------------------------
 

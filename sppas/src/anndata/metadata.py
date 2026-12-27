@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -145,12 +145,12 @@ class sppasMetaData(object):
     # -----------------------------------------------------------------------
 
     def add_license_metadata(self, idx):
-        """Add metadata about the license applied to the object (GPLv3)."""
+        """Add metadata about the license applied to the object."""
         # Elan
         self.set_meta('file_license_text_%s' % idx,
                       'GNU AGPL V3')
         self.set_meta('file_license_url_%s' % idx,
-                      'https://www.gnu.org/licenses/gpl-3.0.en.html')
+                      'https://www.gnu.org/licenses/agpl-3.0.en.html')
 
     # -----------------------------------------------------------------------
 

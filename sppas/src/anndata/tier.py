@@ -412,8 +412,8 @@ class sppasTier(sppasMetaData):
     def pop(self, index=-1):
         """Remove the annotation at the given position in the tier.
 
-        If no index is specified, pop() removes
-        and returns the last annotation in the tier.
+        If no index is specified, pop() removes the last annotation of the
+        tier. The removed annotation is not returned.
 
         The annotation is not removed if it invalidates the hierarchy.
 
@@ -468,6 +468,7 @@ class sppasTier(sppasMetaData):
         :param idx: (int) Index of the annotation to split.
         :param from_time: (int) Time value to split from
         :param to_time: (int) Time value to end the cut part
+        :raises: IntervalBoundsError: to_time is before the split time
         :return: newly created annotation at index idx+1
 
         """
@@ -498,6 +499,8 @@ class sppasTier(sppasMetaData):
             cut_point = localization.middle()
         else:
             cut_point = from_time
+        if to_time is not None and to_time < cut_point:
+            raise IntervalBoundsError(cut_point, to_time)
         previous_anns = list(self.__ann)
         try:
             localization.set_end(cut_point)

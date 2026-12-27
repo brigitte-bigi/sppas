@@ -240,6 +240,19 @@ class TestMRK(unittest.TestCase):
 
     # -----------------------------------------------------------------
 
+    def test_refused_character(self):
+        """The transcription is not modified if it can't be written."""
+        mrk = sppasMRK()
+        mrk.set_meta("annotator_name", "me")
+        mrk.create_tier("tier").create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+            sppasLabel(sppasTag("\u0283")))
+        with self.assertRaises(UnicodeError):
+            TestMRK.__write_read(mrk)
+        self.assertEqual(["tier"], [tier.get_name() for tier in mrk])
+
+    # -----------------------------------------------------------------
+
     def test_points_and_intervals(self):
         """A level with both points and intervals is read in two tiers."""
         mrk = TestMRK.__read(

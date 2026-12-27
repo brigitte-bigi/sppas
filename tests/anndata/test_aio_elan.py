@@ -162,7 +162,7 @@ class TestEAF(unittest.TestCase):
             eaf._parse_license(license_root, i)
         self.assertTrue(eaf.is_meta_key('file_license_text_0'))
         self.assertEqual('This is the license content of the document.', eaf.get_meta('file_license_text_0'))
-        self.assertEqual('https://www.gnu.org/licenses/gpl-3.0.en.html', eaf.get_meta('file_license_url_0'))
+        self.assertEqual('https://www.gnu.org/licenses/agpl-3.0.en.html', eaf.get_meta('file_license_url_0'))
 
         # a license (content + url)
         eaf.set_meta('file_license_url_0', 'filename.txt')

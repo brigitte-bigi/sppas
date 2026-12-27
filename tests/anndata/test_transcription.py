@@ -502,3 +502,11 @@ class TestTranscription(unittest.TestCase):
         for begin, end in ((0., 1.), (1., 1.03)):
             tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin, 0.01), sppasPoint(end, 0.04))))
         self.assertEqual(1.03, trs.get_max_loc().get_midpoint())
+
+    # -----------------------------------------------------------------------
+
+    def test_license(self):
+        """The address is the one of the license."""
+        trs = sppasTranscription()
+        self.assertEqual("GNU AGPL V3", trs.get_meta("file_license_text_0"))
+        self.assertEqual("https://www.gnu.org/licenses/agpl-3.0.en.html", trs.get_meta("file_license_url_0"))

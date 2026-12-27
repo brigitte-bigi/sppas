@@ -76,6 +76,7 @@ Main differences from SubRip:
 """
 
 import codecs
+import logging
 import datetime
 import re
 
@@ -814,11 +815,18 @@ class sppasLRC(sppasBaseSubtitles):
 
     A silence is not written.
 
+    The hundredths of a second of a line timestamp are optional. A line
+    without them is ignored if it isn't in its place among the other ones.
+
+    The "offset" header is a number of milliseconds: if it is positive, the
+    lyrics are sooner than the timestamps. The times of the tiers are the
+    ones of the lyrics.
+
     """
 
     MAX_WORD_DURATION = 1.
 
-    LINE_TAG = re.compile(r"^\[(\d{1,3}):(\d{2})[.,](\d{2,3})\](.*)$")
+    LINE_TAG = re.compile(r"^\[(\d{1,3}):(\d{2})(?:[.,](\d{2,3}))?\](.*)$")
     WORD_TAG = re.compile(r"<(\d{1,3}):(\d{2})[.,](\d{2,3})>")
     HEADER_TAG = re.compile(r"^\[([a-zA-Z]+):\s*(.*)\]$")
 
@@ -858,6 +866,21 @@ class sppasLRC(sppasBaseSubtitles):
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def _parse_line_tag(match):
+        """Return the time of a line tag, with or without its hundredths.
+
+        :param match: (re.Match) A match of LINE_TAG
+        :return: (float)
+
+        """
+        time_string = "{:s}:{:s}".format(match.group(1), match.group(2))
+        if match.group(3) is not None:
+            time_string += "." + match.group(3)
+        return sppasLRC._parse_lrc_time(time_string)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def _format_lrc_time(second_count):
         """Convert a time in seconds into a "mm:ss.xx" LRC timestamp."""
         total = round(second_count, 2)
@@ -881,6 +904,7 @@ class sppasLRC(sppasBaseSubtitles):
 
         entries = list()
         repeated = list()
+        rounded = list()
         for raw_line in lines:
             line = raw_line.strip()
             if len(line) == 0:
@@ -891,14 +915,19 @@ class sppasLRC(sppasBaseSubtitles):
                 self._parse_header_line(line)
                 continue
 
+            # the timestamps before the first one without hundredths, then
+            # this one and the next ones
             begins = list()
+            rounded_begins = list()
             while match is not None:
-                begins.append(sppasLRC._parse_lrc_time(
-                    "{:s}:{:s}.{:s}".format(match.group(1), match.group(2), match.group(3))))
+                if match.group(3) is None or len(rounded_begins) > 0:
+                    rounded_begins.append(sppasLRC._parse_line_tag(match))
+                else:
+                    begins.append(sppasLRC._parse_line_tag(match))
                 rest = match.group(4)
                 match = sppasLRC.LINE_TAG.match(rest)
 
-            for line_begin in begins:
+            for i, line_begin in enumerate(begins + rounded_begins):
                 words = sppasLRC._parse_words(rest, line_begin)
                 text = None
                 if words is None:
@@ -908,15 +937,23 @@ class sppasLRC(sppasBaseSubtitles):
                 elif len(words) == 0:
                     continue
 
-                if len(begins) == 1:
+                if i >= len(begins):
+                    rounded.append((line_begin, words, text))
+                elif len(begins) == 1:
                     entries.append((line_begin, words, text))
                 else:
                     repeated.append((line_begin, words, text))
 
         for entry in repeated:
             sppasLRC._insert_entry(entries, entry)
+        for entry in rounded:
+            if sppasLRC._is_insertable(entries, entry) is True:
+                sppasLRC._insert_entry(entries, entry)
+            else:
+                logging.warning("The LRC line at {:s} is ignored: it isn't in its place."
+                                "".format(sppasLRC._format_lrc_time(entry[0])))
 
-        self._create_tiers(entries)
+        self._create_tiers(sppasLRC._shift_entries(entries, -self._get_offset()))
 
     # -----------------------------------------------------------------------
 
@@ -932,6 +969,82 @@ class sppasLRC(sppasBaseSubtitles):
         while i < len(entries) and entries[i][0] <= entry[0]:
             i += 1
         entries.insert(i, entry)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _is_insertable(entries, entry):
+        """Return True if a line is strictly between two of the other lines.
+
+        :param entries: (list) The lines: tuples (line_begin, words, plain_text)
+        :param entry: (tuple) The line to insert
+        :return: (bool)
+
+        """
+        begins = sppasLRC._get_begins(entry)
+        if begins != sorted(set(begins)):
+            return False
+        for other in entries:
+            other_begins = sppasLRC._get_begins(other)
+            if other[0] <= entry[0]:
+                if max(other_begins) >= begins[0]:
+                    return False
+            elif min(other_begins) <= begins[-1]:
+                return False
+        return True
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _get_begins(entry):
+        """Return the begin of a line then the ones of its words.
+
+        :param entry: (tuple) A line: (line_begin, words, plain_text)
+        :return: (list of float)
+
+        """
+        line_begin, words, _ = entry
+        if words is None:
+            return [line_begin]
+        begins = [begin for begin, _ in words]
+        if begins[0] != line_begin:
+            begins.insert(0, line_begin)
+        return begins
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _shift_entries(entries, delay):
+        """Return the lines with all their times shifted.
+
+        :param entries: (list) The lines: tuples (line_begin, words, plain_text)
+        :param delay: (float) Time value, in seconds
+        :return: (list)
+
+        """
+        if delay == 0.:
+            return entries
+        shifted = list()
+        for line_begin, words, text in entries:
+            if words is not None:
+                words = [(round(begin + delay, 3), word) for begin, word in words]
+            shifted.append((round(line_begin + delay, 3), words, text))
+        return shifted
+
+    # -----------------------------------------------------------------------
+
+    def _get_offset(self):
+        """Return the value of the "offset" header, in seconds.
+
+        :return: (float) 0 if there is no offset or if it isn't a number
+
+        """
+        value = self.get_meta("lrc_offset", "0")
+        try:
+            return int(value) / 1000.
+        except ValueError:
+            logging.warning("The offset of the LRC is ignored: {:s} is not an integer.".format(value))
+            return 0.
 
     # -----------------------------------------------------------------------
 
@@ -1076,10 +1189,17 @@ class sppasLRC(sppasBaseSubtitles):
 
     # -----------------------------------------------------------------------
 
-    def _write_header(self, fp):
-        """Write the "[key: value]" header lines, from the metadata."""
+    def _write_header(self, fp, with_offset=True):
+        """Write the "[key: value]" header lines, from the metadata.
+
+        :param fp: (file) The file to write in
+        :param with_offset: (bool) Write the offset, if any
+
+        """
         header = ""
         for header_key, meta_key in sppasLRC.HEADER_META:
+            if header_key == "offset" and with_offset is False:
+                continue
             if self.is_meta_key(meta_key):
                 header += "[{:s}:{:s}]\n".format(header_key, self.get_meta(meta_key))
         if len(header) > 0:
@@ -1096,8 +1216,17 @@ class sppasLRC(sppasBaseSubtitles):
         to write a line-only, non-enhanced LRC file.
 
         """
+        # A timestamp can't be negative: the offset is then not written.
+        offset = self._get_offset()
+        with_offset = True
+        if len(transcription_tier) > 0:
+            first_begin = transcription_tier.get_first_point().get_midpoint()
+            if offset < 0. and first_begin + offset < 0.:
+                offset = 0.
+                with_offset = False
+
         with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
-            self._write_header(fp)
+            self._write_header(fp, with_offset)
 
             for line_ann in transcription_tier:
                 line_text = serialize_labels(
@@ -1106,7 +1235,7 @@ class sppasLRC(sppasBaseSubtitles):
                     continue
 
                 begin = line_ann.get_lowest_localization()
-                line_begin = sppasLRC._format_lrc_time(begin.get_midpoint())
+                line_begin = sppasLRC._format_lrc_time(begin.get_midpoint() + offset)
 
                 if tokens_tier is None:
                     fp.write("[{:s}]{:s}\n".format(line_begin, line_text))
@@ -1125,7 +1254,7 @@ class sppasLRC(sppasBaseSubtitles):
                         subtitle += word_text + " "
                     else:
                         word_begin = sppasLRC._format_lrc_time(
-                            word_ann.get_lowest_localization().get_midpoint())
+                            word_ann.get_lowest_localization().get_midpoint() + offset)
                         subtitle += "<{:s}>{:s} ".format(word_begin, word_text)
 
                 fp.write(subtitle.rstrip() + "\n")

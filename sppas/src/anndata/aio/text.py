@@ -825,22 +825,23 @@ class sppasCSV(sppasBaseText):
         # transcription has some, they are written into a tier of the file
         unsupported = self.create_unsupported_tier()
 
-        with open(filename, 'w', encoding=enc, newline="", buffering=8096) as fp:
-            csvwriter = csv.writer(fp, delimiter=',', quotechar='"', quoting=csv.QUOTE_NONNUMERIC)
-            for tier in self._tiers:
-                name = tier.get_name()
-                point = tier.is_point()
-                for ann in tier:
-                    content = serialize_labels(ann.get_labels(), separator=" ", empty="", alt=True)
-                    if point is True:
-                        mp = ann.get_lowest_localization().get_midpoint()
-                        csvwriter.writerow([name, mp, None, content])
-                    else:
-                        b = ann.get_lowest_localization().get_midpoint()
-                        e = ann.get_highest_localization().get_midpoint()
-                        csvwriter.writerow([name, b, e, content])
-            fp.close()
-
-        # the tier of the preserved information is a way to write, not data
-        if unsupported is not None:
-            self.pop(self.get_tier_index(unsupported.get_name()))
+        try:
+            with open(filename, 'w', encoding=enc, newline="", buffering=8096) as fp:
+                csvwriter = csv.writer(fp, delimiter=',', quotechar='"', quoting=csv.QUOTE_NONNUMERIC)
+                for tier in self._tiers:
+                    name = tier.get_name()
+                    point = tier.is_point()
+                    for ann in tier:
+                        content = serialize_labels(ann.get_labels(), separator=" ", empty="", alt=True)
+                        if point is True:
+                            mp = ann.get_lowest_localization().get_midpoint()
+                            csvwriter.writerow([name, mp, None, content])
+                        else:
+                            b = ann.get_lowest_localization().get_midpoint()
+                            e = ann.get_highest_localization().get_midpoint()
+                            csvwriter.writerow([name, b, e, content])
+                fp.close()
+        finally:
+            # the tier of the preserved information is a way to write, not data
+            if unsupported is not None:
+                self.pop(self.get_tier_index(unsupported.get_name()))

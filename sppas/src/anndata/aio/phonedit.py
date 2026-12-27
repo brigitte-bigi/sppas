@@ -403,52 +403,53 @@ class sppasMRK(sppasBasePhonedit):
         # transcription has some, they are written into a tier of the file
         unsupported = self.create_unsupported_tier()
 
-        with open(filename, mode="w", encoding="ISO-8859-1", newline="") as fp:
+        try:
+            with open(filename, mode="w", encoding="ISO-8859-1", newline="") as fp:
 
-            for index_tier, tier in enumerate(self):
+                for index_tier, tier in enumerate(self):
 
-                # fix information about this tier/level
-                point = tier.is_point()
-                level = "LEVEL_{:s}{:s}".format(
-                            chr(code_a + int(index_tier / 26)),
-                            chr(code_a + int(index_tier % 26)))
+                    # fix information about this tier/level
+                    point = tier.is_point()
+                    level = "LEVEL_{:s}{:s}".format(
+                                chr(code_a + int(index_tier / 26)),
+                                chr(code_a + int(index_tier % 26)))
 
-                # Write information about the tier
-                fp.write("[DSC_{:s}]\n".format(level))
-                fp.write("DSC_LEVEL_NAME=\"{:s}\"\n"
-                         "".format(tier.get_name()))
-                fp.write("DSC_LEVEL_SOFTWARE={:s} {:s}\n"
-                         "".format(sg.__name__, sg.__version__))
-                fp.write("DSC_LEVEL_LASTMODIF_DATE={:s}\n"
-                         "".format(last_modified))
+                    # Write information about the tier
+                    fp.write("[DSC_{:s}]\n".format(level))
+                    fp.write("DSC_LEVEL_NAME=\"{:s}\"\n"
+                             "".format(tier.get_name()))
+                    fp.write("DSC_LEVEL_SOFTWARE={:s} {:s}\n"
+                             "".format(sg.__name__, sg.__version__))
+                    fp.write("DSC_LEVEL_LASTMODIF_DATE={:s}\n"
+                             "".format(last_modified))
 
-                # Write annotations
-                fp.write("[LBL_{:s}]\n".format(level))
-                for index_ann, ann in enumerate(tier):
+                    # Write annotations
+                    fp.write("[LBL_{:s}]\n".format(level))
+                    for index_ann, ann in enumerate(tier):
 
-                    text = serialize_labels(
-                        ann.get_labels(), separator=" ", empty="", alt=True)
-                    fp.write("LBL_{:s}_{:06d}=\"{:s}\""
-                             "".format(level, index_ann, text))
+                        text = serialize_labels(
+                            ann.get_labels(), separator=" ", empty="", alt=True)
+                        fp.write("LBL_{:s}_{:06d}=\"{:s}\""
+                                 "".format(level, index_ann, text))
 
-                    if point:
-                        # Phonedit supports degenerated intervals
-                        # (instead of points)
-                        b = sppasMRK.format_point(
-                            ann.get_lowest_localization().get_midpoint())
-                        e = b
-                    else:
-                        b = sppasMRK.format_point(
-                            ann.get_lowest_localization().get_midpoint())
-                        e = sppasMRK.format_point(
-                            ann.get_highest_localization().get_midpoint())
-                    fp.write(" {:s} {:s}\n".format(str(b), str(e)))
+                        if point:
+                            # Phonedit supports degenerated intervals
+                            # (instead of points)
+                            b = sppasMRK.format_point(
+                                ann.get_lowest_localization().get_midpoint())
+                            e = b
+                        else:
+                            b = sppasMRK.format_point(
+                                ann.get_lowest_localization().get_midpoint())
+                            e = sppasMRK.format_point(
+                                ann.get_highest_localization().get_midpoint())
+                        fp.write(" {:s} {:s}\n".format(str(b), str(e)))
 
-            fp.close()
-
-        # the tier of the preserved information is a way to write, not data
-        if unsupported is not None:
-            self.pop(self.get_tier_index(unsupported.get_name()))
+                fp.close()
+        finally:
+            # the tier of the preserved information is a way to write, not data
+            if unsupported is not None:
+                self.pop(self.get_tier_index(unsupported.get_name()))
 
 # ---------------------------------------------------------------------------
 

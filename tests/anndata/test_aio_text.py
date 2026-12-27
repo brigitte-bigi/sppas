@@ -561,3 +561,13 @@ class TestTextFiles(unittest.TestCase):
         trs = self._read("bonjour a tous\nsalut, toi\n", "txt")
         self.assertEqual(["#", "bonjour a tous", "#", "salut, toi", "#"],
                          [text for begin, end, text in self._content(trs[0])])
+
+    # -----------------------------------------------------------------------
+
+    def test_write_error(self):
+        """The transcription is not modified if it can't be written."""
+        trs = self._create((0., 1., ["a"]))
+        trs.set_meta("annotator_name", "me")
+        with self.assertRaises(OSError):
+            sppasTrsRW(os.path.join(TEMP, "missing", "written.csv")).write(trs)
+        self.assertEqual(["tok"], [tier.get_name() for tier in trs])

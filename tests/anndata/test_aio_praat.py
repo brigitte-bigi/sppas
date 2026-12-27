@@ -48,6 +48,7 @@ from sppas.core.coreutils import u
 from sppas.src.anndata.anndataexc import AioLineFormatError
 from sppas.src.anndata.anndataexc import AioEmptyTierError
 from sppas.src.anndata.anndataexc import AioNoTiersError
+from sppas.src.anndata.anndataexc import TagValueError
 
 from sppas.src.anndata.aio.praat import sppasBasePraat
 from sppas.src.anndata.aio.praat import sppasTextGrid
@@ -61,6 +62,7 @@ from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annotation import sppasAnnotation
 from sppas.src.anndata.tier import sppasTier
+from sppas.src.anndata.transcription import sppasTranscription
 from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ctrlvocab import sppasCtrlVocab
 from sppas.src.anndata.media import sppasMedia
@@ -940,6 +942,18 @@ class TestTextGrid(unittest.TestCase):
         self.assertTrue('time = 0.881936360' in lines[1])
         self.assertTrue('mark = ""' in lines[2])
 
+    # -----------------------------------------------------------------------
+
+    def test_write_error(self):
+        """The transcription is not modified if it can't be written."""
+        trs = sppasTranscription()
+        trs.create_tier("tok").create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))), sppasLabel(sppasTag("a")))
+        trs.set_meta("annotator_name", "me")
+        with self.assertRaises(OSError):
+            sppasTrsRW(os.path.join(TEMP, "missing", "written.TextGrid")).write(trs)
+        self.assertEqual(["tok"], [tier.get_name() for tier in trs])
+
 # ---------------------------------------------------------------------------
 
 
@@ -1035,3 +1049,23 @@ class TestPitchTier(unittest.TestCase):
             pitch = [value for value in p.to_pitch() if value > 0.]
             self.assertEqual(round(gap * 100) + 1, len(pitch), gap)
             self.assertEqual([100., 200.], [pitch[0], pitch[-1]])
+
+    # -----------------------------------------------------------------------
+
+    def test_write_labels(self):
+        """A point has only one value: several labels are refused."""
+        os.mkdir(TEMP)
+        try:
+            for name in ("PitchTier", "IntensityTier"):
+                filename = os.path.join(TEMP, "sample." + name)
+                trs = sppasTranscription()
+                tier = trs.create_tier(name)
+                tier.create_annotation(sppasLocation(sppasPoint(1.)), sppasLabel(sppasTag(120.5, "float")))
+                sppasTrsRW(filename).write(trs)
+                self.assertEqual(120.5, sppasTrsRW(filename).read()[0][0].get_best_tag().get_typed_content())
+
+                tier[0].append_label(sppasLabel(sppasTag(130.5, "float")))
+                with self.assertRaises(TagValueError):
+                    sppasTrsRW(filename).write(trs)
+        finally:
+            shutil.rmtree(TEMP)

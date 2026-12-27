@@ -692,3 +692,61 @@ class TestLRC(unittest.TestCase):
         # a silence between two words
         trs = read_text("lrc", "[00:01.00]<00:01.00>Lorem <00:02.00># <00:03.00>ipsum\n")
         self.assertEqual("[00:01.00]<00:01.00>Lorem <00:03.00>ipsum\n", write_file("lrc", trs))
+
+    # -----------------------------------------------------------------
+
+    @staticmethod
+    def __lines(trs):
+        """Return the begin and the text of each line."""
+        return [(ann.get_lowest_localization().get_midpoint(), ann.serialize_labels(separator=" "))
+                for ann in trs.find("Transcription")]
+
+    # -----------------------------------------------------------------
+
+    def test_without_hundredths(self):
+        """Test the timestamps of the lines without hundredths."""
+
+        trs = read_text("lrc", "[00:01.00]un\n[00:03]deux\n[00:05.00]trois\n")
+        self.assertEqual([(1., "un"), (3., "deux"), (5., "trois")], TestLRC.__lines(trs))
+
+        trs = read_text("lrc", "[00:01][00:05]refrain\n[00:03]couplet\n")
+        self.assertEqual([(1., "refrain"), (3., "couplet"), (5., "refrain")], TestLRC.__lines(trs))
+
+    # -----------------------------------------------------------------
+
+    def test_without_hundredths_ignored(self):
+        """Test a line without hundredths which can't be with the other ones."""
+
+        for line in ("[00:03]deux", "[00:02]<00:02.00>deux <00:04.00>mots"):
+            with self.assertLogs(level="WARNING") as logs:
+                trs = read_text("lrc", "[00:01.00]un\n[00:03.00]trois\n" + line + "\n")
+            self.assertEqual(1, len([message for message in logs.output if "is ignored" in message]))
+            self.assertEqual([(1., "un"), (3., "trois")], TestLRC.__lines(trs))
+
+    # -----------------------------------------------------------------
+
+    def test_offset(self):
+        """Test the offset: the lyrics are sooner if it is positive."""
+
+        for offset, begin in (("500", 9.5), ("+500", 9.5), ("-500", 10.5), ("0", 10.)):
+            content = "[offset:" + offset + "]\n\n[00:10.00]<00:10.00>un <00:11.00>deux\n[00:12.00]trois mots\n"
+            trs = read_text("lrc", content)
+            self.assertEqual([(begin, "un deux"), (begin + 2., "trois mots")], TestLRC.__lines(trs))
+            self.assertEqual([begin, begin + 1., begin + 2.],
+                             [ann.get_lowest_localization().get_midpoint() for ann in trs.find("Tokens")])
+            self.assertEqual(content, write_file("lrc", trs))
+
+    # -----------------------------------------------------------------
+
+    def test_offset_ignored(self):
+        """Test an offset which is not a number, and one which can't be written."""
+
+        content = "[offset:abc]\n\n[00:10.00]un mot\n"
+        trs = read_text("lrc", content)
+        self.assertEqual([(10., "un mot")], TestLRC.__lines(trs))
+        self.assertEqual(content, write_file("lrc", trs))
+
+        # a timestamp can't be negative
+        trs = create_transcription((0.2, 1., "un"))
+        trs.set_meta("lrc_offset", "-500")
+        self.assertEqual("[00:00.20]un\n", write_file("lrc", trs))

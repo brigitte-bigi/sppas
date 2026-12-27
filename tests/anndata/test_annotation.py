@@ -285,6 +285,22 @@ class TestAnnotation(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_set_best_localization_twice(self):
+        """The same localization is not twice: the best score is kept."""
+        def interval(begin, end):
+            return sppasInterval(sppasPoint(begin), sppasPoint(end))
+
+        a = sppasAnnotation(sppasLocation([interval(1, 2), interval(1, 3), interval(1, 4)], [0.7, 0.1, 0.2]))
+        a.set_best_localization(interval(1, 3))
+        self.assertEqual([(interval(1, 3), 0.7), (interval(1, 4), 0.2)],
+                         [(loc, score) for loc, score in a.get_location()])
+
+        # the best localization is already the given one
+        a.set_best_localization(interval(1, 3))
+        self.assertEqual(2, len(a.get_location()))
+
+    # -----------------------------------------------------------------------
+
     def test_set_best_localization_refused(self):
         """The localization is the previous one if the parent refuses the new one."""
         p1, p2, p3 = sppasPoint(1), sppasPoint(2), sppasPoint(3)
@@ -390,3 +406,16 @@ class TestAnnotation(unittest.TestCase):
         a = sppasAnnotation(sppasLocation(self.it), sppasLabel(None))
         a.add_tag(sppasTag(1, "int"))
         self.assertEqual("int", a.get_label_type())
+
+    # -----------------------------------------------------------------------
+
+    def test_add_tag_refused(self):
+        """An annotation without label is still without label."""
+        tier = sppasTranscription().create_tier("tier")
+        tier.create_annotation(sppasLocation(self.it), sppasLabel(sppasTag("a")))
+        a = tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(10), sppasPoint(11))))
+        with self.assertRaises(TypeError):
+            a.add_tag(sppasTag(1, "int"))
+        self.assertEqual(0, len(a.get_labels()))
+        a.add_tag(sppasTag("b"))
+        self.assertEqual("b", a.serialize_labels())

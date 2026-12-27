@@ -257,11 +257,18 @@ class sppasBasePraat(sppasBaseIO):
 
     @staticmethod
     def _serialize_labels_value(labels):
-        """Convert a label with a numerical value into a string."""
+        """Convert a label with a numerical value into a string.
+
+        :param labels: (list) The labels of an annotation
+        :raises: TagValueError: There are several labels, or no tag
+        :raises: AioFormatError: The tag is not a numerical value
+        :return: (str)
+
+        """
         if len(labels) == 0:
             TagValueError('empty label')
         if len(labels) > 1:
-            TagValueError('multiple labels')
+            raise TagValueError('multiple labels')
 
         label = labels[0]
         if label is None:
@@ -290,8 +297,8 @@ class sppasTextGrid(sppasBasePraat):
     TextGrid does not support empty files (file with no tiers).
     TextGrid supports empty tiers: such a tier is written as one interval
     with no text -- nothing is removed, an empty annotation is added.
-    TextGrid does not support alternatives labels nor locations. Only the ones
-    with the best score are saved.
+    TextGrid does not support alternative locations: an interval is written
+    from the lowest bound to the highest one, and a point is the lowest one.
     TextGrid does not support controlled vocabularies.
     TextGrid does not support hierarchy.
     TextGrid does not support metadata.
@@ -301,7 +308,8 @@ class sppasTextGrid(sppasBasePraat):
     named "DoNotEdit", and the reader is assigning them back to their object.
     TextGrid supports points and intervals.
     TextGrid does not support disjoint intervals.
-    TextGrid does not support alternative tags (here called "text").
+    TextGrid does not support alternative tags (here called "text"): all of
+    them are written in the text, like "{le|les}".
     TextGrid does not support radius.
 
     Both "short TextGrid" and "long TextGrid" file formats are supported.
@@ -628,54 +636,55 @@ class sppasTextGrid(sppasBasePraat):
         # the transcription has some, they are written into a tier of the file
         unsupported = self.create_unsupported_tier()
 
-        # we have to remove the hierarchy because instead we can't fill gaps
-        hierarchy = self._remove_hierarchy()
         try:
-            # the tiers with disjoint intervals are not supported
-            tiers = [tier for tier in self if tier.is_disjoint() is False]
+            # we have to remove the hierarchy because instead we can't fill gaps
+            hierarchy = self._remove_hierarchy()
+            try:
+                # the tiers with disjoint intervals are not supported
+                tiers = [tier for tier in self if tier.is_disjoint() is False]
 
-            with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
+                with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
-                # Write the header
-                fp.write(sppasTextGrid._serialize_textgrid_header(
-                    min_time_point.get_midpoint(),
-                    max_time_point.get_midpoint(),
-                    len(tiers)))
+                    # Write the header
+                    fp.write(sppasTextGrid._serialize_textgrid_header(
+                        min_time_point.get_midpoint(),
+                        max_time_point.get_midpoint(),
+                        len(tiers)))
 
-                # Write each tier
-                for i, tier in enumerate(tiers):
+                    # Write each tier
+                    for i, tier in enumerate(tiers):
 
-                    # intervals of annotations must be in a continuum
-                    # (this won't do anything if it's not necessary...)
-                    new_tier = fill_gaps(tier, min_time_point, max_time_point)
-                    new_tier = merge_overlapping_annotations(new_tier)
-                    new_tier = sppasTextGrid._join_intervals(new_tier)
+                        # intervals of annotations must be in a continuum
+                        # (this won't do anything if it's not necessary...)
+                        new_tier = fill_gaps(tier, min_time_point, max_time_point)
+                        new_tier = merge_overlapping_annotations(new_tier)
+                        new_tier = sppasTextGrid._join_intervals(new_tier)
 
-                    # Write the header of the tier
-                    try:
-                        fp.write(sppasTextGrid._serialize_tier_header(new_tier,
-                                                                      i+1))
-                    except:
-                        fp.close()
-                        raise
+                        # Write the header of the tier
+                        try:
+                            fp.write(sppasTextGrid._serialize_tier_header(new_tier,
+                                                                          i+1))
+                        except:
+                            fp.close()
+                            raise
 
-                    # Write annotations of the tier
-                    is_point = new_tier.is_point()
-                    for a, annotation in enumerate(new_tier):
-                        if is_point is True:
-                            fp.write(sppasTextGrid._serialize_point_annotation(
-                                annotation, a+1))
-                        else:
-                            fp.write(sppasTextGrid._serialize_interval_annotation(
-                                annotation, a+1))
+                        # Write annotations of the tier
+                        is_point = new_tier.is_point()
+                        for a, annotation in enumerate(new_tier):
+                            if is_point is True:
+                                fp.write(sppasTextGrid._serialize_point_annotation(
+                                    annotation, a+1))
+                            else:
+                                fp.write(sppasTextGrid._serialize_interval_annotation(
+                                    annotation, a+1))
 
-                fp.close()
+                    fp.close()
+            finally:
+                self._restore_hierarchy(hierarchy)
         finally:
-            self._restore_hierarchy(hierarchy)
-
-        # the tier of the preserved information is a way to write, not data
-        if unsupported is not None:
-            self.pop(self.get_tier_index(unsupported.get_name()))
+            # the tier of the preserved information is a way to write, not data
+            if unsupported is not None:
+                self.pop(self.get_tier_index(unsupported.get_name()))
 
     # -----------------------------------------------------------------------
 

@@ -465,6 +465,12 @@ class TestTier(unittest.TestCase):
             a = tier.split(idx, 25, 45)
         with self.assertRaises(ValueError):
             a = tier.split(idx, 25, 18)
+        # ... "to" can't be before "from", nor before the middle
+        with self.assertRaises(IntervalBoundsError):
+            tier.split(idx, 26, 24)
+        with self.assertRaises(IntervalBoundsError):
+            tier.split(idx, to_time=22)
+        self.assertEqual(30, a4.get_highest_localization())
         a = tier.split(idx, 24, 26)
         self.assertEqual(20, a4.get_lowest_localization())
         self.assertEqual(24, a4.get_highest_localization())
