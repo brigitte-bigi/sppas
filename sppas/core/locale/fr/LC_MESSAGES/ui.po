@@ -776,6 +776,9 @@ msgstr "Rapport de traces complet"
 msgid "Saved into: "
 msgstr "Enregistré dans : "
 
+msgid "My settings"
+msgstr "Mes réglages"
+
 msgid "The choices SPPAS is remembering from one launch to the next one."
 msgstr "Les choix que SPPAS retient d'un lancement à l'autre."
 
@@ -791,17 +794,17 @@ msgstr "Les métadonnées, les vocabulaires contrôlés et les médias sont alor
 msgid "What SPPAS writes in the Journal"
 msgstr "Ce que SPPAS écrit dans le Journal"
 
-msgid "Debug"
-msgstr "Debug"
+msgid "Everything, including the messages meant for the development"
+msgstr "Tout, y compris les messages destinés au développement"
 
-msgid "Info"
-msgstr "Information"
+msgid "The information, the warnings and the errors"
+msgstr "Les informations, les avertissements et les erreurs"
 
-msgid "From saying everything to reporting only what goes wrong. Debug adds the messages meant for the development: useful in a feedback message, cluttering the rest of the time."
-msgstr "De tout dire à ne signaler que ce qui cloche. Le debug ajoute les messages destinés au développement : utiles dans un message de feedback, encombrants le reste du temps."
+msgid "Only the warnings and the errors"
+msgstr "Seulement les avertissements et les erreurs"
 
-msgid "What is set elsewhere"
-msgstr "Ce qui se règle ailleurs"
+msgid "Other settings"
+msgstr "Autres réglages"
 
 msgid "The display -- colors, contrast, text size -- is set in the bar of every page."
 msgstr "L'affichage — couleurs, contraste, taille du texte — se règle dans la barre de chaque page."
@@ -1343,6 +1346,24 @@ msgstr "Menu de Tailorphon"
 msgid "Import a dictionary"
 msgstr "Importer un dictionnaire"
 
+msgid "What is imported"
+msgstr "Données à importer"
+
+msgid "a dictionary"
+msgstr "un dictionnaire"
+
+msgid "a dictionary in IPA"
+msgstr "un dictionnaire écrit en API"
+
+msgid "SPPAS does not provide the phonemes: a dictionary in IPA cannot be imported."
+msgstr "SPPAS ne fournit pas les phonèmes : un dictionnaire écrit en API ne peut pas être importé."
+
+msgid "a phonetized corpus"
+msgstr "un corpus phonétisé"
+
+msgid "Save the dictionary"
+msgstr "Enregistrer le dictionnaire"
+
 msgid "Open a dictionary"
 msgstr "Ouvrir un dictionnaire"
 
@@ -1365,16 +1386,7 @@ msgid "from the dictionary of a language"
 msgstr "à partir du dictionnaire d'une langue"
 
 msgid "by merging two languages"
-msgstr "en fusionnant deux langues"
-
-msgid "by merging several dictionaries"
-msgstr "en fusionnant plusieurs dictionnaires"
-
-msgid "by importing a dictionary in IPA"
-msgstr "en important un dictionnaire en API"
-
-msgid "from a phonetized corpus"
-msgstr "à partir d'un corpus phonétisé"
+msgstr "les entrées des dictionnaires de deux langues"
 
 msgid "Create a dictionary"
 msgstr "Créer un dictionnaire"
@@ -1399,6 +1411,12 @@ msgstr "Chargement de {:s}"
 
 msgid "The dictionary {:s} could not be loaded."
 msgstr "Le dictionnaire {:s} n'a pas pu être chargé."
+
+msgid "The dictionary {:s} could not be loaded: its file is too large. This limit is only online: the Desktop version of SPPAS does not have it."
+msgstr "Le dictionnaire {:s} n'a pas pu être chargé : son fichier est trop volumineux. Cette limite n'existe qu'en ligne : la version Desktop de SPPAS ne l'a pas."
+
+msgid "The action could not be performed: the file to write is too large. This limit is only online: the Desktop version of SPPAS does not have it."
+msgstr "L'action n'a pas pu être effectuée : le fichier à écrire est trop volumineux. Cette limite n'existe qu'en ligne : la version Desktop de SPPAS ne l'a pas."
 
 msgid "SPPAS provides no dictionary for this language."
 msgstr "SPPAS ne fournit pas de dictionnaire pour cette langue."
@@ -1739,6 +1757,27 @@ msgstr "Choisir une langue"
 msgid "Code of the new language"
 msgstr "Code de la nouvelle langue"
 
+msgid "Initial content of the dictionary"
+msgstr "Contenu initial du dictionnaire"
+
+msgid "no entry"
+msgstr "aucune entrée"
+
+msgid "the fillers of SPPAS"
+msgstr "les fillers de SPPAS"
+
+msgid "the entries of the dictionary of a language"
+msgstr "les entrées du dictionnaire d'une langue"
+
+msgid "Copy the entries of the dictionary of this language"
+msgstr "Copier les entrées du dictionnaire de cette langue"
+
+msgid "Code of the new dictionary"
+msgstr "Code du nouveau dictionnaire"
+
+msgid "This code gives its name to the file: with the code abc, the file is abc.dict. At most 8 characters: letters without accent, digits and _. It must be different from the codes of the languages of SPPAS."
+msgstr "Ce code donne son nom au fichier : avec le code abc, le fichier est abc.dict. 8 caractères au plus : lettres sans accent, chiffres et _. Il doit être différent des codes des langues de SPPAS."
+
 msgid "The code of a language has at most 8 characters: letters without accent, digits and \"_\"."
 msgstr "Le code d'une langue a 8 caractères au maximum : lettres sans accent, chiffres et « _ »."
 
@@ -1865,6 +1904,114 @@ msgstr "Une durée est un nombre entier de secondes, au moins égal à 1. Les du
 msgid "Computing the distribution"
 msgstr "Calcul de la distribution"
 
+msgid "Extracting the tokens"
+msgstr "Extraction des tokens"
+
+msgid "The extracted tokens"
+msgstr "Les tokens extraits"
+
+msgid "A criterion on the syllables requires that the dictionary is syllabified."
+msgstr "Un critère sur les syllabes nécessite que le dictionnaire soit syllabé."
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "IPA"
+msgstr "API"
+
+msgid "Praat code"
+msgstr "Code Praat"
+
+msgid "Class"
+msgstr "Classe"
+
+msgid "Height"
+msgstr "Hauteur"
+
+msgid "Backness"
+msgstr "Antériorité"
+
+msgid "Roundness"
+msgstr "Arrondissement"
+
+msgid "Manner of articulation"
+msgstr "Mode d'articulation"
+
+msgid "Place of articulation"
+msgstr "Lieu d'articulation"
+
+msgid "Phonation"
+msgstr "Phonation"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Airstream"
+msgstr "Mécanisme d'air"
+
+msgid "is exactly"
+msgstr "est exactement"
+
+msgid "is exactly, case-insensitive"
+msgstr "est exactement, sans tenir compte de la casse"
+
+msgid "starts with, case-insensitive"
+msgstr "commence par, sans tenir compte de la casse"
+
+msgid "ends with, case-insensitive"
+msgstr "finit par, sans tenir compte de la casse"
+
+msgid "contains, case-insensitive"
+msgstr "contient, sans tenir compte de la casse"
+
+msgid "matches the regular expression"
+msgstr "correspond à l'expression régulière"
+
+msgid "is equal to"
+msgstr "est égal à"
+
+msgid "is greater than"
+msgstr "est supérieur à"
+
+msgid "is lower than"
+msgstr "est inférieur à"
+
+msgid "Criterion {:d}"
+msgstr "Critère {:d}"
+
+msgid "What the criterion bears on"
+msgstr "Ce sur quoi porte le critère"
+
+msgid "The function"
+msgstr "La fonction"
+
+msgid "not"
+msgstr "non"
+
+msgid "The value"
+msgstr "La valeur"
+
+msgid "Add a criterion"
+msgstr "Ajouter un critère"
+
+msgid "Apply all"
+msgstr "Appliquer tous les critères"
+
+msgid "Apply any"
+msgstr "Appliquer au moins un critère"
+
+msgid "{:s} {:s} \"{:s}\""
+msgstr "{:s} {:s} « {:s} »"
+
+msgid "not ({:s})"
+msgstr "non ({:s})"
+
+msgid "{:s} and {:s}"
+msgstr "{:s} et {:s}"
+
+msgid "{:s} or {:s}"
+msgstr "{:s} ou {:s}"
+
 msgid "Finding the homophones"
 msgstr "Recherche des homophones"
 
@@ -1904,8 +2051,8 @@ msgstr "Le chemin du fichier doit être celui d'un dossier qui existe."
 msgid "Give the name of the file, without its path."
 msgstr "Donnez le nom du fichier, sans son chemin."
 
-msgid "They cannot be saved: their file would be too large to be downloaded."
-msgstr "Elles ne peuvent pas être enregistrées : leur fichier serait trop gros pour être téléchargé."
+msgid "They cannot be saved: their file would be too large to be downloaded. This limit is only online: the Desktop version of SPPAS does not have it."
+msgstr "Elles ne peuvent pas être enregistrées : leur fichier serait trop volumineux pour être téléchargé. Cette limite n'existe qu'en ligne : la version Desktop de SPPAS ne l'a pas."
 
 msgid "Save the result"
 msgstr "Enregistrer le résultat"

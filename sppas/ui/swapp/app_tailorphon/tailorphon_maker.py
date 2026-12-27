@@ -46,13 +46,13 @@ from whakerpy.htmlmaker import HTMLTree
 from sppas.core.config import sg
 from sppas.ui import _
 
-from ..swapp_base.swapp_response import swappBaseResponse
 from ..nodes.feedback.hstatus_node import swappHTMLTreeError410
+from ..swapp_base.swapp_response import swappBaseResponse
 
-from .tailorphon_view import swappTailorphonView
 from .tailorphon_controller import swappTailorphonController
-from .tailorphon_panels import ID_FILES
-from .tailorphon_panels import ID_FORM
+from .tailorphon_view import swappTailorphonView
+from .types.tailorphon_events import swappEvents
+from .types.tailorphon_identifiers import swappIdentifiers
 
 # ---------------------------------------------------------------------------
 
@@ -98,7 +98,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
     @classmethod
     def form_id(cls) -> str:
         """Override. Return the identifier of the form carrying the record of the app."""
-        return ID_FORM
+        return swappIdentifiers.FORM
 
     # -----------------------------------------------------------------------
 
@@ -120,7 +120,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         self.__view = swappTailorphonView(self._htree)
 
         # Its container is placed in the section of the files.
-        self.__manager = self._files_manager(ID_FILES)
+        self.__manager = self._files_manager(swappIdentifiers.FILES)
 
     # -----------------------------------------------------------------------
     # Callbacks
@@ -129,7 +129,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
     def _process_events(self, events: dict, **kwargs) -> bool:
         """Override. Process the given events coming from the POST of any form.
 
-        An action which leaves the page the same is the value of event_name:
+        An action which leaves the page the same is sent with its own event:
         it is answered with what it changed, and not with the page.
 
         :param events: (dict) key=event_name, value=event_value
@@ -152,7 +152,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         # and the controller does the task it carries.
         self.__controller.handle(events)
 
-        if "event_name" in events:
+        if swappEvents.CHANGE in events:
             self._data = self.__controller.get_changed()
             self.__controller = None
             return False

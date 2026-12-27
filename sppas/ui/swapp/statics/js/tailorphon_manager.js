@@ -56,6 +56,7 @@ const ID_CONFIRMATION_DIALOG = 'tailorphon_confirmation_dialog';
 const ID_RESULT_DIALOG = 'tailorphon_result_dialog';
 const ID_ACTION_BAR = 'tailorphon_action_bar';
 const ID_ACTION_FORM = 'tailorphon_action_form';
+const ID_CRITERIA = 'tailorphon_criteria';
 const ID_DICTIONARY = 'tailorphon_dictionary_table';
 const ID_FOOTER = 'tailorphon_dictionary_footer';
 const ID_IMPORT_PANEL = 'tailorphon_import_panel';
@@ -65,6 +66,12 @@ const ID_IMPORT_LANGUAGE = 'tailorphon_import_language';
 const ID_IMPORT_CODE = 'tailorphon_import_code';
 const ID_IMPORT_STATE = 'tailorphon_import_state';
 const ID_IMPORT_BUTTON = 'tailorphon_import_button';
+const ID_CREATE_PANEL = 'tailorphon_create_panel';
+const ID_CREATE_CHOICE = 'tailorphon_create_choice';
+const ID_CREATE_LANGUAGE_FIELD = 'tailorphon_create_language_field';
+const SOURCE_LANGUAGE = 'language';
+const TASK_SAVE = 'save';
+const TASK_SAVE_AS = 'save_as';
 const EVENT_NAME = 'event_name';
 const EVENT_BAKE = 'event_bake';
 const DATA_DIALOG = 'dialog';
@@ -210,7 +217,8 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Attach the listeners to the form of the page, and to the one of the action asked for, if there is one.
+     * Attach the listeners to the form of the page, to the action to create a dictionary, and to the form of the
+     * action asked for, if there is one.
      *
      * @returns {void}
      */
@@ -222,10 +230,41 @@ export default class TailorphonManager extends SwappManager {
         }
         form.addEventListener('submit', (event) => this.#onSubmitted(event, form));
 
-        const action = document.getElementById(ID_ACTION_FORM);
-        if (action !== null) {
-            this.#attachForm(action);
+        for (const id of [ID_CREATE_PANEL, ID_CRITERIA, ID_ACTION_FORM]) {
+            const action = document.getElementById(id);
+            if (action !== null) {
+                this.#attachForm(action);
+            }
         }
+        this.#attachCreate();
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Attach the listener to the choice of what a dictionary is created from.
+     *
+     * @returns {void}
+     */
+    #attachCreate() {
+        const choice = document.getElementById(ID_CREATE_CHOICE);
+        if (choice === null) {
+            return;
+        }
+        choice.addEventListener('change', () => this.#updateCreate(choice));
+        this.#updateCreate(choice);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Show the language a dictionary is created from only when the choice requires it.
+     *
+     * @param {HTMLSelectElement} choice - What the dictionary is created from.
+     * @returns {void}
+     */
+    #updateCreate(choice) {
+        document.getElementById(ID_CREATE_LANGUAGE_FIELD).hidden = choice.value !== SOURCE_LANGUAGE;
     }
 
     // ------------------------------------------------------------------------
@@ -349,12 +388,12 @@ export default class TailorphonManager extends SwappManager {
      * @returns {void}
      */
     #replaceForm(answered) {
-        const former = document.getElementById(ID_ACTION_FORM);
+        const shown = this.#createPart(answered);
+        const former = document.getElementById(shown.id);
         if (former === null) {
             return;
         }
 
-        const shown = this.#createPart(answered);
         for (const field of former.querySelectorAll('input[id]')) {
             const next = shown.querySelector(`#${field.id}`);
             if (next !== null) {
@@ -415,7 +454,9 @@ export default class TailorphonManager extends SwappManager {
      * The button of a part of the page which is shown hides it, and sends
      * nothing. Any other action is a navigation, which the browser does. The
      * button to import a dictionary is disabled while the server answers: the
-     * window which chooses the file is open.
+     * window which chooses the file is open. The form which asks for the file
+     * of an imported dictionary is taken out of the page once this dictionary
+     * is saved, and the button to save it takes the focus.
      *
      * @param {SubmitEvent} event - The event of the form.
      * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
@@ -452,6 +493,9 @@ export default class TailorphonManager extends SwappManager {
             this.#showChanged(form, answered);
         } else if (DATA_FORM in answered) {
             this.#showForm(form, button, answered[DATA_FORM]);
+        } else if (button.value === TASK_SAVE_AS && DATA_FOOTER in answered) {
+            this.#hideForms(form);
+            form.querySelector(`button[value="${TASK_SAVE}"]`).focus();
         }
         await this.#showAnswered(form, answered);
     }
@@ -503,7 +547,8 @@ export default class TailorphonManager extends SwappManager {
      * Hide the forms the page shows, and what the buttons of the menu show.
      *
      * The form of an action on the dictionary is taken out of the page: it is
-     * there only when the user asks for it.
+     * there only when the user asks for it. The section of the criteria stays
+     * in the page, hidden.
      *
      * @param {HTMLFormElement} form - The form which holds the buttons of the menu.
      * @returns {void}
@@ -523,6 +568,10 @@ export default class TailorphonManager extends SwappManager {
         if (action !== null) {
             action.remove();
         }
+        const criteria = document.getElementById(ID_CRITERIA);
+        if (criteria !== null) {
+            criteria.hidden = true;
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -530,9 +579,9 @@ export default class TailorphonManager extends SwappManager {
     /**
      * Put a form the server answered at its place in the page, in place of the former one.
      *
-     * The form to open a dictionary and the one to create a dictionary have
-     * their place in the page, hidden. The one of an action on the dictionary
-     * stands just above these actions.
+     * The form to open a dictionary, the one to create a dictionary and the
+     * section of the criteria have their place in the page, hidden. The form
+     * of another action on the dictionary stands just above these actions.
      *
      * @param {HTMLFormElement} form - The form which holds the buttons of the menu.
      * @param {HTMLButtonElement} button - The button which asked for the form.
@@ -553,6 +602,9 @@ export default class TailorphonManager extends SwappManager {
             button.setAttribute('aria-expanded', 'true');
         }
         this.#attachForm(shown);
+        if (shown.id === ID_CREATE_PANEL) {
+            this.#attachCreate();
+        }
     }
 
     // ------------------------------------------------------------------------
