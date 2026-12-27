@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_setup.fieldset_license.py
+:filename: sppas.ui.swapp.app_setup.nodes.fieldset_license.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: Create a "License" fieldset node of the setup app.

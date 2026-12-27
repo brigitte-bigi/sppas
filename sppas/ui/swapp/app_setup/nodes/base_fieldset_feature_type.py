@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_setup.base_fieldset_feature_type.py
+:filename: sppas.ui.swapp.app_setup.nodes.base_fieldset_feature_type.py
 :author: Brigitte Bigi
 :contributor: Florian Lopitaux
 :contact: contact@sppas.org

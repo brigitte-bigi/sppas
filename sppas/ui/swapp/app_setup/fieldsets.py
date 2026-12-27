@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,14 +41,14 @@
 from __future__ import annotations
 from whakerpy.htmlmaker import HTMLNode
 
-from .base_fieldset import swappSetupBaseFieldset
-from .fieldset_welcome import swappSetupHomeFieldset
-from .fieldset_license import swappSetupLicenseFieldset
-from .fieldset_feature import swappSetupDepsFieldset
-from .fieldset_feature import swappSetupLangFieldset
-from .fieldset_feature import swappSetupAnnotFieldset
-from .fieldset_feature import swappSetupSpinOffFieldset
-from .fieldset_install import swappSetupInstallFieldset
+from .nodes.base_fieldset import swappSetupBaseFieldset
+from .nodes.fieldset_welcome import swappSetupHomeFieldset
+from .nodes.fieldset_license import swappSetupLicenseFieldset
+from .nodes.fieldset_feature import swappSetupDepsFieldset
+from .nodes.fieldset_feature import swappSetupLangFieldset
+from .nodes.fieldset_feature import swappSetupAnnotFieldset
+from .nodes.fieldset_feature import swappSetupSpinOffFieldset
+from .nodes.fieldset_install import swappSetupInstallFieldset
 
 # ---------------------------------------------------------------------------
 

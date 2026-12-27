@@ -67,9 +67,9 @@ from sppas.ui.swapp.swapp_base.swapp_process import swappProcess
 from sppas.ui.swapp.swapp_base.swapp_process import PROGRESS_EVENT
 from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
 from sppas.ui.swapp.services.process import swappProcessFile
-from sppas.ui.swapp.app_annotate import annotate_run
+from sppas.ui.swapp.app_annotate.model import annotate_run
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
-from sppas.ui.swapp.app_annotate.annotate_panels import MSG_STEP_RUN
+from sppas.ui.swapp.app_annotate.nodes.annotate_steps import MSG_STEP_RUN
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe
 from sppas.ui.swapp.app_convert.convert_model import swappConvertModel
 from sppas.ui.swapp.app_convert.convert_view import MSG_PROGRESS as MSG_CONVERSION
@@ -78,8 +78,8 @@ from sppas.ui.swapp.app_dashboard.dashboard_maker import swappDashboardResponseR
 from sppas.ui.swapp.app_setup import setup_maker
 from sppas.ui.swapp.app_setup import setup_model
 from sppas.ui.swapp.app_setup.setup_maker import swappSetupResponseRecipe
-from sppas.ui.swapp.app_setup.fieldset_install import INFO_INSTALL_FINISHED
-from sppas.ui.swapp.app_setup.fieldset_install import MSG_COMPLETED
+from sppas.ui.swapp.app_setup.nodes.fieldset_install import INFO_INSTALL_FINISHED
+from sppas.ui.swapp.app_setup.nodes.fieldset_install import MSG_COMPLETED
 
 from tests.swapp.page_requests import swappPageFields
 from tests.swapp.page_requests import main_of

@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_setup.base_fieldset.py
+:filename: sppas.ui.swapp.app_setup.nodes.base_fieldset.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: A base class to create a fieldset node of the setup app.
@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify

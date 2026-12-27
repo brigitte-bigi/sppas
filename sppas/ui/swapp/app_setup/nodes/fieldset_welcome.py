@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_setup.fieldset_welcome.py
+:filename: sppas.ui.swapp.app_setup.nodes.fieldset_welcome.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: Create a "Welcome" fieldset node of the setup app.
@@ -45,7 +45,7 @@ from sppas.core.config import sg
 from sppas.core.coreutils import info
 from sppas.ui.swapp.nodes import swappHTMLCheckboxNode
 
-from ..swapp_core.swappsg import swapp_settings
+from ...swapp_core.swappsg import swapp_settings
 
 from .base_fieldset import swappSetupBaseFieldset
 

@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_setup.actions_node.py
+:filename: sppas.ui.swapp.app_setup.nodes.actions_node.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: A node to represent the action toolbar of the Setup app.

@@ -48,10 +48,10 @@ from ..swapp_base.swapp_view import swappBaseView
 from ..swapp_core.swappsg import swapp_settings
 from ..services.process import swappProcessManager
 
-from .base_fieldset import swappSetupBaseFieldset
+from .nodes.base_fieldset import swappSetupBaseFieldset
 from .fieldsets import swappSetupFieldsets
-from .fieldset_install import MSG_COMPLETED
-from .actions_node import swappSetupActionsNode
+from .nodes.fieldset_install import MSG_COMPLETED
+from .nodes.actions_node import swappSetupActionsNode
 
 # ---------------------------------------------------------------------------
 
