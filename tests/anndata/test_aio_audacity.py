@@ -224,3 +224,20 @@ class TestAudacity(unittest.TestCase):
         self.assertEqual(len(trs[0]), 3)
         self.assertEqual(len(trs[1]), 1)
         self.assertEqual(len(trs[1]), 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_labels_at_the_same_place(self):
+        """Several labels can have the same location: they are in one annotation."""
+        root = ET.fromstring(
+            '<labeltrack name="T" numlabels="4">'
+            '<label t="1.0" t1="1.0" title="a"/><label t="1.0" t1="1.0" title="b"/>'
+            '<label t="1.0" t1="2.0" title="c"/><label t="1.0" t1="2.0" title="d"/>'
+            '</labeltrack>')
+        trs = sppasAudacity()
+        trs._parse_labeltrack(root)
+        self.assertEqual(["TIntervals", "TPoints"], [tier.get_name() for tier in trs])
+        self.assertEqual([["c", "d"]], [[label.get_best().get_content() for label in ann.get_labels()]
+                                        for ann in trs[0]])
+        self.assertEqual([["a", "b"]], [[label.get_best().get_content() for label in ann.get_labels()]
+                                        for ann in trs[1]])

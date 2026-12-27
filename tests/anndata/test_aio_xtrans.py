@@ -41,9 +41,11 @@
 
 import unittest
 import os.path
+import shutil
 
 from sppas.src.anndata.aio.xtrans import sppasTDF
 from sppas.src.anndata.ann.annlocation import sppasPoint
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # ---------------------------------------------------------------------------
 
@@ -101,3 +103,42 @@ class TestTDF(unittest.TestCase):
         self.assertTrue(tdf[0].is_meta_key('speaker_name'))
         self.assertTrue(tdf[1].is_meta_key('speaker_name'))
         # should be extended to test media, annotations, etc.
+
+    # -----------------------------------------------------------------
+
+    @staticmethod
+    def __read(*lines):
+        """Return the TDF of the given lines: begin, end, text."""
+        temp = sppasFileUtils().set_random()
+        os.mkdir(temp)
+        try:
+            filename = os.path.join(temp, "sample.tdf")
+            with open(filename, "w", encoding="utf-8") as fd:
+                fd.write("file;unicode\tchannel;int\tstart;float\tend;float\tspeaker;unicode\t"
+                         "speakerType;unicode\tspeakerDialect;unicode\ttranscript;unicode\t"
+                         "section;int\tturn;int\tsegment;int\tsectionType;unicode\tsuType;unicode\n")
+                for begin, end, text in lines:
+                    fd.write("f.wav\t0\t{:s}\t{:s}\tS\tm\tn\t{:s}\t0\t0\t0\t\t\n".format(begin, end, text))
+            tdf = sppasTDF()
+            tdf.read(filename)
+            return tdf
+        finally:
+            shutil.rmtree(temp)
+
+    # -----------------------------------------------------------------
+
+    def test_same_times(self):
+        """The lines of a speaker at the same times are in one annotation."""
+        tdf = TestTDF.__read(("0", "1", "a"), ("0", "1", "b"), ("1", "2", "c"))
+        self.assertEqual(1, len(tdf))
+        self.assertEqual([["a", "b"], ["c"]],
+                         [[label.get_best().get_content() for label in ann.get_labels()] for ann in tdf[0]])
+
+    # -----------------------------------------------------------------
+
+    def test_null_duration(self):
+        """A line with a null duration is ignored, and it is in the log."""
+        with self.assertLogs(level="WARNING") as logs:
+            tdf = TestTDF.__read(("0", "1", "a"), ("1", "1", "b"), ("1", "2", "c"))
+        self.assertEqual(1, len([message for message in logs.output if "line 3" in message]))
+        self.assertEqual(["a", "c"], [ann.serialize_labels() for ann in tdf[0]])

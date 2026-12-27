@@ -53,6 +53,8 @@ from sppas.src.anndata.aio.praat import sppasBasePraat
 from sppas.src.anndata.aio.praat import sppasTextGrid
 from sppas.src.anndata.aio.praat import sppasBaseNumericalTier
 from sppas.src.anndata.aio.praat import sppasPitchTier
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.ann.annlocation import sppasDisjoint
 from sppas.src.anndata.ann.annlocation import sppasInterval
 from sppas.src.anndata.ann.annlocation import sppasPoint
 from sppas.src.anndata.ann.annlabel import sppasTag
@@ -69,6 +71,45 @@ from sppas.src.utils.fileutils import sppasFileUtils
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 TEMP = sppasFileUtils().set_random()
+
+# ---------------------------------------------------------------------------
+
+
+def read_text(extension, text):
+    """Write a text into a file and return the transcription read from it.
+
+    :param extension: (str) Extension of the file, without the dot
+    :param text: (str) Content of the file
+    :return: (sppasTranscription)
+
+    """
+    os.mkdir(TEMP)
+    filename = os.path.join(TEMP, "sample." + extension)
+    try:
+        with open(filename, "w", encoding="utf-8", newline="") as fp:
+            fp.write(text)
+        return sppasTrsRW(filename).read()
+    finally:
+        shutil.rmtree(TEMP)
+
+# ---------------------------------------------------------------------------
+
+
+def write_and_read(extension, trs):
+    """Write a transcription and return the one read from the file.
+
+    :param extension: (str) Extension of the file, without the dot
+    :param trs: (sppasTranscription)
+    :return: (sppasTranscription)
+
+    """
+    os.mkdir(TEMP)
+    filename = os.path.join(TEMP, "sample." + extension)
+    try:
+        sppasTrsRW(filename).write(trs)
+        return sppasTrsRW(filename).read()
+    finally:
+        shutil.rmtree(TEMP)
 
 # ---------------------------------------------------------------------------
 
@@ -306,6 +347,9 @@ class TestTextGrid(unittest.TestCase):
                 self.assertTrue(sppasTextGrid.detect(f))
             else:
                 self.assertFalse(sppasTextGrid.detect(f))
+
+        # the name of the format is somewhere in the first line of a XML file
+        self.assertFalse(sppasTextGrid.detect(os.path.join(DATA, "F_F_B003-P8-palign.TextGrid.tei_corpo.xml")))
 
     # -----------------------------------------------------------------------
 
@@ -640,8 +684,157 @@ class TestTextGrid(unittest.TestCase):
                              len(ann_tok.get_labels()))
 
     # -----------------------------------------------------------------------
+
+    def test_read_blank_lines(self):
+        """Test a file with blank lines at its end."""
+
+        with open(os.path.join(DATA, "sample.TextGrid"), "r", encoding="utf-8") as fp:
+            content = fp.read().rstrip()
+
+        for end in ("", "\n", "\n\n", "\n\n  \n\n"):
+            txt = read_text("TextGrid", content + end)
+            self.assertEqual([4, 2], [len(tier) for tier in txt])
+
+    # -----------------------------------------------------------------------
+
+    def test_parse_text_quotes(self):
+        """Test a text on several lines, with double quotes."""
+
+        for text, expected in (
+                ('"dit ""oui""\net part"', ['dit "oui"', 'et part']),
+                ('"un\n""deux"" ici\ntrois"', ['un', '"deux" ici', 'trois']),
+                ('"un\ndit ""oui""\ntrois"', ['un', 'dit "oui"', 'trois']),
+                ('"un\n""deux"""', ['un', '"deux"']),
+                ('"\nun"', ['un']),
+                ('"un" ', ['un']),
+                ('"un ""deux"" trois"', ['un "deux" trois'])):
+            for begin in ('', '\t\ttext = '):
+                lines = (begin + text + "\n0.5\n").split("\n")
+                labels, nb = sppasTextGrid._parse_text(lines, 0)
+                self.assertEqual(expected, [label.get_best().get_content() for label in labels])
+                self.assertEqual("0.5", lines[nb])
+
+    # -----------------------------------------------------------------------
+
+    def test_parse_text_not_doubled(self):
+        """Test the double quotes which should have been doubled."""
+
+        for text, expected in (('dit oui"', 'dit oui"'), ('"', '"'), ('dit "oui"', 'dit "oui"'), ('5" ici', '5" ici'),
+                               ('""""', '""')):
+            # long TextGrid: an annotation, a tier or the end of the file
+            for next_line in ("intervals [2]:", "points [2]:", "item [2]:", ""):
+                labels, nb = sppasTextGrid._parse_text(['text = "' + text + '"', next_line], 0)
+                self.assertEqual([expected], [label.get_best().get_content() for label in labels])
+                self.assertEqual(1, nb)
+
+            # short TextGrid: an interval, a point, a tier or the end of the file
+            for next_lines in (["1", "2.5", '"a"'], ["1.5", '"a"'], ['"IntervalTier"'], ['"TextTier"'], [""]):
+                labels, nb = sppasTextGrid._parse_text(['"' + text + '"'] + next_lines, 0)
+                self.assertEqual([expected], [label.get_best().get_content() for label in labels])
+                self.assertEqual(1, nb)
+
+    # -----------------------------------------------------------------------
+
+    def test_parse_text_equal(self):
+        """Test a text on several lines, with the character "="."""
+
+        lines = 'text = "un\nle nom = Marie\ntext = trois"\n'.split("\n")
+        labels, nb = sppasTextGrid._parse_text(lines, 0)
+        self.assertEqual(["un", "le nom = Marie", "text = trois"],
+                         [label.get_best().get_content() for label in labels])
+
+    # -----------------------------------------------------------------------
     # Writer
     # -----------------------------------------------------------------------
+
+    def test_write_quotes(self):
+        """Test to write then read double quotes."""
+
+        texts = ('"', '""', '"""', 'a"b', 'a""b', '"a""', '""a', 'a" "b', 'dit "oui"')
+        trs = sppasTextGrid("sample")
+        tier = trs.create_tier("quotes")
+        for i, text in enumerate(texts):
+            # the text alone, then followed by another line
+            tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(float(2*i)), sppasPoint(float(2*i + 1)))),
+                sppasLabel(sppasTag(text)))
+            tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(float(2*i + 1)), sppasPoint(float(2*i + 2)))),
+                [sppasLabel(sppasTag(text)), sppasLabel(sppasTag(text)), sppasLabel(sppasTag("fin"))])
+
+        self.assertEqual('\t\t\ttext = "a""""b"\n', sppasTextGrid._serialize_labels_text(tier[8]))
+        tier = write_and_read("TextGrid", trs).find("quotes")
+        self.assertEqual(2 * len(texts), len(tier))
+        for i, text in enumerate(texts):
+            self.assertEqual([text], [label.get_best().get_content() for label in tier[2*i].get_labels()])
+            self.assertEqual([text, text, "fin"],
+                             [label.get_best().get_content() for label in tier[2*i + 1].get_labels()])
+
+    # -----------------------------------------------------------------------
+
+    def test_write_disjoint(self):
+        """Test the number of tiers: the disjoint ones are not written."""
+
+        trs = sppasTextGrid("sample")
+        disjoint = sppasDisjoint([sppasInterval(sppasPoint(0.), sppasPoint(1.)),
+                                  sppasInterval(sppasPoint(2.), sppasPoint(3.))])
+        trs.create_tier("disjoint").create_annotation(sppasLocation(disjoint), sppasLabel(sppasTag("a")))
+        interval = sppasInterval(sppasPoint(0.), sppasPoint(3.))
+        trs.create_tier("interval").create_annotation(sppasLocation(interval), sppasLabel(sppasTag("b")))
+
+        txt = write_and_read("TextGrid", trs)
+        self.assertEqual(["interval"], [tier.get_name() for tier in txt])
+        self.assertEqual(2, len(trs))
+
+        os.mkdir(TEMP)
+        output = os.path.join(TEMP, "disjoint.TextGrid")
+        trs.write(output)
+        with open(output, "r", encoding="utf-8") as fp:
+            lines = fp.read().split("\n")
+        shutil.rmtree(TEMP)
+        self.assertEqual("size = 1", lines[6])
+        self.assertEqual("\titem [1]:", lines[8])
+
+    # -----------------------------------------------------------------------
+
+    def test_write_vague_overlaps(self):
+        """Test that there is no overlap between the intervals."""
+
+        for bounds, expected in (
+                (((0., 1.01), (1., 2.)), [(0., 1.), (1., 2.)]),
+                (((0., 1.01), (1., 1.005), (1.01, 2.)), [(0., 1.), (1., 1.01), (1.01, 2.)]),
+                (((1., 1.01), (1., 1.02)), [(1., 1.01), (1.01, 1.02)])):
+            trs = sppasTextGrid("sample")
+            tier = trs.create_tier("interval")
+            for i, (begin, end) in enumerate(bounds):
+                tier.create_annotation(
+                    sppasLocation(sppasInterval(sppasPoint(begin, 0.02), sppasPoint(end, 0.02))),
+                    sppasLabel(sppasTag(str(i))))
+
+            tier = write_and_read("TextGrid", trs).find("interval")
+            self.assertEqual(expected, [(a.get_lowest_localization().get_midpoint(),
+                                         a.get_highest_localization().get_midpoint()) for a in tier])
+            self.assertEqual([str(i) for i in range(len(bounds))],
+                             [a.get_best_tag().get_content() for a in tier])
+            # the transcription is not modified
+            self.assertEqual(list(bounds), [(a.get_lowest_localization().get_midpoint(),
+                                             a.get_highest_localization().get_midpoint()) for a in trs[0]])
+
+    # -----------------------------------------------------------------------
+
+    def test_write_vague_gaps(self):
+        """Test that there is no hole between the intervals."""
+
+        trs = sppasTextGrid("sample")
+        tier = trs.create_tier("interval")
+        for begin, end in ((0., 1.), (1.01, 2.), (2.5, 3.)):
+            tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(begin, 0.02), sppasPoint(end, 0.02))),
+                sppasLabel(sppasTag("a")))
+
+        tier = write_and_read("TextGrid", trs).find("interval")
+        self.assertEqual([0., 1., 2., 2.5], [a.get_lowest_localization().get_midpoint() for a in tier])
+        self.assertEqual([1., 2., 2.5, 3.], [a.get_highest_localization().get_midpoint() for a in tier])
 
     def test_write_read_unsupported(self):
         """A TextGrid holds in a tier what it can't hold otherwise."""
@@ -780,6 +973,16 @@ class TestNumerical(unittest.TestCase):
         self.assertTrue(txt[0].is_point())
         self.assertTrue(txt[0].is_float())
 
+    # -----------------------------------------------------------------------
+
+    def test_read_blank_lines(self):
+        """Test a file with blank lines at its end."""
+
+        content = 'File type = "ooTextFile"\nObject class = "PitchTier"\n\nxmin = 0\nxmax = 3\npoints: size = 2\n' \
+                  'points [1]:\n    number = 0.5\n    value = 100\npoints [2]:\n    number = 1\n    value = 120.5'
+        for end in ("", "\n", "\n\n", "\n\n  \n\n"):
+            txt = read_text("PitchTier", content + end)
+            self.assertEqual([100., 120.5], [a.get_best_tag().get_typed_content() for a in txt[0]])
 
 # ---------------------------------------------------------------------------
 

@@ -183,6 +183,83 @@ class TestMRK(unittest.TestCase):
                 self.assertEqual(ann.get_labels()[0].get_best().get_content(),
                                  u("#"))
 
+    # -----------------------------------------------------------------
+
+    @staticmethod
+    def __read(content):
+        """Return the MRK of a file with the given content."""
+        os.mkdir(TEMP)
+        try:
+            filename = os.path.join(TEMP, "sample.mrk")
+            with open(filename, "w", encoding="iso-8859-1") as fd:
+                fd.write(content)
+            mrk = sppasMRK()
+            mrk.read(filename)
+            return mrk
+        finally:
+            shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------
+
+    @staticmethod
+    def __write_read(mrk):
+        """Return the MRK of the file written by the given one."""
+        os.mkdir(TEMP)
+        try:
+            filename = os.path.join(TEMP, "sample.mrk")
+            mrk.write(filename)
+            other = sppasMRK()
+            other.read(filename)
+            return other
+        finally:
+            shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------
+
+    def test_percent(self):
+        """The character % of a label is not an interpolation."""
+        for text in ("50%", "%(a)s", "%%"):
+            mrk = sppasMRK()
+            mrk.create_tier("tier").create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+                sppasLabel(sppasTag(text)))
+            self.assertEqual(text, TestMRK.__write_read(mrk)[0][0].serialize_labels())
+
+    # -----------------------------------------------------------------
+
+    def test_single_point(self):
+        """A single point is enough to write what MRK can't hold."""
+        mrk = sppasMRK()
+        mrk.set_meta("annotator_name", "me")
+        mrk.create_tier("tier").create_annotation(sppasLocation(sppasPoint(1.)), sppasLabel(sppasTag("a")))
+        other = TestMRK.__write_read(mrk)
+        self.assertEqual(1, len(other))
+        self.assertEqual(1, len(other[0]))
+        self.assertTrue(other[0].is_point())
+        self.assertEqual("me", other.get_meta("annotator_name"))
+
+    # -----------------------------------------------------------------
+
+    def test_points_and_intervals(self):
+        """A level with both points and intervals is read in two tiers."""
+        mrk = TestMRK.__read(
+            '[DSC_LEVEL_AA]\nDSC_LEVEL_NAME="tone"\n'
+            '[DSC_LEVEL_AB]\nDSC_LEVEL_NAME="word"\n'
+            '[LBL_LEVEL_AA]\n'
+            'LBL_LEVEL_AA_000000= "a" 0.0 1000.0\n'
+            'LBL_LEVEL_AA_000001= "b" 1500.0 1500.0\n'
+            'LBL_LEVEL_AA_000002= "c" 2000.0 3000.0\n'
+            '[LBL_LEVEL_AB]\n'
+            'LBL_LEVEL_AB_000000= "d" 0.0 1000.0\n')
+        for trs in (mrk, TestMRK.__write_read(mrk)):
+            self.assertEqual(["toneIntervals", "word", "tonePoints"], [tier.get_name() for tier in trs])
+            self.assertEqual(["a", "c"], [ann.serialize_labels() for ann in trs[0]])
+            self.assertEqual(["d"], [ann.serialize_labels() for ann in trs[1]])
+            self.assertEqual(["b"], [ann.serialize_labels() for ann in trs[2]])
+            self.assertTrue(trs[0].is_interval())
+            self.assertTrue(trs[2].is_point())
+            self.assertEqual(1.5, trs[2][0].get_lowest_localization().get_midpoint())
+
 # ---------------------------------------------------------------------------
 
 

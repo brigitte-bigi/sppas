@@ -121,7 +121,8 @@ class sppasBasePhonedit(sppasBaseIO):
         :param filename: (string) sppasAppConfig file name.
 
         """
-        parser = SafeConfigParser()
+        # without interpolation: a label can contain the character '%'
+        parser = SafeConfigParser(interpolation=None)
 
         # Open the file
         try:
@@ -304,7 +305,17 @@ class sppasMRK(sppasBasePhonedit):
     # -----------------------------------------------------------------------
 
     def _parse_labels(self, data_list):
-        """Parse labels of a section LBL_LEVEL_ ."""
+        """Parse labels of a section LBL_LEVEL_ .
+
+        Phonedit accepts both points and intervals in a level. A tier can't:
+        if a level has both, the tier has only the intervals, its name is
+        followed by "Intervals", and a new tier with the same name followed
+        by "Points" has the points.
+
+        """
+        # the tiers, each one with its annotations: (localization, labels, id)
+        contents = list()
+
         for entry in data_list:
             key = entry[0].upper()
             line = entry[1]
@@ -341,12 +352,39 @@ class sppasMRK(sppasBasePhonedit):
                 content = content.replace(" ", "\n")
             labels = format_labels(content, separator="\n")
 
-            # Create/Add the annotation into the tier
-            ann = tier.create_annotation(sppasLocation(localization),
-                                         labels)
+            if len(contents) == 0 or contents[-1][0] is not tier:
+                contents.append((tier, list()))
+            contents[-1][1].append((localization, labels, key))
 
+        # Create/Add the annotations into the tiers
+        for tier, annotations in contents:
+            points = [ann for ann in annotations if ann[0].is_point() is True]
+            if 0 < len(points) < len(annotations):
+                intervals = [ann for ann in annotations if ann[0].is_point() is False]
+                points_tier = self.create_tier(tier.get_name() + "Points")
+                for key in tier.get_meta_keys():
+                    if key != "id":
+                        points_tier.set_meta(key, tier.get_meta(key))
+                tier.set_name(tier.get_name() + "Intervals")
+                sppasMRK.__fill_tier(points_tier, points)
+                sppasMRK.__fill_tier(tier, intervals)
+            else:
+                sppasMRK.__fill_tier(tier, annotations)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __fill_tier(tier, annotations):
+        """Create the annotations of a tier.
+
+        :param tier: (sppasTier)
+        :param annotations: (list) Tuples (localization, labels, identifier)
+
+        """
+        for localization, labels, identifier in annotations:
+            ann = tier.create_annotation(sppasLocation(localization), labels)
             # override the default "id" by the name of the attribute
-            ann.set_meta("id", key)
+            ann.set_meta("id", identifier)
 
     # -----------------------------------------------------------------------
     # writer

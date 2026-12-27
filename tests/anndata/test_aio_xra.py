@@ -42,6 +42,7 @@
 import unittest
 import os.path
 import shutil
+import xml.etree.ElementTree as ET
 
 from sppas.core.config import paths
 from sppas.src.utils.fileutils import sppasFileUtils
@@ -50,6 +51,8 @@ from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ann.annlocation import sppasPoint
+from sppas.src.anndata.ann.annlocation import sppasInterval
+from sppas.src.anndata.ann.annlocation import sppasDisjoint
 
 # ---------------------------------------------------------------------------
 
@@ -328,3 +331,39 @@ class TestXRA(unittest.TestCase):
         self.assertEqual([None, None, 0, -7], [point.get_z() for point in points])
         self.assertEqual([None, 3, 0, 3], [point.get_radius() for point in points])
         self.assertEqual([(10, 20)] * 4, [point.get_midpoint() for point in points])
+
+    # -----------------------------------------------------------------------
+
+    def test_disjoint(self):
+        """The intervals of a disjoint are written, then read."""
+        intervals = [sppasInterval(sppasPoint(0.), sppasPoint(1.)),
+                     sppasInterval(sppasPoint(2.), sppasPoint(3.))]
+        xra = sppasXRA()
+        tier = xra.create_tier("tier")
+        tier.create_annotation(sppasLocation(sppasDisjoint(intervals)), sppasLabel(sppasTag("a")))
+        filename = os.path.join(TEMP, "disjoint.xra")
+        xra.write(filename)
+
+        xra2 = sppasXRA()
+        xra2.read(filename)
+        self.assertEqual(1, len(xra2[0]))
+        localization = xra2[0][0].get_location().get_best()
+        self.assertTrue(localization.is_disjoint())
+        self.assertEqual([(0., 1.), (2., 3.)],
+                         [(i.get_begin().get_midpoint(), i.get_end().get_midpoint())
+                          for i in localization.get_intervals()])
+
+    # -----------------------------------------------------------------------
+
+    def test_disjoint_before_1_3(self):
+        """The intervals of a disjoint had another name before XRA 1.3."""
+        for name, times in (("TimeInterval", ("0.0", "1.0", "2.0", "3.0")),
+                            ("FrameInterval", ("0", "1", "2", "3"))):
+            root = ET.fromstring(
+                '<Disjoint><{0}><Begin midpoint="{1}"/><End midpoint="{2}"/></{0}>'
+                '<{0}><Begin midpoint="{3}"/><End midpoint="{4}"/></{0}></Disjoint>'
+                ''.format(name, *times))
+            disjoint, score = sppasXRA._parse_disjoint(root)
+            self.assertEqual(2, len(disjoint))
+            self.assertEqual(0, disjoint.get_begin().get_midpoint())
+            self.assertEqual(3, disjoint.get_end().get_midpoint())

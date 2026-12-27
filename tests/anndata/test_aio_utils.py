@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -202,6 +202,47 @@ class TestUtils(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_fill_vague_gaps(self):
+        """Test the holes which are covered by the radius of the points."""
+
+        def create_tier(*bounds):
+            """Return a tier with intervals, and a radius of 0.02."""
+            t = sppasTier()
+            for i, (begin, end) in enumerate(bounds):
+                t.create_annotation(
+                    sppasLocation(sppasInterval(sppasPoint(begin, 0.02), sppasPoint(end, 0.02))),
+                    sppasLabel(sppasTag(str(i))))
+            return t
+
+        def get_bounds(t):
+            """Return the begin and end values of the annotations."""
+            return [(a.get_lowest_localization().get_midpoint(),
+                     a.get_highest_localization().get_midpoint()) for a in t]
+
+        # the next annotation begins at the end of the previous one
+        tier = create_tier((0., 1.), (1.01, 2.), (2.03, 3.))
+        filled_tier = fill_gaps(tier)
+        self.assertEqual([(0., 1.), (1., 2.), (2., 3.)], get_bounds(filled_tier))
+        self.assertEqual(["0", "1", "2"], [a.get_best_tag().get_content() for a in filled_tier])
+
+        # the given tier is not modified
+        self.assertEqual([(0., 1.), (1.01, 2.), (2.03, 3.)], get_bounds(tier))
+
+        # with a larger hole, and with holes at the beginning and at the end
+        tier = create_tier((1., 2.), (2.01, 3.), (3.5, 4.))
+        filled_tier = fill_gaps(tier, sppasPoint(0., 0.), sppasPoint(5., 0.02))
+        self.assertEqual([(0., 1.), (1., 2.), (2., 3.), (3., 3.5), (3.5, 4.), (4., 5.)], get_bounds(filled_tier))
+
+        # an annotation inside another one: there is no hole
+        tier = create_tier((0., 2.), (1., 1.99), (2., 3.))
+        self.assertIs(tier, fill_gaps(tier))
+
+        # no hole
+        tier = create_tier((0., 1.), (1., 2.))
+        self.assertIs(tier, fill_gaps(tier))
+
+    # -----------------------------------------------------------------------
+
     def test_unfill_gaps(self):
         """Return the tier in which un-labelled annotations are removed."""
 
@@ -236,6 +277,30 @@ class TestUtils(unittest.TestCase):
     def test_check_overlaps(self):
         """Check whether some annotations are overlapping or not."""
         pass
+
+    # -----------------------------------------------------------------------
+
+    def test_merge_does_not_modify(self):
+        """The given tier is not modified if an annotation is inside another one."""
+        tier = sppasTier("tier")
+        for content, begin, end in (("a", 1., 2.), ("b", 1.5, 1.7), ("c", 1.7, 2.5)):
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
+                                   sppasLabel(sppasTag(content)))
+        annotations = list(tier)
+
+        new_tier = merge_overlapping_annotations(tier)
+
+        self.assertEqual([["a"], ["b"], ["c"]],
+                         [[label.get_best().get_content() for label in ann.get_labels()] for ann in tier])
+        for ann in annotations:
+            self.assertIs(ann.get_parent(), tier)
+
+        self.assertEqual([(1., 1.5, ["a"]), (1.5, 1.7, ["a", "b"]), (1.7, 2., ["a", "c"]), (2., 2.5, ["c"])],
+                         [(ann.get_lowest_localization().get_midpoint(),
+                           ann.get_highest_localization().get_midpoint(),
+                           [label.get_best().get_content() for label in ann.get_labels()]) for ann in new_tier])
+        for ann in new_tier:
+            self.assertIs(ann.get_parent(), new_tier)
 
     # -----------------------------------------------------------------------
 

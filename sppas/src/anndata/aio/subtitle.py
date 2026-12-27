@@ -102,6 +102,9 @@ class sppasBaseSubtitles(sppasBaseIO):
 
     """
 
+    # The font tags, with or without attributes
+    _FONT_TAG = re.compile(r"</?font(\s[^>]*)?>", re.IGNORECASE)
+
     def __init__(self, name=None):
         """Initialize a new sppasBaseSubtitles instance.
 
@@ -133,24 +136,42 @@ class sppasBaseSubtitles(sppasBaseIO):
 
     @staticmethod
     def _parse_time(time_string):
-        """Convert a time in "%H:%M:%S,%m" format into seconds."""
-        time_string = time_string.strip()
-        dt = (datetime.datetime.strptime(time_string, '%H:%M:%S,%f') -
+        """Convert a time in "%H:%M:%S,%f" format into seconds.
+
+        The number of hours is not limited to 23.
+
+        :param time_string: (str) Formatted time
+        :raises: ValueError: The string is not a time in the expected format.
+        :return: (float) Time in seconds
+
+        """
+        hours, minutes_seconds = time_string.strip().split(":", 1)
+        if hours.isdigit() is False:
+            raise ValueError("Invalid number of hours: {:s}".format(time_string))
+
+        dt = (datetime.datetime.strptime(minutes_seconds, '%M:%S,%f') -
               datetime.datetime.strptime('', ''))
+        dt += datetime.timedelta(hours=int(hours))
         return dt.total_seconds()
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _format_time(second_count: int) -> str:
+    def _format_time(second_count: float, precision: int = 3) -> str:
         """Convert a time in seconds into "%H:%M:%S,%f" format.
 
-        :param second_count: (int) Seconds to convert.
+        The number of hours is not limited to 23.
+
+        :param second_count: (float) Seconds to convert.
+        :param precision: (int) Number of decimals of the seconds (2 or 3)
         :return: (str) Formatted time in "%H:%M:%S,%f" format.
 
         """
         dt = datetime.datetime.fromtimestamp(second_count, tz=datetime.timezone.utc)
-        return dt.strftime('%H:%M:%S,%f')[:-3]
+        origin = datetime.datetime.fromtimestamp(0, tz=datetime.timezone.utc)
+        hours = ((dt - origin).days * 24) + dt.hour
+        minutes_seconds = dt.strftime('%M:%S,%f')[:precision - 6]
+        return "{:02d}:{:s}".format(hours, minutes_seconds)
 
     # -----------------------------------------------------------------------
 
@@ -183,10 +204,7 @@ class sppasBaseSubtitles(sppasBaseIO):
         text = text.replace('</u>', '')
         text = text.replace('</U>', '')
 
-        text = text.replace('<font>', '')
-        text = text.replace('<FONT>', '')
-        text = text.replace('</font>', '')
-        text = text.replace('</FONT>', '')
+        text = sppasBaseSubtitles._FONT_TAG.sub('', text)
 
         text = text.replace('[br]', '\n')
 
@@ -202,37 +220,37 @@ class sppasBaseSubtitles(sppasBaseIO):
         :param precision: (int) precision in time (expected value is 2 or 3)
 
         """
-        if ann.location_is_point() is False:
-            begin = sppasBaseSubtitles._format_time(
-                round(ann.get_lowest_localization().get_midpoint(),
-                      precision))
-            end = sppasBaseSubtitles._format_time(
-                round(ann.get_highest_localization().get_midpoint(),
-                      precision))
-
-        else:
+        begin = round(ann.get_lowest_localization().get_midpoint(), precision)
+        end = round(ann.get_highest_localization().get_midpoint(), precision)
+        if ann.location_is_point() is True:
             # SubRip does not support point based annotation
             # so we'll make a 1 second subtitle
-            begin = sppasBaseSubtitles._format_time(
-                round(ann.get_lowest_localization().get_midpoint(),
-                      precision))
-            end = sppasBaseSubtitles._format_time(
-                round(ann.get_highest_localization().get_midpoint(),
-                      precision) + 1.)
+            end += 1.
 
+        begin = sppasBaseSubtitles._format_time(begin, precision)
+        end = sppasBaseSubtitles._format_time(end, precision)
         return '{:s} --> {:s}\n'.format(begin, end)
 
     # -----------------------------------------------------------------------
 
     @staticmethod
     def _is_silence(ann):
-        """Return True if the best tag of the annotation is a silence.
+        """Return True if the annotation is a silence, without speech.
 
         :param ann: (sppasAnnotation) The annotation to be evaluated.
-        :return: (bool) True if the best tag of the annotation is a silence.
+        :return: (bool) True if the best tag of the annotation is a silence
+            and if none of its other labels is something else.
 
         """
-        return ann.get_best_tag().is_silence()
+        if ann.get_best_tag().is_silence() is False:
+            return False
+
+        for label in ann.get_labels():
+            tag = label.get_best()
+            if tag is not None and len(tag.get_content()) > 0 and tag.is_silence() is False:
+                return False
+
+        return True
 
 # ---------------------------------------------------------------------------
 
@@ -251,12 +269,17 @@ class sppasSubRip(sppasBaseSubtitles):
         - the second line is a timestamp interval,
           in the format %H:%M:%S,%m and the start and end of
           the range separated by -->;
-        - optionally: a specific positioning by pixels, in the form
-          X1:number Y1:number X2:number Y2:number;
+        - optionally, at the end of the second line: a specific positioning
+          by pixels, in the form X1:number X2:number Y1:number Y2:number;
         - the third line is the label.
           The HTML <b>, <i>, <u>, and <font> tags are allowed.
 
+    The positioning can also be read if it is alone on the third line.
+
     """
+
+    # One or several coordinates, at the end of a line
+    _POSITION = re.compile(r"(?:^|\s+)([XY][12]:[^\s:]*(?:\s+[XY][12]:[^\s:]*)*)$")
 
     def __init__(self, name=None):
         """Initialize a new sppasSubRip instance.
@@ -277,6 +300,7 @@ class sppasSubRip(sppasBaseSubtitles):
         """Read a SRT file and fill the Transcription.
 
         :param filename: (str)
+        :raises: IndexError: The file has a text but no subtitle.
 
         """
         with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
@@ -286,8 +310,12 @@ class sppasSubRip(sppasBaseSubtitles):
         tier = self.create_tier('Trans-SubRip')
 
         # Ignore BOM
-        if b(lines[0]).startswith(codecs.BOM_UTF8):
+        if len(lines) > 0 and b(lines[0]).startswith(codecs.BOM_UTF8):
             lines[0] = lines[0][1:]
+
+        # A file without any text has no subtitle
+        if len("".join(lines).strip()) == 0:
+            return
 
         # Ignore an optional header (or blank lines)
         i = 0
@@ -320,23 +348,34 @@ class sppasSubRip(sppasBaseSubtitles):
         if len(lines) < 3:
             return None
 
+        # optional position (in pixels), after the timestamps
+        timestamps = lines[1]
+        position = sppasSubRip._search_position(timestamps)
+        if position is not None:
+            timestamps = timestamps[:position.start()]
+
         # time stamps
         start, stop = map(sppasBaseSubtitles._parse_time,
-                          lines[1].split('-->'))
+                          timestamps.split('-->'))
         time = sppasInterval(sppasBaseSubtitles.make_point(start),
                              sppasBaseSubtitles.make_point(stop))
 
         # create the annotation without label
         a = sppasAnnotation(sppasLocation(time))
 
-        # optional position (in pixels), saved as metadata of the annotation
-        if 'X1' in lines[2] and 'Y1' in lines[2]:
-            # parse position: X1:number Y1:number X2:number Y2:number
-            positions = lines[2].split(" ")
-            for position in positions:
-                coord, value = position.split(':')
+        # optional position (in pixels), alone on the third line
+        if position is None:
+            position = sppasSubRip._search_position(lines[2])
+            if position is not None and position.start() == 0:
+                lines.pop(2)
+            else:
+                position = None
+
+        # the position is saved as metadata of the annotation
+        if position is not None:
+            for coordinate in position.group(1).split():
+                coord, value = coordinate.split(':')
                 a.set_meta("position_pixel_"+coord, value)
-            lines.pop(2)
 
         # labels
         text = ""
@@ -347,6 +386,21 @@ class sppasSubRip(sppasBaseSubtitles):
             a.set_labels(labels)
 
         return a
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _search_position(line):
+        """Search for a position on screen at the end of a line.
+
+        :param line: (str) A line of a subtitle
+        :return: (re.Match) None if there is no position, or without X1 or Y1
+
+        """
+        position = sppasSubRip._POSITION.search(line)
+        if position is None or "X1:" not in position.group(1) or "Y1:" not in position.group(1):
+            return None
+        return position
 
     # -----------------------------------------------------------------------
 
@@ -368,6 +422,8 @@ class sppasSubRip(sppasBaseSubtitles):
 
                     text = serialize_labels(
                         ann.get_labels(), separator="\n", empty="", alt=True)
+                    # a blank line is the end of a subtitle: an empty label is ignored
+                    text = "\n".join(line for line in text.split("\n") if len(line) > 0)
 
                     # no label defined, or empty label, or silence -> no subtitle!
                     if len(text) == 0 or sppasBaseSubtitles._is_silence(ann) is True:
@@ -376,12 +432,11 @@ class sppasSubRip(sppasBaseSubtitles):
                     subtitle = ""
                     # first line: the number of the annotation
                     subtitle += str(number) + "\n"
-                    # 2nd line: the timestamps
-                    subtitle += sppasBaseSubtitles._serialize_location(
+                    # 2nd line: the timestamps, and optionally the position on screen
+                    timestamps = sppasBaseSubtitles._serialize_location(
                         ann,
                         precision=3)
-                    # 3rd line: optionally the position on screen
-                    subtitle += sppasSubRip._serialize_metadata(ann)
+                    subtitle += timestamps.strip() + sppasSubRip._serialize_metadata(ann) + "\n"
                     # the text
                     subtitle += text + "\n"
                     if number < last:
@@ -398,7 +453,12 @@ class sppasSubRip(sppasBaseSubtitles):
 
     @staticmethod
     def _serialize_metadata(ann):
-        """Extract metadata to serialize the position on screen."""
+        """Extract metadata to serialize the position on screen.
+
+        :param ann: (sppasAnnotation)
+        :return: (str) Text to add after the timestamps, or an empty string
+
+        """
         text = ""
         if ann.is_meta_key("position_pixel_X1"):
             x1 = ann.get_meta("position_pixel_X1")
@@ -408,8 +468,8 @@ class sppasSubRip(sppasBaseSubtitles):
                     x2 = ann.get_meta("position_pixel_X2")
                     if ann.is_meta_key("position_pixel_Y2"):
                         y2 = ann.get_meta("position_pixel_Y2")
-                        text += "X1:{:s} Y1:{:s} X2:{:s} Y2:{:s}\n" \
-                                "".format(x1, y1, x2, y2)
+                        text += " X1:{:s} X2:{:s} Y1:{:s} Y2:{:s}" \
+                                "".format(x1, x2, y1, y2)
         return text
 
 # ---------------------------------------------------------------------------
@@ -476,7 +536,7 @@ class sppasWebVTT(sppasBaseSubtitles):
                     # 3rd line: optionally the position on screen
                     # subtitle += sppasSubRip._serialize_metadata(ann)
                     # the text
-                    subtitle += text + "\n"
+                    subtitle += sppasWebVTT._escape_text(text) + "\n"
                     if number < last:
                         # a blank line
                         subtitle += "\n"
@@ -486,6 +546,21 @@ class sppasWebVTT(sppasBaseSubtitles):
                     number += 1
 
             fp.close()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _escape_text(text):
+        """Return the text with what is forbidden in a cue text replaced.
+
+        :param text: (str) The text of a subtitle
+        :return: (str) Text without "&", "<" nor "-->"
+
+        """
+        text = text.replace("&", "&amp;")
+        text = text.replace("<", "&lt;")
+        text = text.replace("-->", "--&gt;")
+        return text
 
 # ---------------------------------------------------------------------------
 
@@ -517,6 +592,7 @@ class sppasSubViewer(sppasBaseSubtitles):
         """Read a SUB file and fill the Transcription.
 
         :param filename: (str)
+        :raises: IndexError: No subtitle, and no header of a SUB file.
 
         """
         with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:
@@ -526,15 +602,21 @@ class sppasSubViewer(sppasBaseSubtitles):
         tier = self.create_tier('Trans-SubViewer')
 
         # Ignore BOM
-        if b(lines[0]).startswith(codecs.BOM_UTF8):
+        if len(lines) > 0 and b(lines[0]).startswith(codecs.BOM_UTF8):
             lines[0] = lines[0][1:]
+
+        # A file without any text has no subtitle
+        if len("".join(lines).strip()) == 0:
+            return
 
         # Header
         i = 0
         header_lines = list()
-        while sppasBaseIO.is_number(lines[i].strip()[0:1]) is False:
+        while i < len(lines) and sppasBaseIO.is_number(lines[i].strip()[0:1]) is False:
             header_lines.append(lines[i].strip())
             i += 1
+        if i == len(lines) and "[INFORMATION]" not in header_lines:
+            raise IndexError("No header and no subtitle in {:s}".format(filename))
         self._parse_header(header_lines)
 
         # Content of the file
@@ -573,11 +655,11 @@ class sppasSubViewer(sppasBaseSubtitles):
             elif line.startswith('[AUTHOR]'):
                 self.set_meta('annotator_name', line[8:])
             elif line.startswith('[PRG]'):
-                self.set_meta("prg_editor_name", line[4:])
-            elif line.startswith('[FILEPATH]'):
-                self.set_meta("file_path", line[:10])
+                self.set_meta("prg_editor_name", line[5:])
+            elif line.startswith('[FILEPATH]') and len(line) > 10:
+                self.set_meta("file_path", line[10:])
             elif line.startswith('[DELAY]'):
-                self.set_meta("media_shift_delay", line[:7])
+                self.set_meta("media_shift_delay", line[7:])
 
     # -----------------------------------------------------------------------
 
@@ -677,10 +759,16 @@ class sppasSubViewer(sppasBaseSubtitles):
         header += "[SOURCE]"
         header += "\n"
         header += "[PRG]"
+        if self.is_meta_key("prg_editor_name"):
+            header += self.get_meta("prg_editor_name")
         header += "\n"
         header += "[FILEPATH]"
+        if self.is_meta_key("file_path"):
+            header += self.get_meta("file_path")
         header += "\n"
         header += "[DELAY]"
+        if self.is_meta_key("media_shift_delay"):
+            header += self.get_meta("media_shift_delay")
         header += "\n"
         header += "[CD TRACK]"
         header += "\n"
@@ -720,6 +808,11 @@ class sppasLRC(sppasBaseSubtitles):
     whole line text, and "Tokens" with a single interval -- sharing the
     line bounds -- made of one label per token, without any individual
     timestamp.
+
+    A line with several timestamps is repeated: there is one interval for
+    each of them, at its place among the other lines.
+
+    A silence is not written.
 
     """
 
@@ -787,6 +880,7 @@ class sppasLRC(sppasBaseSubtitles):
             lines[0] = lines[0][1:]
 
         entries = list()
+        repeated = list()
         for raw_line in lines:
             line = raw_line.strip()
             if len(line) == 0:
@@ -797,21 +891,47 @@ class sppasLRC(sppasBaseSubtitles):
                 self._parse_header_line(line)
                 continue
 
-            line_begin = sppasLRC._parse_lrc_time(
-                "{:s}:{:s}.{:s}".format(match.group(1), match.group(2), match.group(3)))
-            rest = match.group(4)
-            words = sppasLRC._parse_words(rest, line_begin)
-            if words is None:
-                text = rest.strip()
-                if len(text) == 0:
+            begins = list()
+            while match is not None:
+                begins.append(sppasLRC._parse_lrc_time(
+                    "{:s}:{:s}.{:s}".format(match.group(1), match.group(2), match.group(3))))
+                rest = match.group(4)
+                match = sppasLRC.LINE_TAG.match(rest)
+
+            for line_begin in begins:
+                words = sppasLRC._parse_words(rest, line_begin)
+                text = None
+                if words is None:
+                    text = rest.strip()
+                    if len(text) == 0:
+                        continue
+                elif len(words) == 0:
                     continue
-                entries.append((line_begin, None, text))
-            else:
-                if len(words) == 0:
-                    continue
-                entries.append((line_begin, words, None))
+
+                if len(begins) == 1:
+                    entries.append((line_begin, words, text))
+                else:
+                    repeated.append((line_begin, words, text))
+
+        for entry in repeated:
+            sppasLRC._insert_entry(entries, entry)
 
         self._create_tiers(entries)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _insert_entry(entries, entry):
+        """Insert a line before the first one which begins after it.
+
+        :param entries: (list) The lines: tuples (line_begin, words, plain_text)
+        :param entry: (tuple) The line to insert
+
+        """
+        i = 0
+        while i < len(entries) and entries[i][0] <= entry[0]:
+            i += 1
+        entries.insert(i, entry)
 
     # -----------------------------------------------------------------------
 
@@ -910,6 +1030,8 @@ class sppasLRC(sppasBaseSubtitles):
 
         for line_index, (line_begin, words, plain_text) in enumerate(entries):
             items = line_items[line_index]
+            # A line begins with its first word
+            line_begin = max(line_begin, items[0][0])
             line_end = items[-1][1]
             full_text = " ".join(text for _, _, text in items)
 
@@ -980,7 +1102,7 @@ class sppasLRC(sppasBaseSubtitles):
             for line_ann in transcription_tier:
                 line_text = serialize_labels(
                     line_ann.get_labels(), separator=" ", empty="", alt=True)
-                if len(line_text) == 0:
+                if len(line_text) == 0 or sppasBaseSubtitles._is_silence(line_ann) is True:
                     continue
 
                 begin = line_ann.get_lowest_localization()
@@ -993,6 +1115,8 @@ class sppasLRC(sppasBaseSubtitles):
                 end = line_ann.get_highest_localization()
                 subtitle = "[{:s}]".format(line_begin)
                 for word_ann in tokens_tier.find(begin, end):
+                    if sppasBaseSubtitles._is_silence(word_ann) is True:
+                        continue
                     labels = word_ann.get_labels()
                     word_text = serialize_labels(
                         labels, separator=" ", empty="", alt=True)

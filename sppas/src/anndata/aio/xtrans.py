@@ -45,10 +45,13 @@ https://www.ldc.upenn.edu/language-resources/tools/xtrans
 
 """
 
+import logging
+
 from sppas.core.config import sg
 
 from ..anndataexc import AioLineFormatError
 from ..anndataexc import AnnDataTypeError
+from ..ann.annotation import sppasAnnotation
 from ..ann.annlocation import sppasLocation
 from ..ann.annlocation import sppasPoint
 from ..ann.annlocation import sppasInterval
@@ -221,6 +224,13 @@ class sppasTDF(sppasBaseText):
             if len(line) < 10:
                 raise AioLineFormatError(i + 1, line)
 
+            begin_point = sppasTDF.make_point(line[begin])
+            end_point = sppasTDF.make_point(line[end])
+            if begin_point.get_midpoint() == end_point.get_midpoint():
+                logging.warning("The TDF line {:d} is ignored: its duration is null."
+                                "".format(i + 2))
+                continue
+
             # check for the tier (find it or create it)
             tier_name = line[speaker] + '-' + line[channel]
             tier = self.find(tier_name)
@@ -238,10 +248,8 @@ class sppasTDF(sppasBaseText):
                 tier.set_meta("speaker_dialect", line[speaker_dialect])
 
             # Add the new annotation
-            location = sppasLocation(sppasInterval(
-                sppasTDF.make_point(line[begin]),
-                sppasTDF.make_point(line[end])))
+            location = sppasLocation(sppasInterval(begin_point, end_point))
 
             labels = format_labels(line[tag], separator="\n", empty="")
 
-            tier.create_annotation(location, labels)
+            sppasTDF._add_annotation(tier, sppasAnnotation(location, labels))

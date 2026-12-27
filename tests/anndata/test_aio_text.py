@@ -48,6 +48,8 @@ from sppas.src.utils.fileutils import sppasFileUtils
 from sppas.src.anndata.aio.text import sppasRawText
 from sppas.src.anndata.aio.text import sppasCSV
 from sppas.src.anndata.aio.text import sppasBaseText
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.aio.aioutils import serialize_labels
 from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ann.annlocation import sppasPoint
 from sppas.src.anndata.ann.annlocation import sppasInterval
@@ -55,6 +57,7 @@ from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ctrlvocab import sppasCtrlVocab
 from sppas.src.anndata.media import sppasMedia
+from sppas.src.anndata.transcription import sppasTranscription
 
 # ---------------------------------------------------------------------------
 
@@ -454,3 +457,107 @@ class TestCSVText(unittest.TestCase):
         self.assertEqual(len(txt[0]), 5)
         self.assertEqual(len(txt[1]), 5)
         os.remove(os.path.join(DATA, "sample-irish-test.csv"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestTextFiles(unittest.TestCase):
+    """Write CSV and raw text files, then read them."""
+
+    def setUp(self):
+        if os.path.exists(TEMP) is False:
+            os.mkdir(TEMP)
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _read(content, extension):
+        """Return the transcription of a file with the given content."""
+        filename = os.path.join(TEMP, "given." + extension)
+        with open(filename, "w", encoding="utf-8", newline="") as fp:
+            fp.write(content)
+        return sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _write(trs, extension):
+        """Return the lines of the written file, without the comments, and its transcription."""
+        filename = os.path.join(TEMP, "written." + extension)
+        sppasTrsRW(filename).write(trs)
+        with open(filename, "r", encoding="utf-8-sig") as fp:
+            lines = [line for line in fp.read().splitlines() if len(line) > 0 and line.startswith(";;") is False]
+        return lines, sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _create(*annotations, name="tok"):
+        """Return a transcription with a tier, from tuples (begin, end, labels)."""
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier(name)
+        for begin, end, texts in annotations:
+            labels = [sppasLabel(sppasTag(text)) for text in texts]
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))), labels)
+        return trs
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _content(tier):
+        """Return the list of (begin, end, labels) of a tier."""
+        return [(ann.get_lowest_localization().get_midpoint(),
+                 ann.get_highest_localization().get_midpoint(),
+                 serialize_labels(ann.get_labels(), separator=" ")) for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_integers_and_floats(self):
+        """The times of a tier are floats if one of them is."""
+        trs = self._read('t,0,1.5,a\nt,1.5,2,b\nu,0,1,c\n', "csv")
+        self.assertEqual([(0., 1.5, "a"), (1.5, 2., "b")], self._content(trs.find("t")))
+        self.assertIsInstance(trs.find("t").get_first_point().get_midpoint(), float)
+        self.assertIsInstance(trs.find("u").get_first_point().get_midpoint(), int)
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_blank_lines(self):
+        """The blank lines are ignored."""
+        trs = self._read('t,0.0,1.0,a\n\n   \nt,1.0,2.0,b\n\n', "csv")
+        self.assertEqual([(0., 1., "a"), (1., 2., "b")], self._content(trs[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_quotation_marks(self):
+        """The quotation marks are read wherever they are in the file."""
+        given = [(float(i), i + 1., ["mot"]) for i in range(100)] + [(100., 101., ['dit "oui, non"'])]
+        lines, trs = self._write(self._create(*given), "csv")
+        self.assertEqual((100., 101., 'dit "oui, non"'), self._content(trs[0])[-1])
+
+        content = "".join("t,{:d}.0,{:d}.0,mot\n".format(i, i + 1) for i in range(100))
+        trs = self._read(content + 't,100.0,101.0,"dit ""oui, non"""\n', "csv")
+        self.assertEqual((100., 101., 'dit "oui, non"'), self._content(trs[0])[-1])
+
+    # -----------------------------------------------------------------------
+
+    def test_csv_tier_name_is_a_number(self):
+        """The name of a tier can be a number."""
+        lines, trs = self._write(self._create((3., 4., ["a"]), name="2018"), "csv")
+        self.assertEqual("2018", trs[0].get_name())
+        self.assertEqual([(3., 4., "a")], self._content(trs[0]))
+
+        # the times can be the first columns
+        trs = self._read("0,1,12,a\n1,2,12,b\n", "csv")
+        self.assertEqual("12", trs[0].get_name())
+        self.assertEqual([(0, 1, "a"), (1, 2, "b")], self._content(trs[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_raw_text_without_columns(self):
+        """The lines don't have the same number of columns, whatever the separator."""
+        trs = self._read("bonjour a tous\nsalut, toi\n", "txt")
+        self.assertEqual(["#", "bonjour a tous", "#", "salut, toi", "#"],
+                         [text for begin, end, text in self._content(trs[0])])

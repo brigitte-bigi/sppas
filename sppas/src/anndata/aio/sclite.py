@@ -55,7 +55,9 @@ opportunity to store metadata.
 
 """
 import logging
+import mimetypes
 import os.path
+import re
 
 from sppas.core.config import sg
 from sppas.core.coreutils import sppasUnicode
@@ -71,8 +73,11 @@ from ..ann.annlabel import sppasLabel
 from ..ann.annlabel import sppasTag
 
 from .text import sppasBaseText
+from .aioutils import format_label
 from .aioutils import format_labels
-from .aioutils import serialize_labels
+from .aioutils import format_score
+from .aioutils import format_tag
+from .aioutils import serialize_label
 from .aioutils import is_ortho_tier
 from .aioutils import load
 
@@ -128,6 +133,68 @@ class sppasBaseSclite(sppasBaseText):
 
         return sppasPoint(midpoint, radius=0.005)
 
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _format_column(text):
+        """Return the text to be written in a column: it has no whitespace.
+
+        :param text: (str)
+        :return: (str)
+
+        """
+        return sppasUnicode(text).clear_whitespace()
+
+    # -----------------------------------------------------------------------
+
+    def _fix_waveforms(self, *columns):
+        """Return the name of the waveform of each tier (1st column).
+
+        It is the name of the media, without its path and its extension.
+        Several tiers can have the same media: if all their first columns
+        are the same, the index of the tier is appended to the waveform.
+        Instead, their annotations would be mixed.
+
+        :param columns: (list) The other columns which identify a tier: one
+        list for each column, with one text for each tier
+        :return: (list of str)
+
+        """
+        waveforms = list()
+        known = set()
+        for i, tier in enumerate(self):
+            waveform = "waveform-" + str(i)
+            if tier.get_media() is not None:
+                waveform = os.path.basename(tier.get_media().get_filename())
+                mime_type = mimetypes.guess_type(waveform)[0]
+                if mime_type is not None and mime_type.split("/")[0] in ("audio", "video"):
+                    waveform = os.path.splitext(waveform)[0]
+                waveform = sppasBaseSclite._format_column(waveform)
+
+            others = tuple(column[i] for column in columns)
+            while (waveform, others) in known:
+                waveform += "-" + str(i)
+            known.add((waveform, others))
+            waveforms.append(waveform)
+
+        return waveforms
+
+    # -----------------------------------------------------------------------
+
+    def _fix_channels(self):
+        """Return the name of the channel of each tier (2nd column).
+
+        :return: (list of str)
+
+        """
+        channels = list()
+        for tier in self:
+            channel = "A"
+            if tier.is_meta_key('media_channel'):
+                channel = tier.get_meta('media_channel')
+            channels.append(sppasBaseSclite._format_column(channel))
+
+        return channels
 
 # ---------------------------------------------------------------------------
 
@@ -383,7 +450,8 @@ class sppasCTM(sppasBaseSclite):
             else:
                 ann = sppasCTM._create_annotation(begin, duration, word, score)
                 if in_alt == 0:
-                    tier.add(ann)
+                    # two words at the same time are in the same annotation
+                    sppasCTM._add_annotation(tier, ann)
                 else:
                     alternates[in_alt].append(ann)
 
@@ -398,7 +466,7 @@ class sppasCTM(sppasBaseSclite):
         """
         try:
             for ann in annotations:
-                tier.add(ann)
+                sppasCTM._add_annotation(tier, ann)
         except Exception:
             pass
 
@@ -431,26 +499,17 @@ class sppasCTM(sppasBaseSclite):
             # write an header with the metadata
             fp.write(sppasBaseSclite.serialize_header(filename, self))
 
+            channels = self._fix_channels()
+            waveforms = self._fix_waveforms(channels)
             for i, tier in enumerate(self):
-
-                # fix the name of the waveform (for 1st column)
-                waveform = "waveform-"+str(i)
-                if tier.get_media() is not None:
-                    waveform = os.path.basename(
-                        tier.get_media().get_filename())
-
-                # fix the name of the channel (for 2nd column)
-                channel = "A"
-                if tier.is_meta_key('media_channel'):
-                    channel = tier.get_meta('media_channel')
 
                 # serialize annotations
                 for ann in tier:
                     if ann.get_location().is_point():
                         raise AioLocationTypeError('Sclite CTM', 'points')
                     fp.write(sppasCTM._serialize_annotation(ann,
-                                                            waveform,
-                                                            channel))
+                                                            waveforms[i],
+                                                            channels[i]))
 
                 # write the metadata of this tier
                 fp.write(sppasBaseText.serialize_metadata(tier))
@@ -464,7 +523,8 @@ class sppasCTM(sppasBaseSclite):
     def _serialize_annotation(ann, waveform, channel):
         """Convert an annotation into lines for CTM files.
 
-        Empty labels are replaced by "@".
+        The labels which are not filled are not written: there is no word.
+        All the other labels have the same begin and duration.
 
         :param ann: (sppasAnnotation)
         :returns: (str)
@@ -475,45 +535,37 @@ class sppasCTM(sppasBaseSclite):
         duration = ann.get_location().get_best().get_end().get_midpoint() - \
                    begin
 
-        # no label
-        if len(ann.get_labels()) == 0:
-            content = sppasCTM._serialize_tag(waveform,
-                                              channel,
-                                              begin,
-                                              duration,
-                                              sppasTag(""))
-        else:
-            content = ""
-            # all labels will have the same begin/duration.
-            # todo: check if sequences of labels are supported by CTM.
-            for label in ann.get_labels():
+        content = ""
+        for label in ann.get_labels():
+            if label.is_tagged() is False:
+                continue
 
-                # only one tag in the label: no alternation
-                if len(label) == 1:
-                    tag = ann.get_best_tag()
-                    score = label.get_score(tag)
+            # only one tag in the label: no alternation
+            if len(label) == 1:
+                tag = label.get_best()
+                score = label.get_score(tag)
+                content += sppasCTM._serialize_tag(waveform,
+                                                   channel,
+                                                   begin,
+                                                   duration,
+                                                   tag,
+                                                   score)
+
+            # label with alternation tags
+            else:
+                content += "{:s} {:s} * * <ALT_BEGIN>\n".format(waveform,
+                                                                channel)
+                for tag, score in label:
                     content += sppasCTM._serialize_tag(waveform,
                                                        channel,
                                                        begin,
                                                        duration,
                                                        tag,
                                                        score)
-
-                # label with alternation tags
-                else:
-                    content = "{:s} {:s} * * <ALT_BEGIN>\n".format(waveform,
-                                                                   channel)
-                    for tag, score in label:
-                        content += sppasCTM._serialize_tag(waveform,
-                                                           channel,
-                                                           begin,
-                                                           duration,
-                                                           tag,
-                                                           score)
-                        content += "{:s} {:s} * * <ALT>\n".format(waveform,
-                                                                  channel)
-                    content = content[:-2]
-                    content += "_END>\n"
+                    content += "{:s} {:s} * * <ALT>\n".format(waveform,
+                                                              channel)
+                content = content[:-2]
+                content += "_END>\n"
 
         return content
 
@@ -521,11 +573,14 @@ class sppasCTM(sppasBaseSclite):
 
     @staticmethod
     def _serialize_tag(waveform, channel, begin, duration, tag, score=None):
-        """Convert a tag with its score into a line for CTM files."""
+        """Convert a tag with its score into a line for CTM files.
+
+        An empty tag is not written: there is no word.
+
+        """
         if tag.is_empty():
-            tag_content = "@"
-        else:
-            tag_content = tag.get_content()
+            return ""
+        tag_content = sppasBaseSclite._format_column(tag.get_content())
 
         # serialize the content
         content = "{:s} {:s} {:s} {:s} {:s}" \
@@ -571,7 +626,7 @@ class sppasSTM(sppasBaseSclite):
             The list of words can contain a transcript alternation using
             the following BNF format:
                 ALTERNATE :== "{" <text> ALT+ "}"
-                ALT :== "|" <text>
+                ALT :== "/" <text>
                 TEXT :== 1 thru n words | "@" | ALTERNATE
 
     The file must be sorted by the first and second columns in ASCII order,
@@ -580,7 +635,14 @@ class sppasSTM(sppasBaseSclite):
     Lines beginning with ';;' are considered comments and are ignored.
     Blank lines are also ignored.
 
+    The <LABEL> is the metadata "stm_label" of the annotation.
+
     """
+
+    # An alternation, without other ones inside, and the string of a segment
+    # to be ignored.
+    _ALTERNATION = re.compile(r"\{[^{}]*/[^{}]*\}(?=\s|$)")
+    _IGNORE = "IGNORE_TIME_SEGMENT_IN_SCORING"
 
     @staticmethod
     def detect(filename):
@@ -724,27 +786,87 @@ class sppasSTM(sppasBaseSclite):
 
             # extract information of this annotation
             tab_line = line.split()
-            utterance = " ".join(tab_line[5:])
+            transcript = tab_line[5:]
+            stm_label = None
+            if len(transcript) > 1 and re.match(r"<[^<>]*>$", transcript[0]) is not None:
+                stm_label = transcript.pop(0)
 
-            if is_ortho_tier(tier.get_name()) is False:
-                utterance = utterance.replace(" ", "\n")
-
-            sppasSTM._create_annotation(tab_line[3],
-                                        tab_line[4],
-                                        utterance,
-                                        tier)
+            ann = sppasSTM._create_annotation(tab_line[3],
+                                              tab_line[4],
+                                              " ".join(transcript),
+                                              tier)
+            if stm_label is not None:
+                ann.set_meta("stm_label", stm_label)
 
     # -----------------------------------------------------------------------
 
     @staticmethod
     def _create_annotation(begin, end, utterance, tier):
-        """Add into the tier the annotation corresponding to data of a line."""
-        labels = format_labels(utterance, separator="\n")
+        """Add into the tier the annotation corresponding to data of a line.
+
+        :return: (sppasAnnotation)
+
+        """
+        labels = sppasSTM._parse_transcript(utterance, is_ortho_tier(tier.get_name()))
 
         location = sppasLocation(
             sppasInterval(sppasBaseSclite.make_point(begin),
                           sppasBaseSclite.make_point(end)))
-        tier.create_annotation(location, labels)
+        return tier.create_annotation(location, labels)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _parse_transcript(transcript, is_ortho):
+        """Return the labels of a transcript.
+
+        :param transcript: (str)
+        :param is_ortho: (bool) The transcript is only one label. If False,
+        each word and each alternation is a label.
+        :return: (list of sppasLabel)
+
+        """
+        if transcript == sppasSTM._IGNORE:
+            return list()
+
+        alternation = sppasSTM._ALTERNATION.match(transcript)
+        if is_ortho is True and (alternation is None or alternation.end() < len(transcript)):
+            return format_labels(transcript, separator="\n")
+
+        labels = list()
+        index = 0
+        while index < len(transcript):
+            alternation = sppasSTM._ALTERNATION.match(transcript, index)
+            if alternation is not None:
+                labels.append(sppasSTM._parse_alternation(alternation.group()))
+                index = alternation.end() + 1
+            else:
+                word = transcript[index:].split(" ")[0]
+                labels.append(format_label(word))
+                index += len(word) + 1
+
+        return labels
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _parse_alternation(text):
+        """Return the label of an alternation, like "{ um / uh / @ }".
+
+        :param text: (str) "@" is a null word
+        :return: (sppasLabel)
+
+        """
+        tags = list()
+        scores = list()
+        for content in text[1:-1].split("/"):
+            content = content.strip()
+            if content == "@":
+                content = ""
+            tags.append(format_tag(content))
+            scores.append(format_score(content))
+
+        return sppasLabel(tags, scores)
 
     # -----------------------------------------------------------------------
     # Writer
@@ -761,34 +883,19 @@ class sppasSTM(sppasBaseSclite):
             # write an header with the metadata
             fp.write(sppasBaseSclite.serialize_header(filename, self))
 
+            channels = self._fix_channels()
+            speakers = self._fix_speakers()
+            waveforms = self._fix_waveforms(channels, speakers)
             for i, tier in enumerate(self):
-
-                # fix the name of the waveform (for 1st column)
-                waveform = "waveform-"+str(i)
-                if tier.get_media() is not None:
-                    waveform = os.path.basename(
-                        tier.get_media().get_filename())
-
-                # fix the name of the channel (for 2nd column)
-                channel = "A"
-                if tier.is_meta_key('media_channel'):
-                    channel = tier.get_meta('media_channel')
-
-                # fix the speaker
-                speaker = "A"
-                if tier.is_meta_key('speaker_id'):
-                    speaker = tier.get_meta('speaker_id')
-                elif tier.is_meta_key('speaker_name'):
-                    speaker = tier.get_meta('speaker_name')
 
                 # serialize annotations
                 for ann in tier:
                     if ann.get_location().is_point():
                         raise AioLocationTypeError('Sclite STM', 'points')
                     fp.write(sppasSTM._serialize_annotation(ann,
-                                                            waveform,
-                                                            channel,
-                                                            speaker))
+                                                            waveforms[i],
+                                                            channels[i],
+                                                            speakers[i]))
 
                 # write the metadata of this tier
                 fp.write(sppasBaseText.serialize_metadata(tier))
@@ -798,11 +905,30 @@ class sppasSTM(sppasBaseSclite):
 
     # -----------------------------------------------------------------------
 
+    def _fix_speakers(self):
+        """Return the name of the speaker of each tier (3rd column).
+
+        :return: (list of str)
+
+        """
+        speakers = list()
+        for tier in self:
+            speaker = "A"
+            if tier.is_meta_key('speaker_id'):
+                speaker = tier.get_meta('speaker_id')
+            elif tier.is_meta_key('speaker_name'):
+                speaker = tier.get_meta('speaker_name')
+            speakers.append(sppasBaseSclite._format_column(speaker))
+
+        return speakers
+
+    # -----------------------------------------------------------------------
+
     @staticmethod
     def _serialize_annotation(ann, waveform, channel, speaker):
         """Convert an annotation into lines for STM files.
 
-        Empty labels are replaced by "IGNORE_TIME_SEGMENT_IN_SCORING".
+        "IGNORE_TIME_SEGMENT_IN_SCORING" is written if no label is filled.
         Alternative tags are included.
 
         :param ann: (sppasAnnotation)
@@ -814,10 +940,12 @@ class sppasSTM(sppasBaseSclite):
         end = ann.get_location().get_best().get_end().get_midpoint()
 
         # fix label information
-        content = serialize_labels(ann.get_labels(),
-                                   separator=" ",
-                                    empty="IGNORE_TIME_SEGMENT_IN_SCORING",
-                                    alt=True)
+        words = [sppasSTM._serialize_label(label) for label in ann.get_labels()]
+        content = " ".join([word for word in words if len(word) > 0])
+        if len(content) == 0:
+            content = sppasSTM._IGNORE
+        if ann.is_meta_key("stm_label"):
+            content = ann.get_meta("stm_label") + " " + content
 
         return "{wav} {cha} {spk} {beg} {end} {lab}\n".format(
             wav=waveform,
@@ -827,3 +955,25 @@ class sppasSTM(sppasBaseSclite):
             end=str(end),
             lab=content
         )
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _serialize_label(label):
+        """Convert a label into a word or an alternation of the transcript.
+
+        :param label: (sppasLabel)
+        :return: (str) An empty string if the label is not filled
+
+        """
+        if label.is_tagged() is False or len(label) == 1:
+            return serialize_label(label)
+
+        contents = list()
+        for tag, score in label:
+            content = "@"
+            if tag.is_empty() is False:
+                content = serialize_label(sppasLabel(tag, score))
+            contents.append(content)
+
+        return "{ " + " / ".join(contents) + " }"

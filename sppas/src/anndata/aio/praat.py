@@ -55,6 +55,7 @@ from ..anndataexc import AioLineFormatError
 from ..anndataexc import AioNoTiersError
 from ..anndataexc import AioFormatError
 from ..anndataexc import TagValueError
+from ..tier import sppasTier
 from ..ann.annlocation import sppasLocation
 from ..ann.annlocation import sppasPoint
 from ..ann.annlocation import sppasInterval
@@ -208,6 +209,21 @@ class sppasBasePraat(sppasBaseIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def _last_line_index(lines):
+        """Return the index of the last line which is not blank.
+
+        :param lines: (list of str) The content of a file
+        :return: (int) -1 if all the lines are blank
+
+        """
+        index = len(lines) - 1
+        while index >= 0 and len(lines[index].strip()) == 0:
+            index -= 1
+        return index
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def _serialize_header(file_class, xmin, xmax):
         """Serialize the header of a Praat file.
 
@@ -232,21 +248,8 @@ class sppasBasePraat(sppasBaseIO):
         text = serialize_labels(annotation.get_labels(),
                                 separator="\n", empty="", alt=True)
 
-        if '"' in text:
-            text = re.sub('([^"])["]([^"])', '\\1""\\2', text)
-
-            text = re.sub('([^"])["]([^"])', '\\1""\\2', text)
-            # it misses occurrences if 2 " are separated by only 1 character
-
-            text = re.sub('([^"])["]$', '\\1""', text)
-            # it misses occurrences if " is at the end of the label!
-
-            text = re.sub('^["]([^"])', '""\\1', text)
-            # it misses occurrences if " is at the beginning of the label
-
-            text = re.sub('^""$', '""""', text)
-
-            text = re.sub('^"$', '""', text)
+        # Praat doubles all the double quotes of a text
+        text = text.replace('"', '""')
 
         return '\t\t\ttext = "{:s}"\n'.format(text)
 
@@ -307,11 +310,20 @@ class sppasTextGrid(sppasBasePraat):
 
     """
 
+    # First line, if it contains the name of the format: only one quoted text
+    _FILE_TYPE = re.compile(r'^\ufeff?\s*([A-Za-z ]+=)?\s*"[^"]*TextGrid[^"]*"\s*$')
+
+    # First line of an annotation or of a tier, in a long TextGrid
+    _ITEM = re.compile(r'^(item|intervals|points)\s*\[\d*\]\s*:?$')
+
+    # A time value, alone in a line of a short TextGrid
+    _NUMBER = re.compile(r'^[-+]?\d+(\.\d*)?([eE][-+]?\d+)?$')
+
     @staticmethod
     def _detect(fp):
         line = fp.readline()
         file_type = sppasBasePraat._parse_string(line)
-        if "TextGrid" in file_type:
+        if sppasTextGrid._FILE_TYPE.match(line) is not None:
             return True
         line = fp.readline()
         object_class = sppasBasePraat._parse_string(line)
@@ -403,7 +415,7 @@ class sppasTextGrid(sppasBasePraat):
         # If the size isn't named, it is a short TextGrid file
         is_long = not lines[5+has_blank].strip().isdigit()
 
-        last_line = len(lines) - 1
+        last_line = sppasBasePraat._last_line_index(lines)
         cur_line = 6 + has_blank
         if is_long is True:
             # Ignore the line 'item []:'
@@ -519,27 +531,79 @@ class sppasTextGrid(sppasBasePraat):
 
         # The text can starts with a carriage return... so line is:
         # text = "
-        first = line.find('"')
-        last = line.rfind('"')
+        is_long = not line.startswith('"')
+        start_line += 1
+        is_closed = sppasTextGrid._is_closing(
+            line[line.find('"')+1:], lines, start_line, is_long)
 
         # parse this line
         text = sppasBasePraat._parse_string(line)
-        start_line += 1
 
         # if the text continue on the following lines
-        while first == last:   # line.endswith('"') is False:
+        while is_closed is False:
             line = lines[start_line].strip()
-            first = line.find('"')
-            last = line.rfind('"')
-
-            text += "\n" + sppasBasePraat._parse_string(line)
             start_line += 1
-            if line.endswith('"'):
-                break
-            if start_line >= len(lines):
+            is_closed = sppasTextGrid._is_closing(line, lines, start_line, is_long)
+            if is_closed is True and line.endswith('"'):
+                line = line[:-1].strip()
+
+            text += "\n" + line.replace('""', '"')
+            if is_closed is False and start_line >= len(lines):
                 raise AioLineFormatError(start_line-1, lines[-1])
 
         return format_labels(text, separator="\n"), start_line
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _is_closing(line, lines, next_line, is_long):
+        """Return True if the end of the text is in the line.
+
+        The end of a text is a double quote which is not doubled. But some
+        files do not double the ones of the text: it is also the end if the
+        line ends with a double quote and if the text can't continue.
+
+        :param line: (str) A line of a text, without the opening double quote
+        :param lines: (list) the contents of the file.
+        :param next_line: (int) index in lines of the line after this one
+        :param is_long: (bool) False if the TextGrid is in short form.
+        :return: (bool)
+
+        """
+        if '"' in line.replace('""', ''):
+            return True
+
+        return line.endswith('"') and sppasTextGrid._is_new_item(lines, next_line, is_long)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _is_new_item(lines, index, is_long):
+        """Return True if an annotation or a tier starts at the given line.
+
+        :param lines: (list) the contents of the file.
+        :param index: (int) index in lines of the line to check
+        :param is_long: (bool) False if the TextGrid is in short form.
+        :return: (bool) True at the end of the file too
+
+        """
+        if index > sppasBasePraat._last_line_index(lines):
+            return True
+
+        line = lines[index].strip()
+        if is_long is True:
+            return sppasTextGrid._ITEM.match(line) is not None
+
+        if line in ('"IntervalTier"', '"TextTier"'):
+            return True
+
+        # the time value(s) of an annotation are followed by its text
+        nb_values = 0
+        while nb_values < 2 and index < len(lines) and \
+                sppasTextGrid._NUMBER.match(lines[index].strip()) is not None:
+            nb_values += 1
+            index += 1
+        return nb_values > 0 and index < len(lines) and lines[index].strip().startswith('"')
 
     # -----------------------------------------------------------------------
     # Writer
@@ -565,55 +629,99 @@ class sppasTextGrid(sppasBasePraat):
         unsupported = self.create_unsupported_tier()
 
         # we have to remove the hierarchy because instead we can't fill gaps
-        hierarchy_backup = self.get_hierarchy().copy()
-        for tier in self:
-            self.get_hierarchy().remove_tier(tier)
+        hierarchy = self._remove_hierarchy()
+        try:
+            # the tiers with disjoint intervals are not supported
+            tiers = [tier for tier in self if tier.is_disjoint() is False]
 
-        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
+            with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
-            # Write the header
-            fp.write(sppasTextGrid._serialize_textgrid_header(
-                min_time_point.get_midpoint(),
-                max_time_point.get_midpoint(),
-                len(self)))
+                # Write the header
+                fp.write(sppasTextGrid._serialize_textgrid_header(
+                    min_time_point.get_midpoint(),
+                    max_time_point.get_midpoint(),
+                    len(tiers)))
 
-            # Write each tier
-            for i, tier in enumerate(self):
+                # Write each tier
+                for i, tier in enumerate(tiers):
 
-                if tier.is_disjoint() is True:
-                    continue
+                    # intervals of annotations must be in a continuum
+                    # (this won't do anything if it's not necessary...)
+                    new_tier = fill_gaps(tier, min_time_point, max_time_point)
+                    new_tier = merge_overlapping_annotations(new_tier)
+                    new_tier = sppasTextGrid._join_intervals(new_tier)
 
-                # intervals of annotations must be in a continuum
-                # (this won't do anything if it's not necessary...)
-                new_tier = fill_gaps(tier, min_time_point, max_time_point)
-                new_tier = merge_overlapping_annotations(new_tier)
+                    # Write the header of the tier
+                    try:
+                        fp.write(sppasTextGrid._serialize_tier_header(new_tier,
+                                                                      i+1))
+                    except:
+                        fp.close()
+                        raise
 
-                # Write the header of the tier
-                try:
-                    fp.write(sppasTextGrid._serialize_tier_header(new_tier,
-                                                                  i+1))
-                except:
-                    fp.close()
-                    raise
+                    # Write annotations of the tier
+                    is_point = new_tier.is_point()
+                    for a, annotation in enumerate(new_tier):
+                        if is_point is True:
+                            fp.write(sppasTextGrid._serialize_point_annotation(
+                                annotation, a+1))
+                        else:
+                            fp.write(sppasTextGrid._serialize_interval_annotation(
+                                annotation, a+1))
 
-                # Write annotations of the tier
-                is_point = new_tier.is_point()
-                for a, annotation in enumerate(new_tier):
-                    if is_point is True:
-                        fp.write(sppasTextGrid._serialize_point_annotation(
-                            annotation, a+1))
-                    else:
-                        fp.write(sppasTextGrid._serialize_interval_annotation(
-                            annotation, a+1))
-
-            fp.close()
-
-        # restore the hierarchy...
-        self._hierarchy = hierarchy_backup
+                fp.close()
+        finally:
+            self._restore_hierarchy(hierarchy)
 
         # the tier of the preserved information is a way to write, not data
         if unsupported is not None:
             self.pop(self.get_tier_index(unsupported.get_name()))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _join_intervals(tier):
+        """Return a tier in which each interval begins at the end of the previous.
+
+        Two points are equal if their radius cover the difference between
+        their midpoints. A TextGrid has no radius: the midpoints must be equal.
+
+        The given tier is not modified. It is returned if there is nothing
+        to change.
+
+        :param tier: (sppasTier)
+        :return: (sppasTier)
+
+        """
+        if tier.is_interval() is False:
+            return tier
+
+        begins = [ann.get_lowest_localization().get_midpoint() for ann in tier]
+        ends = [ann.get_highest_localization().get_midpoint() for ann in tier]
+        if all(end <= begin for end, begin in zip(ends, begins[1:])):
+            return tier
+
+        for i in range(1, len(tier)):
+            end = ends[i-1]
+            if end > begins[i]:
+                if begins[i-1] < begins[i]:
+                    bound = begins[i]
+                elif end < ends[i]:
+                    bound = end
+                else:
+                    # both are at the same time: each one has a half
+                    bound = (begins[i-1] + end) / 2.
+                ends[i-1] = bound
+                begins[i] = bound
+                ends[i] = max(ends[i], end)
+
+        new_tier = sppasTier(tier.get_name())
+        for ann, begin, end in zip(tier, begins, ends):
+            new_tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(float(begin)), sppasPoint(float(end)))),
+                [label.copy() for label in ann.get_labels()])
+
+        return new_tier
 
     # -----------------------------------------------------------------------
 
@@ -742,7 +850,7 @@ class sppasBaseNumericalTier(sppasBasePraat):
         file_type = sppasBasePraat._parse_string(lines[1])
         tier = self.create_tier(file_type)
 
-        last_line = len(lines) - 1
+        last_line = sppasBasePraat._last_line_index(lines)
         cur_line = 6
         # if the size isn't named, it is a short numerical file
         is_long = not lines[5].strip().isdigit()

@@ -72,7 +72,7 @@ from ..ann.annotation import sppasAnnotation
 
 from ..ctrlvocab import sppasCtrlVocab
 
-from .basetrsio import sppasBaseIO
+from .basexml import sppasBaseXML
 from .aioutils import format_labels
 from .aioutils import serialize_labels
 from .aioutils import point2interval
@@ -104,7 +104,7 @@ MIMES = {'wav': 'audio/x-wav',
 # ---------------------------------------------------------------------------
 
 
-class sppasEAF(sppasBaseIO):
+class sppasEAF(sppasBaseXML):
     """Elan EAF reader and writer.
 
     """
@@ -206,7 +206,7 @@ class sppasEAF(sppasBaseIO):
         except ValueError:
             raise AnnDataTypeError(second_count, "float")
 
-        return int((1./self.unit) * float(second_count))
+        return int(round((1./self.unit) * second_count))
 
     # -----------------------------------------------------------------------
     # reader
@@ -613,13 +613,13 @@ class sppasEAF(sppasBaseIO):
                     logging.error(f" ... failed to parse alignable TIER: {e}. Not loaded.")
 
         # We then parse alignable-ref tiers
-        for tier_root in root.findall('TIER'):
+        for tier_root in sppasEAF._sort_tier_roots(root.findall('TIER')):
             if sppasEAF.__is_alignable_tier(tier_root) == 1:
                 tier = self._parse_tier(tier_root, time_slots, removed_annotations)
                 logging.debug(f" ... successfully parsed alignable-ref TIER: {tier.get_name()}")
 
         # We then parse ref tiers
-        for tier_root in root.findall('TIER'):
+        for tier_root in sppasEAF._sort_tier_roots(root.findall('TIER')):
             if sppasEAF.__is_alignable_tier(tier_root) in [0, -1]:
                 tier = self._parse_tier(tier_root, time_slots, removed_annotations)
                 logging.debug(f" ... successfully parsed reference TIER: {tier.get_name()}")
@@ -629,6 +629,38 @@ class sppasEAF(sppasBaseIO):
         for i, tier_root in enumerate(root.findall('TIER')):
             tier_name = tier_root.attrib['TIER_ID']
             self.set_tier_index(tier_name, i)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _sort_tier_roots(tier_roots):
+        """Return the tiers with the parent of a tier always before it.
+
+        The order is not changed if each parent is already before.
+
+        :param tier_roots: (list of ET) Tier roots.
+        :return: (list of ET)
+
+        """
+        sorted_roots = list()
+        waiting = list(tier_roots)
+        while len(waiting) > 0:
+            names = [tier_root.attrib['TIER_ID'] for tier_root in waiting]
+            postponed = list()
+            for tier_root in waiting:
+                if tier_root.attrib.get('PARENT_REF', None) in names:
+                    postponed.append(tier_root)
+                else:
+                    sorted_roots.append(tier_root)
+                    names.remove(tier_root.attrib['TIER_ID'])
+
+            if len(postponed) == len(waiting):
+                # each one is waiting for another one
+                sorted_roots.extend(postponed)
+                postponed = list()
+            waiting = postponed
+
+        return sorted_roots
 
     # -----------------------------------------------------------------------
 
@@ -1181,7 +1213,17 @@ class sppasEAF(sppasBaseIO):
 
             # alignable tiers with a parent
             elif is_alignable == 1:
-                continue
+                linguistic_type_id = "i_" + tier.get_name()
+                tier_root.set('LINGUISTIC_TYPE_REF', linguistic_type_id)
+
+                default_root = ET.SubElement(root, 'LINGUISTIC_TYPE')
+                default_root.set('LINGUISTIC_TYPE_ID', linguistic_type_id)
+                default_root.set('CONSTRAINTS', "Included_In")
+                default_root.set('TIME_ALIGNABLE', 'true')
+                default_root.set('GRAPHIC_REFERENCES', 'false')
+                if ctrl_vocab is not None:
+                    default_root.set('CONTROLLED_VOCABULARY_REF',
+                                     ctrl_vocab.get_name())
 
             # ref tiers
             elif is_alignable == 0:
@@ -1288,9 +1330,8 @@ class sppasEAF(sppasBaseIO):
 
         for tag in ctrl_vocab:
             entry_root = ET.SubElement(ctrl_root, 'CV_ENTRY_ML')
+            entry_root.set('CVE_ID', cve_id_map[tag])
             entry_value_root = ET.SubElement(entry_root, 'CVE_VALUE')
-            entry_value_root.set('CVE_ID',
-                                 cve_id_map[tag])
             entry_value_root.set('DESCRIPTION',
                                  ctrl_vocab.get_tag_description(tag))
             entry_value_root.set('LANG_REF',
@@ -1327,11 +1368,25 @@ class sppasEAF(sppasBaseIO):
         if self.is_empty():
             return
 
+        # the elements a tier can refer to
+        declared = dict()
+        for key, prefix in (('DEFAULT_LOCALE', 'locale_code_'),
+                            ('LANG_REF', 'language_code_')):
+            declared[key] = [self.get_meta(meta_key) for meta_key in self.get_meta_keys()
+                             if meta_key.startswith(prefix)]
+
         for tier in self:
             if tier.is_disjoint() is False:
                 tier_root = ET.SubElement(root, 'TIER')
                 tier_root.set('TIER_ID', tier.get_name())
                 tier_root.set('LINGUISTIC_TYPE_REF', 'default')
+
+                for key in ('PARTICIPANT', 'ANNOTATOR'):
+                    if tier.is_meta_key(self._map_meta[key]):
+                        tier_root.set(key, tier.get_meta(self._map_meta[key]))
+                for key in declared:
+                    if tier.is_meta_key(key) and tier.get_meta(key) in declared[key]:
+                        tier_root.set(key, tier.get_meta(key))
 
     # -----------------------------------------------------------------------
 
@@ -1357,50 +1412,120 @@ class sppasEAF(sppasBaseIO):
 
         # we have to remove the hierarchy because instead we can't merge
         # overlapping annotations
-        hierarchy_backup = self.get_hierarchy().copy()
-        for tier in self:
-            self.get_hierarchy().remove_tier(tier)
+        hierarchy = self._remove_hierarchy()
+        try:
+            new_alignable_tiers = list()
+            converted = list()
+            for tier in self:
+                # not a relevant tier
+                if sppasEAF.__is_in(tier, alignable_tiers) is False:
+                    continue
+                # create the new tier (no overlaps, no points, no disjoint)
+                if tier.is_interval() is True:
+                    new_tier = merge_overlapping_annotations(tier)
+                elif tier.is_point() is True:
+                    new_tier = point2interval(tier, 0.02)
+                    # the reference tiers are referring to the annotations
+                    # with the id of the points
+                    for new_ann, ann in zip(new_tier, tier):
+                        new_ann.set_meta('id', ann.get_meta('id'))
+                else:
+                    continue
+                new_tier.set_meta('id', tier.get_meta('id'))
+                new_alignable_tiers.append(new_tier)
+                converted.append((tier, new_tier))
 
-        new_alignable_tiers = list()
-        for tier in self:
-            # not a relevant tier
-            if tier not in alignable_tiers:
-                continue
-            # create the new tier (no overlaps, no points, no disjoint)
-            if tier.is_interval() is True:
-                new_tier = merge_overlapping_annotations(tier)
-            elif tier.is_point() is True:
-                new_tier = point2interval(tier, 0.02)
-            else:
-                continue
-            new_tier.set_meta('id', tier.get_meta('id'))
-            new_alignable_tiers.append(new_tier)
+            # create the annotations
+            time_values = list()
+            for tier in new_alignable_tiers:
+                for tier_root in root.findall('TIER'):
+                    if tier_root.attrib['TIER_ID'] == tier.get_name():
+                        self._format_alignable_annotations(tier_root,
+                                                           tier,
+                                                           time_values)
 
-        # create the annotations
-        time_values = list()
-        for tier in new_alignable_tiers:
-            for tier_root in root.findall('TIER'):
-                if tier_root.attrib['TIER_ID'] == tier.get_name():
-                    self._format_alignable_annotations(tier_root,
-                                                       tier,
-                                                       time_values)
+            # assign time slots to annotations
+            time_slots = sppasEAF._fix_time_slots(time_values)
 
-        # assign time slots to annotations
-        time_slots = sppasEAF._fix_time_slots(time_values)
+            # then, we can assign the time slots to annotations,
+            # instead of time values
+            for tier in new_alignable_tiers:
+                for tier_root in root.findall('TIER'):
+                    if tier_root.attrib['TIER_ID'] == tier.get_name():
+                        sppasEAF._re_format_alignable_annotations(tier_root,
+                                                                  tier,
+                                                                  time_slots)
 
-        # then, we can assign the time slots to annotations,
-        # instead of time values
-        for tier in new_alignable_tiers:
-            for tier_root in root.findall('TIER'):
-                if tier_root.attrib['TIER_ID'] == tier.get_name():
-                    sppasEAF._re_format_alignable_annotations(tier_root,
-                                                              tier,
-                                                              time_slots)
-
-        # restore the hierarchy...
-        self._hierarchy = hierarchy_backup
+            self._format_included_tiers(root, hierarchy, converted)
+        finally:
+            self._restore_hierarchy(hierarchy)
 
         return time_slots
+
+    # -----------------------------------------------------------------------
+
+    def _format_included_tiers(self, root, hierarchy, converted):
+        """Add the parent of the tiers which are included in another one.
+
+        With a TimeAlignment link, the tier with the smallest annotations is
+        the parent. In an EAF document, it is the opposite: the parent is the
+        tier with the largest annotations, and there is only one. If the
+        tier has several children, only the first one which can be the parent
+        in the document is written.
+
+        :param root: (ElementTree)
+        :param hierarchy: (sppasHierarchy)
+        :param converted: (list) The alignable tiers: tuples with the tier of
+        the transcription and the one which is written.
+
+        """
+        for tier, new_tier in converted:
+            for child_tier in hierarchy.get_children(tier, "TimeAlignment"):
+                largest = [n for (t, n) in converted if t is child_tier]
+                if len(largest) == 0 or self._is_included(new_tier, largest[0]) is False:
+                    logging.info("The link between tiers {:s} and {:s} is not written."
+                                 "".format(tier.get_name(), child_tier.get_name()))
+                    continue
+
+                for tier_root in root.findall('TIER'):
+                    if tier_root.attrib['TIER_ID'] == tier.get_name():
+                        tier_root.set('PARENT_REF', child_tier.get_name())
+                break
+
+    # -----------------------------------------------------------------------
+
+    def _is_included(self, tier, parent_tier):
+        """Return True if each annotation is inside one of the parent tier.
+
+        The annotations of the parent tier can't have several labels: they
+        are written as several annotations, and there's no time value between
+        them.
+
+        :param tier: (sppasTier) A tier with intervals, without overlaps
+        :param parent_tier: (sppasTier) A tier with intervals, without overlaps
+        :return: (bool)
+
+        """
+        if tier.is_empty() is True:
+            return False
+
+        bounds = list()
+        for ann in parent_tier:
+            if len(ann.get_labels()) > 1:
+                return False
+            bounds.append((self.format_point(ann.get_lowest_localization().get_midpoint()),
+                           self.format_point(ann.get_highest_localization().get_midpoint())))
+
+        i = 0
+        for ann in tier:
+            begin = self.format_point(ann.get_lowest_localization().get_midpoint())
+            end = self.format_point(ann.get_highest_localization().get_midpoint())
+            while i < len(bounds) and bounds[i][1] < end:
+                i += 1
+            if i == len(bounds) or bounds[i][0] > begin:
+                return False
+
+        return True
 
     # -----------------------------------------------------------------------
 
@@ -1428,6 +1553,9 @@ class sppasEAF(sppasBaseIO):
             if cve_id_map is None:
                 cve_id_map = dict(
                     (tag, "cveid%d" % i) for i, tag in enumerate(ctrl_vocab))
+
+        # the times of this tier which are already in the list
+        known = set((value, rank) for (value, rank, t) in time_values if t is tier)
 
         for ann in tier:
 
@@ -1459,10 +1587,10 @@ class sppasEAF(sppasBaseIO):
 
                 # we save only once a couple (time_value, rank, tier).
                 # it allows to link consecutive annotations.
-                if (b, b_rank, tier) not in time_values:
-                    time_values.append((b, b_rank, tier))
-                if (e, e_rank, tier) not in time_values:
-                    time_values.append((e, e_rank, tier))
+                for value, rank in ((b, b_rank), (e, e_rank)):
+                    if (value, rank) not in known:
+                        known.add((value, rank))
+                        time_values.append((value, rank, tier))
 
     # -----------------------------------------------------------------------
 
@@ -1496,10 +1624,10 @@ class sppasEAF(sppasBaseIO):
             align_ann_root.set('TIME_SLOT_REF2', '%s_none_%d' % (begin, j + 1))
             if j > 0:
                 align_ann_root.set('ANNOTATION_ID',
-                                   ann.get_meta('id') + "_" + str(j+1))
+                                   sppasEAF._format_id(ann.get_meta('id')) + "_" + str(j+1))
             else:
                 align_ann_root.set('ANNOTATION_ID',
-                                   ann.get_meta('id'))
+                                   sppasEAF._format_id(ann.get_meta('id')))
 
             # EXT_REF is not written: it would point to an EXTERNAL_REF
             # document element that this class never reads nor re-creates.
@@ -1626,7 +1754,7 @@ class sppasEAF(sppasBaseIO):
             return
 
         for tier in self:
-            if tier in alignable_tiers:
+            if sppasEAF.__is_in(tier, alignable_tiers) is True:
                 continue
             tier_root = None
             for t_root in root.findall('TIER'):
@@ -1655,8 +1783,8 @@ class sppasEAF(sppasBaseIO):
 
                 ann_root = ET.SubElement(tier_root, "ANNOTATION")
                 ref_ann_root = ET.SubElement(ann_root, "REF_ANNOTATION")
-                ref_ann_root.set('ANNOTATION_ID', ann.get_meta('id'))
-                ref_ann_root.set('ANNOTATION_REF', parent_id)
+                ref_ann_root.set('ANNOTATION_ID', sppasEAF._format_id(ann.get_meta('id')))
+                ref_ann_root.set('ANNOTATION_REF', sppasEAF._format_id(parent_id))
 
                 # Assign the label
                 label_ann_root = ET.SubElement(ref_ann_root,
@@ -1666,6 +1794,25 @@ class sppasEAF(sppasBaseIO):
 
     # -----------------------------------------------------------------------
     # PRIVATE
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __is_in(tier, tiers):
+        """Return True if the tier is one of the list.
+
+        Two tiers are equal if their annotations are: the identity has to be
+        compared.
+
+        :param tier: (sppasTier)
+        :param tiers: (list of sppasTier)
+        :return: (bool)
+
+        """
+        for t in tiers:
+            if t is tier:
+                return True
+        return False
+
     # -----------------------------------------------------------------------
 
     @staticmethod

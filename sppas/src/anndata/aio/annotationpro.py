@@ -89,30 +89,25 @@ def pick_random_color(v1=0, v2=255):
 
 
 def rgb_to_color(r, g, b):
-    """Convert a RGB color into ANTX decimal color."""
-    r = int(r)
-    g = int(g)
-    b = int(b)
+    """Convert a RGB color into ANTX decimal color.
 
-    r_hexa = hex(r % 256)[2:]   # remove '0x'
-    g_hexa = hex(g % 256)[2:]   # remove '0x'
-    b_hexa = hex(b % 256)[2:]   # remove '0x'
-    hexa = str(r_hexa) + str(g_hexa) + str(b_hexa)
-    return (int(hexa, 16)*-1) - 1
+    It is a signed integer of 32 bits: the opacity, which is always the
+    maximum, then the red, the green and the blue. Black is -16777216 and
+    white is -1.
+
+    """
+    r = int(r) % 256
+    g = int(g) % 256
+    b = int(b) % 256
+
+    return (r * 65536 + g * 256 + b) - 16777216
 
 
 def color_to_rgb(color):
     """Convert an ANTX decimal color into RGB."""
-    hexa = hex((color-1)*-1)
-    l = ['0']*6
-    for i in range(len(hexa) - 2):
-        l[len(l) - i - 1] = hexa[len(hexa) - i - 1]
+    rgb = color % 16777216
 
-    r = int(''.join(l[0:2]), 16)
-    g = int(''.join(l[2:4]), 16)
-    b = int(''.join(l[4:6]), 16)
-
-    return r, g, b
+    return rgb // 65536, (rgb // 256) % 256, rgb % 256
 
 # ---------------------------------------------------------------------------
 
@@ -380,43 +375,40 @@ class sppasANTX(sppasBaseIO):
 
         # we have to remove the hierarchy because instead we can't merge
         # overlapping annotations
-        hierarchy_backup = self.get_hierarchy().copy()
-        for tier in self:
-            self.get_hierarchy().remove_tier(tier)
+        hierarchy = self._remove_hierarchy()
+        try:
+            # Write layers
+            for tier in self:
+                sppasANTX._format_tier(root, tier)
 
-        # Write layers
-        for tier in self:
-            sppasANTX._format_tier(root, tier)
+            # Write segments
+            for tier in self:
+                original_id = tier.get_meta('id')
+                if tier.is_point():
+                    tier = point2interval(tier, 0.01)
+                tier = merge_overlapping_annotations(tier)
+                tier.set_meta('id', original_id)
+                for ann in tier:
+                    self._format_segment(root, tier, ann)
 
-        # Write segments
-        for tier in self:
-            original_id = tier.get_meta('id')
-            if tier.is_point():
-                tier = point2interval(tier, 0.01)
-            tier = merge_overlapping_annotations(tier)
-            tier.set_meta('id', original_id)
-            for ann in tier:
-                self._format_segment(root, tier, ann)
+            # Write media
+            for media in self.get_media_list():
+                if media:
+                    sppasANTX._format_media(root, media)
 
-        # Write media
-        for media in self.get_media_list():
-            if media:
-                sppasANTX._format_media(root, media)
+            # Write configurations
+            self._format_configuration(root)
 
-        # Write configurations
-        self._format_configuration(root)
-
-        sppasANTX.indent(root)
-        tree = ET.ElementTree(root)
-        tree.write(filename,
-                   encoding=sg.__encoding__,
-                   xml_declaration=True,
-                   method="xml")
-        # we should add 'standalone="yes"' in the declaration
-        # (but not available with ElementTree)
-
-        # restore the hierarchy...
-        self._hierarchy = hierarchy_backup
+            sppasANTX.indent(root)
+            tree = ET.ElementTree(root)
+            tree.write(filename,
+                       encoding=sg.__encoding__,
+                       xml_declaration=True,
+                       method="xml")
+            # we should add 'standalone="yes"' in the declaration
+            # (but not available with ElementTree)
+        finally:
+            self._restore_hierarchy(hierarchy)
 
     # -----------------------------------------------------------------------
 
@@ -450,7 +442,7 @@ class sppasANTX(sppasBaseIO):
 
     def _format_configuration(self, root):
         """Add 'Configuration' into the ElementTree."""
-        now = datetime.now().strftime("%Y-%M-%d %H:%M")
+        now = datetime.now().strftime("%Y-%m-%d %H:%M")
 
         # File format version
         sppasANTX._add_configuration(root, "Version", "5")
@@ -576,17 +568,19 @@ class sppasANTX(sppasBaseIO):
 
         child_id_start = ET.SubElement(segment_root, 'Start')    # Start
         child_id_dur = ET.SubElement(segment_root, 'Duration')   # Duration
+        sample_rate = float(self.get_meta('media_sample_rate', DEFAULT_MEDIA_FRAMERATE))
         if is_point:
-            start = ann.get_location().get_lowest_localization()
+            start = round(ann.get_lowest_localization().get_midpoint() * sample_rate)
             duration = 0
         else:
-            start = ann.get_location().get_best().get_begin().get_midpoint()
-            duration = ann.get_location().get_best().duration().get_value()
-            duration *= float(self.get_meta('media_sample_rate', DEFAULT_MEDIA_FRAMERATE))
-            duration = max(int(duration), 1)
+            # The end is rounded, not the duration: it is then the start of
+            # the next segment if they are contiguous.
+            localization = ann.get_location().get_best()
+            start = round(localization.get_begin().get_midpoint() * sample_rate)
+            end = round(localization.get_end().get_midpoint() * sample_rate)
+            duration = max(end - start, 1)
 
-        start *= float(self.get_meta('media_sample_rate', DEFAULT_MEDIA_FRAMERATE))
-        child_id_start.text = str(int(start))
+        child_id_start.text = str(start)
         child_id_dur.text = str(duration)
 
         # Segment required elements
@@ -714,35 +708,41 @@ class sppasANT(sppasBaseIO):
         :param filename: (str)
 
         """
-        zf = zipfile.ZipFile(filename, 'r')
         unzip_dir = sppasFileUtils().set_random()
-        zf.extractall(unzip_dir)
-        zf.close()
+        os.mkdir(unzip_dir)
+        try:
+            with zipfile.ZipFile(filename, 'r') as zf:
+                zf.extractall(unzip_dir)
 
-        antx_filename = os.path.join(unzip_dir, "annotation.xml")
-        antx = sppasANTX()
-        antx.read(antx_filename)
-        self.set(antx)
+            antx_filename = os.path.join(unzip_dir, "annotation.xml")
+            antx = sppasANTX()
+            antx.read(antx_filename)
+            self.set(antx)
+        finally:
+            shutil.rmtree(unzip_dir)
 
     # -----------------------------------------------------------------------
 
     def write(self, filename):
         """Write an Ant file.
 
+        The archive is created in a temporary directory, then copied: an
+        existing file is replaced only if the archive was created.
+
         :param filename: (str)
 
         """
-        # Create a directory with the annotations in ANTX format
-        os.mkdir(filename)
-        antx = sppasANTX()
-        antx.set(self)
-        antx.write(os.path.join(filename, "annotation.xml"))
+        temp_dir = sppasFileUtils().set_random()
+        ant_dir = os.path.join(temp_dir, "ant")
+        os.makedirs(ant_dir)
+        try:
+            # Write the annotations in ANTX format
+            antx = sppasANTX()
+            antx.set(self)
+            antx.write(os.path.join(ant_dir, "annotation.xml"))
 
-        # Create the zip archive "filename.zip" of the directory
-        shutil.make_archive(filename, 'zip', filename)
-
-        # Remove the directory
-        shutil.rmtree(filename)
-
-        # Rename the archive to the expected filename
-        os.rename(filename+".zip", filename)
+            # Create the zip archive of the directory
+            archive = shutil.make_archive(os.path.join(temp_dir, "archive"), 'zip', ant_dir)
+            shutil.copyfile(archive, filename)
+        finally:
+            shutil.rmtree(temp_dir)

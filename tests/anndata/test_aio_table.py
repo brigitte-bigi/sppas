@@ -43,8 +43,11 @@ import unittest
 import os.path
 import shutil
 import io
+import xml.etree.ElementTree as ET
 
 from sppas.src.anndata.aio.table import sppasTable, sppasARFF, sppasXRFF
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.aio.aioutils import serialize_labels
 from sppas.src.anndata.transcription import sppasTranscription
 from sppas.src.anndata.ann.annlocation import sppasInterval
 from sppas.src.anndata.ann.annlocation import sppasPoint
@@ -551,7 +554,7 @@ class TestWEKAFormats(unittest.TestCase):
         self.tier1.create_ctrl_vocab()
         self.tier2.create_ctrl_vocab()
         lines = arff._serialize_attributes()
-        self.assertTrue("@ATTRIBUTES" in lines)
+        self.assertTrue("@ATTRIBUTE " in lines)
         # self.assertTrue(self.tier1.get_name() in lines)
         # self.assertTrue(self.tier2.get_name() in lines)
 
@@ -600,3 +603,70 @@ class TestWEKAFormats(unittest.TestCase):
         output = io.BytesIO()
         # xrff._write_instances(output)
         # TODO: test output.getvalue() content
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _create(attributes, classes=("x", "y"), name="att"):
+        """Return a transcription with a tier of attributes and a tier of classes."""
+        trs = sppasTranscription("ma transcription")
+        trs.set_meta("table_instance_step", "1.0")
+        for tier_name, texts in ((name, attributes), ("class", classes)):
+            tier = trs.create_tier(tier_name)
+            for i, text in enumerate(texts):
+                tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(float(i)), sppasPoint(i + 1.))),
+                                       sppasLabel(sppasTag(text)))
+        trs[0].set_meta("table_attribute", "label")
+        trs[1].set_meta("table_class", "")
+        return trs
+
+    # -----------------------------------------------------------------------
+
+    def test_arff_file(self):
+        """The keyword is ATTRIBUTE, and the values with special characters are quoted."""
+        filename = os.path.join(TEMP, "test.arff")
+        sppasTrsRW(filename).write(self._create(("a b", "c%d")))
+        with open(filename, "r", encoding="utf-8") as fp:
+            lines = [line.strip() for line in fp if len(line.strip()) > 0 and line.startswith("%") is False]
+        self.assertEqual("@RELATION 'ma transcription'", lines[0])
+        attributes = [line for line in lines if line.startswith("@ATTRIBUTE ")]
+        self.assertEqual(2, len(attributes))
+        self.assertFalse(any("@ATTRIBUTES" in line for line in lines))
+        data = lines[lines.index("@DATA") + 1:]
+        self.assertEqual(2, len(data))
+        for line, value in zip(data, ("a_b", "'c\\%d'")):
+            self.assertTrue(value in attributes[0])
+            self.assertTrue(line.startswith(value + ","))
+
+    # -----------------------------------------------------------------------
+
+    def test_string_attribute(self):
+        """An attribute with a lot of values is a string."""
+        trs = self._create(["k%d" % i for i in range(25)])
+        sppasTrsRW(os.path.join(TEMP, "test.arff")).write(trs)
+        with open(os.path.join(TEMP, "test.arff"), "r", encoding="utf-8") as fp:
+            self.assertEqual(1, len([line for line in fp if line.strip().lower() == "@attribute att string"]))
+        sppasTrsRW(os.path.join(TEMP, "test.xrff")).write(trs)
+        root = ET.parse(os.path.join(TEMP, "test.xrff")).getroot()
+        self.assertEqual(["string"], [a.get("type") for a in root.iter("attribute") if a.get("name") == "att"])
+
+    # -----------------------------------------------------------------------
+
+    def test_xrff_file(self):
+        """The document is well-formed, whatever the characters."""
+        filename = os.path.join(TEMP, "test.xrff")
+        sppasTrsRW(filename).write(self._create(("a&b", "<c>"), name='n"&m'))
+        root = ET.parse(filename).getroot()
+        values = [value.text.strip() for value in root.iter("value")]
+        self.assertEqual(1, len([a for a in root.iter("attribute") if a.get("name") == 'n"&m']))
+        self.assertEqual(["a&b", "x", "<c>", "y"], values)
+
+    # -----------------------------------------------------------------------
+
+    def test_given_transcription(self):
+        """The given transcription is not modified when it is written."""
+        for extension in ("arff", "xrff", "tra"):
+            trs = self._create(("le chat", "b"))
+            sppasTrsRW(os.path.join(TEMP, "test." + extension)).write(trs)
+            self.assertEqual(["le chat", "b"], [serialize_labels(ann.get_labels()) for ann in trs[0]])
+            self.assertIsNone(trs[0].get_ctrl_vocab())

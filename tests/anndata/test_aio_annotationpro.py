@@ -41,13 +41,24 @@
 
 import unittest
 import os.path
+import shutil
+import tempfile
+from datetime import datetime
 import xml.etree.cElementTree as ET
 
 from sppas.src.anndata.aio.annotationpro import sppasANTX
 from sppas.src.anndata.aio.annotationpro import sppasANT
+from sppas.src.anndata.aio.annotationpro import rgb_to_color
+from sppas.src.anndata.aio.annotationpro import color_to_rgb
+from sppas.src.anndata.ann.annlabel import sppasLabel
+from sppas.src.anndata.ann.annlabel import sppasTag
+from sppas.src.anndata.ann.annlocation import sppasDisjoint
+from sppas.src.anndata.ann.annlocation import sppasInterval
+from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ann.annlocation import sppasPoint
 from sppas.src.anndata.tier import sppasTier
 from sppas.src.anndata.media import sppasMedia
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # ---------------------------------------------------------------------------
 
@@ -212,6 +223,97 @@ class TestANTX(unittest.TestCase):
         antx.read(os.path.join(DATA, "grenelle.antx"))
         self.assertEqual(len(antx), 20)
 
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __write(antx):
+        """Return the root of the file written by an ANTX."""
+        temp = sppasFileUtils().set_random()
+        os.mkdir(temp)
+        try:
+            filename = os.path.join(temp, "sample.antx")
+            antx.write(filename)
+            return ET.parse(filename).getroot()
+        finally:
+            shutil.rmtree(temp)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __segments(root):
+        """Return the start and the duration of each segment."""
+        uri = "{http://tempuri.org/AnnotationSystemDataSet.xsd}"
+        return [(int(segment.find(uri + "Start").text), int(segment.find(uri + "Duration").text))
+                for segment in root.iter(uri + "Segment")]
+
+    # -----------------------------------------------------------------------
+
+    def test_colors(self):
+        """A color is the same after it was read and written."""
+        self.assertEqual(-16777216, rgb_to_color(0, 0, 0))
+        self.assertEqual(-1, rgb_to_color(255, 255, 255))
+        self.assertEqual((5, 5, 5), color_to_rgb(rgb_to_color(5, 5, 5)))
+        for color in (-1, -256, -3281999, -8355172, -16777216):
+            self.assertEqual(color, rgb_to_color(*color_to_rgb(color)))
+
+    # -----------------------------------------------------------------------
+
+    def test_colors_of_a_file(self):
+        """The colors of the layers of a file don't change if it's written."""
+        uri = "{http://tempuri.org/AnnotationSystemDataSet.xsd}"
+        filename = os.path.join(DATA, "grenelle.antx")
+        antx = sppasANTX()
+        antx.read(filename)
+        colors = list()
+        for root in (ET.parse(filename).getroot(), TestANTX.__write(antx)):
+            colors.append([(layer.find(uri + "ForeColor").text, layer.find(uri + "BackColor").text)
+                           for layer in root.iter(uri + "Layer")])
+        self.assertGreater(len(colors[0]), 0)
+        self.assertEqual(colors[0], colors[1])
+
+    # -----------------------------------------------------------------------
+
+    def test_date(self):
+        """The default date has the month."""
+        uri = "{http://tempuri.org/AnnotationSystemDataSet.xsd}"
+        before = datetime.now().replace(second=0, microsecond=0)
+        antx = sppasANTX()
+        antx.create_tier("tier")
+        dates = [conf.find(uri + "Value").text for conf in TestANTX.__write(antx).iter(uri + "Configuration")
+                 if conf.find(uri + "Key").text == "Created"]
+        self.assertEqual(1, len(dates))
+        date = datetime.strptime(dates[0], "%Y-%m-%d %H:%M")
+        self.assertTrue(before <= date <= datetime.now())
+
+    # -----------------------------------------------------------------------
+
+    def test_contiguous(self):
+        """The end of an annotation is the start of the next one."""
+        antx = sppasANTX()
+        tier = antx.create_tier("tier")
+        begin = 0.
+        for i in range(500):
+            end = round(begin + 0.031 + (i % 7) * 0.0137, 4)
+            tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
+                sppasLabel(sppasTag("a")))
+            begin = end
+        segments = TestANTX.__segments(TestANTX.__write(antx))
+        self.assertEqual(500, len(segments))
+        for i in range(499):
+            self.assertEqual(segments[i + 1][0], segments[i][0] + segments[i][1])
+
+    # -----------------------------------------------------------------------
+
+    def test_disjoint(self):
+        """A disjoint lasts from its first to its last bound."""
+        antx = sppasANTX()
+        antx.create_tier("tier").create_annotation(
+            sppasLocation(sppasDisjoint([sppasInterval(sppasPoint(0.), sppasPoint(1.)),
+                                         sppasInterval(sppasPoint(2.), sppasPoint(3.))])),
+            sppasLabel(sppasTag("a")))
+        self.assertEqual([(0, 3 * 44100)], TestANTX.__segments(TestANTX.__write(antx)))
+
 # ---------------------------------------------------------------------------
 
 
@@ -258,3 +360,29 @@ class TestANT(unittest.TestCase):
         ant = sppasANT()
         #ant.read(os.path.join(DATA, "grenelle.ant"))
         #self.assertEqual(len(ant), 20)
+
+    # -----------------------------------------------------------------------
+
+    def test_write_read(self):
+        """A file can be written again, and no temporary file remains."""
+        temp = sppasFileUtils().set_random()
+        os.mkdir(temp)
+        temp_dir = tempfile.tempdir
+        tempfile.tempdir = temp
+        try:
+            filename = os.path.join(temp, "sample.ant")
+            for tag in ("a", "b"):
+                ant = sppasANT()
+                ant.create_tier("tier").create_annotation(
+                    sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+                    sppasLabel(sppasTag(tag)))
+                ant.write(filename)
+                self.assertEqual(["sample.ant"], os.listdir(temp))
+
+                ant = sppasANT()
+                ant.read(filename)
+                self.assertEqual(tag, ant[0][0].serialize_labels())
+                self.assertEqual(["sample.ant"], os.listdir(temp))
+        finally:
+            tempfile.tempdir = temp_dir
+            shutil.rmtree(temp)

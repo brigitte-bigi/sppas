@@ -437,6 +437,7 @@ class sppasRawText(sppasBaseText):
 
         if columns is None:
             self.__format_raw_lines(lines)
+            return
 
         if len(columns) == 0:
             return
@@ -653,8 +654,19 @@ class sppasCSV(sppasBaseText):
 
         # Read file and print its rows.
         with open(filename, mode='r', encoding=enc, newline="") as fp:
-            # Get dialect from Sniffer.
-            dialect = csv.Sniffer().sniff(fp.read(1024))
+            sample = fp.read(1024)
+            # Only the numbers are not quoted in the files which are written
+            # with this class: the first column is the name of the tier.
+            quoted_name = re.match(r'"([^"]|"")*"([,;\t])[-+.\d]', sample)
+            if quoted_name is not None:
+                dialect = csv.excel()
+                dialect.delimiter = quoted_name.group(2)
+            else:
+                # Get dialect from Sniffer, without the blank lines.
+                dialect = csv.Sniffer().sniff(
+                    "\n".join([line for line in sample.splitlines() if len(line.strip()) > 0]))
+                # The first quotation marks can be after the sample.
+                dialect.doublequote = True
             # Seek to beginning.
             fp.seek(0)
 
@@ -666,7 +678,7 @@ class sppasCSV(sppasBaseText):
                           "".format(len(lines), filename))
 
         if len(lines) > 0:
-            self.format_columns_lines(lines)
+            self.__fill_tiers(lines, quoted_name is not None or sppasCSV._is_name_first(lines))
 
     # -----------------------------------------------------------------------
 
@@ -678,27 +690,86 @@ class sppasCSV(sppasBaseText):
         :param lines: (list)
 
         """
+        self.__fill_tiers(lines, sppasCSV._is_name_first(lines))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _is_name_first(lines):
+        """Return True if the first column is surely the name of the tier.
+
+        The columns are either "name, begin, end" or "begin, end, name". The
+        name of a tier can be a number: the other lines, or a begin which is
+        after the end, allow to know.
+
+        :param lines: (list)
+        :return: (bool)
+
+        """
+        is_first = False
+        for row in lines:
+            if len(row) < 4:
+                continue
+            numbers = [sppasType.is_number(col) for col in row[:3]]
+            if numbers[0] is False and numbers[1] is True:
+                is_first = True
+            elif numbers[0] is True and numbers[2] is False and len(row[2].strip()) > 0:
+                return False
+            elif numbers == [True, True, True]:
+                if float(row[0]) > float(row[1]) and float(row[1]) <= float(row[2]):
+                    is_first = True
+
+        return is_first
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _get_row_columns(row, name_first):
+        """Return the name of the tier, the begin and the end of a line.
+
+        :param row: (list) The columns of a line
+        :param name_first: (bool) The first column is surely the name
+        :return: (tuple) or None if there is no number in the first columns
+
+        """
+        col1, col2, col3 = row[:3]
+        if sppasType.is_number(col1) and (name_first is False or sppasType.is_number(col2) is False):
+            return col3, col1, col2
+        if sppasType.is_number(col2):
+            return col1, col2, col3
+        return None
+
+    # -----------------------------------------------------------------------
+
+    def __fill_tiers(self, lines, name_first):
+        """Append lines content into self.
+
+        If one of the times of a tier is a float, all of them are.
+
+        :param lines: (list)
+        :param name_first: (bool) The first column is surely the name
+
+        """
+        rows = list()
+        float_tiers = set()
         for i, row in enumerate(lines):
+            if len("".join(row).strip()) == 0:
+                # a blank line
+                continue
+
             if len(row) < 4:
                 logging.warning("The CSV line {:d} should contains at least 4 "
                                 "columns. Got {:d} instead.".format(i+1, len(row)))
                 raise AioLineFormatError(i, row)
 
-            col1 = row[0]
-            col2 = row[1]
-            col3 = row[2]
-            content = " ".join(row[3:])
+            columns = sppasCSV._get_row_columns(row, name_first)
+            if columns is not None:
+                rows.append((columns, " ".join(row[3:])))
+                for value in columns[1:]:
+                    if len(value.strip()) > 0 and sppasCSV.__is_integer(value) is False:
+                        float_tiers.add(columns[0])
 
-            if sppasType.is_number(col1):  # and sppasType.is_number(col2):
-                begin = col1
-                end = col2
-                tier_name = col3
-            elif sppasType.is_number(col2):  # and sppasType.is_number(col3):
-                begin = col2
-                end = col3
-                tier_name = col1
-            else:
-                continue
+        for (tier_name, begin, end), content in rows:
 
             # Fix the name of the tier (column 1)
             tier = self.find(tier_name)
@@ -706,6 +777,11 @@ class sppasCSV(sppasBaseText):
                 tier = self.create_tier(tier_name)
 
             # Fix the location (columns 2 and 3)
+            if tier_name in float_tiers:
+                if sppasCSV.__is_integer(begin) is True:
+                    begin = begin.strip() + ".0"
+                if sppasCSV.__is_integer(end) is True:
+                    end = end.strip() + ".0"
             location = sppasBaseText.fix_location(begin, end)
             if location is None:
                 continue
@@ -720,6 +796,13 @@ class sppasCSV(sppasBaseText):
 
         # the file can hold a tier with what a CSV can't hold otherwise
         self.parse_unsupported_tier()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __is_integer(value):
+        """Return True if the content of a column is an integer."""
+        return value.strip().isdigit()
 
     # -----------------------------------------------------------------------
 

@@ -41,12 +41,14 @@
 
 import unittest
 import os.path
+import shutil
 import xml.etree.cElementTree as ET
 
 from sppas.core.config import sg
 from sppas.src.utils.datatype import sppasTime
 
 from sppas.src.anndata.aio.elan import sppasEAF
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
 from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ann.annlocation import sppasInterval
 from sppas.src.anndata.ann.annlocation import sppasPoint
@@ -57,10 +59,13 @@ from sppas.src.anndata.ann.annotation import sppasAnnotation
 from sppas.src.anndata.media import sppasMedia
 from sppas.src.anndata.ctrlvocab import sppasCtrlVocab
 from sppas.src.anndata.aio.aioutils import format_labels
+from sppas.src.anndata.transcription import sppasTranscription
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # ---------------------------------------------------------------------------
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+TEMP = sppasFileUtils().set_random()
 
 # ---------------------------------------------------------------------------
 
@@ -784,3 +789,166 @@ class TestEAF(unittest.TestCase):
         self.assertEqual(("a1", "a1"), created["a4"])
         self.assertEqual(("a2", "a2"), created["a5"])
         self.assertEqual(("a3", "a3"), created["a6"])
+
+# ---------------------------------------------------------------------------
+
+
+class TestEAFFiles(unittest.TestCase):
+    """Write EAF files, then read them."""
+
+    def setUp(self):
+        if os.path.exists(TEMP) is False:
+            os.mkdir(TEMP)
+        self.filename = os.path.join(TEMP, "test.eaf")
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _create(**tiers):
+        """Return a transcription from the lists of (begin, end) or of times of the tiers."""
+        trs = sppasTranscription("trs")
+        for name in tiers:
+            tier = trs.create_tier(name)
+            for i, times in enumerate(tiers[name]):
+                if isinstance(times, tuple) is True:
+                    location = sppasLocation(sppasInterval(sppasPoint(times[0]), sppasPoint(times[1])))
+                else:
+                    location = sppasLocation(sppasPoint(times))
+                tier.create_annotation(location, sppasLabel(sppasTag(name + str(i))))
+        return trs
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _links(trs):
+        """Return the hierarchy links: type, parent, child."""
+        hierarchy = trs.get_hierarchy()
+        return sorted((hierarchy.get_hierarchy_type(tier), hierarchy.get_parent(tier).get_name(), tier.get_name())
+                      for tier in trs if hierarchy.get_parent(tier) is not None)
+
+    # -----------------------------------------------------------------------
+
+    def _write(self, trs):
+        """Return the root of the written document and its transcription."""
+        sppasTrsRW(self.filename).write(trs)
+        return ET.parse(self.filename).getroot(), sppasTrsRW(self.filename).read()
+
+    # -----------------------------------------------------------------------
+
+    def _read_tiers(self, content):
+        """Return the transcription of a document with the given tiers."""
+        with open(self.filename, "w", encoding="utf-8") as fp:
+            fp.write('<?xml version="1.0" encoding="UTF-8"?>\n<ANNOTATION_DOCUMENT AUTHOR="" '
+                     'DATE="2026-01-01T00:00:00+01:00" FORMAT="3.0" VERSION="3.0">'
+                     '<HEADER TIME_UNITS="milliseconds"/><TIME_ORDER>'
+                     '<TIME_SLOT TIME_SLOT_ID="ts1" TIME_VALUE="0"/><TIME_SLOT TIME_SLOT_ID="ts2" TIME_VALUE="1000"/>'
+                     '</TIME_ORDER><TIER TIER_ID="P" LINGUISTIC_TYPE_REF="d" PARTICIPANT="Jean" ANNOTATOR="Moi" '
+                     'DEFAULT_LOCALE="en" LANG_REF="fra"><ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" '
+                     'TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts2"><ANNOTATION_VALUE>x</ANNOTATION_VALUE>'
+                     '</ALIGNABLE_ANNOTATION></ANNOTATION></TIER>' + content +
+                     '<LINGUISTIC_TYPE LINGUISTIC_TYPE_ID="d" TIME_ALIGNABLE="true"/>'
+                     '<LOCALE LANGUAGE_CODE="en"/><LANGUAGE LANG_ID="fra"/></ANNOTATION_DOCUMENT>')
+        return sppasTrsRW(self.filename).read()
+
+    # -----------------------------------------------------------------------
+
+    def test_hierarchy_of_the_given_transcription(self):
+        """The given transcription keeps its hierarchy when it is written."""
+        expected = [("TimeAlignment", "phon", "word")]
+        for extension in ("eaf", "antx", "TextGrid"):
+            trs = self._create(word=[(0., 1.)], phon=[(0., 0.5), (0.5, 1.)])
+            trs.add_hierarchy_link("TimeAlignment", trs.find("phon"), trs.find("word"))
+            sppasTrsRW(os.path.join(TEMP, "test." + extension)).write(trs)
+            self.assertEqual(expected, self._links(trs), extension)
+
+    # -----------------------------------------------------------------------
+
+    def test_alignment_link(self):
+        """In the document, the parent is the tier with the largest annotations."""
+        trs = self._create(phon=[(0., 1.), (1., 2.), (2., 3.), (3., 4.)], word=[(0., 2.), (2., 4.)], utt=[(0., 4.)])
+        trs.add_hierarchy_link("TimeAlignment", trs.find("phon"), trs.find("word"))
+        trs.add_hierarchy_link("TimeAlignment", trs.find("word"), trs.find("utt"))
+        root, read_trs = self._write(trs)
+        self.assertEqual({"phon": "word", "word": "utt", "utt": None},
+                         dict((tier.get("TIER_ID"), tier.get("PARENT_REF")) for tier in root.iter("TIER")))
+        self.assertEqual(self._links(trs), self._links(read_trs))
+        self.assertEqual(2, len([t for t in root.iter("LINGUISTIC_TYPE") if t.get("CONSTRAINTS") == "Included_In"]))
+
+    # -----------------------------------------------------------------------
+
+    def test_two_equal_tiers(self):
+        """Two tiers with the same annotations are both written."""
+        trs = self._create(x=[(0., 1.)], y=[(0., 1.)])
+        trs.find("y")[0].set_labels(sppasLabel(sppasTag("x0")))
+        root, read_trs = self._write(trs)
+        self.assertEqual([("x", 1), ("y", 1)], [(tier.get_name(), len(tier)) for tier in read_trs])
+
+    # -----------------------------------------------------------------------
+
+    def test_associated_points(self):
+        """Associated tiers of points are written, with or without radius."""
+        trs = self._create(x=[1., 2.], y=[1., 2.])
+        trs.add_hierarchy_link("TimeAssociation", trs.find("x"), trs.find("y"))
+        root, read_trs = self._write(trs)
+        self.assertEqual([("x", 2), ("y", 2)], [(tier.get_name(), len(tier)) for tier in read_trs])
+        links = self._links(read_trs)
+        self.assertEqual(1, len(links))
+        self.assertEqual("TimeAssociation", links[0][0])
+
+    # -----------------------------------------------------------------------
+
+    def test_reference_tier_before_its_parent(self):
+        """The order of the tiers in the document doesn't matter."""
+        tier = '<TIER TIER_ID="{0}" LINGUISTIC_TYPE_REF="d" PARENT_REF="{1}"><ANNOTATION><REF_ANNOTATION ' \
+               'ANNOTATION_ID="{2}" ANNOTATION_REF="{3}"><ANNOTATION_VALUE>{0}</ANNOTATION_VALUE></REF_ANNOTATION>' \
+               '</ANNOTATION></TIER>'
+        trs = self._read_tiers(tier.format("G", "F", "a3", "a2") + tier.format("F", "P", "a2", "a1"))
+        self.assertEqual({"P": 1, "F": 1, "G": 1}, dict((t.get_name(), len(t)) for t in trs))
+
+    # -----------------------------------------------------------------------
+
+    def test_attributes_of_a_tier(self):
+        """The attributes of a tier which are read are written."""
+        root, read_trs = self._write(self._read_tiers(""))
+        tier_root = root.find("TIER")
+        self.assertEqual(["Jean", "Moi", "en", "fra"], [tier_root.get(key) for key in (
+            "PARTICIPANT", "ANNOTATOR", "DEFAULT_LOCALE", "LANG_REF")])
+
+    # -----------------------------------------------------------------------
+
+    def test_ctrl_vocab_identifiers(self):
+        """The identifier is an attribute of the entry, not of its value."""
+        trs = self._create(x=[(0., 1.)])
+        trs[0].set_ctrl_vocab(sppasCtrlVocab("vocab"))
+        trs[0].get_ctrl_vocab().add(sppasTag("x0"))
+        root, read_trs = self._write(trs)
+        entries = list(root.iter("CV_ENTRY_ML"))
+        self.assertEqual(1, len(entries))
+        self.assertIsNotNone(entries[0].get("CVE_ID"))
+        self.assertIsNone(entries[0].find("CVE_VALUE").get("CVE_ID"))
+        for ref in root.iter("ALIGNABLE_ANNOTATION"):
+            self.assertEqual(entries[0].get("CVE_ID"), ref.get("CVE_REF"))
+
+    # -----------------------------------------------------------------------
+
+    def test_format_point_is_rounded(self):
+        """A time in milliseconds is the same when it is read then written."""
+        eaf = sppasEAF()
+        for value in range(5000):
+            self.assertEqual(value, eaf.format_point(eaf.make_point(value).get_midpoint()))
+
+    # -----------------------------------------------------------------------
+
+    def test_annotation_identifiers(self):
+        """The identifiers are valid in XML and the references are unchanged."""
+        trs = self._create(x=[(0., 1.)], y=[(0., 1.)])
+        trs.add_hierarchy_link("TimeAssociation", trs.find("x"), trs.find("y"))
+        trs.find("x")[0].set_meta("id", "12-ab")
+        trs.find("y")[0].set_meta("id", "_ok")
+        root, read_trs = self._write(trs)
+        self.assertEqual("a12-ab", next(root.iter("ALIGNABLE_ANNOTATION")).get("ANNOTATION_ID"))
+        self.assertEqual("a12-ab", next(root.iter("REF_ANNOTATION")).get("ANNOTATION_REF"))
+        self.assertEqual("_ok", next(root.iter("REF_ANNOTATION")).get("ANNOTATION_ID"))

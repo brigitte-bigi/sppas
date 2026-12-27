@@ -41,12 +41,15 @@
 
 import unittest
 import os.path
+import shutil
 
 from sppas.core.coreutils import u
 
 from sppas.src.anndata.aio.sclite import sppasBaseSclite
 from sppas.src.anndata.aio.sclite import sppasCTM
 from sppas.src.anndata.aio.sclite import sppasSTM
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.aio.aioutils import serialize_labels
 from sppas.src.anndata.anndataexc import AioLineFormatError
 
 from sppas.src.anndata.ann.annlocation import sppasInterval
@@ -55,10 +58,14 @@ from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annotation import sppasAnnotation
 from sppas.src.anndata.ann.annlocation import sppasLocation
+from sppas.src.anndata.media import sppasMedia
+from sppas.src.anndata.transcription import sppasTranscription
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # ---------------------------------------------------------------------------
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+TEMP = sppasFileUtils().set_random()
 
 # ---------------------------------------------------------------------------
 
@@ -335,7 +342,7 @@ class TestScliteCTM(unittest.TestCase):
         self.assertEqual("WAV A 0.5 0.22 byebye 0.96\n", line)
 
         line = sppasCTM._serialize_tag("WAV", "A", 0.5, 0.22, sppasTag(''), 0.96)
-        self.assertEqual("WAV A 0.5 0.22 @ 0.96\n", line)
+        self.assertEqual("", line)
 
     # -----------------------------------------------------------------------
 
@@ -345,7 +352,7 @@ class TestScliteCTM(unittest.TestCase):
         # annotation without label
         a1 = sppasAnnotation(sppasLocation(sppasInterval(sppasPoint(1.), sppasPoint(3.5))))
         line = sppasCTM._serialize_annotation(a1, "WAV", "A")
-        self.assertEqual("WAV A 1.0 2.5 @\n", line)
+        self.assertEqual("", line)
 
         # annotation with 1 tag in the label
         a2 = sppasAnnotation(sppasLocation(sppasInterval(sppasPoint(1.), sppasPoint(3.5))),
@@ -597,4 +604,144 @@ class TestScliteSTM(unittest.TestCase):
                              sppasLabel([sppasTag("label"), sppasTag("level")],
                                         [0.60, 0.4]))
         line = sppasSTM._serialize_annotation(a3, "WAV", "1", "A")
-        self.assertEqual("WAV 1 A 1.0 3.5 {label=0.6|level=0.4}\n", line)
+        self.assertEqual("WAV 1 A 1.0 3.5 { label=0.6 / level=0.4 }\n", line)
+
+# ---------------------------------------------------------------------------
+
+
+class TestScliteFiles(unittest.TestCase):
+    """Write CTM and STM files, then read them."""
+
+    def setUp(self):
+        if os.path.exists(TEMP) is False:
+            os.mkdir(TEMP)
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _read(content, extension):
+        """Return the transcription of a file with the given content."""
+        filename = os.path.join(TEMP, "given." + extension)
+        with open(filename, "w", encoding="utf-8", newline="") as fp:
+            fp.write(content)
+        return sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _write(trs, extension):
+        """Return the lines of the written file, without the comments, and its transcription."""
+        filename = os.path.join(TEMP, "written." + extension)
+        sppasTrsRW(filename).write(trs)
+        with open(filename, "r", encoding="utf-8-sig") as fp:
+            lines = [line for line in fp.read().splitlines() if len(line) > 0 and line.startswith(";;") is False]
+        return lines, sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _create(*annotations, name="tok"):
+        """Return a transcription with a tier, from tuples (begin, end, labels)."""
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier(name)
+        for begin, end, texts in annotations:
+            labels = [sppasLabel(sppasTag(text)) for text in texts]
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))), labels)
+        return trs
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _content(tier):
+        """Return the list of (begin, end, labels) of a tier."""
+        return [(ann.get_lowest_localization().get_midpoint(),
+                 ann.get_highest_localization().get_midpoint(),
+                 serialize_labels(ann.get_labels(), separator=" ")) for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def test_ctm_labels(self):
+        """All the labels of an annotation are written, with a tag of several words in one."""
+        lines, trs = self._write(self._create((0., 1., ["a", "b"]), (1., 2., ["le chat noir"])), "ctm")
+        self.assertEqual(["waveform-0 A 0.0 1.0 a",
+                          "waveform-0 A 0.0 1.0 b",
+                          "waveform-0 A 1.0 1.0 le_chat_noir"], lines)
+        self.assertEqual([(0., 1., "a b"), (1., 2., "le_chat_noir")], self._content(trs[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_ctm_label_before_alternatives(self):
+        """The labels before an alternation are written."""
+        trs = self._create((0., 1., ["a"]))
+        trs[0][0].append_label(sppasLabel([sppasTag("le"), sppasTag("les")], [0.6, 0.4]))
+        lines, read_trs = self._write(trs, "ctm")
+        self.assertEqual("waveform-0 A 0.0 1.0 a", lines[0])
+        self.assertEqual("waveform-0 A * * <ALT_BEGIN>", lines[1])
+        self.assertEqual(6, len(lines))
+        self.assertEqual("a", read_trs[0][0].get_labels()[0].get_best().get_content())
+        self.assertEqual("le", read_trs[0][0].get_labels()[1].get_best().get_content())
+
+    # -----------------------------------------------------------------------
+
+    def test_ctm_empty_label(self):
+        """An empty label is not a laugh."""
+        lines, trs = self._write(self._create((0., 1., [""]), (1., 2., ["@"]), (2., 3., []), (3., 4., ["b"])), "ctm")
+        self.assertEqual(2, len(lines))
+        self.assertEqual([(1., 2., "@"), (3., 4., "b")], self._content(trs[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_media(self):
+        """The media has neither extension nor whitespace, and the tiers are not mixed."""
+        trs = self._create((0., 1., ["a"]))
+        trs.create_tier("other").create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))), sppasLabel(sppasTag("b")))
+        media = sppasMedia(os.path.join("path", "le son.wav"))
+        for tier in trs:
+            tier.set_media(media)
+            tier.set_meta("speaker_name", "Jean Dupont")
+
+        for extension in ("ctm", "stm"):
+            lines, read_trs = self._write(trs, extension)
+            self.assertEqual(["le_son", "le_son-1"], [line.split()[0] for line in lines])
+            self.assertEqual([[(0., 1., "a")], [(0., 1., "b")]], [self._content(tier) for tier in read_trs])
+        self.assertEqual("le_son A Jean_Dupont 0.0 1.0 a", lines[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_media_with_a_dot(self):
+        """What follows the dot of a name is not always an extension."""
+        trs = self._create((0., 1., ["a"]))
+        trs[0].set_media(sppasMedia("S.1"))
+        lines, read_trs = self._write(trs, "ctm")
+        self.assertEqual(["S.1 A 0.0 1.0 a"], lines)
+
+    # -----------------------------------------------------------------------
+
+    def test_stm_alternatives(self):
+        """The alternatives are separated by a slash."""
+        trs = self._read("w A s 0 1 i've { um / uh / @ } as {a|b}\n", "stm")
+        labels = trs[0][0].get_labels()
+        self.assertEqual([1, 3, 1, 2], [len(label) for label in labels])
+        self.assertEqual(["um", "uh", ""], [tag.get_content() for tag, score in labels[1]])
+
+        lines, read_trs = self._write(trs, "stm")
+        self.assertEqual(["w A s 0.0 1.0 i've { um / uh / @ } as { a / b }"], lines)
+        self.assertEqual([1, 3, 1, 2], [len(label) for label in read_trs[0][0].get_labels()])
+
+    # -----------------------------------------------------------------------
+
+    def test_stm_label_and_ignored_segment(self):
+        """Neither the label of a line nor the string of an ignored segment is a word."""
+        content = "w A s 0.0 1.0 <o,f0,male> bonjour toi\nw A s 1.0 2.0 <o> IGNORE_TIME_SEGMENT_IN_SCORING\n"
+        trs = self._read(content, "stm")
+        self.assertEqual([(0., 1., "bonjour toi"), (1., 2., "")], self._content(trs[0]))
+        self.assertEqual("<o,f0,male>", trs[0][0].get_meta("stm_label"))
+        self.assertEqual(0, len(trs[0][1].get_labels()))
+        self.assertEqual(content.splitlines(), self._write(trs, "stm")[0])
+
+        # only one word: it is not the label of the line
+        self.assertEqual([(0., 1., "<unk>")], self._content(self._read("w A s 0 1 <unk>\n", "stm")[0]))

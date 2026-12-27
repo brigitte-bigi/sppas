@@ -41,9 +41,12 @@
 
 import unittest
 import os.path
+import shutil
 
 from sppas.src.anndata.aio.htk import sppasBaseHTK
 from sppas.src.anndata.aio.htk import sppasLab
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from sppas.src.anndata.ann.annlocation import sppasInterval
 from sppas.src.anndata.ann.annlocation import sppasPoint
@@ -51,10 +54,13 @@ from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annotation import sppasAnnotation
 from sppas.src.anndata.ann.annlocation import sppasLocation
+from sppas.src.anndata.transcription import sppasTranscription
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # ---------------------------------------------------------------------------
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+TEMP = sppasFileUtils().set_random()
 
 # ---------------------------------------------------------------------------
 
@@ -146,3 +152,89 @@ class TestLab(unittest.TestCase):
         self.assertEqual(sppasTag("m"), txt[0][5].get_best_tag())
         l = txt[0][4].get_labels()[0]
         self.assertEqual(0.45, l.get_score(l.get_best()))
+
+# ---------------------------------------------------------------------------
+
+
+class TestLabFiles(unittest.TestCase):
+    """Write HTK label files, then read them."""
+
+    def setUp(self):
+        if os.path.exists(TEMP) is False:
+            os.mkdir(TEMP)
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _read(content, extension):
+        """Return the transcription of a file with the given content."""
+        filename = os.path.join(TEMP, "given." + extension)
+        with open(filename, "w", encoding="utf-8", newline="") as fp:
+            fp.write(content)
+        return sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _write(trs, extension):
+        """Return the lines of the written file, without the comments, and its transcription."""
+        filename = os.path.join(TEMP, "written." + extension)
+        sppasTrsRW(filename).write(trs)
+        with open(filename, "r", encoding="utf-8-sig") as fp:
+            lines = [line for line in fp.read().splitlines() if len(line) > 0 and line.startswith(";;") is False]
+        return lines, sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _create(*annotations, name="tok"):
+        """Return a transcription with a tier, from tuples (begin, end, labels)."""
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier(name)
+        for begin, end, texts in annotations:
+            labels = [sppasLabel(sppasTag(text)) for text in texts]
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))), labels)
+        return trs
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _content(tier):
+        """Return the list of (begin, end, labels) of a tier."""
+        return [(ann.get_lowest_localization().get_midpoint(),
+                 ann.get_highest_localization().get_midpoint(),
+                 serialize_labels(ann.get_labels(), separator=" ")) for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def test_label_without_end(self):
+        """A label with only a begin time is read with its time."""
+        trs = self._read("0 ice\n10000000 cream\n20000000 30000000 end\n", "lab")
+        self.assertEqual([(0., 1., "ice"), (1., 2., "cream"), (2., 3., "end")], self._content(trs[0]))
+
+        lines, trs = self._write(self._create((0., 1., ["ice", "cream"]), (1., 2., ["end"])), "lab")
+        self.assertEqual(["0 ice", "cream", "10000000 20000000 end"], lines)
+        self.assertEqual([(0., 1., "ice cream"), (1., 2., "end")], self._content(trs[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_last_labels(self):
+        """The labels without end time at the end of the file are read."""
+        self.assertEqual([(0., 1., "ice"), (1., 2., "cream end")],
+                         self._content(self._read("0 10000000 ice\ncream\nend\n\n", "lab")[0]))
+        self.assertEqual([(3., 4., "ice")], self._content(self._read("30000000 ice\n", "lab")[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_detect_first_column(self):
+        """The whole first column is an integer, not only its first character."""
+        filename = os.path.join(TEMP, "detect.txt")
+        for content, expected in (("0 10000000 ice", True), ("0 ice", True), ("0 ice 0.5", True),
+                                  ("0 10000000 ice 0.5", True), ("3 chats mangent", False),
+                                  ("12abc def", False), ("2018-10-02 hello", False)):
+            with open(filename, "w") as fp:
+                fp.write(content + "\n")
+            self.assertEqual(expected, sppasLab.detect(filename), content)

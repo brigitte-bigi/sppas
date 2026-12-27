@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -296,9 +296,9 @@ class sppasAudacity(sppasBaseIO):
         if len(point_anns) > 0 and len(interval_anns) > 0:
             point_tier = tier.copy()
             point_tier.gen_id()
-            point_tier.set_name(tier_root.attrib['name']+"-points")
+            point_tier.set_name(tier_root.attrib['name'] + "Points")
             self.append(point_tier)
-            tier.set_name(tier_root.attrib['name'] + "-intervals")
+            tier.set_name(tier_root.attrib['name'] + "Intervals")
             sppasAudacity.__fill_tier(tier, interval_anns)
             sppasAudacity.__fill_tier(point_tier, point_anns)
 
@@ -342,4 +342,4 @@ class sppasAudacity(sppasBaseIO):
     @staticmethod
     def __fill_tier(tier, annotations):
         for ann in annotations:
-            tier.add(ann)
+            sppasAudacity._add_annotation(tier, ann)

@@ -44,8 +44,10 @@ from sppas.core.config import cfg
 from ..transcription import sppasTranscription
 from ..anndataexc import AnnDataTypeError
 from ..anndataexc import CtrlVocabContainsError
+from ..anndataexc import TierAddError
 from ..media import sppasMedia
 from ..ctrlvocab import sppasCtrlVocab
+from ..hierarchy import sppasHierarchy
 from ..ann.annlocation import sppasLocation
 from ..ann.annlocation import sppasPoint
 from ..ann.annlocation import sppasInterval
@@ -382,11 +384,8 @@ class sppasBaseIO(sppasTranscription):
 
         if self.metadata_support() is False:
             generated = sppasTranscription()
-            for key in self.get_meta_keys():
-                if sppasBaseIO.__is_generated(generated, key,
-                                              self.get_meta(key)) is True:
-                    continue
-                entries.append(("metadata", "", key, self.get_meta(key)))
+            for key, value in self._get_filled_metadata():
+                entries.append(("metadata", "", key, value))
             for tier in self:
                 for key in tier.get_meta_keys():
                     if sppasBaseIO.__is_generated(generated, key,
@@ -524,6 +523,9 @@ class sppasBaseIO(sppasTranscription):
         # The keyword is the first annotation, then one for each entry
         first = begin.get_midpoint()
         last = end.get_midpoint()
+        if first == last:
+            # there's only one point: any duration is relevant
+            last = first + 1.
         nb = len(entries) + 1
         tier = self.create_tier(sppasBaseIO.UNSUPPORTED_TIER_NAME)
         tier.create_annotation(
@@ -569,6 +571,24 @@ class sppasBaseIO(sppasTranscription):
 
         self.pop(self.get_tier_index(sppasBaseIO.UNSUPPORTED_TIER_NAME))
         return True
+
+    # -----------------------------------------------------------------------
+
+    def _get_filled_metadata(self):
+        """Return the metadata of the transcription which were assigned.
+
+        The ones a newly created transcription already has are ignored.
+
+        :return: (list of tuples) The keys and their values
+
+        """
+        generated = sppasTranscription()
+        entries = list()
+        for key in self.get_meta_keys():
+            value = self.get_meta(key)
+            if sppasBaseIO.__is_generated(generated, key, value) is False:
+                entries.append((key, value))
+        return entries
 
     # -----------------------------------------------------------------------
 
@@ -655,6 +675,75 @@ class sppasBaseIO(sppasTranscription):
         self._ctrlvocab = other.get_ctrl_vocab_list()
         self._tiers = other.get_tier_list()
         self._hierarchy = other.get_hierarchy()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _add_annotation(tier, annotation):
+        """Add an annotation into a tier, or its labels into an existing one.
+
+        A tier can't have two annotations with the same location: the labels
+        are then appended to the existing one.
+
+        :param tier: (sppasTier)
+        :param annotation: (sppasAnnotation)
+
+        """
+        try:
+            tier.add(annotation)
+        except TierAddError:
+            begin = annotation.get_lowest_localization().get_midpoint()
+            same = [ann for ann in tier if ann.get_location() == annotation.get_location()]
+            if len(same) == 0:
+                raise
+            nearest = min(same, key=lambda ann: abs(ann.get_lowest_localization().get_midpoint() - begin))
+            for label in annotation.get_labels():
+                nearest.append_label(label)
+
+    # -----------------------------------------------------------------------
+
+    def _remove_hierarchy(self):
+        """Replace the hierarchy by an empty one, and return it.
+
+        The annotations of a tier are validated with the hierarchy of its
+        parent, which can be the transcription given to set(). It has to be
+        restored with _restore_hierarchy().
+
+        :raises: HierarchyAlignmentError: a link is not valid
+        :raises: HierarchyAssociationError: a link is not valid
+        :return: (sppasHierarchy) The hierarchy, which is not modified
+
+        """
+        hierarchy = self._hierarchy
+        # the links are validated when they are copied
+        hierarchy.copy()
+        self.__replace_hierarchy(hierarchy, sppasHierarchy())
+        return hierarchy
+
+    # -----------------------------------------------------------------------
+
+    def _restore_hierarchy(self, hierarchy):
+        """Restore the hierarchy which was replaced by _remove_hierarchy().
+
+        :param hierarchy: (sppasHierarchy)
+
+        """
+        self.__replace_hierarchy(self._hierarchy, hierarchy)
+
+    # -----------------------------------------------------------------------
+
+    def __replace_hierarchy(self, old, new):
+        """Replace a hierarchy in this transcription and in the parents.
+
+        :param old: (sppasHierarchy) The hierarchy to be replaced
+        :param new: (sppasHierarchy) The hierarchy to assign
+
+        """
+        self._hierarchy = new
+        for tier in self:
+            parent = tier.get_parent()
+            if parent is not None and parent._hierarchy is old:
+                parent._hierarchy = new
 
     # -----------------------------------------------------------------------
 

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -114,9 +114,8 @@ class sppasTRS(sppasBaseIO):
         """
         try:
             with open(filename, 'r', encoding="ISO-8859-1", newline="") as it:
-                it.next()
-                doctype_line = it.next().strip()
-                it.close()
+                it.readline()
+                doctype_line = it.readline().strip()
         except IOError:
             return False
         except UnicodeDecodeError:
@@ -527,6 +526,10 @@ class sppasTRS(sppasBaseIO):
             speakers = turn_root.attrib['speaker']
             for speaker in speakers.split():
                 tier = self.find("Trans-" + speaker)
+                if tier is None:
+                    # the speaker is missing from the list of speakers
+                    tier = self.create_tier("Trans-" + speaker)
+                    tier.set_meta("speaker_id", speaker)
                 tiers.append(tier)
 
         if len(tiers) == 0:
@@ -543,9 +546,12 @@ class sppasTRS(sppasBaseIO):
     # -----------------------------------------------------------------------
 
     def _parse_turn(self, turn_root):
-        """Fill a tier with the content of a turn.
+        """Fill the tiers of the speakers with the content of a turn.
 
         <!ELEMENT Turn (#PCDATA|Sync|Background|Comment|Who|Vocal|Event)*>
+
+        If there are several speakers, what is before the first "Who" is not
+        assigned to one of them: it is added to the tier without speaker.
 
         :param turn_root: (ET) XML Element tree root.
 
@@ -553,100 +559,116 @@ class sppasTRS(sppasBaseIO):
         # the turn attributes
         # -------------------
         tiers, turn_begin, turn_end = self._parse_turn_attributes(turn_root)
-        tier = None
+        tier = self.find(NO_SPK_TIER)
         if len(tiers) == 1:
             tier = tiers[0]
 
         # the content of the turn
         # -----------------------
-        # PCDATA: handle text directly inside the Turn
-        if turn_root.text.strip() != '':
-            text = turn_root.text
-            # create new annotation covering the whole turn.
-            # will eventually be reduced by the rest of the turn content.
-            prev_ann = sppasTRS.__create_annotation(turn_begin, turn_end, text)
-            if tier is not None:
-                tier.add(prev_ann)
-        else:
-            prev_ann = None
-
+        # The annotations are created until the end of the turn. All the ones
+        # which are opened will end at the next synchronization.
         begin = turn_begin
+        opened = list()
+
+        # PCDATA: handle text directly inside the Turn
+        text = sppasTRS.__get_text(turn_root.text)
+        if len(text.strip()) > 0:
+            sppasTRS.__open_annotation(tier, begin, turn_end, text, opened)
+
         for node in turn_root:
             # A node contains a tag and/or a text content
 
             if node.tag == 'Sync':
-                # Update the begin value
-                begin = sppasTRS.make_point(node.attrib['time'])
-
-                # Update the end of the previous annotation
-                # to the current value
-                if prev_ann is not None:
-                    prev_ann.get_location().get_best().set_end(begin)
-
-                # create new annotation covering the rest of the turn.
-                # will eventually be reduced by the rest of the turn content.
-                if len(tiers) == 1:
-                    prev_ann = sppasTRS.__create_annotation(
-                        begin,
-                        turn_end,
-                        "")
-                    tier.add(prev_ann)
-
-            elif node.tag == 'Background':
-                if prev_ann is None:
-                    prev_ann = sppasTRS.__create_annotation(
-                        begin,
-                        turn_end,
-                        node.tail)
-                    tier.add(prev_ann)
-                sppasTRS.__append_background_in_label(node, prev_ann)
-
-            elif node.tag == 'Comment':
-                if prev_ann is None:
-                    prev_ann = sppasTRS.__create_annotation(
-                        begin,
-                        turn_end,
-                        node.tail)
-                    tier.add(prev_ann)
-                sppasTRS.__append_comment_in_label(node, prev_ann)
+                sync = sppasTRS.make_point(node.attrib['time'])
+                if sync.get_midpoint() == turn_end.get_midpoint():
+                    # nothing begins at the end of the turn
+                    pass
+                else:
+                    if sync.get_midpoint() != begin.get_midpoint():
+                        for ann in opened:
+                            ann.get_location().get_best().set_end(sync)
+                        opened = list()
+                        begin = sync
+                    if len(tiers) > 1:
+                        tier = self.find(NO_SPK_TIER)
+                    elif len(opened) == 0:
+                        sppasTRS.__open_annotation(tier, begin, turn_end, "", opened)
 
             elif node.tag == 'Who':
                 # Update the tier to be annotated
                 tier_index = int(node.attrib['nb']) - 1
                 tier = tiers[tier_index]
                 if len(tiers) > 1:
-                    prev_ann = sppasTRS.__create_annotation(
-                        begin,
-                        turn_end,
-                        "")
-                    tier.add(prev_ann)
+                    sppasTRS.__open_annotation(tier, begin, turn_end, "", opened)
+
+            elif node.tag == 'Background':
+                ann = sppasTRS.__get_opened(tier, begin, turn_end, opened)
+                sppasTRS.__append_background_in_label(node, ann)
+
+            elif node.tag == 'Comment':
+                ann = sppasTRS.__get_opened(tier, begin, turn_end, opened)
+                sppasTRS.__append_comment_in_label(node, ann)
 
             elif node.tag == 'Vocal':
                 # never found it in a large amount of transcribed files.
                 pass
 
             elif node.tag == 'Event':
-                if prev_ann is None:
-                    prev_ann = sppasTRS.__create_annotation(
-                        begin,
-                        turn_end,
-                        node.tail)
-                    tier.add(prev_ann)
-                sppasTRS.__append_event_in_label(node, prev_ann)
+                ann = sppasTRS.__get_opened(tier, begin, turn_end, opened)
+                sppasTRS.__append_event_in_label(node, ann)
 
             # ----------
             # PCDATA: handle text directly inside the Turn
-            if node.tail.strip() != "":
-                if prev_ann is None:
-                    prev_ann = sppasTRS.__create_annotation(
-                        begin,
-                        turn_end,
-                        node.tail)
-                    tier.add(prev_ann)
+            text = sppasTRS.__get_text(node.tail)
+            if len(text.strip()) > 0:
+                ann = sppasTRS.__get_opened(tier, begin, turn_end, opened)
+                sppasTRS.__append_text_in_label(ann, text)
 
-                sppasTRS.__append_text_in_label(prev_ann, node.tail)
+    # -----------------------------------------------------------------------
 
-        return
+    @staticmethod
+    def __get_text(text):
+        """Return a text of the XML tree, which is None if there is no one."""
+        if text is None:
+            return ""
+        return text
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __open_annotation(tier, begin, end, text, opened):
+        """Add a new annotation in a tier and in the list of opened ones.
+
+        :param tier: (sppasTier)
+        :param begin: (sppasPoint)
+        :param end: (sppasPoint)
+        :param text: (str)
+        :param opened: (list of sppasAnnotation) Is completed in this method.
+        :return: (sppasAnnotation)
+
+        """
+        ann = sppasTRS.__create_annotation(begin, end, text)
+        tier.add(ann)
+        opened.append(ann)
+        return ann
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_opened(tier, begin, end, opened):
+        """Return the opened annotation of a tier. It is created if missing.
+
+        :param tier: (sppasTier)
+        :param begin: (sppasPoint)
+        :param end: (sppasPoint)
+        :param opened: (list of sppasAnnotation) Is completed in this method.
+        :return: (sppasAnnotation)
+
+        """
+        for ann in opened:
+            if ann.get_parent() is tier:
+                return ann
+        return sppasTRS.__open_annotation(tier, begin, end, "", opened)
 
     # -----------------------------------------------------------------------
     # Private - parse attributes

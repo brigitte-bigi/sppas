@@ -49,6 +49,8 @@ from sppas.src.anndata.aio.subtitle import sppasSubViewer
 from sppas.src.anndata.aio.subtitle import sppasWebVTT
 from sppas.src.anndata.aio.subtitle import sppasLRC
 
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.hierarchy import HierarchyAlignmentError
 from sppas.src.anndata.transcription import sppasTranscription
 from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlabel import sppasLabel
@@ -85,6 +87,80 @@ def create_transcription_with_silence():
         sppasLocation(sppasInterval(sppasPoint(5.), sppasPoint(7.))),
         sppasLabel(sppasTag("dolor sit amet"))))
     return trs
+
+# ---------------------------------------------------------------------------
+
+
+def create_transcription(*annotations):
+    """Return a transcription with one tier.
+
+    :param annotations: (tuple) begin, end, and the text of each label
+    :return: (sppasTranscription)
+
+    """
+    trs = sppasTranscription()
+    tier = trs.create_tier(name="subtitles")
+    for begin, end, *texts in annotations:
+        tier.create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
+            [sppasLabel(sppasTag(text)) for text in texts])
+    return trs
+
+# ---------------------------------------------------------------------------
+
+
+def write_file(extension, trs):
+    """Write a transcription and return the content of the file.
+
+    :param extension: (str) Extension of the file, without the dot
+    :param trs: (sppasTranscription)
+    :return: (str)
+
+    """
+    filename = os.path.join(TEMP, "written." + extension)
+    sppasTrsRW(filename).write(trs)
+    with open(filename, "r", encoding="utf-8", newline="") as fp:
+        return fp.read()
+
+# ---------------------------------------------------------------------------
+
+
+def read_text(extension, text):
+    """Write a text into a file and return the transcription read from it.
+
+    :param extension: (str) Extension of the file, without the dot
+    :param text: (str) Content of the file
+    :return: (sppasTranscription)
+
+    """
+    filename = os.path.join(TEMP, "read." + extension)
+    with open(filename, "w", encoding="utf-8", newline="") as fp:
+        fp.write(text)
+    return sppasTrsRW(filename).read()
+
+# ---------------------------------------------------------------------------
+
+
+def get_texts(tier):
+    """Return the text of the labels of each annotation.
+
+    :param tier: (sppasTier)
+    :return: (list of list of str)
+
+    """
+    return [[label.get_best().get_content() for label in ann.get_labels()] for ann in tier]
+
+# ---------------------------------------------------------------------------
+
+
+def get_begins(tier):
+    """Return the begin time of each annotation.
+
+    :param tier: (sppasTier)
+    :return: (list of float)
+
+    """
+    return [ann.get_lowest_localization().get_midpoint() for ann in tier]
 
 # ---------------------------------------------------------------------------
 
@@ -172,6 +248,29 @@ class TestBaseSubtitle(unittest.TestCase):
         a4 = sppasAnnotation(location)
         self.assertFalse(sppasBaseSubtitles._is_silence(a4))
 
+        # a silence followed by speech, or by nothing
+        a5 = sppasAnnotation(location, [sppasLabel(sppasTag("#")), sppasLabel(sppasTag("Lorem"))])
+        self.assertFalse(sppasBaseSubtitles._is_silence(a5))
+
+        a6 = sppasAnnotation(location, [sppasLabel(sppasTag("#")), sppasLabel(sppasTag(""))])
+        self.assertTrue(sppasBaseSubtitles._is_silence(a6))
+
+    # -----------------------------------------------------------------
+
+    def test_time(self):
+        """Test seconds -> time -> seconds, whatever the number of hours."""
+
+        for seconds, text in ((0., "00:00:00,000"), (1.5, "00:00:01,500"),
+                              (86399.999, "23:59:59,999"), (86400., "24:00:00,000"),
+                              (90001.25, "25:00:01,250"), (360000., "100:00:00,000")):
+            self.assertEqual(text, sppasBaseSubtitles._format_time(seconds))
+            self.assertEqual(seconds, sppasBaseSubtitles._parse_time(text))
+
+        for text in ("", "1", "00:01,000", "-1:00:00,000", "a:00:00,000",
+                     "00:60:00,000", "00:00:60,000", "00:00:01"):
+            with self.assertRaises(ValueError):
+                sppasBaseSubtitles._parse_time(text)
+
 # ---------------------------------------------------------------------
 
 
@@ -218,7 +317,7 @@ class TestSubRip(unittest.TestCase):
         self.assertEqual(sppasSubRip._serialize_metadata(a1), "")
         a1.set_meta("position_pixel_X2", "100")
         a1.set_meta("position_pixel_Y2", "200")
-        self.assertEqual(sppasSubRip._serialize_metadata(a1), "X1:10 Y1:20 X2:100 Y2:200\n")
+        self.assertEqual(sppasSubRip._serialize_metadata(a1), " X1:10 X2:100 Y1:20 Y2:200")
 
     # -----------------------------------------------------------------
 
@@ -236,6 +335,88 @@ class TestSubRip(unittest.TestCase):
         self.assertTrue("1\n00:00:01,000 --> 00:00:03,500\nLorem ipsum\n" in content)
         self.assertTrue("2\n00:00:05,000 --> 00:00:07,000\ndolor sit amet\n" in content)
         self.assertFalse("#" in content)
+
+    # -----------------------------------------------------------------
+
+    def test_position(self):
+        """Test the position on screen, at the end of the timestamps line."""
+
+        text = "1\n00:00:01,000 --> 00:00:02,000 X1:63 X2:223 Y1:43 Y2:58\nLorem\n"
+        trs = read_text("srt", text)
+        self.assertEqual([["Lorem"]], get_texts(trs[0]))
+        self.assertEqual("63", trs[0][0].get_meta("position_pixel_X1"))
+        self.assertEqual("223", trs[0][0].get_meta("position_pixel_X2"))
+        self.assertEqual("43", trs[0][0].get_meta("position_pixel_Y1"))
+        self.assertEqual("58", trs[0][0].get_meta("position_pixel_Y2"))
+        self.assertEqual(text, write_file("srt", trs))
+
+        # something else than a position after the timestamps
+        for end in ("Lorem", "X1:63", "X1:63 Lorem"):
+            with self.assertRaises(ValueError):
+                read_text("srt", "1\n00:00:01,000 --> 00:00:02,000 " + end + "\nLorem\n")
+
+    # -----------------------------------------------------------------
+
+    def test_text_like_position(self):
+        """Test a text in which there are the names of coordinates."""
+
+        for text in ("les points X1 et Y1", "X1:3", "voir X1:3 Y1:4"):
+            trs = read_text("srt", "1\n00:00:01,000 --> 00:00:02,000\n" + text + "\n")
+            self.assertEqual([[text]], get_texts(trs[0]))
+            self.assertFalse(trs[0][0].is_meta_key("position_pixel_X1"))
+
+    # -----------------------------------------------------------------
+
+    def test_font(self):
+        """Test the font tag: removed with its attributes."""
+
+        for tag in ("<font>", '<font color="#ff0000">', '<FONT COLOR="red" SIZE="3">'):
+            trs = read_text("srt", "1\n00:00:01,000 --> 00:00:02,000\n" + tag + "Lorem</font> ipsum\n")
+            self.assertEqual([["Lorem ipsum"]], get_texts(trs[0]))
+
+        trs = read_text("srt", "1\n00:00:01,000 --> 00:00:02,000\n<fontaine>\n")
+        self.assertEqual([["<fontaine>"]], get_texts(trs[0]))
+
+    # -----------------------------------------------------------------
+
+    def test_empty_label(self):
+        """Test an empty label: no blank line inside a subtitle."""
+
+        content = write_file("srt", create_transcription(
+            (1., 2., "Lorem", "", "ipsum"), (2., 3., "", ""), (3., 4., "dolor")))
+        self.assertTrue("Lorem\nipsum\n\n2\n" in content)
+        self.assertEqual([["Lorem", "ipsum"], ["dolor"]], get_texts(read_text("srt", content)[0]))
+
+    # -----------------------------------------------------------------
+
+    def test_hours(self):
+        """Test times of more than 24 hours."""
+
+        content = write_file("srt", create_transcription((90000., 90001.5, "Lorem")))
+        self.assertTrue("25:00:00,000 --> 25:00:01,500\n" in content)
+        self.assertEqual([90000.], get_begins(read_text("srt", content)[0]))
+
+    # -----------------------------------------------------------------
+
+    def test_no_subtitle(self):
+        """Test a file without subtitle."""
+
+        for text in ("", "\n\n", "\ufeff", write_file("srt", create_transcription((1., 2., "#")))):
+            trs = read_text("srt", text)
+            self.assertEqual(1, len(trs))
+            self.assertEqual(0, len(trs[0]))
+
+        # not a SRT file
+        with self.assertRaises(IndexError):
+            read_text("srt", "Lorem ipsum\n")
+
+    # -----------------------------------------------------------------
+
+    def test_silence_then_speech(self):
+        """Test an annotation with a silence followed by speech."""
+
+        content = write_file("srt", create_transcription((1., 2., "#", "Lorem"), (2., 3., "#")))
+        self.assertEqual([["#", "Lorem"]], get_texts(read_text("srt", content)[0]))
 
 # ---------------------------------------------------------------------
 
@@ -270,6 +451,26 @@ class TestWebVTT(unittest.TestCase):
         self.assertTrue("2\n00:00:05.000 --> 00:00:07.000\ndolor sit amet\n" in content)
         self.assertFalse("#" in content)
         self.assertFalse("," in content)
+
+    # -----------------------------------------------------------------
+
+    def test_escape(self):
+        """Test the characters which are forbidden in a cue text."""
+
+        content = write_file("vtt", create_transcription(
+            (1., 2., "AT&T a<b"), (3., 4., "x --> y"), (5., 6., "&lt;")))
+        self.assertTrue("\nAT&amp;T a&lt;b\n" in content)
+        self.assertTrue("\nx --&gt; y\n" in content)
+        self.assertTrue("\n&amp;lt;\n" in content)
+        self.assertEqual(3, content.count("-->"))
+
+    # -----------------------------------------------------------------
+
+    def test_hours_and_silence(self):
+        """Test more than 24 hours, and a silence followed by speech."""
+
+        content = write_file("vtt", create_transcription((90000., 90001.5, "#", "Lorem")))
+        self.assertTrue("25:00:00.000 --> 25:00:01.500\n# Lorem\n" in content)
 
 # ---------------------------------------------------------------------
 
@@ -317,6 +518,61 @@ class TestSubViewer(unittest.TestCase):
 
     # -----------------------------------------------------------------
 
+    def test_header(self):
+        """Test header -> metadata -> header."""
+
+        trs = read_text("sub", "[INFORMATION]\n[TITLE]Lorem\n[AUTHOR]FK\n[PRG]gedit\n[FILEPATH]/extdata\n"
+                               "[DELAY]5\n[END INFORMATION]\n[SUBTITLE]\n\n00:00:01.00,00:00:02.00\nLorem\n")
+        self.assertEqual("gedit", trs.get_meta("prg_editor_name"))
+        self.assertEqual("/extdata", trs.get_meta("file_path"))
+        self.assertEqual("5", trs.get_meta("media_shift_delay"))
+
+        content = write_file("sub", trs)
+        self.assertTrue("\n[PRG]gedit\n[FILEPATH]/extdata\n[DELAY]5\n" in content)
+
+        # no path in the header: the one of the file is not lost
+        trs = read_text("sub", "[INFORMATION]\n[FILEPATH]\n[END INFORMATION]\n\n00:00:01.00,00:00:02.00\nLorem\n")
+        self.assertEqual(TEMP, trs.get_meta("file_path"))
+
+    # -----------------------------------------------------------------
+
+    def test_decimals(self):
+        """Test the times: the precision is the hundredth of a second."""
+
+        content = write_file("sub", create_transcription((1.234, 2.567, "Lorem"), (90000., 90001.5, "ipsum")))
+        self.assertTrue("\n00:00:01.23,00:00:02.57\nLorem\n" in content)
+        self.assertTrue("\n25:00:00.00,25:00:01.50\nipsum\n" in content)
+        self.assertEqual([1.23, 90000.], get_begins(read_text("sub", content)[0]))
+
+        # the times with 3 decimals can still be read
+        trs = read_text("sub", "00:00:01.230,00:00:02.570\nLorem\n")
+        self.assertEqual([1.23], get_begins(trs[0]))
+
+    # -----------------------------------------------------------------
+
+    def test_no_subtitle(self):
+        """Test a file without subtitle."""
+
+        for text in ("", "\n\n", "\ufeff", write_file("sub", create_transcription((1., 2., "#")))):
+            trs = read_text("sub", text)
+            self.assertEqual(1, len(trs))
+            self.assertEqual(0, len(trs[0]))
+
+        # not a SubViewer file
+        for text in ("{0}{25}Lorem\n", "Lorem ipsum\n", "[00:12.00]Lorem\n"):
+            with self.assertRaises(IndexError):
+                read_text("sub", text)
+
+    # -----------------------------------------------------------------
+
+    def test_silence_then_speech(self):
+        """Test an annotation with a silence followed by speech."""
+
+        content = write_file("sub", create_transcription((1., 2., "#", "Lorem"), (2., 3., "#")))
+        self.assertEqual([["#", "Lorem"]], get_texts(read_text("sub", content)[0]))
+
+    # -----------------------------------------------------------------
+
     def test_write(self):
         """Test of writing a SUB file: silences are not written."""
 
@@ -328,8 +584,8 @@ class TestSubViewer(unittest.TestCase):
         with open(output, "r", encoding="utf-8", newline="") as fp:
             content = fp.read()
 
-        self.assertTrue("00:00:01.000,00:00:03.500\nLorem ipsum\n" in content)
-        self.assertTrue("00:00:05.000,00:00:07.000\ndolor sit amet\n" in content)
+        self.assertTrue("00:00:01.00,00:00:03.50\nLorem ipsum\n" in content)
+        self.assertTrue("00:00:05.00,00:00:07.00\ndolor sit amet\n" in content)
         self.assertFalse("#" in content)
 
 # ---------------------------------------------------------------------
@@ -390,3 +646,49 @@ class TestLRC(unittest.TestCase):
         self.assertTrue("[00:12.00]Lorem ipsum dolor sit amet" in content)
         self.assertTrue("[00:17.20]consectetur adipiscing elit" in content)
         self.assertTrue("[00:21.10]<00:21.10>sed <00:21.80>do <00:22.50>eiusmod" in content)
+
+    # -----------------------------------------------------------------
+
+    def test_first_word(self):
+        """Test a line which begins before its first word."""
+
+        trs = read_text("lrc", "[00:00.00] <00:00.04> When <00:00.16> the <00:00.82> truth\n"
+                               "[00:06.47] <00:07.67> And <00:07.94> all\n")
+        self.assertEqual([["When the truth"], ["And all"]], get_texts(trs[0]))
+        self.assertEqual([0.04, 7.67], get_begins(trs[0]))
+        self.assertEqual([0.04, 0.16, 0.82, 7.67, 7.94], get_begins(trs[1]))
+
+        # a word can't begin before its line
+        with self.assertRaises(HierarchyAlignmentError):
+            read_text("lrc", "[00:10.00]<00:08.50>Lorem <00:11.00>ipsum\n")
+
+    # -----------------------------------------------------------------
+
+    def test_repeated_line(self):
+        """Test a line with several timestamps."""
+
+        for tags in ("[00:21.10][00:45.10]", "[00:45.10][00:21.10]"):
+            trs = read_text("lrc", "[00:12.00]Lorem\n" + tags + "refrain\n[00:30.00]ipsum\n")
+            for tier in trs:
+                self.assertEqual([["Lorem"], ["refrain"], ["ipsum"], ["refrain"]], get_texts(tier))
+                self.assertEqual([12., 21.1, 30., 45.1], get_begins(tier))
+
+        content = write_file("lrc", trs)
+        self.assertEqual("[00:12.00]Lorem\n[00:21.10]refrain\n[00:30.00]ipsum\n[00:45.10]refrain\n",
+                         content.replace("<00:12.00>", "").replace("<00:21.10>", "")
+                         .replace("<00:30.00>", "").replace("<00:45.10>", ""))
+
+    # -----------------------------------------------------------------
+
+    def test_silence(self):
+        """Test the silences: they are not lyrics."""
+
+        content = write_file("lrc", create_transcription_with_silence())
+        self.assertEqual("[00:01.00]Lorem ipsum\n[00:05.00]dolor sit amet\n", content)
+
+        content = write_file("lrc", create_transcription((1., 2., "#", "Lorem")))
+        self.assertEqual("[00:01.00]# Lorem\n", content)
+
+        # a silence between two words
+        trs = read_text("lrc", "[00:01.00]<00:01.00>Lorem <00:02.00># <00:03.00>ipsum\n")
+        self.assertEqual("[00:01.00]<00:01.00>Lorem <00:03.00>ipsum\n", write_file("lrc", trs))

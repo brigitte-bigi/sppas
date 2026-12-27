@@ -41,18 +41,24 @@
 
 import unittest
 import os.path
+import shutil
 import xml.etree.cElementTree as ET
 
 from sppas.src.anndata.aio.transcriber import sppasTRS
+from sppas.src.anndata.aio.readwrite import sppasTrsRW
+from sppas.src.anndata.aio.aioutils import serialize_labels
 from sppas.src.anndata.ann.annlocation import sppasPoint
 from sppas.src.anndata.ann.annlabel import sppasTag
 from sppas.src.anndata.ann.annlocation import sppasInterval
 from sppas.src.anndata.ann.annlabel import sppasLabel
 from sppas.src.anndata.ann.annlocation import sppasLocation
+from sppas.src.anndata.transcription import sppasTranscription
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # ---------------------------------------------------------------------------
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+TEMP = sppasFileUtils().set_random()
 
 # ---------------------------------------------------------------------------
 
@@ -374,3 +380,88 @@ class TestTranscriber(unittest.TestCase):
         # No speaker
         spk0 = trs.find('Trans-NoSpeaker')
         self.assertEqual(len(spk0), 26)
+
+# ---------------------------------------------------------------------------
+
+
+class TestTranscriberFiles(unittest.TestCase):
+    """Read the turns of TRS files."""
+
+    def setUp(self):
+        if os.path.exists(TEMP) is False:
+            os.mkdir(TEMP)
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _read(content, extension):
+        """Return the transcription of a file with the given content."""
+        filename = os.path.join(TEMP, "given." + extension)
+        with open(filename, "w", encoding="iso-8859-1", newline="") as fp:
+            fp.write(content)
+        return sppasTrsRW(filename).read()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _content(tier):
+        """Return the list of (begin, end, labels) of a tier."""
+        return [(ann.get_lowest_localization().get_midpoint(),
+                 ann.get_highest_localization().get_midpoint(),
+                 serialize_labels(ann.get_labels(), separator=" ")) for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def _read_turns(self, turns):
+        """Return the content of the tiers of the transcription, by name."""
+        trs = self._read(
+            '<?xml version="1.0" encoding="ISO-8859-1"?>\n<!DOCTYPE Trans SYSTEM "trans-14.dtd">\n'
+            '<Trans audio_filename="x"><Speakers><Speaker id="spk1" name="A"/><Speaker id="spk2" name="B"/></Speakers>'
+            '<Episode><Section type="report" startTime="0" endTime="10">' + turns + '</Section></Episode></Trans>',
+            "trs")
+        return dict((tier.get_name(), self._content(tier)) for tier in trs if tier.get_name().startswith("Trans"))
+
+    # -----------------------------------------------------------------------
+
+    def test_detect_doctype(self):
+        """A TRS file is detected with the 2nd line."""
+        self.assertTrue(sppasTRS.detect(os.path.join(DATA, "sample-demo.trs")))
+
+    # -----------------------------------------------------------------------
+
+    def test_two_speakers(self):
+        """The text of each speaker is in its tier, for all the Sync."""
+        tiers = self._read_turns(
+            '<Turn speaker="spk1 spk2" startTime="0" endTime="10"><Sync time="0"/>\n'
+            '<Event desc="rire" type="noise" extent="instantaneous"/>\n'
+            '<Who nb="1"/>\nun\n<Who nb="2"/>\ndeux\n<Sync time="5"/>\n'
+            '<Who nb="1"/>\ntrois\n<Who nb="2"/>\nquatre\n</Turn>')
+        self.assertEqual([(0., 5., "un"), (5., 10., "trois")], tiers["Trans-spk1"])
+        self.assertEqual([(0., 5., "deux"), (5., 10., "quatre")], tiers["Trans-spk2"])
+
+    # -----------------------------------------------------------------------
+
+    def test_accepted_turns(self):
+        """An undeclared speaker, an Event without Sync, and a Sync at the end of a Turn are read."""
+        tiers = self._read_turns('<Turn speaker="spk9" startTime="0" endTime="10"><Sync time="0"/>un</Turn>')
+        self.assertEqual([(0., 10., "un")], tiers["Trans-spk9"])
+
+        tiers = self._read_turns('<Turn speaker="spk1" startTime="0" endTime="10">'
+                                 '<Event desc="rire" type="noise" extent="instantaneous"/>\nbonjour</Turn>')
+        self.assertEqual(1, len(tiers["Trans-spk1"]))
+        self.assertTrue("bonjour" in tiers["Trans-spk1"][0][2])
+
+        tiers = self._read_turns('<Turn speaker="spk1" startTime="0" endTime="10">'
+                                 '<Sync time="0"/>un<Sync time="10"/></Turn>')
+        self.assertEqual([(0., 10., "un")], tiers["Trans-spk1"])
+
+    # -----------------------------------------------------------------------
+
+    def test_text_is_read_once(self):
+        """The text after a Sync is not repeated if there is no whitespace between the elements."""
+        tiers = self._read_turns('<Turn speaker="spk1" startTime="0" endTime="10">'
+                                 '<Sync time="0"/>bonjour<Sync time="5"/>salut</Turn>')
+        self.assertEqual([(0., 5., "bonjour"), (5., 10., "salut")], tiers["Trans-spk1"])

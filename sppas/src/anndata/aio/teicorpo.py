@@ -62,7 +62,8 @@ Nothing is lost when reading then writing a TEI-Corpo file:
       SPPAS transcription convention, the other event elements are
       enclosed into braces;
     - the identifiers, the target links, the declaration of the tiers,
-      the speakers and the revisions are kept in the metadata.
+      the speakers, the revisions and the notes about the document are
+      kept in the metadata.
 
 """
 
@@ -81,7 +82,7 @@ from ..ann.annlocation import sppasInterval
 from ..ann.annlabel import sppasLabel
 from ..ann.annlabel import sppasTag
 
-from .basetrsio import sppasBaseIO
+from .basexml import sppasBaseXML
 
 # ---------------------------------------------------------------------------
 
@@ -94,7 +95,7 @@ UNALIGNED_ID = "TU"
 # ---------------------------------------------------------------------------
 
 
-class sppasTEICORPO(sppasBaseIO):
+class sppasTEICORPO(sppasBaseXML):
     """SPPAS reader and writer of the TEI-Corpo files.
 
     The reading fills one tier for each "who" of the annotation blocks
@@ -104,6 +105,10 @@ class sppasTEICORPO(sppasBaseIO):
     blocks, and the "target" links.
 
     """
+
+    # Beginning of the key of a metadata, for a note about the document
+    # which has the same type as a previous one.
+    _NOTE_PREFIX = "tei_note_"
 
     @staticmethod
     def detect(filename):
@@ -254,6 +259,11 @@ class sppasTEICORPO(sppasBaseIO):
                                    mime_type=media_root.attrib.get("mimeType", None))
                 self.add_media(media)
 
+        # Notes about the document
+        for note in header.iter(sppasTEICORPO._tei("note")):
+            if note.attrib.get("type", "") == "COMMENTS_DESC":
+                self._parse_comments(note)
+
         # Declaration of the tiers: code, parent, type, timealign
         for note in header.iter(sppasTEICORPO._tei("note")):
             if note.attrib.get("type", "") != "TEMPLATE_DESC":
@@ -294,6 +304,27 @@ class sppasTEICORPO(sppasBaseIO):
                 if item_desc is not None and item_desc.text is not None \
                         and item.text is not None:
                     self.set_meta("tei_revision_" + item_desc.text, item.text)
+
+    # -----------------------------------------------------------------------
+
+    def _parse_comments(self, comments_root):
+        """Parse the notes about the document: they are metadata.
+
+        Several notes can have the same type, but a key of metadata is
+        unique: the ones after the first are "tei_note_<index>_<type>".
+
+        :param comments_root: (ET) The note of type COMMENTS_DESC.
+
+        """
+        known = list()
+        for i, note in enumerate(comments_root.findall(sppasTEICORPO._tei("note"))):
+            key = note.attrib.get("type", "")
+            if len(key) == 0:
+                continue
+            if key in known:
+                key = sppasTEICORPO._NOTE_PREFIX + str(i) + "_" + key
+            known.append(key)
+            self.set_meta(key, note.text)
 
     # -----------------------------------------------------------------------
 
@@ -621,8 +652,10 @@ class sppasTEICORPO(sppasBaseIO):
         distributor = ET.SubElement(publication_stmt, "distributor")
         distributor.text = "tei_corpo"
 
-        # Declaration of the tiers, with their parent
         notes_stmt = ET.SubElement(file_desc, "notesStmt")
+        self._format_comments(notes_stmt)
+
+        # Declaration of the tiers, with their parent
         template = ET.SubElement(notes_stmt, "note")
         template.set("type", "TEMPLATE_DESC")
         for tier in self:
@@ -638,7 +671,7 @@ class sppasTEICORPO(sppasBaseIO):
             if parent.text is None:
                 parent_tier = self.get_hierarchy().get_parent(tier)
                 parent.text = "-" if parent_tier is None else parent_tier.get_name()
-            for key in ("type", "subtype", "lang", "timealign", "graphicref"):
+            for key in ("type", "subtype", "scribe", "cv", "lang", "langref", "graphicref", "timealign"):
                 value = tier.get_meta("tei_" + key, None)
                 if value is not None:
                     note = ET.SubElement(tier_note, "note")
@@ -699,6 +732,28 @@ class sppasTEICORPO(sppasBaseIO):
                 item.text = self.get_meta(key)
                 item_desc = ET.SubElement(item, "desc")
                 item_desc.text = key[len("tei_revision_"):]
+
+    # -----------------------------------------------------------------------
+
+    def _format_comments(self, notes_stmt):
+        """Add the notes about the document: the metadata of self.
+
+        The other metadata with a key starting by "tei_" are already in
+        another element of the header.
+
+        :param notes_stmt: (ET) The notesStmt element.
+
+        """
+        comments = ET.SubElement(notes_stmt, "note")
+        comments.set("type", "COMMENTS_DESC")
+        for key, value in self._get_filled_metadata():
+            if key.startswith(sppasTEICORPO._NOTE_PREFIX) is True:
+                key = key[len(sppasTEICORPO._NOTE_PREFIX):].split("_", 1)[1]
+            elif key.startswith("tei_") is True:
+                continue
+            note = ET.SubElement(comments, "note")
+            note.set("type", key)
+            note.text = value
 
     # -----------------------------------------------------------------------
 
@@ -797,7 +852,7 @@ class sppasTEICORPO(sppasBaseIO):
                 block.set("start", begin_ref)
                 block.set("end", end_ref)
                 block.set("who", who)
-                block.set("xml:id", ann.get_meta("id"))
+                block.set("xml:id", sppasTEICORPO._format_id(ann.get_meta("id")))
                 u_node = ET.SubElement(block, "u")
                 raw = ann.get_meta("tei_u", None)
                 current_text = " ".join(label.get_best().get_content()
@@ -859,7 +914,7 @@ class sppasTEICORPO(sppasBaseIO):
                 span.set("from", begin_ref)
                 span.set("to", end_ref)
                 ann_id = ann.get_meta("id")
-                span.set("xml:id", ann_id)
+                span.set("xml:id", sppasTEICORPO._format_id(ann_id))
                 span.text = ann.serialize_labels(separator=" ", empty="", alt=True)
 
                 sppasTEICORPO._append_targets(u_node_parent=span,
@@ -881,8 +936,8 @@ class sppasTEICORPO(sppasBaseIO):
             target_grp = ET.SubElement(u_node_parent, "spanGrp")
             target_grp.set("type", target_tier_name)
             target_span = ET.SubElement(target_grp, "span")
-            target_span.set("target", "#" + ann_id)
-            target_span.set("xml:id", target_ann.get_meta("id"))
+            target_span.set("target", "#" + sppasTEICORPO._format_id(ann_id))
+            target_span.set("xml:id", sppasTEICORPO._format_id(target_ann.get_meta("id")))
             target_span.text = target_ann.serialize_labels(
                 separator=" ", empty="", alt=True)
 

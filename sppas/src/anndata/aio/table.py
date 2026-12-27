@@ -54,7 +54,10 @@ ONLY writers for ARFF, XRFF and TRA are implemented.
 
 import logging
 import re
+from collections import OrderedDict
 from datetime import datetime
+from xml.sax.saxutils import escape
+from xml.sax.saxutils import quoteattr
 
 from sppas.core.config import sg
 from sppas.core.coreutils import sppasUnicode
@@ -63,6 +66,8 @@ from ..anndataexc import AioNoTiersError
 from ..anndataexc import TagValueError
 from ..anndataexc import AioEmptyTierError
 from ..tier import sppasTier
+from ..hierarchy import sppasHierarchy
+from ..ctrlvocab import sppasCtrlVocab
 from ..ann.annlocation import sppasLocation
 from ..ann.annlocation import sppasInterval
 from ..ann.annlabel import sppasLabel
@@ -375,6 +380,39 @@ class sppasTable(sppasBaseIO):
 
         # Set the controlled vocabularies
         self._create_ctrl_vocab()
+
+    # -----------------------------------------------------------------------
+
+    def _copy_tiers(self):
+        """Replace the tiers to be used by copies, and return the content.
+
+        The tiers are converted to be written, but the ones which are given
+        must not be modified: they have to be restored with _restore_tiers().
+
+        :return: (tuple) tiers, controlled vocabularies and hierarchy
+
+        """
+        content = (self._tiers, self._ctrlvocab, self._hierarchy)
+        self._tiers = list()
+        self._ctrlvocab = list()
+        self._hierarchy = sppasHierarchy()
+        for tier in content[0]:
+            if tier.is_meta_key("table_class") or tier.is_meta_key("table_attribute"):
+                tier = tier.copy()
+                tier.set_parent(self)
+            self._tiers.append(tier)
+
+        return content
+
+    # -----------------------------------------------------------------------
+
+    def _restore_tiers(self, content):
+        """Restore the content which was replaced by _copy_tiers().
+
+        :param content: (tuple) tiers, controlled vocabularies and hierarchy
+
+        """
+        self._tiers, self._ctrlvocab, self._hierarchy = content
 
     # -----------------------------------------------------------------------
 
@@ -783,6 +821,46 @@ class sppasTable(sppasBaseIO):
 
         return instances_data
 
+    # -----------------------------------------------------------------------
+
+    def _fix_instances(self):
+        """Return the data content and the class of all the instances.
+
+        :return: (list) Tuples (list of attributes, tag of the class)
+
+        """
+        return [(self._fix_data_instance(point), class_str)
+                for point, class_str in self._fix_instance_steps()]
+
+    # -----------------------------------------------------------------------
+
+    def _complete_ctrl_vocab(self, instances):
+        """Add the missing values in the vocabularies of the attributes.
+
+        Some values of the instances are not the tag of an annotation: there
+        are several labels, or no annotation at this time.
+
+        :param instances: (list) Tuples (list of attributes, tag of the class)
+
+        """
+        column = 0
+        for tier in self:
+            is_att, is_numeric = sppasTable._tier_is_attribute(tier)
+            if is_att is False:
+                continue
+            if is_numeric is True:
+                column += len(tier.get_ctrl_vocab())
+                continue
+
+            ctrl_vocab = sppasCtrlVocab(tier.get_ctrl_vocab().get_name())
+            for tag in tier.get_ctrl_vocab():
+                ctrl_vocab.add(sppasTag(tag.get_content()))
+            for value in OrderedDict.fromkeys(data[column] for data, class_str in instances):
+                ctrl_vocab.add(sppasTag(value))
+            if len(ctrl_vocab) > len(tier.get_ctrl_vocab()):
+                tier.set_ctrl_vocab(ctrl_vocab)
+            column += 1
+
 # ---------------------------------------------------------------------------
 
 
@@ -850,33 +928,38 @@ class sppasTRA(sppasTable):
         # Check metadata
         self.check_metadata()
 
-        # Check the annotation tags
-        self.validate_annotations()
+        # The given tiers are not modified
+        content = self._copy_tiers()
+        try:
+            # Check the annotation tags
+            self.validate_annotations()
 
-        # Check if the metadata are properly fixed.
-        self.validate()
+            # Check if the metadata are properly fixed.
+            self.validate()
 
-        # OK, the given data are correct.
-        enc = sg.__encoding__
-        if signed is True:
-            enc = 'utf-8-sig'
+            # OK, the given data are correct.
+            enc = sg.__encoding__
+            if signed is True:
+                enc = 'utf-8-sig'
 
-        # OK, we are ready to write
-        anchor = self._get_anchor_tier()
-        with open(filename, 'w', encoding=enc, newline="") as fp:
-            for point, class_str in self._fix_instance_steps():
-                # First: write the reference point
-                fp.write("{:.3f},".format(point.get_midpoint()))
-                fp.write("{:.3f},".format(point.get_radius()))
-                # Second: write the anchor annotation, if an anchor tier was fixed
-                if anchor is not None:
-                    self.__write_anchor(anchor, point, fp)
-                # Then, write all attributes
-                data_instances = self._fix_data_instance(point)
-                for attribute in data_instances:
-                    fp.write('"{}",'.format(attribute))
-                fp.write('"{:s}"\n'.format(str(class_str)))
-            fp.close()
+            # OK, we are ready to write
+            anchor = self._get_anchor_tier()
+            with open(filename, 'w', encoding=enc, newline="") as fp:
+                for point, class_str in self._fix_instance_steps():
+                    # First: write the reference point
+                    fp.write("{:.3f},".format(point.get_midpoint()))
+                    fp.write("{:.3f},".format(point.get_radius()))
+                    # Second: write the anchor annotation, if an anchor tier was fixed
+                    if anchor is not None:
+                        self.__write_anchor(anchor, point, fp)
+                    # Then, write all attributes
+                    data_instances = self._fix_data_instance(point)
+                    for attribute in data_instances:
+                        fp.write('"{}",'.format(attribute))
+                    fp.write('"{:s}"\n'.format(str(class_str)))
+                fp.close()
+        finally:
+            self._restore_tiers(content)
 
     # -----------------------------------------------------------------------
 
@@ -962,23 +1045,30 @@ class sppasARFF(sppasTable):
         # Check metadata
         self.check_metadata()
 
-        # Check the annotation tags.
-        self.validate_annotations()
+        # The given tiers are not modified
+        content = self._copy_tiers()
+        try:
+            # Check the annotation tags.
+            self.validate_annotations()
 
-        # Check if the metadata are properly fixed.
-        self.validate()
-
-        # OK, we are ready to write
-        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
+            # Check if the metadata are properly fixed.
+            self.validate()
 
             # OK, we are ready to write
-            fp.write(sppasARFF._serialize_header())
-            fp.write(self._serialize_metadata())
-            fp.write(self._serialize_relation())
-            fp.write(self._serialize_attributes())
-            self._write_data(fp)
+            instances = self._fix_instances()
+            self._complete_ctrl_vocab(instances)
+            with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
-            fp.close()
+                # OK, we are ready to write
+                fp.write(sppasARFF._serialize_header())
+                fp.write(self._serialize_metadata())
+                fp.write(self._serialize_relation())
+                fp.write(self._serialize_attributes())
+                self._write_data(fp, instances)
+
+                fp.close()
+        finally:
+            self._restore_tiers(content)
 
     # -----------------------------------------------------------------------
     # Private
@@ -1014,9 +1104,30 @@ class sppasARFF(sppasTable):
     def _serialize_relation(self):
         """Serialize the relation of the ARFF file."""
 
-        content = "@RELATION {:s}\n".format(self.get_name())
+        content = "@RELATION {:s}\n".format(sppasARFF._quote(self.get_name()))
         content += "\n"
         return content
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _quote(text):
+        """Return a name or a value, quoted if ARFF requires it.
+
+        The value "?" is not quoted: it is a missing value.
+
+        :param text: (str)
+        :return: (str)
+
+        """
+        quoted = text
+        for char, escaped in (("\\", "\\\\"), ("'", "\\'"), ('"', '\\"'), ("%", "\\%"),
+                              ("\t", "\\t"), ("\n", "\\n"), ("\r", "\\r")):
+            quoted = quoted.replace(char, escaped)
+
+        if quoted != text or len(text) == 0 or re.search(r"[\s,{}]", text) is not None:
+            return "'" + quoted + "'"
+        return text
 
     # -----------------------------------------------------------------------
 
@@ -1030,14 +1141,14 @@ class sppasARFF(sppasTable):
         # Prepare the list of strings to write
         tags = list()
         for tag in tier.get_ctrl_vocab():
-            tags.append(tag.get_content())
+            tags.append(sppasARFF._quote(tag.get_content()))
 
         # Write the name of the attribute serie
-        content = "@ATTRIBUTES "
+        content = "@ATTRIBUTE "
         if is_class is True:
             content += "class "
         else:
-            content += "{:s} ".format(tier.get_name())
+            content += "{:s} ".format(sppasARFF._quote(tier.get_name()))
 
         # Write the attributes
         content += "{"
@@ -1069,13 +1180,13 @@ class sppasARFF(sppasTable):
                     # Do not write an uncertain label in that situation.
                     if tag.get_content() != self._uncertain_annotation_tag:
                         attribute_name = tier.get_name() + "-" + tag.get_content()
-                        content += "@ATTRIBUTES {:s} NUMERIC\n" \
-                                   "".format(attribute_name)
+                        content += "@ATTRIBUTE {:s} NUMERIC\n" \
+                                   "".format(sppasARFF._quote(attribute_name))
             else:
                 # Either a generic "string" or we can explicitly fix the list
                 if len(tier.get_ctrl_vocab()) > self._max_attributes_tags:
-                    content += "@ATTRIBUTES {:s} STRING\n" \
-                               "".format(tier.get_name())
+                    content += "@ATTRIBUTE {:s} STRING\n" \
+                               "".format(sppasARFF._quote(tier.get_name()))
                 else:
                     content += sppasARFF._serialize_attributes_ctrl_vocab(tier)
 
@@ -1088,7 +1199,8 @@ class sppasARFF(sppasTable):
 
     # -----------------------------------------------------------------------
 
-    def _write_data(self, fp):
+    @staticmethod
+    def _write_data(fp, instances):
         """Write the data content of the ARFF file.
         Data are the tags of the annotations or distributions of
         probabilities.
@@ -1102,19 +1214,15 @@ class sppasARFF(sppasTable):
         and any that contain space must be quoted
 
         :param fp: FileDescriptor
+        :param instances: (list) Tuples (list of attributes, tag of the class)
 
         """
         fp.write("@DATA\n")
 
-        for point, class_str in self._fix_instance_steps():
-            line = ""
-            data_instances = self._fix_data_instance(point)
-            for attribute in data_instances:
-                line += attribute
-                line += ","
-            line += str(class_str)
-            line += "\n"
-            fp.write(line)
+        for data, class_str in instances:
+            values = [sppasARFF._quote(value) for value in data]
+            values.append(sppasARFF._quote(str(class_str)))
+            fp.write(",".join(values) + "\n")
 
 # ----------------------------------------------------------------------------
 
@@ -1186,28 +1294,36 @@ class sppasXRFF(sppasTable):
         # Check metadata
         self.check_metadata()
 
-        # Check the annotation tags.
-        self.validate_annotations()
+        # The given tiers are not modified
+        content = self._copy_tiers()
+        try:
+            # Check the annotation tags.
+            self.validate_annotations()
 
-        # Check if the metadata are properly fixed.
-        self.validate()
+            # Check if the metadata are properly fixed.
+            self.validate()
 
-        # OK, we are ready to write
-        with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
+            # OK, we are ready to write
+            instances = self._fix_instances()
+            self._complete_ctrl_vocab(instances)
+            with open(filename, 'w', encoding=sg.__encoding__, newline="", buffering=8096) as fp:
 
-            fp.write('<?xml version="1.0" encoding="utf-8"?>\n')
-            fp.write("\n")
-            fp.write('<dataset name="{:s}" />\n'.format(self.get_name()))
-            fp.write("\n")
-            fp.write('<header>\n')
-            self._write_attributes(fp)
-            fp.write('</header>\n')
-            fp.write('\n')
-            fp.write('<body>\n')
-            self._write_instances(fp)
-            fp.write('</body>\n')
+                fp.write('<?xml version="1.0" encoding="utf-8"?>\n')
+                fp.write("\n")
+                fp.write('<dataset name={:s}>\n'.format(quoteattr(self.get_name())))
+                fp.write("\n")
+                fp.write('<header>\n')
+                self._write_attributes(fp)
+                fp.write('</header>\n')
+                fp.write('\n')
+                fp.write('<body>\n')
+                self._write_instances(fp, instances)
+                fp.write('</body>\n')
+                fp.write('</dataset>\n')
 
-            fp.close()
+                fp.close()
+        finally:
+            self._restore_tiers(content)
 
     # -----------------------------------------------------------------------
     # Private
@@ -1225,11 +1341,11 @@ class sppasXRFF(sppasTable):
         fp.write('        <attribute ')
         if is_class is True:
             fp.write('class="yes" ')
-        fp.write('name="{:s}" type="nominal">\n'.format(tier.get_name()))
+        fp.write('name={:s} type="nominal">\n'.format(quoteattr(tier.get_name())))
         fp.write('            <labels>\n')
         for tag in tier.get_ctrl_vocab():
             fp.write("            <label>{:s}</label>\n"
-                     "".format(tag.get_content()))
+                     "".format(escape(tag.get_content())))
         fp.write('            </labels>\n')
         fp.write('        </attribute>\n')
 
@@ -1258,24 +1374,24 @@ class sppasXRFF(sppasTable):
                     if tag.get_content() != self._uncertain_annotation_tag:
                         attribute_name = \
                             tier.get_name() + "-" + tag.get_content()
-                        fp.write('        <attribute name="{:s}" '
+                        fp.write('        <attribute name={:s} '
                                  'type="numeric" />\n'
-                                 ''.format(attribute_name))
+                                 ''.format(quoteattr(attribute_name)))
             else:
                 # Either a generic "string" or we can explicitly fix the list
                 if len(tier.get_ctrl_vocab()) > self._max_attributes_tags:
-                    fp.write('        <attribute name="{:s}" '
-                             'type="nominal" />\n'
-                             ''.format(tier.get_name()))
+                    fp.write('        <attribute name={:s} '
+                             'type="string" />\n'
+                             ''.format(quoteattr(tier.get_name())))
                 else:
                     # The controlled vocabulary
-                    fp.write('        <attribute name="{:s}" '
-                             'type="nominal">'.format(tier.get_name()))
+                    fp.write('        <attribute name={:s} '
+                             'type="nominal">\n'.format(quoteattr(tier.get_name())))
                     fp.write('            <labels>\n')
                     for tag in tier.get_ctrl_vocab():
                         fp.write("            <label>{:s}"
                                  "</label>\n"
-                                 "".format(tag.get_content()))
+                                 "".format(escape(tag.get_content())))
                     fp.write('            </labels>\n')
                     fp.write('        </attribute>\n')
 
@@ -1286,23 +1402,22 @@ class sppasXRFF(sppasTable):
 
     # -----------------------------------------------------------------------
 
-    def _write_instances(self, fp):
+    @staticmethod
+    def _write_instances(fp, instances):
         """Write the data content of the XRFF file.
         Data are the tags of the annotations or distributions of
         probabilities.
 
         :param fp: FileDescriptor
+        :param instances: (list) Tuples (list of attributes, tag of the class)
 
         """
         fp.write("    <instances>\n")
-        for point, class_str in self._fix_instance_steps():
-            data_instances = self._fix_data_instance(point)
+        for data, class_str in instances:
             fp.write("        <instance>\n")
-            for attribute in data_instances:
-                fp.write("            <value>{!s:s}</value>\n"
-                         "".format(attribute))
-            fp.write("            <value>{!s:s}</value>\n"
-                     "".format(class_str))
+            for value in data:
+                fp.write("            <value>{:s}</value>\n".format(escape(value)))
+            fp.write("            <value>{:s}</value>\n".format(escape(str(class_str))))
             fp.write("        </instance>\n")
 
         fp.write("    </instances>\n")

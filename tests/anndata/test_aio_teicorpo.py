@@ -42,8 +42,13 @@
 import unittest
 import os.path
 import shutil
+import xml.etree.ElementTree as ET
 
 from sppas.src.anndata.aio.teicorpo import sppasTEICORPO
+from sppas.src.anndata.ann.annlabel import sppasLabel
+from sppas.src.anndata.ann.annlabel import sppasTag
+from sppas.src.anndata.ann.annlocation import sppasInterval
+from sppas.src.anndata.ann.annlocation import sppasLocation
 from sppas.src.anndata.ann.annlocation import sppasPoint
 
 from sppas.src.utils.fileutils import sppasFileUtils
@@ -330,3 +335,91 @@ class TestTEICORPO(unittest.TestCase):
                                       "speakers", "media", "revisions")):
                 self.assertEqual(source[i], written[i],
                                  "{:s} differ in {:s}".format(part, name))
+
+    # -----------------------------------------------------------------------
+
+    def test_identifiers(self):
+        """An identifier can't begin with a digit in an XML document."""
+        tei = sppasTEICORPO()
+        tier = tei.create_tier("tier")
+        for i, identifier in enumerate(("1b", "a b", "ok")):
+            ann = tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(float(i)), sppasPoint(i + 1.))),
+                sppasLabel(sppasTag("a")))
+            ann.set_meta("id", identifier)
+        output = os.path.join(TEMP, "identifiers.tei")
+        tei.write(output)
+        blocks = canonical(output)[0]
+        self.assertEqual({"a1b", "a_b", "ok"}, {block[4] for block in blocks})
+
+    # -----------------------------------------------------------------------
+
+    def test_notes_of_a_tier(self):
+        """All the notes which declare a tier are written."""
+        with open(os.path.join(DATA, "sample.TextGrid.tei_corpo.xml"), "r", encoding="utf-8") as fd:
+            text = fd.read()
+        code = '<note type="code">P-Tones</note>'
+        notes = {"scribe": "me", "cv": "tones", "langref": "fra"}
+        self.assertEqual(1, text.count(code))
+        text = text.replace(code, code + "".join(
+            '<note type="{:s}">{:s}</note>'.format(key, notes[key]) for key in notes))
+        source = os.path.join(TEMP, "source.tei")
+        with open(source, "w", encoding="utf-8") as fd:
+            fd.write(text)
+
+        tei = sppasTEICORPO()
+        tei.read(source)
+        output = os.path.join(TEMP, "notes.tei")
+        tei.write(output)
+        copy = sppasTEICORPO()
+        copy.read(output)
+        for key in notes:
+            self.assertEqual(notes[key], copy.find("P-Tones").get_meta("tei_" + key))
+
+    # -----------------------------------------------------------------------
+
+    def test_notes_of_the_document(self):
+        """The notes about the document are read, then written."""
+        comments = '<note type="COMMENTS_DESC"/>'
+        notes = [("birth", "1970"), ("comment", "first"), ("comment", "second"), ("comment", "third")]
+        with open(os.path.join(DATA, "sample.TextGrid.tei_corpo.xml"), "r", encoding="utf-8") as fd:
+            text = fd.read()
+        self.assertEqual(1, text.count(comments))
+        text = text.replace(comments, '<note type="COMMENTS_DESC">' + "".join(
+            '<note type="{:s}">{:s}</note>'.format(*note) for note in notes) + "</note>")
+        source = os.path.join(TEMP, "source.tei")
+        with open(source, "w", encoding="utf-8") as fd:
+            fd.write(text)
+
+        tei = sppasTEICORPO()
+        tei.read(source)
+        self.assertEqual("1970", tei.get_meta("birth"))
+        self.assertEqual("first", tei.get_meta("comment"))
+        output = os.path.join(TEMP, "document.tei")
+        tei.write(output)
+        self.assertEqual(notes, TestTEICORPO.__comments(output))
+
+    # -----------------------------------------------------------------------
+
+    def test_metadata(self):
+        """The metadata of a transcription are notes about the document."""
+        tei = sppasTEICORPO()
+        tei.set_meta("annotator_name", "me")
+        tei.create_tier("tier").create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))), sppasLabel(sppasTag("a")))
+        output = os.path.join(TEMP, "metadata.tei")
+        tei.write(output)
+        self.assertEqual([("annotator_name", "me")], TestTEICORPO.__comments(output))
+        copy = sppasTEICORPO()
+        copy.read(output)
+        self.assertEqual("me", copy.get_meta("annotator_name"))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __comments(filename):
+        """Return the type and the text of the notes about the document."""
+        uri = "{http://www.tei-c.org/ns/1.0}"
+        root = ET.parse(filename).getroot()
+        return [(note.get("type"), note.text) for comments in root.iter(uri + "note")
+                if comments.get("type") == "COMMENTS_DESC" for note in comments.findall(uri + "note")]

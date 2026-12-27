@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -355,8 +355,49 @@ def check_gaps(tier, min_loc=None, max_loc=None):
 # ---------------------------------------------------------------------------
 
 
+def _is_vague_gap(end, begin):
+    """Return True if there is a hole between points which are equal.
+
+    Two points with different midpoints are equal if the difference is not
+    greater than their radius.
+
+    :param end: (sppasPoint) End of an annotation
+    :param begin: (sppasPoint) Begin of the next one
+    :return: (bool)
+
+    """
+    return end.get_midpoint() < begin.get_midpoint() and end == begin
+
+# ---------------------------------------------------------------------------
+
+
+def _check_vague_gaps(tier):
+    """Check if there are holes covered by the radius of the points.
+
+    :param tier: (sppasTier)
+    :return: (bool)
+
+    """
+    highest = None
+    for ann in tier:
+        if highest is not None and _is_vague_gap(highest, ann.get_lowest_localization()):
+            return True
+        end = ann.get_highest_localization()
+        if highest is None or end.get_midpoint() > highest.get_midpoint():
+            highest = end
+
+    return False
+
+# ---------------------------------------------------------------------------
+
+
 def fill_gaps(tier, min_loc=None, max_loc=None):
     """Temporal gaps/holes between annotations are filled.
+
+    If a hole is covered by the radius of the points, no annotation is added:
+    the next annotation begins at the end of the previous one.
+
+    The given tier is not modified. It is returned if there is no hole.
 
     :param tier: (sppasTier) A tier with intervals.
     :param min_loc: (sppasPoint)
@@ -379,7 +420,7 @@ def fill_gaps(tier, min_loc=None, max_loc=None):
         return tier
 
     # There's no reason to do anything if the tier is already without gaps!
-    if check_gaps(tier, min_loc, max_loc) is False:
+    if check_gaps(tier, min_loc, max_loc) is False and _check_vague_gaps(tier) is False:
         return tier
 
     # Right, we have things to do...
@@ -396,23 +437,33 @@ def fill_gaps(tier, min_loc=None, max_loc=None):
         new_tier.add(sppasAnnotation(sppasLocation(interval)))
 
     # There's no reason to go further if the tier is already without gaps!
-    if check_gaps(new_tier, min_loc, max_loc) is False:
+    if check_gaps(new_tier, min_loc, max_loc) is False and _check_vague_gaps(new_tier) is False:
         return new_tier
 
     # Right, we have to check all annotations
     prev = None
+    highest = None
     for a in new_tier:
+        begin = a.get_lowest_localization()
 
-        if prev is not None and prev.get_highest_localization() < a.get_lowest_localization():
-            interval = sppasInterval(prev.get_highest_localization(), a.get_lowest_localization())
+        if prev is not None and prev.get_highest_localization() < begin:
+            interval = sppasInterval(prev.get_highest_localization(), begin)
             annotation = sppasAnnotation(sppasLocation(interval))
             new_tier.add(annotation)
             prev = annotation
-        elif prev is not None and prev.get_highest_localization() < a.get_lowest_localization():
-            a.get_lowest_localization().set(prev.get_highest_localization())
+        elif highest is not None and _is_vague_gap(highest, begin):
+            for localization, score in a.get_location():
+                begin = localization.get_begin()
+                if _is_vague_gap(highest, begin):
+                    localization.set_begin(sppasPoint(highest.get_midpoint(), begin.get_radius()))
             prev = a
         else:
             prev = a
+
+        # The highest end can be the one of a longer annotation before prev
+        end = prev.get_highest_localization()
+        if highest is None or end.get_midpoint() > highest.get_midpoint():
+            highest = end
 
     return new_tier
 
@@ -477,8 +528,9 @@ def merge_overlapping_annotations(tier):
     """Merge overlapping annotations.
 
     The labels of 2 overlapping annotations are appended.
+    The given tier is not modified. It is returned if there is no overlap.
 
-    :param tier: (Tier)
+    :param tier: (sppasTier)
     :returns: (sppasTier)
 
     """
@@ -579,7 +631,7 @@ def merge_overlapping_annotations(tier):
                 prev_loc = prev.get_location().get_best()
                 prev_loc.set_end(a.get_lowest_localization())
                 prev.set_best_localization(prev_loc)
-                new_tier.append(a)
+                new_tier.append(a.copy())
                 new_tier.append(a2)
                 prev = a2
 
@@ -666,7 +718,9 @@ def point2interval(tier, radius=0.001):
         # get the point with the best score for this annotation
         point = ann.get_location().get_best()
         m = point.get_midpoint()
-        r = max(radius, point.get_radius())
+        r = radius
+        if point.get_radius() is not None:
+            r = max(radius, point.get_radius())
 
         # fix begin/end new points. Provide overlaps.
         begin_midpoint = max(m - r, end_midpoint)
@@ -678,7 +732,7 @@ def point2interval(tier, radius=0.001):
         new_ann = sppasAnnotation(sppasLocation(sppasInterval(begin, end)),
                                   [label.copy() for label in ann.get_labels()])
         # new annotation shares original annotation's metadata, except the 'id'
-        for key in new_ann.get_meta_keys():
+        for key in ann.get_meta_keys():
             if key != 'id':
                 new_ann.set_meta(key, ann.get_meta(key))
         new_tier.append(new_ann)

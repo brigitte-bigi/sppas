@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -187,7 +187,15 @@ class sppasLab(sppasBaseHTK):
 
     *************  Only simple transcription is implemented yet.  ***********
 
+    The end time can be missing: it is then the start time of the next label.
+    If both times are missing, the labels are grouped into an annotation,
+    until the next start time. At the end of the file, the duration of such
+    an annotation is 1 second.
+
     """
+
+    # in seconds
+    _LAST_DURATION = 1.
 
     @staticmethod
     def detect(filename):
@@ -211,12 +219,13 @@ class sppasLab(sppasBaseHTK):
         if len(tab) < 2:
             return False
         # First column is the start time: an integer
-        try:
-            int(line[0])
-        except ValueError:
+        if tab[0].isdigit() is False:
             return False
+        # The end time is optional, then the score and the comment are too
+        if len(tab) > 2 and tab[1].isdigit() is False:
+            return sppasBaseIO.is_number(tab[2]) or tab[2].startswith(";")
 
-        return sppasBaseIO.is_number(line[0])
+        return True
 
     # -----------------------------------------------------------------------
 
@@ -242,18 +251,19 @@ class sppasLab(sppasBaseHTK):
         """
         lines = load(filename)
         tier = self.create_tier('Trans-MLF')
+        # the labels without end time, and the begin of their annotation
         text = ""
-        prev_end = sppasBaseHTK.make_point(0)
+        text_begin = sppasBaseHTK.make_point(0)
 
         for line in lines:
             line = line.strip().split()
 
-            has_begin = len(line) > 0 and sppasBaseIO.is_number(line[0])
+            has_begin = len(line) > 1 and sppasBaseIO.is_number(line[0])
             has_end = len(line) > 1 and sppasBaseIO.is_number(line[1])
 
             if has_begin and has_end:
                 if len(text) > 0:
-                    time_interval = sppasInterval(prev_end, sppasBaseHTK.make_point(line[0]))
+                    time_interval = sppasInterval(text_begin, sppasBaseHTK.make_point(line[0]))
                     tier.create_annotation(sppasLocation(time_interval), format_label(text))
 
                 time_interval = sppasInterval(sppasBaseHTK.make_point(line[0]), sppasBaseHTK.make_point(line[1]))
@@ -268,14 +278,27 @@ class sppasLab(sppasBaseHTK):
 
                 tier.create_annotation(sppasLocation(time_interval), text_label)
                 text = ""
-                prev_end = sppasBaseHTK.make_point(line[1])
+                text_begin = sppasBaseHTK.make_point(line[1])
 
             elif has_begin:
-                text = text + "\n" + " ".join(line[1])
+                begin = sppasBaseHTK.make_point(line[0])
+                if begin > text_begin:
+                    if len(text) > 0:
+                        time_interval = sppasInterval(text_begin, begin)
+                        tier.create_annotation(sppasLocation(time_interval), format_label(text))
+                        text = ""
+                    text_begin = begin
+                text = text + "\n" + line[1]
                 # todo: auxiliary labels or comment
 
-            else:
+            elif len(line) > 0:
                 text = text + "\n" + " ".join(line)
+
+        if len(text) > 0:
+            time_interval = sppasInterval(
+                text_begin,
+                sppasPoint(text_begin.get_midpoint() + sppasLab._LAST_DURATION, text_begin.get_radius()))
+            tier.create_annotation(sppasLocation(time_interval), format_label(text))
 
     # -----------------------------------------------------------------------
 

@@ -563,7 +563,9 @@ class TestModelConversion(unittest.TestCase):
         format. C18
 
         """
-        destination = a_writable_format(False, "point_support")
+        # A format which refuses the points: EAF and ANTX, without point_support,
+        # turn them into intervals.
+        destination = ".ctm"
         path = os.path.join(self.root, "points.xra")
         sppasTrsRW(path).write(one_tier(points=True))
 

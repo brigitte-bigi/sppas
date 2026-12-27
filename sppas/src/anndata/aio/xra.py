@@ -452,16 +452,16 @@ class sppasXRA(sppasBaseIO):
 
         disjoint = sppasDisjoint()
         for interval_root in disjoint_root.findall('Interval'):
-            interval = sppasXRA._parse_interval(interval_root)
+            interval, interval_score = sppasXRA._parse_interval(interval_root)
             disjoint.append_interval(interval)
 
         # XRA < 1.3
         if len(disjoint) == 0:
             for interval_root in disjoint_root.findall('TimeInterval'):
-                interval = sppasXRA._parse_interval(interval_root)
+                interval, interval_score = sppasXRA._parse_interval(interval_root)
                 disjoint.append_interval(interval)
             for interval_root in disjoint_root.findall('FrameInterval'):
-                interval = sppasXRA._parse_interval(interval_root)
+                interval, interval_score = sppasXRA._parse_interval(interval_root)
                 disjoint.append_interval(interval)
 
         return disjoint, score
@@ -775,7 +775,7 @@ class sppasXRA(sppasBaseIO):
                 if score is not None:
                     interval_root.set('score', u(str(score)))
 
-            elif localization.IsTimeDisjoint():
+            elif localization.is_disjoint():
                 disjoint_root = ET.SubElement(location_root, 'Disjoint')
                 sppasXRA._format_disjoint(disjoint_root, localization)
                 if score is not None:
