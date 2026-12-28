@@ -36,7 +36,8 @@
  *  This controller ensures that only the active slide exposes focusable
  *  elements to keyboard navigation. It sets tabindex=0 for elements in the
  *  active slide and tabindex=-1 for all other slides, while ignoring disabled
- *  elements.
+ *  elements. A slide which is no longer the active one gives the focus up: Enter
+ *  would otherwise press a button which is not seen.
  */
 export default class SlidesFocusController {
     /**
@@ -92,6 +93,10 @@ export default class SlidesFocusController {
             const isActive = slide === activeSlide;
             const tabIndexValue = isActive === true ? 0 : -1;
             this._setTabIndexForSlide(slide, tabIndexValue);
+
+            if (isActive === false && slide.contains(document.activeElement) === true) {
+                document.activeElement.blur();
+            }
         });
     }
 

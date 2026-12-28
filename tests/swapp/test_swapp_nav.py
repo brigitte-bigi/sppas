@@ -67,8 +67,11 @@ from sppas.ui.swapp.pages.trace_maker import swappTraceResponseRecipe
 
 # ---------------------------------------------------------------------------
 
-# What changes the look of the page, first in every nav.
-APPEARANCE = ["pin-menu", "btn-css-theme", "btn-contrast", "btn-color"]
+# The pin of the menu and what opens the submenu of the appearance, first in every nav.
+APPEARANCE = ["pin-menu", "btn-appearance"]
+
+# What changes the look of the page, in the submenu.
+SUBMENU = ["btn-css-theme", "btn-contrast", "btn-enhanced", "btn-dark", "btn-motionless"]
 
 # The items every view has, second in every nav, in this order.
 COMMON = ["link-home_button", "link-trace_button", HELP_BUTTON_ID]
@@ -87,17 +90,24 @@ class swappNavReader(HTMLParser):
         """
         super(swappNavReader, self).__init__(convert_charrefs=True)
         self.sections = list()
+        self.submenu = list()
         self.items = dict()
         self.forms_in_sections = 0
         self.__in_nav = False
         self.__in_section = False
+        self.__in_submenu = False
         self.feed(page)
         self.close()
 
     def handle_starttag(self, tag, attrs):
         _attributes = dict(attrs)
-        if tag == "nav":
+        if self.__in_submenu is True:
+            if tag in ("a", "button"):
+                self.submenu.append(_attributes["id"])
+        elif tag == "nav":
             self.__in_nav = True
+        elif self.__in_nav is True and tag == "aside":
+            self.__in_submenu = True
         elif self.__in_nav is True and tag == "section":
             self.sections.append(list())
             self.__in_section = True
@@ -108,7 +118,9 @@ class swappNavReader(HTMLParser):
             self.items[_attributes["id"]] = (tag, _attributes)
 
     def handle_endtag(self, tag):
-        if tag == "nav":
+        if tag == "aside":
+            self.__in_submenu = False
+        elif tag == "nav" and self.__in_submenu is False:
             self.__in_nav = False
         elif tag == "section":
             self.__in_section = False
@@ -138,6 +150,7 @@ class TestNav(unittest.TestCase):
                 if own is not None:
                     sections.append(own)
                 self.assertEqual(sections, nav.sections)
+                self.assertEqual(SUBMENU, nav.submenu)
                 # A form holds no place among the items.
                 self.assertEqual(0, nav.forms_in_sections)
                 tag, attributes = nav.items[HELP_BUTTON_ID]
@@ -170,6 +183,7 @@ class TestNav(unittest.TestCase):
                 if own is not None:
                     sections.append(own)
                 self.assertEqual(sections, nav.sections)
+                self.assertEqual(SUBMENU, nav.submenu)
                 tag, attributes = nav.items[HELP_BUTTON_ID]
                 self.assertEqual("a", tag)
                 self.assertEqual("true", attributes["aria-disabled"])

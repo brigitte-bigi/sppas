@@ -135,11 +135,11 @@ class swappComparePanel(TagNode):
         :param properties: (list of str) Identifiers of the properties
 
         """
-        _panel = TagNode(dialog.identifier, None, "div", attributes={"class": "flex-panel"})
+        _panel = TagNode(dialog.identifier, None, "div", attributes={"class": "wrap-panel"})
         dialog.append_child(_panel)
 
         _details = TagNode(_panel.identifier, ID_COMPARE_COLUMNS, "details",
-                           attributes={"id": ID_COMPARE_COLUMNS, "class": "flex-item width_30"})
+                           attributes={"id": ID_COMPARE_COLUMNS, "class": "wrap-item width_30"})
         _panel.append_child(_details)
         _summary = TagNode(_details.identifier, None, "summary", attributes={"class": "summary-choice"})
         _details.append_child(_summary)
@@ -166,7 +166,7 @@ class swappComparePanel(TagNode):
                                       attributes={"for": _id, "id": _id + "_l"}))
 
         _panel.append_child(HTMLNode(_panel.identifier, None, "button", value=MSG_APPLY,
-                                     attributes={"type": "button", "class": "flex-item", "id": ID_COMPARE_APPLY}))
+                                     attributes={"type": "button", "class": "wrap-item", "id": ID_COMPARE_APPLY}))
 
     # -----------------------------------------------------------------------
 

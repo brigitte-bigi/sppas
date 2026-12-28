@@ -42,7 +42,7 @@ This banner notice must not be removed.
        the column follows the button, instead of clipping the word. */
     min-width: max-content;
     height: 100%;
-    min-height: 1.5rem;
+    min-height: max(var(--target-min-size), calc(1.5 * var(--font-size)));
     font-weight: var(--font-weight-bold);
     /* The head of a column carries the ground, and what sorts it is written on
        that ground: a command's own pair would put its ink on the head's paper. */
@@ -54,8 +54,8 @@ This banner notice must not be removed.
 .sortatable::after {
     content: '';
     display: inline-block;
-    width: 0.8rem;
-    height: 0.6rem;
+    width: calc(0.8 * var(--font-size));
+    height: calc(0.6 * var(--font-size));
     margin-left: calc(1.25 * var(--typography-spacing-horizontal));
     vertical-align: middle;
     border-style: solid;
@@ -64,19 +64,19 @@ This banner notice must not be removed.
 
 /* No sorted: a square */
 .sortatable:not(.sort-asc):not(.sort-desc)::after {
-    width: 0.8rem;
+    width: calc(0.8 * var(--font-size));
     height: 0;
-    border-top: 0.1rem solid currentColor;
+    border-top: calc(0.1 * var(--font-size)) solid currentColor;
 }
 
 /* Sorted: an arrow */
 .sort-asc::after {
-    border-width: 0 0.4rem 0.4rem 0.4rem;
+    border-width: 0 calc(0.4 * var(--font-size)) calc(0.4 * var(--font-size)) calc(0.4 * var(--font-size));
     border-color: transparent transparent currentColor transparent;
 }
 
 .sort-desc::after {
-    border-width: 0.4rem 0.4rem 0 0.4rem;
+    border-width: calc(0.4 * var(--font-size)) calc(0.4 * var(--font-size)) 0 calc(0.4 * var(--font-size));
     border-color: currentColor transparent transparent transparent;
 }
 

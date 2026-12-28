@@ -69,6 +69,13 @@
         <li><code>IconManager</code>, which never raises</li>
     </ul>
 
+    <p>Of the accessibility:</p>
+
+    <ul>
+        <li>The enhanced mode, the motionless mode and the letterless mode, with <code>AccessibilityManager</code> and <code>AccessibilityNav</code></li>
+        <li>The way to the commands of the slides: the button, the two bars, the pointer, the focus and the finger</li>
+    </ul>
+
 </main>
 
 <!-- UnitTest is a plain class, loaded before anything uses it. -->
@@ -134,6 +141,9 @@
     await import('./bibbookTest.js');
     await import('./sortatableTest.js');
     await import('./cssminTest.js');
+    await import('./sizesTest.js');
+    await import('./fielderrorTest.js');
+    await import('./loaderTest.js');
     await import('./keyboardTest.js');
 </script>
 
@@ -199,6 +209,34 @@
     await import('./icon_placerTest.js');
     await import('./icon_registerTest.js');
     await import('./icon_managerTest.js');
+</script>
+
+<script type="module">
+    import { AccessibilityManager } from '../accessibility.js';
+    import { AccessibilityNav } from '../accessibility_nav.js';
+    import { MenuManager } from '../menu.js';
+    import { KeyboardController } from '../keyboard.js';
+    import SlidesAssembler from '../extras/slides/slides_assembler.js';
+    import HelpDialog from '../extras/slides/help_dialog.js';
+    import SlidesPointerController from '../extras/slides/pointer.js';
+    import SlidesFocusController from '../extras/slides/focus.js';
+    import TouchController from '../extras/slides/touch_controller.js';
+
+    window.AccessibilityManager = AccessibilityManager;
+    window.AccessibilityNav = AccessibilityNav;
+    window.MenuManager = MenuManager;
+    window.KeyboardController = KeyboardController;
+    window.SlidesAssembler = SlidesAssembler;
+    window.HelpDialog = HelpDialog;
+    window.SlidesPointerController = SlidesPointerController;
+    window.SlidesFocusController = SlidesFocusController;
+    window.TouchController = TouchController;
+
+    await import('./enhancedTest.js');
+    await import('./motionlessTest.js');
+    await import('./letterlessTest.js');
+    await import('./commandsTest.js');
+    await import('./menuTest.js');
 </script>
 
 </body>

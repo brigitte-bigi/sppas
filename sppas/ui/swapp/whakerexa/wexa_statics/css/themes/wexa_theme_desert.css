@@ -88,13 +88,13 @@
     --border-color-alt: rgb(246, 238, 230);
 
     /* [override] Primary accent — burnt ochre */
-    --a-color:                rgb(162, 104, 48);
-    --li-color:               rgb(189, 128, 66);
+    --a-color:                rgb(151, 97, 45);
+    --li-color:               rgb(146, 99, 51);
     --buttons-bg-color:       rgb(160, 106, 52);
     --buttons-bg-color-hover: rgb(129, 83, 37);
     --buttons-fg-color:       rgb(255, 255, 255);
 
-    --header-bg-color: linear-gradient(135deg, rgb(88, 52, 16) 0%, rgb(136, 87, 38) 55%, rgb(165, 112, 60) 100%);
+    --header-bg-color: linear-gradient(135deg, rgb(88, 52, 16) 0%, rgb(136, 87, 38) 55%, rgb(158, 108, 58) 100%);
     --nav-bg-color:    rgb(88, 52, 16);
     --footer-bg-color: rgb(253, 246, 238);
     --header-fg-color: rgb(255, 255, 255);
@@ -106,9 +106,9 @@
     --h3-color: rgb(100, 72, 43);
     --h4-color: rgb(100, 72, 43);
     --h5-color: rgb(123, 92, 60);
-    --h6-color: rgb(142, 110, 77);
+    --h6-color: rgb(133, 103, 72);
 
-    --blockquote-footer-color: rgb(163, 133, 103);
+    --blockquote-footer-color: rgb(128, 105, 81);
 
     --table-cell-bg-color:          rgb(254, 252, 251);
     --table-row-stripped-bg-color:  rgb(254, 250, 246);
@@ -126,7 +126,14 @@
     --code-bg-color:      rgba(240, 220, 180, 0.45);
 
     --progress-bg-color: rgb(243, 229, 215);
-    --progress-fg-color: rgb(189, 125, 61);
+    --progress-fg-color: rgb(141, 94, 46);
+
+    /* The sliders of a switch have the colors of a state, and their text the
+       one which is read on these colors. */
+    --switch-fg-color: var(--dialog-icon-color);
+    --switch-bg-color: var(--inputs-bg-color);
+    --switch-slider-off-color: var(--error-color);
+    --switch-slider-on-color: var(--success-color);
 
     --shadow-color: rgba(189, 125, 61, 0.14);
 
@@ -172,9 +179,9 @@
         /* A link is read, so it is written light: this sand holds 12.5:1 on
            the brown of the ground, where a text asks for 4.5. */
         --a-color:          rgb(232, 211, 148);
-        /* The terracotta of the accents, lightened until it is seen: it holds
-           4.95:1 on the ground, where a mark asks for 3:1. */
-        --li-color:         rgb(169, 121, 101);
+        /* The terracotta of the accents, lightened until it is read: it is the
+           color of the number of an item, and holds 4.5:1 on every background. */
+        --li-color:         rgb(178, 135, 117);
         --buttons-bg-color:       rgb(81, 45, 9);
         --buttons-bg-color-hover: rgb(85, 47, 9);
         --buttons-fg-color:       rgb(249, 248, 244);
@@ -221,11 +228,60 @@
         --progress-bg-color: rgb(240, 227, 197);
         --progress-fg-color: rgb(125, 83, 65);
 
+        /* The sliders of a switch have the colors of a state, and their text the
+           one which is read on these colors. */
+        --switch-fg-color: var(--dialog-icon-color);
+        --switch-bg-color: var(--inputs-bg-color);
+        --switch-slider-off-color: var(--error-color);
+        --switch-slider-on-color: var(--success-color);
+
     --shadow-color: rgba(125, 83, 65, 0.28);
 
 }
 
 
+
+/* ======================================================================
+   Enhanced mode -- the colors which do not reach a ratio of 7 for a text
+   (WCAG 1.4.6), or of 3 for a line (WCAG 1.4.11)
+   ====================================================================== */
+
+:root.enhanced:not(.dark) {
+    --nav-bg-color: rgb(74, 44, 14);
+    --nav-fg-color: rgb(255, 255, 255);
+    --border-color: rgb(182, 124, 67);
+    --border-color-alt: rgb(183, 124, 66);
+    --outline-color: rgb(233, 85, 76);
+    --header-bg-color: linear-gradient(135deg, rgb(88, 52, 16) 0%, rgb(123, 78, 34) 55%, rgb(118, 80, 43) 100%);
+    --buttons-bg-color: rgb(120, 80, 39);
+    --buttons-bg-color-hover: rgb(91, 58, 26);
+    --progress-fg-color: rgb(102, 67, 33);
+    --h5-color: rgb(100, 75, 49);
+    --h6-color: rgb(97, 75, 53);
+    --a-color: rgb(110, 71, 33);
+    --li-color: rgb(107, 72, 37);
+    --blockquote-footer-color: rgb(95, 76, 58);
+}
+
+:root.enhanced.dark,
+:root.enhanced .dark {
+    --nav-fg-color: rgb(249, 247, 242);
+    --border-color-alt: rgb(137, 112, 87);
+    --footer-bg-color: linear-gradient(to bottom,
+            var(--bg-color) 0%,
+            rgb(69, 37, 6) 30%,
+            rgb(66, 33, 19) 50%,
+            rgb(96, 66, 54) 70%,
+            rgb(114, 75, 59) 100%);
+    --progress-fg-color: rgb(98, 65, 51);
+    --li-color: rgb(205, 176, 165);
+    --blockquote-footer-color: rgb(198, 178, 170);
+    /* The text of a switch is light: its slider is dark, and its track light. */
+    --switch-fg-color: rgb(255, 255, 255);
+    --switch-bg-color: rgb(225, 210, 190);
+    --switch-slider-off-color: rgb(146, 26, 26);
+    --switch-slider-on-color: rgb(28, 85, 28);
+}
 
 /* =========================================================================
    Decoration overrides -- inside @layer theme
@@ -392,10 +448,12 @@
 
     /* ── Switch: compact toggle ──────────────────────────────────────────── */
 
+    /* The width keeps the proportion of the switch when its height is the
+       minimum of a target. */
     .switch,
     label.switch {
-        --switch-width:  calc(2.625 * var(--font-size));
-        --switch-height: calc(1.375 * var(--font-size));
+        --switch-width:  max(calc(var(--target-min-size) * 2.625 / 1.375), calc(2.625 * var(--font-size)));
+        --switch-height: max(var(--target-min-size), calc(1.375 * var(--font-size)));
     }
 
     /* ── What a frame no longer draws ───────────────────────────────────── */

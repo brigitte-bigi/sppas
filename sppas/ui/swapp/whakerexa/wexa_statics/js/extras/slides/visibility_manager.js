@@ -102,6 +102,30 @@ export default class SlidesVisibilityManager {
     }
 
     /**
+     * Tell whether at least one of the named elements is shown.
+     *
+     * @param {string[]} names
+     * @returns {boolean}
+     */
+    isOneVisible(names) {
+        return names.some(name => this.isVisible(name));
+    }
+
+    /**
+     * Hide the named elements when one of them is shown, and show them all otherwise.
+     *
+     * @param {string[]} names
+     * @returns {void}
+     */
+    toggleTogether(names) {
+        if (this.isOneVisible(names) === true) {
+            names.forEach(name => this.hide(name));
+        } else {
+            names.forEach(name => this.show(name));
+        }
+    }
+
+    /**
      * @returns {void}
      */
     showAll() {

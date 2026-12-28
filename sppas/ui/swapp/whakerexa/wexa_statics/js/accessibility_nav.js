@@ -2,7 +2,8 @@
  * :filename: statics.js.accessibility_nav.js
  * :author: Brigitte Bigi
  * :contact: contact@sppas.org
- * :summary: The bar that switches the theme, the contrast and the color mode.
+ * :summary: The bar that switches the theme, the contrast, the enhanced colors, the dark mode
+ * and the motionless mode.
  *
  *  -------------------------------------------------------------------------
  *
@@ -42,25 +43,30 @@ import { icons } from './customize/icons.js';
  * @type {Object}
  */
 export const NAV_WORDING = {
-    theme: { label: 'Switch theme', title: 'Switch theme' },
+    theme: { label: 'Next theme', title: 'Next theme' },
     contrast: { label: 'Switch contrast', title: 'Switch contrast' },
-    color: { label: 'Switch light and dark', title: 'Switch light and dark' }
+    enhanced: { label: 'Switch enhanced colors', title: 'Switch enhanced colors' },
+    dark: { label: 'Switch dark', title: 'Switch dark' },
+    motionless: { label: 'Reduce motion', title: 'Reduce motion' },
+    letterless: { label: 'Turn off the letter shortcuts', title: 'Turn off the letter shortcuts' }
 };
 
 /**
  * The bar a document shows to whoever reads it, and what it switches.
  *
- * It holds three buttons and nothing else: the theme, the contrast and the
- * color mode. A document says which of the three it offers — a document with
+ * It holds three buttons and nothing else: the theme, the dark mode and
+ * the contrast. A document says which of the three it offers — a document with
  * one theme has nothing to switch, and says so — and the bar is built with
- * those alone.
+ * those alone. Three others, for the enhanced colors, the motionless mode and
+ * the letterless one, are added to a document which asks for them. The order
+ * is always the same: theme, dark, enhanced, motionless, contrast, letterless.
  *
  * It belongs here and not to a presentation: what it commands is the
  * accessibility of a document, whatever the shape that document takes. A
  * presentation asks for it, a poster asks for it, a page asks for it.
  *
  * @example
- * const nav = new AccessibilityNav({ theme: true, contrast: true, color: true });
+ * const nav = new AccessibilityNav({ theme: true, contrast: true, dark: true });
  * document.body.appendChild(await nav.build());
  */
 export class AccessibilityNav {
@@ -70,16 +76,27 @@ export class AccessibilityNav {
 
     /**
      * @param {Object} [shown] - Which buttons the bar holds. Each one is on
-     *                           unless it is said to be off.
+     *                           unless it is said to be off, except enhanced,
+     *                           motionless and letterless.
      * @param {boolean} [shown.theme] - The button that cycles the themes.
      * @param {boolean} [shown.contrast] - The one that switches the contrast.
-     * @param {boolean} [shown.color] - The one that switches light and dark.
+     * @param {boolean} [shown.enhanced] - The one that switches the enhanced
+     *                           colors. It is off unless it is said to be on.
+     * @param {boolean} [shown.dark] - The one that switches light and dark.
+     * @param {boolean} [shown.motionless] - The one that stops what moves.
+     *                           It is off unless it is said to be on.
+     * @param {boolean} [shown.letterless] - The one that turns off the shortcuts
+     *                           made of one letter or one sign. It is off
+     *                           unless it is said to be on.
      */
     constructor(shown = {}) {
         this.#shown = {
             theme: shown.theme !== false,
             contrast: shown.contrast !== false,
-            color: shown.color !== false
+            enhanced: shown.enhanced === true,
+            dark: shown.dark !== false,
+            motionless: shown.motionless === true,
+            letterless: shown.letterless === true
         };
     }
 
@@ -93,8 +110,8 @@ export class AccessibilityNav {
      * @param {string} [options.className] - The classes it carries.
      * @param {string} [options.label] - What it is called for a screen reader.
      * @param {Object} [options.wording] - What each button is called: an entry
-     *                 'theme', 'contrast' or 'color', each one taking a label
-     *                 and a title. What is left out keeps NAV_WORDING.
+     *                 'theme', 'contrast', 'enhanced', 'dark', 'motionless' or 'letterless',
+     *                 each one taking a label and a title. What is left out keeps NAV_WORDING.
      * @returns {Promise<HTMLElement>} The nav, to be added where it belongs.
      */
     async build(options = {}) {
@@ -119,20 +136,44 @@ export class AccessibilityNav {
                 { title: wording.title }));
         }
 
+        if (this.#shown.dark === true) {
+            const wording = this.#wordingOf(options, 'dark');
+            nav.appendChild(await this.#button(
+                'btn-dark', 'menuitem accessibility', 'dark', wording.label,
+                () => this.#accessibility('switchDarkScheme'),
+                { ariaPressed: this.#pressed('activatedDarkMode'), title: wording.title }));
+        }
+
+        if (this.#shown.enhanced === true) {
+            const wording = this.#wordingOf(options, 'enhanced');
+            nav.appendChild(await this.#button(
+                'btn-enhanced', 'menuitem accessibility', 'enhanced', wording.label,
+                () => this.#accessibility('switchEnhancedScheme'),
+                { ariaPressed: this.#pressed('activatedEnhancedMode'), title: wording.title }));
+        }
+
+        if (this.#shown.motionless === true) {
+            const wording = this.#wordingOf(options, 'motionless');
+            nav.appendChild(await this.#button(
+                'btn-motionless', 'menuitem accessibility', 'motionless', wording.label,
+                () => this.#accessibility('switchMotionlessScheme'),
+                { ariaPressed: this.#pressed('activatedMotionlessMode'), title: wording.title }));
+        }
+
         if (this.#shown.contrast === true) {
             const wording = this.#wordingOf(options, 'contrast');
             nav.appendChild(await this.#button(
                 'btn-contrast', 'menuitem accessibility', 'contrast', wording.label,
                 () => this.#accessibility('switchContrastScheme'),
-                { ariaPressed: 'false', title: wording.title }));
+                { ariaPressed: this.#pressed('activatedContrastMode'), title: wording.title }));
         }
 
-        if (this.#shown.color === true) {
-            const wording = this.#wordingOf(options, 'color');
+        if (this.#shown.letterless === true) {
+            const wording = this.#wordingOf(options, 'letterless');
             nav.appendChild(await this.#button(
-                'btn-color', 'menuitem accessibility', 'color', wording.label,
-                () => this.#accessibility('switchColorScheme'),
-                { ariaPressed: 'false', title: wording.title }));
+                'btn-letterless', 'menuitem accessibility', 'letterless', wording.label,
+                () => this.#accessibility('switchLetterlessScheme'),
+                { ariaPressed: this.#pressed('activatedLetterlessMode'), title: wording.title }));
         }
 
         return nav;
@@ -147,11 +188,11 @@ export class AccessibilityNav {
      *
      * What the document gives is taken, what it leaves out keeps the wording
      * the bar proposes: a page names the buttons in its own language without
-     * having to name all three.
+     * having to name all of them.
      *
      * @private
      * @param {Object} options - What build() was given.
-     * @param {string} which - 'theme', 'contrast' or 'color'.
+     * @param {string} which - 'theme', 'contrast', 'enhanced', 'dark', 'motionless' or 'letterless'.
      * @returns {Object} The label and the title to write.
      */
     #wordingOf(options, which) {
@@ -203,7 +244,28 @@ export class AccessibilityNav {
     // -----------------------------------------------------------------------
 
     /**
-     * Ask the accessibility manager for one of its two switches.
+     * Give the state of the button of a mode: a mode may be on already when
+     * the bar is built.
+     *
+     * @private
+     * @param {string} which - The name of the getter of the mode.
+     * @returns {string} 'true' or 'false'.
+     */
+    #pressed(which) {
+        const manager = window.Wexa !== undefined && window.Wexa !== null
+            ? window.Wexa.accessibility
+            : null;
+
+        if (manager === null || manager === undefined) {
+            return 'false';
+        }
+        return String(manager[which] !== undefined && manager[which] !== '');
+    }
+
+    // -----------------------------------------------------------------------
+
+    /**
+     * Ask the accessibility manager for one of its switches.
      *
      * @private
      * @param {string} what - The name of the switch.

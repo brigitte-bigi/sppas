@@ -319,3 +319,60 @@ Version 3.0 introduces architectural changes in CSS and JavaScript. Previous CSS
 - CSS: a list in a nav has no marker and no indent.
 - CSS: all dimensions are properly proportional to their definition (padding with font size, etc.)
 - CSS: Added a new theme "desert"
+
+
+## Version 4.3
+
+- Accessibility: New mode `enhanced`, which increases the contrast of the colors, in light and in dark. 
+  The slides have its button. See `docs/enhanced.html`.
+- Accessibility: New mode `motionless`, which stops what moves. Its button is "Reduce motion", and the slides
+  have it. See `docs/motionless.html`.
+- Accessibility: New mode `letterless`, which turns off the shortcuts made of one letter or one sign. The slides
+  have its button. See `docs/accessibility.html`.
+- Bug fixed: A key pressed with Ctrl, Cmd or Alt is no longer answered by `KeyboardController`. In the slides, 
+  Cmd+F searches in the page and no longer switches the fullscreen.
+- Accessibility: The slides have a menu button, at the top left. It opens and closes the bar of the modes and the 
+  navigation bar, which only a letter opened. In fullscreen, it appears when the pointer moves.
+- Accessibility: The navigation bar of the slides has a help button. The help lists only the keys which are answered.
+- Accessibility: `KeyboardController` answers the arrows, Home, End, Page Up, Page Down and Escape when the focus is 
+  on a button, unless it is in a dialog or in a menu.
+- Bug fixed: On a touch screen, a button of the slides answers the finger.
+- Bug fixed: A message dialog taller than the window scrolls, instead of being cut.
+- Bug fixed: The help of the slides has the size of the text of a page, instead of the size of a slide.
+- Accessibility: The mode `contrast` no longer stops the animations, which is what `motionless` does, and no 
+  longer changes the color of the links, which is what `enhanced` does.
+- Accessibility: The Escape key closes the open submenu, and the focus goes back to the button which opened it.
+- Accessibility: The buttons of the modes tell their state as soon as the page is opened.
+- Accessibility: The space after a paragraph is 2 times the size of the text in contrast mode, with the 
+  new variable `--paragraph-spacing`.
+- Accessibility: A line of text has no more than 80 characters in contrast mode.
+- Accessibility: The checkboxes, the radio buttons, the switches, the thumb of a range and the class
+  `text-reveal-button` are at least 24 by 24 pixels.
+- Accessibility: In contrast mode, what is clicked is at least 44 pixels high: buttons, menu items, fields, `summary`,
+  switches, thumb of a range, checkboxes and radio buttons with their label. The new variable `--target-min-size`
+  says this minimum: 24 pixels, and 44 in contrast mode.
+- Accessibility: A menu fixed at the top or at the bottom no longer hides the element which has the focus. The page
+  keeps the whole height of the bottom one.
+- Accessibility: The texts have a ratio of at least 4.5:1 with the four themes, in light and in dark.
+- CSS: `mark` has its colors in dark mode.
+- CSS: New class `field-error`, for the message of a field in error. See `docs/inputs.html`.
+- Icons: New `enhanced`, `histogram`, `letterless`, `motionless`, `textformat` and `venn`. New drawing of `contrast`.
+- Documentation: The WCAG 2.2 criteria Whakerexa answers, and what is left to the author of a page. 
+  See `docs/accessibility.html`.
+- Breaking change. The items of a `.flex-panel` stay on one line. Use a `.wrap-panel` if they have to go to the 
+  next line.
+- Breaking change. `.width_10`, `.width_20` and `.width_30` declare `width`, no longer `min-width`, as the other 
+  classes of width do: an element no longer grows with its content.
+- Breaking change. The mode which switches light and dark is named `dark`, no longer `color`.
+
+| What changed | Old | New |
+|---|---|---|
+| Button | `btn-color` | `btn-dark` |
+| Method | `switchColorScheme()` | `switchDarkScheme()` |
+| Getter | `activatedColorMode` | `activatedDarkMode` |
+| Constants | `COLOR_MODE`, `COLOR_PARAMETER_NAME` | `DARK_MODE`, `DARK_PARAMETER_NAME` |
+| URL parameter | `wexa_color` | `wexa_dark` |
+| Event sent to the server | `accessibility_color` | `accessibility_dark` |
+| Option of `AccessibilityNav` and `Poster` | `color` | `dark` |
+| Entry of `NAV_WORDING` | `color` | `dark` |
+| Icon | `color` | `dark` |

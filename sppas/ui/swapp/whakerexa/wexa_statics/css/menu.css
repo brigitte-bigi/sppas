@@ -54,9 +54,9 @@ This banner notice must not be removed.
                           calc(var(--nav-item-height) + 2 * var(--outline-size)));
 
         /* All menu items */
-        --nav-item-min-height: max(calc(var(--font-size) * 2 / var(--size-divisor)), calc(var(--font-size) * 2));
-        --nav-item-height: max(calc(var(--font-size) * 2.5 / var(--size-divisor)), calc(var(--font-size) * 2.5));
-        --nav-item-max-height: max(calc(var(--font-size) * 3 / var(--size-divisor)), calc(var(--font-size) * 3));
+        --nav-item-min-height: max(var(--target-min-size), calc(var(--font-size) * 2 / var(--size-divisor)), calc(var(--font-size) * 2));
+        --nav-item-height: max(var(--target-min-size), calc(var(--font-size) * 2.5 / var(--size-divisor)), calc(var(--font-size) * 2.5));
+        --nav-item-max-height: max(var(--target-min-size), calc(var(--font-size) * 3 / var(--size-divisor)), calc(var(--font-size) * 3));
 
         /* An item gives up its own width before the row wraps. */
         --nav-item-min-width-h: min-content;
@@ -74,7 +74,7 @@ This banner notice must not be removed.
         --appmenu-position: left;
         --appmenu-align: left top;
 
-        --menu-button-size: max(calc(var(--font-size) * 4 / var(--size-divisor)), calc(var(--font-size) * 3));
+        --menu-button-size: max(var(--target-min-size), calc(var(--font-size) * 4 / var(--size-divisor)), calc(var(--font-size) * 3));
     }
 
 
@@ -172,6 +172,12 @@ This banner notice must not be removed.
         padding-top: var(--nav-height);
     }
 
+    /* WCAG 2.4.11: an element reached with the keyboard, or with an anchor, is
+       scrolled below the bar, with the room of its outline and of its offset. */
+    :root:has(nav.nav-wexa.top) {
+        scroll-padding-top: calc(var(--nav-height) + 2 * var(--outline-size));
+    }
+
     /* -------- Fixed at the bottom of the page -------- */
     nav.nav-wexa.bottom {
         position: fixed;
@@ -187,7 +193,12 @@ This banner notice must not be removed.
 
     /* When the bottom menu is present, push up the page content */
     body:has(nav.nav-wexa.bottom) {
-        padding-bottom: var(--nav-item-height);
+        padding-bottom: var(--nav-height);
+    }
+
+    /* The same at the bottom: what has the focus is scrolled above the bar. */
+    :root:has(nav.nav-wexa.bottom) {
+        scroll-padding-bottom: calc(var(--nav-height) + 2 * var(--outline-size));
     }
 
     nav.nav-wexa.top,
@@ -579,6 +590,9 @@ This banner notice must not be removed.
     #menu-button:hover {
         background-color: var(--nav-fg-color);
         color: var(--nav-bg-color);
+    }
+
+    :where(:root:not(.motionless)) #menu-button:hover {
         transform: scale(1.05);
     }
 

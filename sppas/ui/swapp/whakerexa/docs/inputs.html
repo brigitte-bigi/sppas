@@ -32,15 +32,21 @@
     <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
     </a>
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
     </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
     <button id="btn-contrast" class="menuitem accessibility"
             type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
             onclick="Wexa.accessibility.switchContrastScheme()"></button>
-    <button id="btn-color" class="menuitem accessibility"
-            type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-            onclick="Wexa.accessibility.switchColorScheme()"></button>
 </nav>
 
 <main id="main-content">
@@ -295,17 +301,39 @@
             of the field takes the same color — <code>--error-color</code> or
             <code>--success-color</code>. A select and a textarea take the border too.
         </p>
+        <p>
+            Write the error under the field, in a paragraph with the class
+            <code>field-error</code>: what is wrong, and how to correct it. The field names
+            this paragraph with <code>aria-describedby</code>, so that a screen reader says the
+            message when the field is reached. Leave the paragraph without any character, not
+            even a space, when there is no error: it is not displayed. When a form is refused,
+            give the focus to the first field to correct.
+        </p>
 
         <article class="card card-doc" aria-label="Validation states — example">
             <div class="card-view" style="flex-direction: column; align-items: flex-start; width: 100%;">
                 <label for="valid-input">Valid field:</label>
                 <input type="text" id="valid-input" aria-invalid="false" value="correct value"/>
-                <label for="invalid-input">Invalid field:</label>
-                <input type="text" id="invalid-input" aria-invalid="true" value="wrong value"/>
+                <label for="invalid-input">Email:</label>
+                <input type="text" id="invalid-input" aria-invalid="true" aria-describedby="invalid-input-error" value="name.site.org"/>
+                <p id="invalid-input-error" class="field-error">The @ is missing. Example: name@site.org</p>
+                <label for="invalid-select">Language:</label>
+                <select id="invalid-select" aria-invalid="true" aria-describedby="invalid-select-error">
+                    <option value="">Choose a language</option>
+                    <option value="en">English</option>
+                    <option value="fr">French</option>
+                </select>
+                <p id="invalid-select-error" class="field-error">No language is chosen. Choose one in the list.</p>
             </div>
             <pre class="dark"><code>&lt;input type="text" aria-invalid="false" value="correct"/&gt;
 
-&lt;input type="text" aria-invalid="true" value="wrong"/&gt;</code></pre>
+&lt;label for="email"&gt;Email:&lt;/label&gt;
+&lt;input type="text" id="email" aria-invalid="true" aria-describedby="email-error"/&gt;
+&lt;p id="email-error" class="field-error"&gt;The @ is missing. Example: name@site.org&lt;/p&gt;
+
+&lt;!-- Without error --&gt;
+&lt;input type="text" id="email" aria-describedby="email-error"/&gt;
+&lt;p id="email-error" class="field-error"&gt;&lt;/p&gt;</code></pre>
         </article>
 
     </section>

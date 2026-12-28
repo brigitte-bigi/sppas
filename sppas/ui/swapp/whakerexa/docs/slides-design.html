@@ -34,15 +34,21 @@
         <a class="menuitem" id="btn-back" data-href="slides.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
         </a>
         <button id="btn-css-theme" class="menuitem" type="button"
-                aria-label="Switch theme" title="Switch theme"
+                aria-label="Next theme" title="Next theme"
                 onclick="window.themes && window.themes.next()">
         </button>
+        <button id="btn-dark" class="menuitem accessibility"
+                type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+                onclick="Wexa.accessibility.switchDarkScheme()"></button>
+        <button id="btn-enhanced" class="menuitem accessibility"
+                type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+                onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+        <button id="btn-motionless" class="menuitem accessibility"
+                type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+                onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
         <button id="btn-contrast" class="menuitem accessibility"
                 type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
                 onclick="Wexa.accessibility.switchContrastScheme()"></button>
-        <button id="btn-color" class="menuitem accessibility"
-                type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-                onclick="Wexa.accessibility.switchColorScheme()"></button>
     </nav>
 
 
@@ -114,6 +120,10 @@
                     <tr><td>S12</td><td>Nothing is asked of the internet, and nothing is kept from one opening to the next.</td></tr>
                     <tr><td>S13</td><td>A presentation is read where it is opened, served or taken from a disk.</td></tr>
                     <tr><td>S14</td><td>Printing lays the content on the pages, the browser doing there what the program does on a screen.</td></tr>
+                    <tr><td>S15</td><td>The reader can turn off the shortcuts made of one letter or one sign, and turn them on again without them.</td></tr>
+                    <tr><td>S16</td><td>What can be done with a key can be done without one.</td></tr>
+                    <tr><td>S17</td><td>The way to the commands is always seen. In fullscreen, it is seen when the pointer moves.</td></tr>
+                    <tr><td>S18</td><td>The keys which move the reading are answered when the focus is on a button too.</td></tr>
                     </tbody>
                 </table>
 
@@ -165,6 +175,80 @@
                     continue it.</p>
 
                 <p>The notes written for a slide stay with the first one.</p>
+            </section>
+
+            <section class="ssection"><h2>The letters can be turned off</h2>
+
+                <p>A letter pressed by mistake, or said to a speech recognition, triggers what
+                    nobody asked for. WCAG 2.2 asks at level A, criterion 2.1.4, that a shortcut
+                    made of one letter or one sign can be turned off.</p>
+
+                <p>It is a mode of the page, the <code>letterless</code> one, and its button is
+                    with the ones of the other modes. As they do, it goes through the address:
+                    nothing is kept from one opening to the next (S12). The letters, the digits
+                    and the signs are no longer answered. The arrows, Home, End, Page Up, Page
+                    Down and Escape always are.</p>
+
+                <p>The bar which holds this button is opened by the button of the commands,
+                    which needs no letter: what turned the letters off turns them on again.</p>
+
+                <p>What refuses a letter is the keyboard controller of the framework, and not
+                    the slides: a page which answers letters with it has the same mode.</p>
+            </section>
+
+            <section class="ssection"><h2>The way to the commands</h2>
+
+                <p>The commands are in two bars: the modes of the page, and the bar at the
+                    bottom, which moves the reading, changes the view, asks for the fullscreen
+                    and for the help. Both are closed when a presentation opens. If only a
+                    letter opened them, a reader who has no keyboard, who speaks to the
+                    computer, or who does not know the letters, would reach none of them.</p>
+
+                <p>So one button is always there, at the top left of the window, and opens the
+                    two bars. It shows the icon <code>menu</code>, and it is the first thing the
+                    tab key reaches. It has the size of a target of the framework: at least 24
+                    pixels, and 44 in contrast mode. The bar of the modes is at its right.</p>
+
+                <p>One press closes what is open, be it one bar or two; when nothing is open,
+                    it opens both. The button says which: <code>aria-expanded</code> is true as
+                    soon as one bar is open, whatever opened it. The letters keep what they do:
+                    <code>a</code> and <code>n</code> open or close their own bar, and
+                    <code>h</code> the help.</p>
+
+                <p>In fullscreen, a slide is shown to an audience, and the button is not drawn
+                    on it. It is seen as soon as the pointer moves, and no longer three seconds
+                    after its last move: this is what a reader knows from the other
+                    presentations. It is seen too as long as the pointer is on it, the tab key
+                    has reached it, or a bar is open. This is the fullscreen the presentation
+                    asks for. The one of the browser is not told to the page, and the button
+                    stays drawn.</p>
+
+                <p>What the bars show is not kept: they are closed at each opening (S12), and
+                    nothing of them is printed.</p>
+
+                <p>Hiding the progress bar or the logo is the one exception to S16: only a
+                    letter does it. Nothing is lost without it.</p>
+            </section>
+
+            <section class="ssection"><h2>A button does not hold the arrows</h2>
+
+                <p>The keyboard controller of the framework gives a key back when the focus is
+                    on a control. A button is pressed, and the focus stays on it: the arrows
+                    would no longer move the reading, and the reader would not know why. But a
+                    button only answers Enter and space, which are never taken from it. The
+                    arrows, Home, End, Page Up, Page Down and Escape are therefore answered when
+                    the focus is on a button. A letter is not: it is given back, as today. What
+                    is typed in a field, or chosen in a list or in a group of radio buttons,
+                    keeps all its keys. So does a button of a dialog, of a menu, or which opens
+                    one: there, the arrows and Escape already have a use.</p>
+
+                <p>A button may be in a slide, and the arrows now leave this slide while the
+                    focus is on it. The slide which is left gives the focus up: Enter would
+                    otherwise press a button which is no longer seen.</p>
+
+                <p>For the same reason, a finger put on a button belongs to this button, and is
+                    not the start of a swipe. So does a finger put on the name of a view, in the
+                    bar at the bottom.</p>
             </section>
 
             <section class="ssection"><h2>The measure</h2>
@@ -350,9 +434,6 @@
                     analysis, from the communication between the actors down to where the code
                     goes, then the UML diagrams that lead to it. It is written here, in full,
                     so that whoever picks the work up has everything on one page.</p>
-
-                <p>The working notes are in <code>notes/slides/</code>. This chapter says the
-                    same thing, and is the one that is kept up to date.</p>
             </section>
 
             <section class="ssection"><h2>MCC: who exchanges what</h2>
@@ -389,7 +470,7 @@
 
             <section class="ssection"><h2>MCD: what the data are made of</h2>
 
-                <p>Four entities.</p>
+                <p>Six entities.</p>
 
                 <ul>
                     <li><b>SUPPORT</b>, known by its rank in the document. It has a height and
@@ -439,7 +520,7 @@
                     internal link an event of its own.</p>
             </section>
 
-            <section class="ssection"><h2>MCT: the three operations</h2>
+            <section class="ssection"><h2>MCT: the six operations</h2>
 
                 <p><b>Op1, lay a written content on a paginated support.</b></p>
 
@@ -528,6 +609,20 @@
                 <p><i>Produces</i>: the list of what the reader can ask, and the presentation
                     untouched behind it. Closing it gives the reading back where it was.</p>
 
+                <p>The list says what is answered, and nothing else: when the letters are turned
+                    off, they are not in it. It is read by whoever sits at the computer, and not
+                    by an audience: its text has the size of a page, and not of a slide. It is
+                    wide enough for its title to stay on one line. When it is taller than the
+                    window, it scrolls.</p>
+
+                <p><b>Op6, open or close the commands.</b></p>
+
+                <p><i>Triggered when</i>: the reader asks for the commands, or asks to put them
+                    away.</p>
+
+                <p><i>Produces</i>: the bars open or closed, and the button which says it. The
+                    reading and the view are unchanged.</p>
+
                 <p>What triggers a request is not part of these operations. The same request
                     comes from a key, from a button, or from a finger drawn across the screen,
                     and the operation is the same one: three ways in, one treatment. This is
@@ -541,11 +636,11 @@
 
             <section class="ssection"><h2>MOT: where, when, and by whom</h2>
 
-                <p>In the browser of whoever opens the page. Three procedures. PF1 lays a
+                <p>In the browser of whoever opens the page. Six procedures. PF1 lays a
                     written content on as many supports as it takes: once, when the page is
                     asked for, with no human intervention. PF2 moves the reading, and PF3
                     reaches a place in the document: both on a request from the reader, as
-                    often as asked.</p>
+                    often as asked. PF4, PF5 and PF6 answer such a request too.</p>
 
                 <table>
                     <thead>
@@ -557,6 +652,7 @@
                     <tr><td>PF3</td><td>Reaches a place in the document</td><td>Request in the page</td><td>Page, through PF2 when the support is not the one shown</td></tr>
                     <tr><td>PF4</td><td>Changes the view</td><td>Request in the page</td><td>Page</td></tr>
                     <tr><td>PF5</td><td>Shows what can be asked for</td><td>Request in the page</td><td>Page</td></tr>
+                    <tr><td>PF6</td><td>Opens or closes the commands</td><td>Request in the page</td><td>Page</td></tr>
                     </tbody>
                 </table>
 
@@ -639,6 +735,8 @@
                     <tr><td>showing</td><td>Draws the supports the way the view in force asks: one at a time, all at once, or each with its note</td></tr>
                     <tr><td>ways in</td><td>Turns a key, a click or a swipe into the request it means, and knows nothing of what it triggers</td></tr>
                     <tr><td>shortcuts</td><td>Shows what can be asked for, and gives the reading back when it closes</td></tr>
+                    <tr><td>commands</td><td>Opens or closes the bars, and tells the button whether one is open</td></tr>
+                    <tr><td>pointer</td><td>Says on the button of the commands that the pointer moves</td></tr>
                     </tbody>
                 </table>
 
@@ -776,8 +874,18 @@
                     <tr><td>NavigationLogic.updateFromHash</td><td>(fragment: String): void</td><td>pre: none. post: the reading stands at the position the fragment holds; an empty fragment gives the first support; a fragment that is not a position leaves the reading where it is, being the name of a place and not a position. Never writes the address</td></tr>
                     <tr><td>SlideReaching.supportOf</td><td>(place: String): Number</td><td>pre: none. post: the rank of the support carrying that place, 0 when no element bears that name or when it is carried by no support</td></tr>
                     <tr><td>SlideReaching.reach</td><td>(place: String): Number</td><td>pre: none. post: the reading stands at the support carrying that place, which is shown whole; nothing inside that support is touched, neither what the keyboard stands on nor what is scrolled; 0 and nothing done when no support carries it</td></tr>
+                    <tr><td>SlidesVisibilityManager.toggleTogether</td><td>(names: String[]): void</td><td>pre: none. post: when one of the named elements was shown, none is; otherwise all are</td></tr>
+                    <tr><td>SlidesVisibilityManager.isOneVisible</td><td>(names: String[]): Boolean</td><td>pre: none. post: true when at least one of the named elements is shown</td></tr>
+                    <tr><td>ButtonsController.onCommandsChange</td><td>(open: Boolean): void</td><td>pre: none. post: the button of the commands says it with <code>aria-expanded</code>; nothing done when the page has no such button</td></tr>
+                    <tr><td>SlidesPointerController.init</td><td>(): void</td><td>pre: none. post: the button of the commands wears the class <code>pointer-moves</code> from a move of the pointer until three seconds after the last one; nothing done when the page has no such button</td></tr>
                     </tbody>
                 </table>
+
+                <p>The button of the commands is <code>btn-menu</code>, and the one of the help is
+                    <code>btn-help</code>, in the bar at the bottom. <code>SlidesInitializer</code>
+                    writes them, unless the author did. <code>ButtonsController</code> turns their
+                    click into the events <code>slides:menu</code> and <code>slides:help</code>, and
+                    the assembly answers them.</p>
 
                 <p>The title is never a block: it is repeated on every engendered slide, so it
                     is not to be laid out. The notes stay with the first slide.</p>
@@ -803,6 +911,14 @@
                 <p><code>SlideBlockReader</code> is checked on written markup: a table read
                     row by row, its head left out, a list read item by item, the title and the
                     notes left out.</p>
+
+                <p>The commands are checked with their two bars: both open, both closed, one
+                    open alone, and what the button says in each case. The keyboard controller is
+                    checked with the focus on a button: an arrow is answered, a letter is not.
+                    The list of the shortcuts is checked with the letters and without them. The
+                    pointer is checked when it moves, when it moves again before the end of the
+                    delay, and when it stops. The slide which is left, and the finger put on a
+                    button, are checked too.</p>
 
                 <p>The tests are in <code>wexa_statics/js/tests/</code>, one file per class,
                     and are run by <code>tests.html</code>.</p>

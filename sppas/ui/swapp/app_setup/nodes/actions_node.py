@@ -39,10 +39,11 @@
 """
 
 from __future__ import annotations
-from whakerpy.htmlmaker import HTMLNode
 
 from sppas.core.coreutils import msg
 from sppas.ui.swapp import swappImagesAccess
+from sppas.ui.swapp.nodes import swappActionButton
+from sppas.ui.swapp.nodes import swappActionsPanel
 
 # -----------------------------------------------------------------------
 
@@ -57,7 +58,7 @@ MSG_ACTION_EXIT = msg('Exit', "ui")
 # -----------------------------------------------------------------------
 
 
-class swappSetupActionsNode(HTMLNode):
+class swappSetupActionsNode(swappActionsPanel):
     """Append an action bar which allows browsing through fieldsets.
 
     """
@@ -71,17 +72,14 @@ class swappSetupActionsNode(HTMLNode):
         :param install: (bool) Whether the button "Install" is displayed or not
 
         """
-        super(swappSetupActionsNode, self).__init__(
-            parent_id, "actions_section", "section",
-            attributes={"class": "panel actions-panel width_70 center",
-                        "id": "actions_section"})
+        super(swappSetupActionsNode, self).__init__(parent_id, "actions_section")
         cur_idx = fieldsets.get_index(current)
 
         # --- b1 = Redo or Previous
         if cur_idx + 1 == len(fieldsets):
-            b1 = self.__create_button_svg("redo_btn", MSG_ACTION_REDO, "redo")
+            b1 = self.__append_button("redo_btn", MSG_ACTION_REDO, "redo")
         else:
-            b1 = self.__create_button_svg("prev_btn", MSG_ACTION_BACK, "back")
+            b1 = self.__append_button("prev_btn", MSG_ACTION_BACK, "back")
             if cur_idx == 0:
                 # There's no previous fieldset for the 1st one,
                 # or the installation is finished (and do not allow to re-starts a new one).
@@ -89,26 +87,23 @@ class swappSetupActionsNode(HTMLNode):
 
         # --- b2 = Next or Install
         if install is True:
-            b2 = self.__create_button_svg("install_btn", MSG_ACTION_INSTALL, "install")
+            b2 = self.__append_button("install_btn", MSG_ACTION_INSTALL, "install")
             b2.add_attribute("class", "success-button")
         else:
-            b2 = self.__create_button_svg("next_btn", MSG_ACTION_NEXT, "next")
+            b2 = self.__append_button("next_btn", MSG_ACTION_NEXT, "next")
         # b2 is disabled if last fieldset (no next fieldset)
         if cur_idx+1 == len(fieldsets):
             b2.add_attribute("disabled", None)
 
         # --- b3 = Cancel or Exit
         if cur_idx+1 == len(fieldsets):
-            b3 = self.__create_button_svg("exit_btn", MSG_ACTION_EXIT, "logout")
+            b3 = self.__append_button("exit_btn", MSG_ACTION_EXIT, "logout")
         else:
-            b3 = self.__create_button_svg("cancel_btn", MSG_ACTION_CANCEL, "cancel")
+            b3 = self.__append_button("cancel_btn", MSG_ACTION_CANCEL, "cancel")
 
         # --- shared action button properties
         for b in (b1, b2, b3):
-            b.add_attribute("class", "flex-item")
-            b.add_attribute("type", "submit")
             b.add_attribute("value", str(fieldsets.get_index(current)))
-            self.append_child(b)
 
     # -----------------------------------------------------------------------
 
@@ -122,10 +117,14 @@ class swappSetupActionsNode(HTMLNode):
 
     # -----------------------------------------------------------------------
 
-    def __create_button_svg(self, ident, text, svg_name):
-        _button = HTMLNode(self.identifier, ident, "button",
-                           value="<span>" + text + "</span>")
-        _button.set_attribute("data-icon", svg_name)
-        _button.set_attribute("name", ident)
-        _button.set_attribute("id", ident)
-        return _button
+    def __append_button(self, ident: str, text: str, svg_name: str) -> swappActionButton:
+        """Append the button of an action, which sends the page.
+
+        :param ident: (str) Identifier and name of the button
+        :param text: (str) What the button says
+        :param svg_name: (str) Name of the icon
+        :return: (swappActionButton)
+
+        """
+        return self.append_action(ident, "<span>" + text + "</span>",
+                                  {"type": "submit", "data-icon": svg_name, "name": ident})

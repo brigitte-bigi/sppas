@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A key of a keyboard -->
+  <rect x="5" y="5" width="22" height="22" rx="4"/>
+
+  <!-- Its letter A -->
+  <path d="M11 22L16 10L21 22"/>
+  <line x1="12.8" y1="18" x2="19.2" y2="18"/>
+
+  <!-- The line which crosses it out -->
+  <line x1="3" y1="29" x2="29" y2="3"/>
+</svg>

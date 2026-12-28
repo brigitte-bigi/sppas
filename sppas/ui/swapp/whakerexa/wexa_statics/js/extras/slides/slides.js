@@ -43,6 +43,7 @@ export default class Slides {
      * @param {HTMLElement|null} config.controls - Slides controls element.
      * @param {HTMLElement|null} config.controlsView - Slides controls view element.
      * @param {HTMLElement|null} config.overviewContainer - Slides overview container.
+     * @param {HTMLElement|null} config.menuButton - What opens and closes the bars.
      * @param {...any} others - Other configuration options.
      */
     constructor(config = {}) {

@@ -50,7 +50,7 @@ This banner notice must not be removed.
 
     .toggleselect-action {
         padding: calc(var(--font-size) * 0.5);
-        height: calc(var(--font-size) * 3);
+        height: max(var(--target-min-size), calc(var(--font-size) * 3));
         border: var(--border-width) solid var(--buttons-bg-color);
     }
 
@@ -99,9 +99,10 @@ This banner notice must not be removed.
         display: inline-flex;
     }
 
+    /* WCAG 2.5.8: a target is at least 24 pixels. */
     li.check-item svg {
-        width: calc(var(--font-size) * 1.4);
-        height: calc(var(--font-size) * 1.4);
+        width: max(24px, calc(var(--font-size) * 1.4));
+        height: max(24px, calc(var(--font-size) * 1.4));
         display: block;
         color: inherit;
         flex: none;
@@ -123,7 +124,7 @@ This banner notice must not be removed.
 
     summary :is(button, a, [role=button], [role=link]).accordion-action {
         color: var(--fg-color);
-        width: calc(var(--font-size) * 2);
+        width: max(var(--target-min-size), calc(var(--font-size) * 2));
         border: none;
         position: relative;
         margin: 0;

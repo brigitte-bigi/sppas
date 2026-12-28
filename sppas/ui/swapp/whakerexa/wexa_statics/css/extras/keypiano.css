@@ -59,8 +59,8 @@ This banner notice must not be removed.
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(var(--font-size) * 1.2);
-    min-width: calc(var(--font-size) * 1.2);
+    min-height: max(var(--target-min-size), calc(var(--font-size) * 1.2));
+    min-width: max(var(--target-min-size), calc(var(--font-size) * 1.2));
     padding: calc(0.3 * var(--font-size));
     border: var(--border-width) solid var(--border-color);
     border-radius: var(--border-radius);
@@ -118,8 +118,8 @@ label.wexa-key-piano-key:has(input[type="radio"]:disabled) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(var(--font-size) * 1.2);
-    min-width: calc(var(--font-size) * 1.2);
+    min-height: max(var(--target-min-size), calc(var(--font-size) * 1.2));
+    min-width: max(var(--target-min-size), calc(var(--font-size) * 1.2));
     padding: calc(0.2 * var(--font-size));
     border: var(--border-width) solid var(--border-color);
     border-radius: var(--border-radius);
@@ -129,8 +129,8 @@ label.wexa-key-piano-key:has(input[type="radio"]:disabled) {
 }
 
 .wexa-key-piano-control svg {
-    height: 1.4rem;
-    width: 1.4rem;
+    height: calc(1.4 * var(--font-size));
+    width: calc(1.4 * var(--font-size));
     flex-shrink: 0;
 }
 

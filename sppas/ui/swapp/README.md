@@ -23,8 +23,8 @@ package.
   common to the apps has its Python class there, which writes the HTML it is for.
   The name of the element ends the name of the class: `swappActionButton`,
   `swappStatusIcon`, `swappMessageParagraph`, `swappSwitchLabel`,
-  `swappToggleSection`, `swappLink`, `swappAppsList`, `swappPanelsList` and its
-  `swappPanelItem`;
+  `swappToggleSection`, `swappLink`, `swappActionsPanel`, `swappAppsList`,
+  `swappPanelsList` and its `swappPanelItem`;
 - `swapp_base/` holds the base classes common to every app: `swapp_bakery.py`,
   `swapp_response.py`, `swapp_view.py`, `swapp_head.py`, and `swapp_help.py`
   and `swapp_help_button.py`, the view of the help of any app and the button
@@ -353,9 +353,11 @@ its button is disabled.
 ### How the nav of a view is built
 
 The nav is written by `populate_body_nav()` of `swappBaseView`, in sections.
-The first one holds what changes the look of the page: the pin of the menu,
-the theme, the contrast and the color. The second one holds the items every
-view has, in this order: the Dashboard, the Journal and the Help. The Help of
+The first one holds the pin of the menu and the button of the appearance, which
+opens a submenu of Whakerexa with what changes the look of the page: the theme,
+the contrast, the enhanced colors, the color and the animations.
+The second one holds the items every view has, in this order: the Dashboard,
+the Journal and the Help. The Help of
 an app sends the form `_form_id()` gives, or a form of its own when it gives
 none; the Help of a page is disabled, as `_has_help()` says. Then
 `_populate_body_nav()` appends the items of the view, in a section of their
@@ -497,7 +499,8 @@ adds a closing cross to what it opens. The browser puts the rest of the page out
 of reach of the mouse, of the keyboard and of a screen reader, the nav included.
 The shortcuts of the page do nothing. Nothing dismisses the dialog while the
 process goes: Escape is refused, and a close shows it again. What changes the
-look of the page -- the pin of the menu, the theme, the contrast, the color --
+look of the page -- the pin of the menu, the theme, the contrast, the enhanced
+colors, the color, the animations --
 is out of reach as well, until the process has ended.
 
 Once the process has ended, the app either puts in the page what the process
@@ -519,14 +522,30 @@ the process. A page of Setup never does: Setup knows its installation.
 
 ### How a page is shown
 
-The reader chooses a theme, a color scheme and a contrast one. The three
-choices are announced by the client and kept by `bake()` of
-`swappBaseResponse`, the only place every request goes through. They are
-named in the address SPPAS is opened at (`client_url()`), where the
+The reader chooses a theme, a color scheme, a contrast one, an enhanced
+one, and whether the pages have animations. The choices are announced by the
+client and kept by `bake()` of `swappBaseResponse`, the only place every
+request goes through. They are named in the address SPPAS is opened at (`client_url()`), where the
 managers of Whakerexa read them and carry them from a page to the next.
 They are kept by a local server only, for the next launch: served by a web
 service, the choices are the reader's, and nothing of a reader is held by
 the server -- the address of the page carries them.
+
+Each choice has its button in the submenu of the appearance, and a key which
+does the same without opening it:
+
+- `>` for the next theme;
+- `+` for the contrast (`contrast`): larger texts, spaces and targets;
+- `=` for the enhanced colors (`enhanced`): the colors of the text and of the
+  states have a higher contrast. A color which a theme defines is the one of
+  the theme;
+- `*` for the color scheme (`dark`): light or dark;
+- `-` for no animation (`motionless`): what moves is shown at once, at its
+  final place.
+
+The modes are the ones of Whakerexa, and none follows the settings of the
+system. The keys are registered by `swapp_view.py`, only if the page has the
+button.
 
 An application can bring its own theme: it is its identity, and it is
 never kept as the choice of the reader. It says so twice, and writes

@@ -239,6 +239,37 @@ nav#nav-content.nav-wexa.side {
     color: var(--nav-item-fg-color-current);
 }
 
+/* The submenu of the appearance is twice as wide as the menu, or more if its
+   longest name needs it, whatever the language. It never goes out of the page.
+   menu.css hides the names of the items while a submenu is open: the ones of
+   the submenu are shown. */
+#nav-content > aside.appmenu {
+    width: max-content;
+    min-width: min(calc(20 * var(--font-size)), calc(100vw - var(--nav-min-width)));
+    max-width: calc(100vw - var(--nav-min-width));
+}
+
+/* Its items are set apart from its edges, as the ones of the menu are. The
+   submenu has the background of the menu: the nav it holds has none. */
+#nav-content > aside.appmenu > nav {
+    position: static;
+    background: transparent;
+    padding-left: calc(0.5 * var(--typography-spacing-horizontal));
+    padding-right: calc(0.5 * var(--typography-spacing-horizontal));
+}
+
+#nav-content > aside.appmenu .menuitem {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding-left: calc(0.8 * var(--font-size));
+    padding-right: calc(0.8 * var(--font-size));
+}
+
+#nav-content > aside.appmenu .menuitem > span {
+    display: inline;
+}
+
 /* ── Card zones (layout.css override) ───────────────────── */
 /* layout.css colors .card-header with --header-bg-color and .card-body
    with transparent. Force SPPAS card color throughout all zones.        */
@@ -306,6 +337,13 @@ label.switch + label {
     margin-left: var(--typography-spacing-horizontal);
 }
 
+/* A switch which is disabled: the input carries the state, and what is
+   seen is the slider. */
+.switch input:disabled + .switch-slider {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 /* ── Checkboxes: the box and its text, on one line ───────── */
 
 label.focusable {
@@ -329,6 +367,19 @@ blockquote {
 
 dialog {
     border-radius: calc(var(--border-radius) * 2);
+}
+
+/* A dialog which is not a message: its title is on one line. The room of the
+   scrollbar is reserved, so that it is not taken from the title. */
+dialog:not([role="alertdialog"]) {
+    min-width: min(calc(40 * var(--font-size)), 90vw);
+    scrollbar-gutter: stable;
+}
+
+/* The title of a dialog has the size of an h3. */
+dialog > h2 {
+    font-size: calc(1.5 * var(--font-size) / var(--size-divisor));
+    line-height: calc(1.25 * var(--line-height) / var(--size-divisor));
 }
 
 /* ── Message dialogs: a sign, a sentence, a button ─────────── */
@@ -442,14 +493,6 @@ button.action-button {
     box-shadow: none;
 }
 
-/* The text of a button is kept away from its border. The items of a menu, the
-   buttons which only show their drawing and the cross of a dialog keep the
-   padding of Whakerexa. */
-button:where(:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-button'], [name='popup-close-btn'])) {
-    padding-top: calc(0.5 * var(--typography-spacing-vertical));
-    padding-bottom: calc(0.5 * var(--typography-spacing-vertical));
-}
-
 /* The drawing of a button is set apart from its text. The buttons which only
    show their drawing, and the items of a menu, are left out. */
 button[data-icon]:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-button']) > svg {
@@ -461,6 +504,16 @@ button[data-icon]:not(.menuitem, .text-reveal-button, .icon-button, [name='menu-
    if it has one, its text otherwise, and the two are not at the same height. */
 button:where(:not(.menuitem, [name='menu-button'], [name='popup-close-btn'])) {
     vertical-align: middle;
+}
+
+/* The buttons which follow each other in a text or a form go to the next line
+   if there is not enough room: they all have the margin Whakerexa gives to the
+   ones which send a form, so none touches the one above it. Left out: the ones
+   which are placed by a panel, a menu or a message, and the ones which take the
+   whole width. */
+button:where(:has(+ button), button + button):where(:not(.menuitem, .wrap-item, .flex-item, .width_full, nav *, dialog[role="alertdialog"] *, [name='popup-close-btn'])) {
+    margin-top: var(--typography-spacing-vertical);
+    margin-right: var(--font-size);
 }
 
 /* The buttons which say the reach of their action, under the pointer or with
@@ -597,19 +650,22 @@ section.logos-panel {
     border-radius: var(--font-size);
 }
 
-section.actions-panel {
+/* The buttons of actions, side by side: they are aligned, and go to the next
+   line if there is not enough room. They are far enough from each other for
+   none to be clicked in place of another. The panel has the margin which sets them
+   apart from the fields. Whakerexa gives it to the buttons which send a form
+   and not to the other ones. */
+.actions-panel {
     display: flex;
-    flex-direction: row;
+    flex-flow: row wrap;
     justify-content: space-evenly;
-    column-gap: var(--font-size);
+    align-items: center;
+    gap: calc(2 * var(--font-size));
+    margin-top: var(--typography-spacing-vertical);
 }
 
-/* The size of an icon is declared by the two variables, on the element which
-   holds it: with a height alone, the width is the one of Whakerexa, which
-   is too small. */
-.actions-panel button {
-    --icon-width: calc(var(--font-size) * 2.1);
-    --icon-height: calc(var(--font-size) * 2.1);
+.actions-panel > button {
+    margin: 0;
 }
 
 /* ── List of panels: the annotations of Annotate, the plugins ──
@@ -642,16 +698,21 @@ section.actions-panel {
         flex-shrink: 0;
     }
 
+    /* Two links shown as icons are side by side in this one, whatever the size
+       of the text and the width of the page. */
     .panels-list > li > .flex-panel > .width_10 {
         width: 10%;
+        min-width: calc(2 * var(--icon-button-size) + var(--font-size));
     }
 
     .panels-list > li > .flex-panel > .width_25 {
         width: 25%;
     }
 
+    /* This one is narrower if the other ones need the room. */
     .panels-list > li > .flex-panel > .width_45 {
         width: 45%;
+        flex-shrink: 1;
     }
 
     /* This one takes what the other ones leave. */

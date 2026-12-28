@@ -176,21 +176,26 @@ class TestReaderChoices(unittest.TestCase):
     """What a reader chose to be shown with is kept by a local server only."""
 
     def test_kept_locally_only(self):
-        """Online, the theme, the color and the contrast a reader chose are not kept by the server."""
+        """Online, the theme, the color, the contrast, the enhanced colors and no animation a reader chose are not kept by the server."""
         for local in (False, True):
             with self.subTest(served_locally=local):
                 with mock.patch.object(swapp_settings, "served_locally", local), \
                         mock.patch.object(swapp_settings, "accessibility_theme", ""), \
-                        mock.patch.object(swapp_settings, "accessibility_color", ""), \
-                        mock.patch.object(swapp_settings, "accessibility_contrast", ""):
-                    swappConvertResponseRecipe().bake({"theme": "aurora", "accessibility_color": "dark",
-                                                       "accessibility_contrast": "contrast"})
-                    kept = (swapp_settings.accessibility_theme, swapp_settings.accessibility_color,
-                            swapp_settings.accessibility_contrast)
+                        mock.patch.object(swapp_settings, "accessibility_dark", ""), \
+                        mock.patch.object(swapp_settings, "accessibility_contrast", ""), \
+                        mock.patch.object(swapp_settings, "accessibility_enhanced", ""), \
+                        mock.patch.object(swapp_settings, "accessibility_motionless", ""):
+                    swappConvertResponseRecipe().bake({"theme": "aurora", "accessibility_dark": "dark",
+                                                       "accessibility_contrast": "contrast",
+                                                       "accessibility_enhanced": "enhanced",
+                                                       "accessibility_motionless": "motionless"})
+                    kept = (swapp_settings.accessibility_theme, swapp_settings.accessibility_dark,
+                            swapp_settings.accessibility_contrast, swapp_settings.accessibility_enhanced,
+                            swapp_settings.accessibility_motionless)
                 if local is True:
-                    self.assertEqual(("aurora", "dark", "contrast"), kept)
+                    self.assertEqual(("aurora", "dark", "contrast", "enhanced", "motionless"), kept)
                 else:
-                    self.assertEqual(("", "", ""), kept)
+                    self.assertEqual(("", "", "", "", ""), kept)
 
 
 if __name__ == "__main__":

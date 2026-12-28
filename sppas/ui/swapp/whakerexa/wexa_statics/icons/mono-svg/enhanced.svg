@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Drop of color -->
+  <path d="M13 5C13 5 4 15 4 20a9 9 0 0 0 18 0C22 15 13 5 13 5z"/>
+  <!-- Its filled half -->
+  <path d="M13 5C13 5 22 15 22 20a9 9 0 0 1-9 9z" fill="currentColor"/>
+
+  <!-- Plus sign (top-right) -->
+  <line x1="26" y1="4" x2="26" y2="10"/>
+  <line x1="23" y1="7" x2="29" y2="7"/>
+</svg>

@@ -32,15 +32,21 @@
     <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
     </a>
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
     </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
     <button id="btn-contrast" class="menuitem accessibility"
             type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
             onclick="Wexa.accessibility.switchContrastScheme()"></button>
-    <button id="btn-color" class="menuitem accessibility"
-            type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-            onclick="Wexa.accessibility.switchColorScheme()"></button>
 </nav>
 
 <main id="main-content">
@@ -185,7 +191,7 @@ a[href^="mailto:"]::after {
             A plain <code>&lt;a href&gt;</code> is not enough when:
         </p>
         <ul>
-            <li>You need to carry the current accessibility parameters (color scheme, contrast)
+            <li>You need to carry the current accessibility parameters (dark mode, contrast)
                 into the destination URL so the target page opens in the same state.</li>
             <li>The clickable element is not an <code>&lt;a&gt;</code> — for example a
                 <code>&lt;button&gt;</code> or any non-anchor element that cannot carry
@@ -283,7 +289,7 @@ lc.handleLinks(['link-iframe']);</code></pre>
         <p>
             <code>handleLinksWithParameters(ids)</code> behaves identically to
             <code>handleLinks</code>, but appends the current accessibility state
-            (color scheme, contrast mode) as URL parameters via
+            (dark mode, contrast mode) as URL parameters via
             <code>Wexa.accessibility.setUrlWithParameters()</code>.
             Use this when the destination page is also a Whakerexa application
             and should open in the same accessibility state as the current page.

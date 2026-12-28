@@ -54,7 +54,7 @@ import { AccessibilityNav } from '../accessibility_nav.js';
  *
  * @example
  *     // A poster whose theme is chosen by whoever wrote it
- *     const poster = new Poster({theme: false, contrast: true, color: true});
+ *     const poster = new Poster({theme: false, contrast: true, dark: true});
  *     poster.init();
  */
 export class Poster {
@@ -92,14 +92,14 @@ export class Poster {
      * @param {Object} [shown] - Which buttons the bar carries.
      * @param {boolean} [shown.theme] - Whether the theme is changed.
      * @param {boolean} [shown.contrast] - Whether the contrast mode is entered.
-     * @param {boolean} [shown.color] - Whether the light or dark mode is chosen.
+     * @param {boolean} [shown.dark] - Whether the light or dark mode is chosen.
      * @returns {Poster}
      */
     constructor(shown = {}) {
         this.#shown = {
             theme: shown.theme !== false,
             contrast: shown.contrast !== false,
-            color: shown.color !== false
+            dark: shown.dark !== false
         };
         this.#nav = null;
         this.#keyboard = null;

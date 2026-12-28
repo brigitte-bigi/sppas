@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Enhanced colors — Whakerexa</title>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="../wexa_statics/icons/whakerexa.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="../wexa_statics/css/wexa.css" type="text/css" media="screen" />
+    <link rel="stylesheet" id="wexa-theme" href="../wexa_statics/css/themes/wexa_theme.css" type="text/css" />
+    <link rel="stylesheet" href="../wexa_statics/css/print.css" type="text/css" media="print" />
+    <link rel="stylesheet" href="../wexa_statics/css/menu.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="../wexa_statics/css/layout.css" type="text/css" media="all" />
+    <link rel="stylesheet" href="doc.css" type="text/css" media="all" />
+
+</head>
+<body>
+
+<header id="header-content">
+    <a class="skip" href="#main-content" aria-label="skip to main content">Skip to main content</a>
+    <p>Whakerexa &gt; Getting started &gt; Enhanced colors</p>
+</header>
+<nav class="nav-wexa top" aria-label="Page navigation">
+    <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
+    </a>
+    <button id="btn-css-theme" class="menuitem" type="button"
+            aria-label="Next theme" title="Next theme"
+            onclick="window.themes && window.themes.next()">
+    </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
+    <button id="btn-contrast" class="menuitem accessibility"
+            type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
+            onclick="Wexa.accessibility.switchContrastScheme()"></button>
+</nav>
+
+<main id="main-content">
+
+    <!-- ============================================================ -->
+    <section class="panel-item">
+
+        <h1>Enhanced colors</h1>
+
+        <p>
+            The <dfn>enhanced mode</dfn> increases the contrast of the colors of a page, and changes
+            nothing else: the font, the sizes, the spacing and the borders keep their values.
+            It is named after the criterion of WCAG it answers:
+            <a class="external-link" href="https://www.w3.org/TR/WCAG22/#contrast-enhanced">1.4.6 Contrast (Enhanced)</a>.
+        </p>
+
+        <article class="card card-doc" aria-label="Enhanced mode demo">
+            <div class="card-view" style="flex-direction: column; align-items: center; gap: 0.5rem;">
+                <button id="btn-enhanced-demo" class="menuitem accessibility"
+                        type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+                        onclick="Wexa.accessibility.switchEnhancedScheme()" data-icon="enhanced">
+                </button>
+                <p><strong>Enhanced mode</strong></p>
+                <p>
+                    It is off when a page is opened, and never follows a setting of the system:
+                    the reader is the one who chooses.
+                </p>
+            </div>
+            <pre class="dark"><code>&lt;button id="btn-enhanced" class="menuitem accessibility"
+        type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+        onclick="Wexa.accessibility.switchEnhancedScheme()"&gt;&lt;/button&gt;</code></pre>
+        </article>
+
+        <h2>Five modes, and what each one changes</h2>
+
+        <p>The modes are independent: each one is switched on its own, and they can be used together.</p>
+
+        <table class="equal-columns">
+            <caption>The modes of a page</caption>
+            <thead>
+            <tr><th scope="col">Mode</th><th scope="col">Class on <code>:root</code></th><th scope="col">Parameter of the address</th><th scope="col">What it changes</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">Dark</th><td><code>.dark</code></td><td><code>wexa_dark=dark</code></td><td>The palette, light or dark.</td></tr>
+            <tr><th scope="row">Contrast</th><td><code>.contrast</code></td><td><code>wexa_contrast=contrast</code></td><td>The font, its size and weight, the spacing of the text, the length of the lines, the width of the borders, the size of what is clicked.</td></tr>
+            <tr><th scope="row">Enhanced</th><td><code>.enhanced</code></td><td><code>wexa_enhanced=enhanced</code></td><td>The contrast of the colors, in the light palette and in the dark one.</td></tr>
+            <tr><th scope="row"><a href="motionless.html">Motionless</a></th><td><code>.motionless</code></td><td><code>wexa_motionless=motionless</code></td><td>What moves is shown at once, at its final place.</td></tr>
+            <tr><th scope="row"><a href="accessibility.html">Letterless</a></th><td><code>.letterless</code></td><td><code>wexa_letterless=letterless</code></td><td>A shortcut made of one letter, one digit or one sign is no longer answered.</td></tr>
+            </tbody>
+        </table>
+
+        <h2>What is guaranteed</h2>
+
+        <p>
+            In the four themes of the framework, light or dark, a color which does not reach the ratio below
+            is replaced by one which does. The hue is kept and the lightness changes, except for the switches
+            of the dark palette: their track becomes light. A color which already reaches the ratio is not modified.
+        </p>
+
+        <table class="equal-columns">
+            <caption>The contrast ratios of the enhanced mode</caption>
+            <thead>
+            <tr><th scope="col">What is drawn</th><th scope="col">Ratio</th><th scope="col">WCAG</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">A text on its background</th><td>7:1</td><td>1.4.6, level AAA</td></tr>
+            <tr><th scope="row">A border, a rule, the outline of the focus, the slider of a switch</th><td>3:1</td><td>1.4.11, level AA</td></tr>
+            </tbody>
+        </table>
+
+        <p>Three things are not modified: the colors of the source code highlighted with
+            <code>code.css</code>, which are not variables; the images; and what is disabled, which WCAG excludes.</p>
+
+        <h2>Samples</h2>
+
+        <article class="card card-doc" aria-label="Samples of the colors the enhanced mode changes">
+            <div class="card-view" style="flex-direction: column; align-items: flex-start;">
+                <p>A <a href="accessibility.html">link</a>, an <ins>inserted text</ins>, a <del>deleted text</del>,
+                    a <s>text no longer relevant</s> and a <mark>marked text</mark>.</p>
+                <h5>A heading of level 5</h5>
+                <h6>A heading of level 6</h6>
+                <ul>
+                    <li>An item of a list,</li>
+                    <li>and another one.</li>
+                </ul>
+                <blockquote><p>A quotation.</p><cite>Its author</cite></blockquote>
+                <hr style="width: 100%;">
+                <p><button type="button">A button</button></p>
+            </div>
+        </article>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="panel-item">
+
+        <h2>In your own theme</h2>
+
+        <p>
+            <strong>Nothing is required.</strong> The colors a theme defines are never replaced: a theme which says
+            nothing about the enhanced mode keeps its own colors when the mode is on, and only the
+            ones it leaves to <code>wexa.css</code> are enhanced.
+        </p>
+
+        <article class="card card-doc" aria-label="Enhanced mode in a theme">
+            <div class="card-view" style="flex-direction: column; align-items: flex-start;">
+                <p>A theme which supports the mode defines the variables to change, and only these ones.
+                    The first rule is for the light palette. The second one is for the dark palette, and for
+                    a dark passage of a light page.</p>
+            </div>
+            <pre class="dark"><code>/* my_theme.css */
+:root.enhanced:not(.dark) {
+    --a-color: rgb(110, 71, 33);
+}
+
+:root.enhanced.dark,
+:root.enhanced .dark {
+    --li-color: rgb(205, 176, 165);
+}</code></pre>
+        </article>
+
+        <h2>In JavaScript</h2>
+
+        <article class="card card-doc" aria-label="Enhanced mode in JavaScript">
+            <div class="card-view" style="flex-direction: column; align-items: flex-start;">
+                <p>The mode is managed by <code>AccessibilityManager</code>, like the others. It is written in
+                    the address of the page and carried to the pages of the same site. The server receives the event
+                    <code>accessibility_enhanced</code>.</p>
+                <p><code>AccessibilityNav</code> adds the button only if it is asked for: a page which already
+                    uses this class keeps the buttons it has.</p>
+            </div>
+            <pre class="dark"><code>Wexa.accessibility.switchEnhancedScheme();  // toggle the enhanced mode
+Wexa.accessibility.activatedEnhancedMode;   // "enhanced", or "" if it is off
+
+const bar = new Wexa.AccessibilityNav({ enhanced: true });</code></pre>
+        </article>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="panel-item">
+
+        <h2>The variables</h2>
+
+        <p>The tables below are the variables the enhanced mode changes, theme by theme. An empty cell is a color
+            which already reaches the ratio.</p>
+
+        <table class="equal-columns">
+            <caption>wexa.css, for all the themes</caption>
+            <thead>
+            <tr><th scope="col">Variable name</th><th scope="col">Value in light view</th><th scope="col">Value in dark view</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">a-color</th><td><code>rgb(7, 78, 125)</code></td><td></td></tr>
+            <tr><th scope="row">blockquote-footer-color</th><td><code>rgb(53, 76, 105)</code></td><td><code>rgb(147, 178, 213)</code></td></tr>
+            <tr><th scope="row">border-color-alt</th><td><code>rgb(91, 130, 207)</code></td><td></td></tr>
+            <tr><th scope="row">buttons-bg-color</th><td><code>rgb(19, 69, 110)</code></td><td><code>rgb(20, 70, 111)</code></td></tr>
+            <tr><th scope="row">buttons-bg-color-hover</th><td><code>rgb(30, 92, 139)</code></td><td><code>rgb(30, 92, 140)</code></td></tr>
+            <tr><th scope="row">custom-color1</th><td><code>rgb(66, 74, 91)</code></td><td></td></tr>
+            <tr><th scope="row">del-color</th><td><code>rgb(152, 11, 11)</code></td><td><code>rgb(235, 164, 164)</code></td></tr>
+            <tr><th scope="row">error-color</th><td><code>rgb(146, 26, 26)</code></td><td><code>rgb(255, 155, 155)</code></td></tr>
+            <tr><th scope="row">h5-color</th><td><code>rgb(54, 74, 117)</code></td><td></td></tr>
+            <tr><th scope="row">h6-color</th><td><code>rgb(55, 74, 116)</code></td><td><code>rgb(154, 177, 210)</code></td></tr>
+            <tr><th scope="row">hr-color</th><td><code>rgb(128, 128, 128)</code></td><td><code>rgb(128, 128, 128)</code></td></tr>
+            <tr><th scope="row">info-color</th><td><code>rgb(45, 75, 121)</code></td><td><code>rgb(156, 180, 255)</code></td></tr>
+            <tr><th scope="row">input-invalid-icon</th><td>The icon, in the color of its state</td><td>The icon, in the color of its state</td></tr>
+            <tr><th scope="row">input-valid-icon</th><td>The icon, in the color of its state</td><td></td></tr>
+            <tr><th scope="row">ins-color</th><td><code>rgb(9, 87, 9)</code></td><td><code>rgb(100, 220, 100)</code></td></tr>
+            <tr><th scope="row">li-color</th><td><code>rgb(33, 80, 94)</code></td><td><code>rgb(69, 192, 190)</code></td></tr>
+            <tr><th scope="row">li-fg-color</th><td></td><td><code>rgb(14, 18, 28)</code></td></tr>
+            <tr><th scope="row">mark-bg-color</th><td></td><td><code>rgba(255, 250, 100, 0.8)</code></td></tr>
+            <tr><th scope="row">mark-fg-color</th><td></td><td><code>rgb(20, 25, 30)</code></td></tr>
+            <tr><th scope="row">outline-color</th><td><code>rgb(0, 141, 188)</code></td><td></td></tr>
+            <tr><th scope="row">progress-fg-color</th><td><code>rgb(24, 44, 82)</code></td><td><code>rgb(63, 163, 215)</code></td></tr>
+            <tr><th scope="row">question-color</th><td><code>rgb(98, 49, 148)</code></td><td><code>rgb(207, 164, 255)</code></td></tr>
+            <tr><th scope="row">s-color</th><td><code>rgb(74, 74, 74)</code></td><td><code>rgb(182, 182, 182)</code></td></tr>
+            <tr><th scope="row">success-color</th><td><code>rgb(28, 85, 28)</code></td><td></td></tr>
+            <tr><th scope="row">tips-color</th><td><code>rgb(89, 73, 22)</code></td><td></td></tr>
+            <tr><th scope="row">warning-color</th><td><code>rgb(108, 65, 0)</code></td><td></td></tr>
+            </tbody>
+        </table>
+
+        <table class="equal-columns">
+            <caption>The theme wexa_theme</caption>
+            <thead>
+            <tr><th scope="col">Variable name</th><th scope="col">Value in light view</th><th scope="col">Value in dark view</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">switch-bg-color</th><td></td><td><code>rgb(195, 205, 225)</code></td></tr>
+            <tr><th scope="row">switch-fg-color</th><td></td><td><code>rgb(255, 255, 255)</code></td></tr>
+            <tr><th scope="row">switch-slider-off-color</th><td></td><td><code>rgb(146, 26, 26)</code></td></tr>
+            <tr><th scope="row">switch-slider-on-color</th><td></td><td><code>rgb(28, 85, 28)</code></td></tr>
+            </tbody>
+        </table>
+
+        <table class="equal-columns">
+            <caption>The theme aurora</caption>
+            <thead>
+            <tr><th scope="col">Variable name</th><th scope="col">Value in light view</th><th scope="col">Value in dark view</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">blockquote-footer-color</th><td><code>rgb(91, 67, 122)</code></td><td></td></tr>
+            <tr><th scope="row">border-color-alt</th><td><code>rgb(152, 115, 219)</code></td><td><code>rgb(122, 96, 160)</code></td></tr>
+            <tr><th scope="row">footer-bg-color</th><td></td><td><code>linear-gradient(to bottom, var(--bg-color) 0%, rgb(35, 0, 75) 30%, rgb(70, 15, 70) 50%, rgb(100, 50, 90) 70%, rgb(125, 58, 125) 100%)</code></td></tr>
+            <tr><th scope="row">h6-color</th><td><code>rgb(86, 65, 136)</code></td><td></td></tr>
+            <tr><th scope="row">header-bg-color</th><td><code>linear-gradient(135deg, rgb(38, 12, 110) 0%, rgb(80, 35, 170) 55%, rgb(117, 53, 185) 100%)</code></td><td></td></tr>
+            <tr><th scope="row">li-color</th><td><code>rgb(90, 49, 179)</code></td><td><code>rgb(205, 156, 202)</code></td></tr>
+            <tr><th scope="row">nav-fg-color</th><td><code>rgb(238, 233, 255)</code></td><td></td></tr>
+            <tr><th scope="row">progress-fg-color</th><td><code>rgb(74, 39, 156)</code></td><td><code>rgb(112, 51, 112)</code></td></tr>
+            <tr><th scope="row">switch-bg-color</th><td></td><td><code>rgb(210, 200, 225)</code></td></tr>
+            <tr><th scope="row">switch-fg-color</th><td></td><td><code>rgb(255, 255, 255)</code></td></tr>
+            <tr><th scope="row">switch-slider-off-color</th><td></td><td><code>rgb(146, 26, 26)</code></td></tr>
+            <tr><th scope="row">switch-slider-on-color</th><td></td><td><code>rgb(28, 85, 28)</code></td></tr>
+            </tbody>
+        </table>
+
+        <table class="equal-columns">
+            <caption>The theme desert</caption>
+            <thead>
+            <tr><th scope="col">Variable name</th><th scope="col">Value in light view</th><th scope="col">Value in dark view</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">a-color</th><td><code>rgb(110, 71, 33)</code></td><td></td></tr>
+            <tr><th scope="row">blockquote-footer-color</th><td><code>rgb(95, 76, 58)</code></td><td><code>rgb(198, 178, 170)</code></td></tr>
+            <tr><th scope="row">border-color</th><td><code>rgb(182, 124, 67)</code></td><td></td></tr>
+            <tr><th scope="row">border-color-alt</th><td><code>rgb(183, 124, 66)</code></td><td><code>rgb(137, 112, 87)</code></td></tr>
+            <tr><th scope="row">buttons-bg-color</th><td><code>rgb(120, 80, 39)</code></td><td></td></tr>
+            <tr><th scope="row">buttons-bg-color-hover</th><td><code>rgb(91, 58, 26)</code></td><td></td></tr>
+            <tr><th scope="row">footer-bg-color</th><td></td><td><code>linear-gradient(to bottom, var(--bg-color) 0%, rgb(69, 37, 6) 30%, rgb(66, 33, 19) 50%, rgb(96, 66, 54) 70%, rgb(114, 75, 59) 100%)</code></td></tr>
+            <tr><th scope="row">h5-color</th><td><code>rgb(100, 75, 49)</code></td><td></td></tr>
+            <tr><th scope="row">h6-color</th><td><code>rgb(97, 75, 53)</code></td><td></td></tr>
+            <tr><th scope="row">header-bg-color</th><td><code>linear-gradient(135deg, rgb(88, 52, 16) 0%, rgb(123, 78, 34) 55%, rgb(118, 80, 43) 100%)</code></td><td></td></tr>
+            <tr><th scope="row">li-color</th><td><code>rgb(107, 72, 37)</code></td><td><code>rgb(205, 176, 165)</code></td></tr>
+            <tr><th scope="row">nav-bg-color</th><td><code>rgb(74, 44, 14)</code></td><td></td></tr>
+            <tr><th scope="row">nav-fg-color</th><td><code>rgb(255, 255, 255)</code></td><td><code>rgb(249, 247, 242)</code></td></tr>
+            <tr><th scope="row">outline-color</th><td><code>rgb(233, 85, 76)</code></td><td></td></tr>
+            <tr><th scope="row">progress-fg-color</th><td><code>rgb(102, 67, 33)</code></td><td><code>rgb(98, 65, 51)</code></td></tr>
+            <tr><th scope="row">switch-bg-color</th><td></td><td><code>rgb(225, 210, 190)</code></td></tr>
+            <tr><th scope="row">switch-fg-color</th><td></td><td><code>rgb(255, 255, 255)</code></td></tr>
+            <tr><th scope="row">switch-slider-off-color</th><td></td><td><code>rgb(146, 26, 26)</code></td></tr>
+            <tr><th scope="row">switch-slider-on-color</th><td></td><td><code>rgb(28, 85, 28)</code></td></tr>
+            </tbody>
+        </table>
+
+        <table class="equal-columns">
+            <caption>The theme highcontrast</caption>
+            <thead>
+            <tr><th scope="col">Variable name</th><th scope="col">Value in light view</th><th scope="col">Value in dark view</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">progress-bg-color</th><td><code>rgb(150, 150, 150)</code></td><td><code>rgb(88, 88, 88)</code></td></tr>
+            <tr><th scope="row">switch-bg-color</th><td></td><td><code>rgb(200, 200, 200)</code></td></tr>
+            <tr><th scope="row">switch-fg-color</th><td></td><td><code>rgb(255, 255, 255)</code></td></tr>
+            <tr><th scope="row">switch-slider-off-color</th><td></td><td><code>rgb(146, 26, 26)</code></td></tr>
+            <tr><th scope="row">switch-slider-on-color</th><td></td><td><code>rgb(28, 85, 28)</code></td></tr>
+            </tbody>
+        </table>
+
+
+    </section>
+
+</main>
+
+<footer>
+    <p class="center">This site respects your privacy.</p>
+    <p class="center">We do not collect any information and do not use cookies.</p>
+    <hr>
+    <p>Copyright @ 2023-2026 Brigitte Bigi, CNRS<br>
+        Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+    <p><a href="https://www.gnu.org/licenses/fdl-1.3.en.html" class="external-link">
+        This document is under the terms of the GNU Free Documentation License, v1.3.</a>
+    </p>
+</footer>
+
+
+<script src="../wexa_statics/js/wexa.loader.js"
+        data-base="../wexa_statics/"
+        data-links="btn-back"></script>
+</body>
+</html>

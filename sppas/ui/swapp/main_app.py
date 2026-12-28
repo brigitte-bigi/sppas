@@ -313,10 +313,14 @@ class sppasWebApp:
         parameters = list()
         if len(swapp_settings.accessibility_theme) > 0:
             parameters.append("wexa_theme=" + swapp_settings.accessibility_theme)
-        if len(swapp_settings.accessibility_color) > 0:
-            parameters.append("wexa_color=" + swapp_settings.accessibility_color)
+        if len(swapp_settings.accessibility_dark) > 0:
+            parameters.append("wexa_dark=" + swapp_settings.accessibility_dark)
         if len(swapp_settings.accessibility_contrast) > 0:
             parameters.append("wexa_contrast=" + swapp_settings.accessibility_contrast)
+        if len(swapp_settings.accessibility_enhanced) > 0:
+            parameters.append("wexa_enhanced=" + swapp_settings.accessibility_enhanced)
+        if len(swapp_settings.accessibility_motionless) > 0:
+            parameters.append("wexa_motionless=" + swapp_settings.accessibility_motionless)
 
         if len(parameters) == 0:
             return url

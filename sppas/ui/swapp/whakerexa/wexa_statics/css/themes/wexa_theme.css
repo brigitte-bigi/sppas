@@ -48,6 +48,13 @@
         rgb(230, 230, 236) 45%,
         rgb(242, 233, 214) 100%);
 
+    /* The sliders of a switch have the colors of a state, and their text the
+       one which is read on these colors. */
+    --switch-fg-color: var(--dialog-icon-color);
+    --switch-bg-color: var(--inputs-bg-color);
+    --switch-slider-off-color: var(--error-color);
+    --switch-slider-on-color: var(--success-color);
+
 }
 
 /* =========================================================================
@@ -69,6 +76,31 @@
        html carries, and not on a band of its own. */
     --bg-color-alt: transparent;
 
+}
+
+.dark {
+
+    /* The sliders of a switch have the colors of a state, and their text the
+       one which is read on these colors. */
+    --switch-fg-color: var(--dialog-icon-color);
+    --switch-bg-color: var(--inputs-bg-color);
+    --switch-slider-off-color: var(--error-color);
+    --switch-slider-on-color: var(--success-color);
+
+}
+
+/* =========================================================================
+   Enhanced mode -- the colors which do not reach a ratio of 7 for a text
+   (WCAG 1.4.6), or of 3 for a line (WCAG 1.4.11)
+   ========================================================================= */
+
+:root.enhanced.dark,
+:root.enhanced .dark {
+    /* The text of a switch is light: its slider is dark, and its track light. */
+    --switch-fg-color: rgb(255, 255, 255);
+    --switch-bg-color: rgb(195, 205, 225);
+    --switch-slider-off-color: rgb(146, 26, 26);
+    --switch-slider-on-color: rgb(28, 85, 28);
 }
 
 /* =========================================================================

@@ -83,7 +83,7 @@
  Auto-injected elements (skipped when already present in the HTML)
  -------------------------------------------------------------------------
 
-   #accessibility-controls   nav: theme-switcher + color-scheme button
+   #accessibility-controls   nav: theme, dark, enhanced, motionless, contrast and letterless buttons
    #progress-container       progress bar wrapper  (skipped if data-progress="false")
    #progress-bar             progress bar fill     (skipped if data-progress="false")
    #overview-container       overview panel
@@ -370,6 +370,11 @@ export default class SlidesInitializer {
         this.#ensureCss('menu.css');
         this.#ensureCss('togglegroup.css');
 
+        // The first of the page, so that the tab key reaches it first.
+        if (document.getElementById('btn-menu') === null) {
+            document.body.prepend(await this.#buildMenuButton());
+        }
+
         if (this.#progressOn === true && document.getElementById('progress-container') === null) {
             const container = document.createElement('div');
             container.id = 'progress-container';
@@ -407,6 +412,25 @@ export default class SlidesInitializer {
     }
 
     /**
+     * Build the button which opens and closes the two bars.
+     *
+     * @async
+     * @private
+     * @returns {Promise<HTMLElement>}
+     */
+    async #buildMenuButton() {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'btn-menu';
+        button.title = 'Menu';
+        button.setAttribute('aria-label', 'Menu');
+        button.setAttribute('aria-expanded', 'false');
+        button.setAttribute('aria-controls', 'accessibility-controls nav-content');
+        button.innerHTML = await window.Wexa.icons.get('menu');
+        return button;
+    }
+
+    /**
      * Build the accessibility controls nav element.
      *
      * The bar itself belongs to the framework: what it commands is the
@@ -429,7 +453,10 @@ export default class SlidesInitializer {
         const bar = new NavClass({
             theme: this.#themesAttr !== '',
             contrast: true,
-            color: true
+            enhanced: true,
+            dark: true,
+            motionless: true,
+            letterless: true
         });
 
         return await bar.build({
@@ -457,6 +484,7 @@ export default class SlidesInitializer {
         const firstIcon = await window.Wexa.icons.get('first');
         const lastIcon  = await window.Wexa.icons.get('last');
         const gotoIcon  = await window.Wexa.icons.get('goto');
+        const helpIcon  = await window.Wexa.icons.get('help');
 
         nav.innerHTML =
             '<section>'
@@ -468,6 +496,7 @@ export default class SlidesInitializer {
             + '</section>'
             + '<section>'
             +     '<button class="menuitem" id="btn-fullscreen">Fullscreen</button>'
+            +     '<button class="menuitem" id="btn-help" aria-label="Help" title="Help">' + helpIcon + '</button>'
             + '</section>'
             + '<section id="slides-controls-view" class="toggle-group" role="radiogroup" aria-label="View mode">'
             +     '<label class="menuitem" for="btn-overview">'
@@ -654,6 +683,7 @@ export default class SlidesInitializer {
             progressBar:          this.#progressOn === true ? document.getElementById('progress-bar')        : null,
             logo:                 document.getElementById('logo-container'),
             accessibility:        document.getElementById('accessibility-controls'),
+            menuButton:           document.getElementById('btn-menu'),
             mode:                 this.#mode,
         });
     }

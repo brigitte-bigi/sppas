@@ -277,6 +277,16 @@
     text-align: right;
 }
 
+/* ── Convert: the comparison of the formats ───────────────
+   The list of the columns and its button are on one line of text, whether
+   the list is open or not, and set apart from the table. */
+
+#convert_compare_dialog > .wrap-panel {
+    align-items: baseline;
+    column-gap: calc(2 * var(--font-size));
+    margin-bottom: var(--typography-spacing-vertical);
+}
+
 /* ── The filters of tiers: the table of the time relations ───
    The columns are as wide as what they hold. The switch of a relation and
    its name stand on one line, the texts keep a width at which they are

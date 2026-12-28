@@ -36,6 +36,9 @@
  * Detects horizontal swipe gestures and dispatches slides:navigate events.
  * No reference to logic modules or views.
  *
+ * A finger put on a button, or on the name of a view, belongs to it: it is not
+ * the start of a swipe, and the browser makes a click of it.
+ *
  * CustomEvents dispatched on document:
  *   slides:navigate → { action: 'next' | 'prev' }
  */
@@ -78,6 +81,10 @@ export default class TouchController {
 
     _touchStart(event) {
         if (event.changedTouches.length === 0) {
+            return;
+        }
+        if (event.target instanceof Element && event.target.closest('button, .toggle-group label') !== null) {
+            this._tracking = false;
             return;
         }
         event.preventDefault();

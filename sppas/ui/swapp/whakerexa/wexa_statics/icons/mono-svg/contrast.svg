@@ -1,15 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="Contrast switcher icon" stroke-linejoin="round">
-  <path d="M2 16s4-8 14-8 14 8 14 8-4 8-14 8S2 16 2 16z"/>
-  <!-- text x="16" y="20" font-size="13" text-anchor="middle" fill="currentColor" font-family="Commissioner, sans-serif">A</text -->
   <!-- Letter A drawn with three lines -->
-  <line x1="13" y1="20" x2="16" y2="12"/>
-  <line x1="19" y1="20" x2="16" y2="12"/>
-  <line x1="14" y1="18" x2="18" y2="18"/>
-  
-  <!-- Plus sign (top-left) -->
-  <line x1="5.5" y1="5.5" x2="5.5" y2="8.5"/>
-  <line x1="4" y1="7" x2="7" y2="7"/>
+  <line x1="7" y1="21" x2="13" y2="5"/>
+  <line x1="19" y1="21" x2="13" y2="5"/>
+  <line x1="9" y1="16" x2="17" y2="16"/>
 
-  <!-- Minus sign (bottom-right) -->
-  <line x1="25" y1="25" x2="28" y2="25"/>
+  <!-- Plus sign (top-right) -->
+  <line x1="25" y1="5" x2="25" y2="11"/>
+  <line x1="22" y1="8" x2="28" y2="8"/>
+
+  <!-- Thick line (bottom) -->
+  <rect x="4" y="25" width="24" height="4" fill="currentColor"/>
 </svg>

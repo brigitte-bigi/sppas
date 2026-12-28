@@ -128,14 +128,6 @@ class SubMenuManager {
         // Manage focus trapping when opened.
         if (opened === true) {
             document.addEventListener('keydown', this._focusTrapHandler, true);
-
-            const onTransitionEnd = (ev) => {
-                if (['left', 'right', 'top', 'bottom'].includes(ev.propertyName)) {
-                    this.#menuLinks[0]?.focus();
-                    this.#asideElement.removeEventListener('transitionend', onTransitionEnd);
-                }
-            };
-            this.#asideElement.addEventListener('transitionend', onTransitionEnd);
         } else {
             document.removeEventListener('keydown', this._focusTrapHandler, true);
         }
@@ -143,6 +135,43 @@ class SubMenuManager {
         // Apply CSS-based positioning and alignment.
         this.#adjustSubmenuPosition();
         this.#adjustSubmenuAlignment();
+
+        if (opened === true) {
+            this.#focusFirstLink();
+        }
+    }
+
+    // --------------------------------------------------------------------
+
+    /**
+     * Give the focus to the first link of the submenu, once it is in place.
+     *
+     * A submenu which slides receives the focus at the end of its transition.
+     * The one which does not slide is in place already, and no event tells it.
+     *
+     * @private
+     * @returns {void}
+     */
+    #focusFirstLink() {
+        const sides = ['left', 'right', 'top', 'bottom'];
+        const slides = this.#asideElement.getAnimations()
+            .some(animation => sides.includes(animation.transitionProperty));
+
+        if (slides === false) {
+            this.#menuLinks[0]?.focus();
+            return;
+        }
+
+        const onTransitionEnd = (ev) => {
+            if (sides.includes(ev.propertyName)) {
+                // A submenu closed during its transition leaves the focus alone.
+                if (this.#asideElement.classList.contains('open') === true) {
+                    this.#menuLinks[0]?.focus();
+                }
+                this.#asideElement.removeEventListener('transitionend', onTransitionEnd);
+            }
+        };
+        this.#asideElement.addEventListener('transitionend', onTransitionEnd);
     }
 
     // --------------------------------------------------------------------
@@ -293,6 +322,7 @@ export class MenuManager {
         this.#submenus = new Map();
 
         document.addEventListener('click', (e) => this.#handleBodyClick(e), true);
+        document.addEventListener('keydown', (e) => this.#handleEscape(e), true);
     }
 
     // ----------------------------------------------------------------------
@@ -489,6 +519,29 @@ export class MenuManager {
 
         // Remove transient state flags
         this.#navElement.classList.remove('submenu-active');
+    }
+
+    // ----------------------------------------------------------------------
+
+    /**
+     * Close the open submenu with the Escape key (WCAG 2.1.2).
+     *
+     * The focus goes back to the button which opened the submenu.
+     *
+     * @private
+     * @param {KeyboardEvent} event - The keyboard event.
+     * @returns {void}
+     */
+    #handleEscape(event) {
+        if (event.key !== 'Escape') return;
+
+        for (const [submenu, toggle] of this.#submenus) {
+            if (toggle.getAttribute('aria-expanded') === 'true') {
+                submenu.closeSubmenu();
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.focus();
+            }
+        }
     }
 
     // ----------------------------------------------------------------------

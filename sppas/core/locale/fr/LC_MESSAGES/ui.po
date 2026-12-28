@@ -293,8 +293,17 @@ msgstr "Le serveur ne répond pas."
 msgid "SPPAS website"
 msgstr "Site web SPPAS"
 
+msgid "Appearance"
+msgstr "Apparence"
+
 msgid "Contrast"
 msgstr "Contraste"
+
+msgid "Enhanced colors"
+msgstr "Couleurs renforcées"
+
+msgid "No animation"
+msgstr "Sans animation"
 
 msgid "Theme"
 msgstr "Thème"
@@ -1413,10 +1422,10 @@ msgid "The dictionary {:s} could not be loaded."
 msgstr "Le dictionnaire {:s} n'a pas pu être chargé."
 
 msgid "The dictionary {:s} could not be loaded: its file is too large. This limit is only online: the Desktop version of SPPAS does not have it."
-msgstr "Le dictionnaire {:s} n'a pas pu être chargé : son fichier est trop volumineux. Cette limite n'existe qu'en ligne : la version Desktop de SPPAS ne l'a pas."
+msgstr "Le dictionnaire {:s} est trop volumineux pour être ouvert en ligne. Utilisez la version Desktop de SPPAS, qui n'a pas cette limite."
 
 msgid "The action could not be performed: the file to write is too large. This limit is only online: the Desktop version of SPPAS does not have it."
-msgstr "L'action n'a pas pu être effectuée : le fichier à écrire est trop volumineux. Cette limite n'existe qu'en ligne : la version Desktop de SPPAS ne l'a pas."
+msgstr "Le fichier à écrire est trop volumineux pour SPPAS en ligne. Utilisez la version Desktop, qui n'a pas cette limite."
 
 msgid "SPPAS provides no dictionary for this language."
 msgstr "SPPAS ne fournit pas de dictionnaire pour cette langue."
@@ -1476,7 +1485,7 @@ msgid "Syllabify the dictionary"
 msgstr "Syllaber le dictionnaire"
 
 msgid "See the pronunciations in a representation or by a phonetic feature"
-msgstr "Voir les prononciations dans une représentation ou par un trait phonétique"
+msgstr "Voir les prononciations en API, en code Praat ou par trait phonétique"
 
 msgid "Compute a distribution"
 msgstr "Calculer une distribution"
@@ -1515,7 +1524,7 @@ msgid "Remove the pronunciations that meet criteria"
 msgstr "Retirer les prononciations qui répondent à des critères"
 
 msgid "Restore a token"
-msgstr "Rétablir un token"
+msgstr "Restaurer un token"
 
 msgid "Find the suspicious pronunciations"
 msgstr "Chercher les prononciations suspectes"
@@ -1524,7 +1533,7 @@ msgid "Find the words of the lexicon that have no pronunciation"
 msgstr "Chercher les mots du lexique qui n'ont pas de prononciation"
 
 msgid "Obtain suggested pronunciations for a token"
-msgstr "Obtenir des suggestions de prononciations pour un token"
+msgstr "Suggérer des prononciations pour un token"
 
 msgid "Write a phonological rule"
 msgstr "Écrire une règle phonologique"
@@ -1560,13 +1569,13 @@ msgid "syllable structures"
 msgstr "structures de syllabes"
 
 msgid "Fewer phonemes than characters, times"
-msgstr "Moins de phonèmes que de caractères, facteur"
+msgstr "Nombre insuffisant de phonèmes par caractère : moins de"
 
 msgid "More phonemes than characters, times"
-msgstr "Plus de phonèmes que de caractères, facteur"
+msgstr "Nombre excessif de phonèmes par caractère : plus de"
 
 msgid "More phonemes than characters, second level, times"
-msgstr "Plus de phonèmes que de caractères, second niveau, facteur"
+msgstr "Nombre très excessif de phonèmes par caractère : plus de"
 
 msgid "Look up"
 msgstr "Chercher"
@@ -1608,7 +1617,7 @@ msgid "The dictionary does not contain \"{:s}\"."
 msgstr "Le dictionnaire ne contient pas « {:s} »."
 
 msgid "{:d} minimal pairs were found. They are too many to be shown."
-msgstr "{:d} paires minimales ont été trouvées. Elles sont trop nombreuses pour être montrées."
+msgstr "{:d} paires minimales ont été trouvées : c'est trop pour les afficher."
 
 msgid "n has to be an integer, and at least 1."
 msgstr "n doit être un entier, et valoir au moins 1."
@@ -1632,10 +1641,10 @@ msgid "{:d} characters"
 msgstr "{:d} caractères"
 
 msgid "{:s} for {:s}: fewer than {:s} times as many"
-msgstr "{:s} pour {:s} : moins de {:s} fois autant"
+msgstr "{:s} pour {:s} : insuffisant (seuil {:s})"
 
 msgid "{:s} for {:s}: more than {:s} times as many"
-msgstr "{:s} pour {:s} : plus de {:s} fois autant"
+msgstr "{:s} pour {:s} : excessif (seuil {:s})"
 
 msgid "N-gram"
 msgstr "N-gramme"
@@ -1677,7 +1686,7 @@ msgid "\"{:s}\" does not have the pronunciation \"{:s}\"."
 msgstr "« {:s} » n'a pas la prononciation « {:s} »."
 
 msgid "The dictionary could not be changed. It stays as it was."
-msgstr "Le dictionnaire n'a pas pu être modifié. Il reste comme il était."
+msgstr "Le dictionnaire n'a pas pu être modifié : il est resté tel quel."
 
 msgid "This token is no longer among the removed ones."
 msgstr "Ce token n'est plus parmi ceux qui ont été retirés."
@@ -1698,7 +1707,7 @@ msgid "Remove the pronunciation"
 msgstr "Retirer la prononciation"
 
 msgid "Restore the token"
-msgstr "Rétablir le token"
+msgstr "Restaurer le token"
 
 msgid "Add a pronunciation"
 msgstr "Ajouter une prononciation"
@@ -1734,10 +1743,10 @@ msgid "The pronunciation \"{:s}\" was given more than once: it was added only on
 msgstr "La prononciation « {:s} » a été donnée plusieurs fois : elle n'est ajoutée qu'une fois."
 
 msgid "Choose the language of the dictionary, or give a new one."
-msgstr "Choisir la langue du dictionnaire, ou en donner une nouvelle."
+msgstr "Choisissez la langue du dictionnaire, ou donnez-en une nouvelle."
 
 msgid "A new language must have a code."
-msgstr "Une nouvelle langue doit avoir un code."
+msgstr "Donnez un code à la nouvelle langue."
 
 msgid "SPPAS already provides a language with the code \"{:s}\"."
 msgstr "SPPAS fournit déjà une langue dont le code est « {:s} »."
@@ -1776,13 +1785,13 @@ msgid "Code of the new dictionary"
 msgstr "Code du nouveau dictionnaire"
 
 msgid "This code gives its name to the file: with the code abc, the file is abc.dict. At most 8 characters: letters without accent, digits and _. It must be different from the codes of the languages of SPPAS."
-msgstr "Ce code donne son nom au fichier : avec le code abc, le fichier est abc.dict. 8 caractères au plus : lettres sans accent, chiffres et _. Il doit être différent des codes des langues de SPPAS."
+msgstr "Le fichier portera ce nom : « abc » donne abc.dict. Au plus 8 lettres sans accent, chiffres ou _. Les codes des langues de SPPAS sont déjà pris."
 
 msgid "The code of a language has at most 8 characters: letters without accent, digits and \"_\"."
 msgstr "Le code d'une langue a 8 caractères au maximum : lettres sans accent, chiffres et « _ »."
 
 msgid "The tokens and their pronunciations, syllabified"
-msgstr "Les tokens et leurs prononciations, syllabés"
+msgstr "Les tokens et leurs prononciations syllabées"
 
 msgid "Syllables"
 msgstr "Syllabes"
@@ -1911,7 +1920,7 @@ msgid "The extracted tokens"
 msgstr "Les tokens extraits"
 
 msgid "A criterion on the syllables requires that the dictionary is syllabified."
-msgstr "Un critère sur les syllabes nécessite que le dictionnaire soit syllabé."
+msgstr "Pour un critère sur les syllabes, cliquez d'abord sur « Syllaber le dictionnaire »."
 
 msgid "Frequency"
 msgstr "Fréquence"
@@ -1947,7 +1956,7 @@ msgid "Position"
 msgstr "Position"
 
 msgid "Airstream"
-msgstr "Mécanisme d'air"
+msgstr "Airstream"
 
 msgid "is exactly"
 msgstr "est exactement"
@@ -1980,7 +1989,7 @@ msgid "Criterion {:d}"
 msgstr "Critère {:d}"
 
 msgid "What the criterion bears on"
-msgstr "Ce sur quoi porte le critère"
+msgstr "Donnée à comparer"
 
 msgid "The function"
 msgstr "La fonction"
@@ -2010,10 +2019,10 @@ msgid "{:s}; all the pronunciations of the tokens"
 msgstr "{:s} ; toutes les prononciations des tokens"
 
 msgid "Apply all"
-msgstr "Appliquer tous les critères"
+msgstr "Chercher avec tous les critères"
 
 msgid "Apply any"
-msgstr "Appliquer au moins un critère"
+msgstr "Chercher avec au moins un critère"
 
 msgid "{:s} {:s} \"{:s}\""
 msgstr "{:s} {:s} « {:s} »"
@@ -2061,13 +2070,13 @@ msgid "The result could not be saved."
 msgstr "Le résultat n'a pas pu être enregistré."
 
 msgid "The path of the file has to be the one of an existing folder."
-msgstr "Le chemin du fichier doit être celui d'un dossier qui existe."
+msgstr "Le dossier indiqué est introuvable. Corrigez le chemin."
 
 msgid "Give the name of the file, without its path."
 msgstr "Donnez le nom du fichier, sans son chemin."
 
 msgid "They cannot be saved: their file would be too large to be downloaded. This limit is only online: the Desktop version of SPPAS does not have it."
-msgstr "Elles ne peuvent pas être enregistrées : leur fichier serait trop volumineux pour être téléchargé. Cette limite n'existe qu'en ligne : la version Desktop de SPPAS ne l'a pas."
+msgstr "Leur fichier serait trop volumineux pour être enregistré en ligne. Utilisez la version Desktop de SPPAS, qui n'a pas cette limite."
 
 msgid "Save the result"
 msgstr "Enregistrer le résultat"
@@ -2400,7 +2409,7 @@ msgid "Non efficient"
 msgstr "Non efficient"
 
 msgid "No dictionary of SPPAS is installed. Run Setup to install some."
-msgstr "Aucun dictionnaire de SPPAS n'est installé. Lancez Setup pour en installer."
+msgstr "Aucun dictionnaire de SPPAS n'est installé actuellement. Lancez Setup et, dans « Langues », cochez celles à ajouter."
 
 msgid "Add filters to the table, then apply them to create the filtered tier."
 msgstr "Ajouter des filtres dans la table puis appliquer pour créer la tier filtrée."

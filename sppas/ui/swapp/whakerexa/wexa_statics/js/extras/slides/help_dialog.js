@@ -33,6 +33,8 @@
 'use strict';
 
 import { DialogManager } from '../../dialog.js';
+import { KeyboardController } from '../../keyboard.js';
+import { AccessibilityManager } from '../../accessibility.js';
 import SlidesKeyboard from './keyboard_controller.js';
 
 const DIALOG_ID = 'slides-help-dialog';
@@ -40,11 +42,15 @@ const DIALOG_ID = 'slides-help-dialog';
 /**
  * Help dialog listing keyboard shortcuts for the Slides module.
  * Delegates open/close/close-button behaviour to DialogManager.
+ *
+ * The list is written each time the dialog opens: it says the keys which are
+ * answered, and a letter is not in the letterless mode of the page.
  */
 export default class HelpDialog {
 
     constructor() {
         this._manager = new DialogManager();
+        this._table = null;
         this._inject();
     }
 
@@ -53,6 +59,7 @@ export default class HelpDialog {
         if (dialog && dialog.open) {
             this._manager.close(DIALOG_ID);
         } else {
+            this._fillTable();
             this._manager.open(DIALOG_ID, true);
         }
     }
@@ -79,9 +86,20 @@ export default class HelpDialog {
         h2.textContent = 'Keyboard shortcuts';
         div.appendChild(h2);
 
-        const table = document.createElement('table');
-        table.setAttribute('role', 'presentation');
-        for (const { keys, label } of SlidesKeyboard.SHORTCUTS) {
+        this._table = document.createElement('table');
+        this._table.setAttribute('role', 'presentation');
+        this._fillTable();
+        div.appendChild(this._table);
+
+        dialog.appendChild(div);
+        return dialog;
+    }
+
+    /** A dialog written by the author has no table of ours, and is left as it is. */
+    _fillTable() {
+        if (this._table === null) return;
+
+        const rows = this._answeredShortcuts().map(({ keys, label }) => {
             const tr = document.createElement('tr');
 
             const tdKeys = document.createElement('td');
@@ -92,12 +110,23 @@ export default class HelpDialog {
 
             tr.appendChild(tdKeys);
             tr.appendChild(tdLabel);
-            table.appendChild(tr);
-        }
-        div.appendChild(table);
+            return tr;
+        });
+        this._table.replaceChildren(...rows);
+    }
 
-        dialog.appendChild(div);
-        return dialog;
+    /** @returns {Array} The shortcuts, with the keys which are answered now. */
+    _answeredShortcuts() {
+        if (document.documentElement.classList.contains(AccessibilityManager.LETTERLESS_MODE) === false) {
+            return SlidesKeyboard.SHORTCUTS;
+        }
+
+        return SlidesKeyboard.SHORTCUTS
+            .map(({ keys, label }) => ({
+                keys: keys.filter(key => KeyboardController.isCharacterKey(key) === false),
+                label: label
+            }))
+            .filter(({ keys }) => keys.length > 0);
     }
 
     _keyLabel(key) {

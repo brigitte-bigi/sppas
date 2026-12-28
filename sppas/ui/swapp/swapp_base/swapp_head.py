@@ -80,6 +80,8 @@ THEME_SET = f"{THEME_NAME}:/{swapp_settings.css}main_swapp_theme.css"
 THEME_NAMES = ("", THEME_NAME, "wexa_theme", "aurora", "highcontrast")
 COLOR_NAMES = ("", "dark")
 CONTRAST_NAMES = ("", "contrast")
+ENHANCED_NAMES = ("", "enhanced")
+MOTIONLESS_NAMES = ("", "motionless")
 
 # ---------------------------------------------------------------------------
 

@@ -24,15 +24,21 @@
     <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
     </a>
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
     </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
     <button id="btn-contrast" class="menuitem accessibility"
             type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
             onclick="Wexa.accessibility.switchContrastScheme()"></button>
-    <button id="btn-color" class="menuitem accessibility"
-            type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-            onclick="Wexa.accessibility.switchColorScheme()"></button>
 </nav>
 
 <main id="main-content">
@@ -157,7 +163,7 @@
                 <th scope="row">mark-bg-color</th>
                 <td><code>rgba(255, 250, 100, 0.5)</code></td>
                 <td></td>
-                <td></td>
+                <td><code>rgba(255, 250, 100, 0.6)</code></td>
             </tr>
             <tr>
                 <th scope="row">inputs-bg-color</th>
@@ -227,7 +233,7 @@
                 <th scope="row">mark-fg-color</th>
                 <td><code>rgb(20, 25, 30)</code></td>
                 <td></td>
-                <td></td>
+                <td><code>rgb(20, 25, 30)</code></td>
             </tr>
             <tr>
                 <th scope="row">dialog-fg-color</th>
@@ -341,20 +347,20 @@
             <tr>
                 <th scope="row">a-color</th>
                 <td><code>rgb(0, 150, 200)</code></td>
-                <td><code>rgb(10, 80, 120) if not dark</code></td>
+                <td></td>
                 <td><code>rgb(25, 195, 255)</code></td>
             </tr>
             <tr>
                 <th scope="row">ins-color</th>
-                <td><code>rgba(20, 200, 20, 0.8)</code></td>
+                <td><code>rgb(12, 120, 12)</code></td>
                 <td></td>
-                <td></td>
+                <td><code>rgba(100, 220, 100, 0.9)</code></td>
             </tr>
             <tr>
                 <th scope="row">del-color</th>
-                <td><code>rgba(240, 40, 40, 0.8)</code></td>
+                <td><code>rgb(201, 34, 34)</code></td>
                 <td></td>
-                <td></td>
+                <td><code>rgba(226, 128, 128, 0.9)</code></td>
             </tr>
             <tr>
                 <th scope="row">s-color</th>
@@ -370,9 +376,9 @@
             </tr>
             <tr>
                 <th scope="row">blockquote-footer-color</th>
-                <td><code>rgb(80, 25, 40)</code></td>
+                <td><code>rgb(73, 106, 145)</code></td>
                 <td></td>
-                <td><code>rgb(200, 180, 200)</code></td>
+                <td><code>rgb(125, 162, 205)</code></td>
             </tr>
             <tr>
                 <th scope="row">blockquote-bg-color</th>
@@ -388,9 +394,9 @@
             </tr>
             <tr>
                 <th scope="row">li-color</th>
-                <td><code>rgb(140, 40, 40)</code></td>
+                <td><code>rgb(46, 111, 131)</code></td>
                 <td></td>
-                <td></td>
+                <td><code>rgb(62, 182, 180)</code></td>
             </tr>
             <tr>
                 <th scope="row">shadow-color</th>
@@ -428,9 +434,9 @@
             </tr>
             <tr>
                 <th scope="row">tips-color</th>
-                <td><code>rgba(220, 180, 80, 0.5)</code></td>
+                <td><code>rgb(125, 101, 31)</code></td>
                 <td></td>
-                <td><code>rgb(230, 200, 100)</code></td>
+                <td><code>rgb(255, 220, 130)</code></td>
             </tr>
             <tr>
                 <th scope="row">tips-bg-color</th>
@@ -440,9 +446,9 @@
             </tr>
             <tr>
                 <th scope="row">success-color</th>
-                <td><code>rgba(0, 150, 0, 0.5)</code></td>
+                <td><code>rgb(39, 118, 39)</code></td>
                 <td></td>
-                <td><code>rgb(140, 200, 150)</code></td>
+                <td><code>rgb(120, 255, 120)</code></td>
             </tr>
             <tr>
                 <th scope="row">success-bg-color</th>
@@ -464,9 +470,9 @@
             </tr>
             <tr>
                 <th scope="row">warning-color</th>
-                <td><code>rgba(220, 80, 0, 0.5)</code></td>
+                <td><code>rgb(149, 90, 0)</code></td>
                 <td></td>
-                <td><code>rgb(220, 80, 0)</code></td>
+                <td><code>rgb(255, 180, 90)</code></td>
             </tr>
             <tr>
                 <th scope="row">warning-bg-color</th>

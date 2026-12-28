@@ -24,15 +24,21 @@
     <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
     </a>
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
     </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
     <button id="btn-contrast" class="menuitem accessibility"
             type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
             onclick="Wexa.accessibility.switchContrastScheme()"></button>
-    <button id="btn-color" class="menuitem accessibility"
-            type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-            onclick="Wexa.accessibility.switchColorScheme()"></button>
 </nav>
 
 <main id="main-content">
@@ -61,7 +67,6 @@
     .contrast {
         /* overrides apply only in contrast mode */
         --border-width: 20px;
-        --header-slidein: animDisabled;
     }
 &lt;/style&gt;</code></pre>
         </article>
@@ -117,6 +122,8 @@
         <ul>
             <li><code>.contrast</code> activates the contrast palette.</li>
             <li><code>.dark</code> activates the dark palette.</li>
+            <li><code>.enhanced</code> activates the <a href="enhanced.html">enhanced colors</a>, in the light palette and in the dark one.</li>
+            <li><code>.motionless</code> <a href="motionless.html">stops what moves</a>.</li>
             <li>Default is light (unless <code>[data-theme=dark]</code> is set).</li>
         </ul>
 
@@ -320,6 +327,18 @@
                 <td></td>
             </tr>
             <tr>
+                <th scope="row">paragraph-spacing</th>
+                <td><code>1.2</code></td>
+                <td><code>2</code></td>
+                <td></td>
+            </tr>
+            <tr>
+                <th scope="row">target-min-size</th>
+                <td><code>24px</code></td>
+                <td><code>44px</code></td>
+                <td>The minimum size of what is clicked</td>
+            </tr>
+            <tr>
                 <th scope="row">typography-spacing-horizontal</th>
                 <td><code>calc(0.8 * 16px / var(--size-divisor))</code></td>
                 <td><code>calc(0.8 * 16px / var(--size-divisor))</code></td>
@@ -471,13 +490,13 @@
             <tr>
                 <th scope="row">footer-slidein</th>
                 <td><code>animDisabled</code></td>
-                <td><code>animDisabled</code></td>
+                <td></td>
                 <td></td>
             </tr>
             <tr>
                 <th scope="row">header-slidein</th>
                 <td><code>slideInFromBottom</code></td>
-                <td><code>animDisabled</code></td>
+                <td></td>
                 <td></td>
             </tr>
             <tr>

@@ -52,7 +52,7 @@ This banner notice must not be removed.
 
     :root {
         --switch-width:                    calc(var(--font-size) * 5);
-        --switch-height:                   calc(var(--font-size) * 2.8);
+        --switch-height:                   max(var(--target-min-size), calc(var(--font-size) * 2.8));
         /* The room kept between the knob and the edge of the track, the side
            of the knob, and the two radii: a page changes the look of a switch
            by these values, without writing a rule. */
@@ -60,9 +60,9 @@ This banner notice must not be removed.
         --switch-radius:                   var(--border-radius);
         --switch-knob-radius:              var(--border-radius);
         --switch-slider-unselected-opacity: 0;
-        --text-reveal-height:              calc(var(--font-size) * 1.6);
-        --text-reveal-width:               calc(var(--font-size) * 1.6);
-        --icon-button-size:                calc(var(--font-size) * 2.2);
+        --text-reveal-height:              max(var(--target-min-size), calc(var(--font-size) * 1.6));
+        --text-reveal-width:               max(var(--target-min-size), calc(var(--font-size) * 1.6));
+        --icon-button-size:                max(var(--target-min-size), calc(var(--font-size) * 2.2));
         --button-busy-animation:           spin;
     }
 
@@ -201,13 +201,6 @@ This banner notice must not be removed.
     input[type="checkbox"]:focus + .switch-slider {
         outline: var(--outline-size) solid var(--outline-color);
         box-shadow: 0 0 calc(var(--font-size) / 3) var(--shadow-color);
-    }
-
-    /* A switch which is disabled: the input carries the state, and what is
-       seen is the slider. */
-    .switch input:disabled + .switch-slider {
-        opacity: 0.4;
-        cursor: not-allowed;
     }
 
     /* -----------------------------------------------------------------------
@@ -392,19 +385,3 @@ This banner notice must not be removed.
     }
 
 } /* end @layer theme */
-
-
-/* =======================================================================
-                    @layer accessibility — contrast mode
-   ======================================================================== */
-
-@layer accessibility {
-
-    /* A mark that turns is a movement: in contrast mode it stands still, as
-       every other movement of the framework does. */
-
-    .contrast {
-        --button-busy-animation: animDisabled;
-    }
-
-} /* end @layer accessibility */

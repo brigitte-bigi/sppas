@@ -66,8 +66,9 @@
  *  written as if it did.
  *
  *  A page that has something of its own to start declares a function named
- *  bootPage: it is called once everything is loaded, and receives what the
- *  page can build with — the namespace of the framework and the extras asked
+ *  bootPage: it is called once everything is loaded and the document is read,
+ *  wherever this tag stands in the page, and receives what the page can build
+ *  with — the namespace of the framework and the extras asked
  *  for, under the names they export.
  *
  *  This file is not an ES6 module, and cannot be one: it is what decides
@@ -338,6 +339,25 @@
     // -----------------------------------------------------------------------
 
     /**
+     * Wait until the document is read, and run a function.
+     *
+     * The framework may be loaded while the browser still reads the page: what
+     * is searched then is only found if it is already read.
+     *
+     * @param {Function} func - What searches the document.
+     * @returns {void}
+     */
+    function whenDocumentIsRead(func) {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', func, { once: true });
+        } else {
+            func();
+        }
+    }
+
+    // -----------------------------------------------------------------------
+
+    /**
      * Start what the page has of its own, when it has something.
      *
      * @param {Object} namespace - The framework and the extras asked for.
@@ -366,9 +386,11 @@
                 return;
             }
             registerThemes(wexa.ThemeManager, wexa.REFERENCE_THEMES);
-            startIcons(wexa);
             handleLinks(wexa);
-            bootPage(wexa);
+            whenDocumentIsRead(() => {
+                startIcons(wexa);
+                bootPage(wexa);
+            });
         });
         script.addEventListener('error', function () {
             console.error('wexa.loader: the bundle was not found at ' + script.src);
@@ -417,9 +439,11 @@
             iconModules.forEach(module => Object.assign(namespace, module));
 
             registerThemes(themeModule.ThemeManager, wexa.REFERENCE_THEMES);
-            startIcons(namespace);
             handleLinks(window.Wexa || wexa);
-            bootPage(namespace);
+            whenDocumentIsRead(() => {
+                startIcons(namespace);
+                bootPage(namespace);
+            });
 
         } catch (error) {
             console.error('wexa.loader: the modules were not loaded.', error);

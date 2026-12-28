@@ -144,10 +144,11 @@
             the initializer will use yours instead of creating a default one.
         </p>
         <ul>
-            <li><code>nav-content</code> — navigation bar (Prev / Next / … / Fullscreen + view-mode radios)</li>
+            <li><code>btn-menu</code> — button which opens and closes the two bars</li>
+            <li><code>nav-content</code> — navigation bar (Prev / Next / … / Fullscreen / Help + view-mode radios)</li>
             <li><code>progress-container</code> + <code>progress-bar</code> — progress bar</li>
             <li><code>overview-container</code> — overview panel</li>
-            <li><code>accessibility-controls</code> — theme-switcher + color-scheme button</li>
+            <li><code>accessibility-controls</code> — theme, dark, enhanced, motionless, contrast and letterless buttons</li>
             <li><code>logo-container</code> — logo overlay (only when <code>data-logo</code> is set)</li>
         </ul>
     </section>
@@ -168,6 +169,7 @@ const app = new Slides({
     progressBar:          document.getElementById('progress-bar'),
     logo:                 document.getElementById('logo-container'),
     accessibility:        document.getElementById('accessibility-controls'),
+    menuButton:           document.getElementById('btn-menu'),
     mode: 'presentation'  // 'presentation' | 'overview' | 'handout' | 'note'
 });
 app.init();</code></pre>
@@ -638,6 +640,19 @@ app.init();</code></pre>
     <!-- ================================================================ -->
     <!-- Keyboard & visibility tests -->
     <!-- ================================================================ -->
+
+    <section class="slide">
+        <h2>Menu button — without a key</h2>
+        <ul>
+            <li>Click on the button at the top left : the two bars should appear.</li>
+            <li>Click again : they should disappear.</li>
+            <li>After a click, the arrows still change the slide.</li>
+            <li>In fullscreen, the button appears when the pointer moves, and disappears
+                three seconds after its last move.</li>
+        </ul>
+    </section>
+
+    <!-- ---------------------------------------------------------------- -->
 
     <section class="slide">
         <h2>Controls visibility — <kbd>&nbsp;n&nbsp;</kbd></h2>

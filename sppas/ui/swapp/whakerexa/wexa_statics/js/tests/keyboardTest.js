@@ -114,6 +114,45 @@ keyboard_tests.add_test(() => {
 
 
 // -----------------------------------------------------------------------
+// A button only uses Enter and space: a key with a name is answered on it, and
+// a character is not. In a dialog or a menu, the button keeps all its keys.
+// -----------------------------------------------------------------------
+
+keyboard_tests.add_test(() => {
+    const keyboard = new KeyboardController();
+    const answered = [];
+    const keys = ['ArrowRight', 'Escape', 'n'];
+
+    const answers = (attributes, holder = null) => {
+        const button = document.createElement('button');
+        Object.entries(attributes).forEach(([name, value]) => button.setAttribute(name, value));
+        const placed = holder === null ? button : holder;
+        if (holder !== null) {
+            holder.appendChild(button);
+        }
+        document.body.appendChild(placed);
+        answered.length = 0;
+        keys.forEach(key => keyboard_press(key, button));
+        placed.remove();
+        return [...answered];
+    };
+
+    keyboard.register({keys: keys, action: event => answered.push(event.key)});
+    keyboard.init();
+
+    UnitTest.assert_object_equals(['ArrowRight', 'Escape'], answers({}), "keyboard_answers_on_a_button_test");
+    UnitTest.assert_object_equals(['ArrowRight', 'Escape'], answers({'aria-expanded': 'true'}),
+        "keyboard_answers_on_a_button_which_opens_a_bar_test");
+    UnitTest.assert_object_equals([], answers({'aria-haspopup': 'menu'}), "keyboard_leaves_a_button_of_a_menu_test");
+    UnitTest.assert_object_equals([], answers({role: 'tab'}), "keyboard_leaves_a_button_with_a_role_test");
+    UnitTest.assert_object_equals([], answers({}, document.createElement('dialog')),
+        "keyboard_leaves_a_button_in_a_dialog_test");
+
+    keyboard.destroy();
+});
+
+
+// -----------------------------------------------------------------------
 // Enter and space operate what holds the focus: they are never declared.
 // -----------------------------------------------------------------------
 
@@ -127,6 +166,34 @@ keyboard_tests.add_test(() => {
     keyboard_press('Enter');
     keyboard_press(' ');
     UnitTest.assert_values_equals(0, pressed, "keyboard_never_answers_enter_nor_space_test");
+
+    keyboard.destroy();
+});
+
+
+// -----------------------------------------------------------------------
+// A key pressed with Ctrl, Cmd or Alt is a command of the browser.
+// -----------------------------------------------------------------------
+
+keyboard_tests.add_test(() => {
+    const keyboard = new KeyboardController();
+    let pressed = 0;
+
+    keyboard.register({keys: ['f', 'F', 'ArrowLeft'], action: () => { pressed = pressed + 1; }, preventsDefault: true});
+    keyboard.init();
+
+    for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+        for (const key of ['f', 'ArrowLeft']) {
+            const event = new KeyboardEvent('keydown', {key: key, [modifier]: true, bubbles: true, cancelable: true});
+            document.body.dispatchEvent(event);
+            const name = modifier.toLowerCase() + "_" + key.toLowerCase();
+            UnitTest.assert_values_equals(0, pressed, "keyboard_gives_back_" + name + "_test");
+            UnitTest.assert_values_equals(false, event.defaultPrevented, "keyboard_lets_the_browser_act_" + name + "_test");
+        }
+    }
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'F', shiftKey: true, bubbles: true, cancelable: true}));
+    UnitTest.assert_values_equals(1, pressed, "keyboard_answers_a_capital_letter_test");
 
     keyboard.destroy();
 });

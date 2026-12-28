@@ -58,6 +58,8 @@ from .swapp_head import swappHeadNode
 from .swapp_head import THEME_NAMES
 from .swapp_head import COLOR_NAMES
 from .swapp_head import CONTRAST_NAMES
+from .swapp_head import ENHANCED_NAMES
+from .swapp_head import MOTIONLESS_NAMES
 from ..nodes.feedback.hstatus_node import swappHTMLTreeError410
 from ..nodes.feedback.exit_dialog import swappExitWaitDialog
 from .swapp_help import swappHelpNode
@@ -260,8 +262,8 @@ class swappBaseResponse(BaseResponseRecipe):
 
         The Whakerexa client attaches its own parameters (`wexa_*`) to every
         navigation URL, and WhakerPy turns the query string of a GET into
-        events. None of them is an application event: the color and contrast
-        schemes are restored by the AccessibilityManager of the client, and
+        events. None of them is an application event: the color, contrast,
+        enhanced and motionless schemes are restored by the AccessibilityManager of the client, and
         every `wexa_*` parameter is removed here.
 
         Turning them into accessibility events left a page with no content:
@@ -269,8 +271,8 @@ class swappBaseResponse(BaseResponseRecipe):
         of the POST it was written for -- the page is already displayed --
         but not of a GET, which is a navigation and has a page to build.
 
-        The three managers of the client announce what they applied: the
-        theme, the color scheme and the contrast one. They are kept here, the
+        The managers of the client announce what they applied: the theme, the
+        color scheme, the contrast, enhanced and motionless ones. They are kept here, the
         only place every request goes through, so that SPPAS opens again the
         way its reader left it. An empty value is the way it is shown by
         default. The theme of an application is its identity and not a
@@ -349,7 +351,7 @@ class swappBaseResponse(BaseResponseRecipe):
             events.pop(event_name, None)
 
         # The manager of the theme announces it under the name "theme",
-        # without the prefix the two others carry. What the reader chose is
+        # without the prefix the other ones carry. What the reader chose is
         # kept for the next launch on the machine of a local server only:
         # served by a web service, it is the reader's, and the address of the
         # page carries it.
@@ -359,15 +361,25 @@ class swappBaseResponse(BaseResponseRecipe):
             if theme in THEME_NAMES and _kept is True:
                 swapp_settings.accessibility_theme = theme
 
-        if "accessibility_color" in events:
-            color = events.pop("accessibility_color")
+        if "accessibility_dark" in events:
+            color = events.pop("accessibility_dark")
             if color in COLOR_NAMES and _kept is True:
-                swapp_settings.accessibility_color = color
+                swapp_settings.accessibility_dark = color
 
         if "accessibility_contrast" in events:
             contrast = events.pop("accessibility_contrast")
             if contrast in CONTRAST_NAMES and _kept is True:
                 swapp_settings.accessibility_contrast = contrast
+
+        if "accessibility_enhanced" in events:
+            enhanced = events.pop("accessibility_enhanced")
+            if enhanced in ENHANCED_NAMES and _kept is True:
+                swapp_settings.accessibility_enhanced = enhanced
+
+        if "accessibility_motionless" in events:
+            motionless = events.pop("accessibility_motionless")
+            if motionless in MOTIONLESS_NAMES and _kept is True:
+                swapp_settings.accessibility_motionless = motionless
 
         # A long process is modal: while it goes, the help is not shown, and
         # asking for it is going back to the default view of the app, which

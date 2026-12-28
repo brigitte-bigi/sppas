@@ -26,9 +26,9 @@
         /* Compact top accessibility bar */
         .mini-top {
             --nav-min-height:    2rem;
-            --nav-item-min-height: 1.8rem;
-            --nav-item-height:   1.8rem;
-            --nav-item-max-height: 1.9rem;
+            --nav-item-min-height: max(var(--target-min-size), 1.8rem);
+            --nav-item-height:   max(var(--target-min-size), 1.8rem);
+            --nav-item-max-height: max(var(--target-min-size), 1.9rem);
         }
 
         /* Profile submenu — custom position and style */
@@ -71,18 +71,26 @@
         <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
             <span>Back</span>
         </a>
+        <button id="btn-css-theme" class="menuitem" type="button"
+                aria-label="Next theme" title="Next theme"
+                onclick="window.themes && window.themes.next()">
+            <span>Theme</span>
+        </button>
+        <button id="btn-dark" class="menuitem accessibility print-off"
+                type="button" aria-pressed="false" aria-label="Switch dark" title="Switch dark"
+                onclick="Wexa.accessibility.switchDarkScheme()">
+        </button>
+        <button id="btn-enhanced" class="menuitem accessibility print-off"
+                type="button" aria-pressed="false" aria-label="Switch enhanced colors" title="Switch enhanced colors"
+                onclick="Wexa.accessibility.switchEnhancedScheme()">
+        </button>
+        <button id="btn-motionless" class="menuitem accessibility print-off"
+                type="button" aria-pressed="false" aria-label="Reduce motion" title="Reduce motion"
+                onclick="Wexa.accessibility.switchMotionlessScheme()">
+        </button>
         <button id="btn-contrast" class="menuitem accessibility print-off"
                 type="button" aria-pressed="false" aria-label="Switch contrast" title="Switch contrast"
                 onclick="Wexa.accessibility.switchContrastScheme()">
-        </button>
-        <button id="btn-color" class="menuitem accessibility print-off"
-                type="button" aria-pressed="false" aria-label="Switch light and dark" title="Switch light and dark"
-                onclick="Wexa.accessibility.switchColorScheme()">
-        </button>
-        <button id="btn-css-theme" class="menuitem" type="button"
-                aria-label="Switch theme" title="Switch theme"
-                onclick="window.themes && window.themes.next()">
-            <span>Theme</span>
         </button>
         <button id="submenu-toggle-profile" class="menuitem print-off"
                 aria-haspopup="true" aria-controls="appmenu-profile"
@@ -230,9 +238,9 @@ menu.registerSubmenu('appmenu-menu',    'submenu-toggle-menu');</code></pre>
             </div>
             <pre class="dark"><code>.mini-top {
     --nav-min-height:      2rem;
-    --nav-item-min-height: 1.8rem;
-    --nav-item-height:     1.8rem;
-    --nav-item-max-height: 1.9rem;
+    --nav-item-min-height: max(var(--target-min-size), 1.8rem);
+    --nav-item-height:     max(var(--target-min-size), 1.8rem);
+    --nav-item-max-height: max(var(--target-min-size), 1.9rem);
 }
 
 &lt;nav class="nav-wexa top mini-top" aria-label="..."&gt;

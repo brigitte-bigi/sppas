@@ -49,6 +49,7 @@ from sppas.core.coreutils import sppasTypeError
 from sppas.ui import _
 
 from ...nodes import swappActionButton
+from ...nodes import swappActionsPanel
 from ...nodes import swappSwitchLabel
 from ...nodes import swappToggleSection
 from .filters_choices import BOOLEAN
@@ -342,11 +343,12 @@ class swappFiltersView:
         for _property in properties:
             self.__append_group(_form, record, _property, _property == _shown)
 
+        _actions = swappActionsPanel(_form.identifier)
+        _form.append_child(_actions)
         # This button has no name: it closes the dialog, and sends nothing.
-        _form.append_child(swappActionButton(_form.identifier, None, MSG_CANCEL, {"data-icon": "cancel"}))
-        _form.append_child(swappActionButton(_form.identifier, None, MSG_OKAY,
-                                             {"type": "submit", "data-icon": "valid",
-                                              "name": TASK_ADD, "value": name}))
+        _actions.append_action(None, MSG_CANCEL, {"data-icon": "cancel"})
+        _actions.append_action(None, MSG_OKAY, {"type": "submit", "data-icon": "valid",
+                                                "name": TASK_ADD, "value": name})
 
     # -----------------------------------------------------------------------
 

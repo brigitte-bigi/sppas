@@ -61,8 +61,11 @@
 /* The link to a published work is as large as a button. It is not one: it
    has neither the display nor the padding of a button, and without them its
    outline would be on the icon. */
-.annotate-annotations .icon-button {
+.annotate-annotations {
     --icon-button-size: calc(var(--font-size) * 3);
+}
+
+.annotate-annotations .icon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;

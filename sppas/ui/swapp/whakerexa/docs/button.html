@@ -34,15 +34,21 @@
     <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
     </a>
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
     </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
     <button id="btn-contrast" class="menuitem accessibility"
             type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
             onclick="Wexa.accessibility.switchContrastScheme()"></button>
-    <button id="btn-color" class="menuitem accessibility"
-            type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-            onclick="Wexa.accessibility.switchColorScheme()"></button>
 </nav>
 
 <main id="main-content">
@@ -158,7 +164,7 @@
 
         <p>
             Size is controlled by <code>--text-reveal-height</code> and <code>--text-reveal-width</code>
-            (both default to <code>calc(var(--font-size) * 1.6)</code>).
+            (both default to <code>max(var(--target-min-size), calc(var(--font-size) * 1.6))</code>).
         </p>
 
         <article class="card card-doc" aria-label="Text-reveal button — custom size example">
@@ -249,8 +255,8 @@
             is not finished: a ring is drawn at the end of the label and the
             pointer becomes the one of a wait. The button keeps its place and
             the size of its text. A screen reader reads the attribute, so the
-            state is not told by the drawing alone. In contrast mode the ring
-            stands still, as every other movement of the framework does.
+            state is not told by the drawing alone. In motionless mode the ring
+            is drawn, and does not turn.
         </p>
         <p>
             The attribute is written and removed by the page: the framework

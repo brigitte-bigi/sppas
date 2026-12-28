@@ -24,15 +24,21 @@
     <a class="menuitem" id="btn-back" data-href="../index.html" data-target="_self" aria-label="Back" title="Back" data-icon="chevron-left">
     </a>
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
     </button>
+    <button id="btn-dark" class="menuitem accessibility"
+            type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+            onclick="Wexa.accessibility.switchDarkScheme()"></button>
+    <button id="btn-enhanced" class="menuitem accessibility"
+            type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+            onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+    <button id="btn-motionless" class="menuitem accessibility"
+            type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+            onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
     <button id="btn-contrast" class="menuitem accessibility"
             type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
             onclick="Wexa.accessibility.switchContrastScheme()"></button>
-    <button id="btn-color" class="menuitem accessibility"
-            type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-            onclick="Wexa.accessibility.switchColorScheme()"></button>
 </nav>
 
 <main id="main-content">
@@ -49,7 +55,7 @@
             and people in difficult conditions such as poor lighting, slow connections, or small screens.
             Accessibility is not a niche concern: it benefits all users, in all situations.
             Learn more: <a class="external-link" href="https://www.w3.org/WAI/fundamentals/accessibility-intro/">W3C — Introduction to Web Accessibility</a>,
-            <a class="external-link" href="https://www.w3.org/TR/WCAG21/">WCAG 2.1 Guidelines</a>.
+            <a class="external-link" href="https://www.w3.org/TR/WCAG22/">WCAG 2.2 Guidelines</a>.
         </p>
         <p>
             In Whakerexa, accessibility is not a feature you add at the end.
@@ -67,27 +73,27 @@
         <h2>Your users choose how they read</h2>
 
         <p>
-            Two buttons — already in the navigation bar of this page — give your users
+            The buttons of the modes — already in the navigation bar of this page — give your users
             direct control over their reading experience.
             No settings panel. No account required. One click.
         </p>
 
         <article class="card card-doc" aria-label="Light / Dark mode demo">
             <div class="card-view" style="flex-direction: column; align-items: center; gap: 0.5rem;">
-                <button id="btn-color-demo" class="menuitem accessibility"
-                        type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-                        onclick="Wexa.accessibility.switchColorScheme()" data-icon="color">
+                <button id="btn-dark-demo" class="menuitem accessibility"
+                        type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+                        onclick="Wexa.accessibility.switchDarkScheme()" data-icon="dark">
                 </button>
                 <p><strong>Light / Dark mode</strong></p>
                 <p>
                     Switches the entire page between light and dark palette instantly.
-                    Respects the user's OS preference on first load.
+                    It never follows a setting of the system: the reader is the one who chooses.
                     The choice travels with the URL — share a link, keep the preference.
                 </p>
             </div>
-            <pre class="dark"><code>&lt;button id="btn-color" class="menuitem accessibility"
-        type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-        onclick="Wexa.accessibility.switchColorScheme()"&gt;&lt;/button&gt;</code></pre>
+            <pre class="dark"><code>&lt;button id="btn-dark" class="menuitem accessibility"
+        type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+        onclick="Wexa.accessibility.switchDarkScheme()"&gt;&lt;/button&gt;</code></pre>
         </article>
 
         <article class="card card-doc" aria-label="High contrast mode demo">
@@ -100,13 +106,52 @@
                 <p>
                     Activates a reading profile designed for users with low vision or
                     sensitivity to visual noise: larger font, increased spacing,
-                    heavier weights, stronger borders.
-                    Compliant with <a class="external-link" href="https://www.w3.org/TR/WCAG21/#text-spacing">WCAG 2.1 — 1.4.12 Text Spacing</a>.
+                    lines of 80 characters at most, heavier weights, stronger borders,
+                    and buttons, menus and fields at least 44 pixels high.
+                    It answers <a class="external-link" href="https://www.w3.org/TR/WCAG22/#visual-presentation">WCAG 2.2 — 1.4.8 Visual Presentation</a> (AAA),
+                    <a class="external-link" href="https://www.w3.org/TR/WCAG22/#text-spacing">1.4.12 Text Spacing</a> (AA)
+                    and <a class="external-link" href="https://www.w3.org/TR/WCAG22/#target-size-enhanced">2.5.5 Target Size (Enhanced)</a> (AAA).
                 </p>
             </div>
             <pre class="dark"><code>&lt;button id="btn-contrast" class="menuitem accessibility"
         type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
         onclick="Wexa.accessibility.switchContrastScheme()"&gt;&lt;/button&gt;</code></pre>
+        </article>
+
+        <article class="card card-doc" aria-label="Enhanced mode demo">
+            <div class="card-view" style="flex-direction: column; align-items: center; gap: 0.5rem;">
+                <button id="btn-enhanced-demo" class="menuitem accessibility"
+                        type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+                        onclick="Wexa.accessibility.switchEnhancedScheme()" data-icon="enhanced">
+                </button>
+                <p><strong>Enhanced colors</strong></p>
+                <p>
+                    Increases the contrast of the colors, in light and in dark mode, and changes nothing else.
+                    It answers <a class="external-link" href="https://www.w3.org/TR/WCAG22/#contrast-enhanced">WCAG 2.2 — 1.4.6 Contrast (Enhanced)</a> (AAA).
+                    See <a href="enhanced.html">Enhanced colors</a>.
+                </p>
+            </div>
+            <pre class="dark"><code>&lt;button id="btn-enhanced" class="menuitem accessibility"
+        type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+        onclick="Wexa.accessibility.switchEnhancedScheme()"&gt;&lt;/button&gt;</code></pre>
+        </article>
+
+        <article class="card card-doc" aria-label="Motionless mode demo">
+            <div class="card-view" style="flex-direction: column; align-items: center; gap: 0.5rem;">
+                <button id="btn-motionless-demo" class="menuitem accessibility"
+                        type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+                        onclick="Wexa.accessibility.switchMotionlessScheme()" data-icon="motionless">
+                </button>
+                <p><strong>Reduce motion</strong></p>
+                <p>
+                    Stops what moves in the page: it is shown at once, at its final place.
+                    It answers <a class="external-link" href="https://www.w3.org/TR/WCAG22/#animation-from-interactions">WCAG 2.2 — 2.3.3 Animation from Interactions</a> (AAA).
+                    See <a href="motionless.html">Reduce motion</a>.
+                </p>
+            </div>
+            <pre class="dark"><code>&lt;button id="btn-motionless" class="menuitem accessibility"
+        type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+        onclick="Wexa.accessibility.switchMotionlessScheme()"&gt;&lt;/button&gt;</code></pre>
         </article>
 
     </section>
@@ -119,10 +164,10 @@
         <p>
             Whakerexa uses <strong>CSS Cascade Layers</strong> to make accessibility guarantees that cannot
             be accidentally broken by custom styles.
-            The <code>@layer accessibility</code> layer owns contrast mode and enforces its rules with
+            The <code>@layer accessibility</code> layer owns the contrast and the motionless modes, and enforces its rules with
             <code>!important</code> — exclusively within that layer, never elsewhere.
             Your own CSS, written outside any layer, wins over everything else
-            and can never interfere with contrast mode.
+            and can never interfere with these modes.
         </p>
         <p>
             What this means in practice: <strong>you cannot accidentally break accessibility</strong>
@@ -169,11 +214,159 @@
     <!-- ============================================================ -->
     <section class="panel-item">
 
+        <h2>The WCAG criteria Whakerexa answers</h2>
+
+        <p>
+            A framework is not compliant with WCAG: only a page is. This table tells, for each
+            criterion of WCAG 2.2, what Whakerexa does and what is left to the author of the page.
+            The other criteria are not in this table: they are to be verified on the page.
+        </p>
+
+        <table class="equal-columns">
+            <caption>What Whakerexa does, and what is left to you</caption>
+            <thead>
+            <tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col">What Whakerexa does</th><th scope="col">What is left to you</th></tr>
+            </thead>
+            <tbody>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#non-text-content">1.1.1 Non-text Content</a></th>
+                <td>A</td>
+                <td>An icon placed with <code>data-icon</code> is hidden from the screen readers: it repeats nothing.</td>
+                <td>The <code>aria-label</code> of a button which only has an icon, and the <code>alt</code> of the images.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#use-of-color">1.4.1 Use of Color</a></th>
+                <td>A</td>
+                <td>A link in a text is underlined, the current item of a menu is bold, and the message of a field in error has a sign in addition to its color.</td>
+                <td>Writing in the text what a color means, and the message of a field in error.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#contrast-minimum">1.4.3 Contrast (Minimum)</a></th>
+                <td>AA</td>
+                <td>The texts have a ratio of at least 4.5:1 with the four themes, in light and in dark mode.</td>
+                <td>The colors of your own theme, and the texts in the images.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#contrast-enhanced">1.4.6 Contrast (Enhanced)</a></th>
+                <td>AAA</td>
+                <td>With the enhanced mode, the texts have a ratio of at least 7:1 with the four themes, in light and in dark mode.</td>
+                <td>The colors of your own theme, and the texts in the images.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#visual-presentation">1.4.8 Visual Presentation</a></th>
+                <td>AAA</td>
+                <td>With the contrast mode, a line of text has no more than 80 characters, and the lines and the paragraphs are spaced. No text is justified.</td>
+                <td>Not justifying the texts, and letting the reader choose their colors: the themes and the dark mode only offer some.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#non-text-contrast">1.4.11 Non-text Contrast</a></th>
+                <td>AA</td>
+                <td>With the enhanced mode, the borders, the rules, the switches and the outline of the focus have a ratio of at least 3:1.</td>
+                <td>The colors of your own theme, and the drawings.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#text-spacing">1.4.12 Text Spacing</a></th>
+                <td>AA</td>
+                <td>The contrast mode sets the height of the lines to 1.5, the space after a paragraph to 2, the one between the letters to 0.12 and the one between the words to 0.16 times the size of the text.</td>
+                <td>No fixed height on what holds a text, so that nothing is cut.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#keyboard">2.1.1 Keyboard</a></th>
+                <td>A</td>
+                <td>An element with <code>data-href</code> is reached with the tab key, and opened with Enter once given to <code>Wexa.links</code>.</td>
+                <td>Writing your own commands with <code>&lt;button&gt;</code> and <code>&lt;a href&gt;</code>.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#no-keyboard-trap">2.1.2 No Keyboard Trap</a></th>
+                <td>A</td>
+                <td>The Escape key closes the submenu which is open, and the focus goes back to the button which opened it.</td>
+                <td>Giving a way out with the keyboard to your own components.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#character-key-shortcuts">2.1.4 Character Key Shortcuts</a></th>
+                <td>A</td>
+                <td>With the letterless mode, the slides and <code>KeyboardController</code> no longer answer a shortcut made of one letter, one digit or one sign.</td>
+                <td>The button of this mode, in a page which declares such shortcuts. The slides have it.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#animation-from-interactions">2.3.3 Animation from Interactions</a></th>
+                <td>AAA</td>
+                <td>With the motionless mode, the animations and the transitions of a page show their final state at once.</td>
+                <td>What your scripts move, and what your own rules move under the pointer.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#bypass-blocks">2.4.1 Bypass Blocks</a></th>
+                <td>A</td>
+                <td>The class <code>skip</code> shows a link to the content as soon as it has the focus.</td>
+                <td>Writing this link first in the page, and the <code>id</code> it leads to.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#focus-visible">2.4.7 Focus Visible</a></th>
+                <td>AA</td>
+                <td>The links, the buttons, the fields and the summaries have an outline when they are reached with the keyboard. It is thicker with the contrast mode.</td>
+                <td>Not removing it, and giving one to any other element which has the focus.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum">2.4.11 Focus Not Obscured (Minimum)</a></th>
+                <td>AA</td>
+                <td>With a menu fixed at the top or at the bottom, the page stops scrolling before the menu: it does not hide the element which has the focus.</td>
+                <td>A menu which stays on one line, and the scroll-padding of your own fixed elements.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#target-size-enhanced">2.5.5 Target Size (Enhanced)</a></th>
+                <td>AAA</td>
+                <td>In contrast mode, the buttons, the menu items, the fields, the <code>summary</code>, the switches, the thumb of a range, and the checkboxes and radio buttons with their label are at least 44 pixels high.</td>
+                <td>A label for each checkbox and each radio button. The width of a button or of a menu item whose text is very short. The sizes you change: write them with <code>max(var(--target-min-size), &hellip;)</code>.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#target-size-minimum">2.5.8 Target Size (Minimum)</a></th>
+                <td>AA</td>
+                <td>The buttons, the menu items with an icon, the fields, the checkboxes, the radio buttons, the switches and the thumb of a range are at least 24 by 24 pixels.</td>
+                <td>The size of your other small buttons, or the space around them.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#language-of-parts">3.1.2 Language of Parts</a></th>
+                <td>AA</td>
+                <td>The words the bibliography adds to a page have the attribute <code>lang</code> when they are not in the language of the page.</td>
+                <td>The <code>lang</code> of the page, and of any passage in another language.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#error-identification">3.3.1 Error Identification</a></th>
+                <td>A</td>
+                <td>The class <code>field-error</code> shows the message of a field in error under this field.</td>
+                <td>Writing which field is in error and what is wrong, and naming the message with the <code>aria-describedby</code> of the field.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#error-suggestion">3.3.3 Error Suggestion</a></th>
+                <td>AA</td>
+                <td>The message has the room of a sentence, and is shown until you remove its text.</td>
+                <td>Writing how to correct the error, with an example if it helps.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#name-role-value">4.1.2 Name, Role, Value</a></th>
+                <td>A</td>
+                <td><code>MenuManager</code> tells which submenu a button opens, and if it is open or closed. The buttons of the modes tell if their mode is on.</td>
+                <td>The name of each command, and the state of the ones you write.</td>
+            </tr>
+            <tr>
+                <th scope="row"><a class="external-link" href="https://www.w3.org/TR/WCAG22/#status-messages">4.1.3 Status Messages</a></th>
+                <td>AA</td>
+                <td>The sort and the search of the bibliography, and the actions of the keypiano, are announced without moving the focus.</td>
+                <td>A <code>role="status"</code> for your own messages.</td>
+            </tr>
+            </tbody>
+        </table>
+
+    </section>
+
+    <!-- ============================================================ -->
+    <section class="panel-item">
+
         <h2>No stored preferences — no surprises</h2>
 
         <p>
             Whakerexa never uses <code>localStorage</code> or cookies to persist user preferences.
-            Mode choices (dark, contrast, theme) travel as URL parameters.
+            Mode choices (dark, contrast, enhanced, motionless, theme) travel as URL parameters.
             Every page state is <strong>reproducible from a link</strong>:
             send a URL, your colleague sees exactly what you see.
             Close the tab, the next visit starts fresh.
@@ -201,9 +394,9 @@
         type="button" aria-pressed="false" aria-label="Switch contrast" title="Switch contrast"
         onclick="Wexa.accessibility.switchContrastScheme()"&gt;&lt;/button&gt;
 
-&lt;button id="btn-color" class="menuitem accessibility"
-        type="button" aria-pressed="false" aria-label="Switch light and dark" title="Switch light and dark"
-        onclick="Wexa.accessibility.switchColorScheme()"&gt;&lt;/button&gt;</code></pre>
+&lt;button id="btn-dark" class="menuitem accessibility"
+        type="button" aria-pressed="false" aria-label="Switch dark" title="Switch dark"
+        onclick="Wexa.accessibility.switchDarkScheme()"&gt;&lt;/button&gt;</code></pre>
         </article>
 
         <h2>The bar, written by the framework</h2>
@@ -211,7 +404,7 @@
         <p>
             A page that does not want to write the three buttons itself asks
             <code>AccessibilityNav</code> for them. It builds a <code>nav</code> holding the
-            theme, the contrast and the color mode &mdash; and only those a document says it
+            theme, the dark mode and the contrast &mdash; and only those a document says it
             offers: a document with a single theme has nothing to cycle, and says so.
         </p>
 
@@ -221,7 +414,7 @@
                     identifiers the framework answers to, so what is written by hand and what
                     is built here behave the same.</p>
             </div>
-            <pre class="dark"><code>const bar = new Wexa.AccessibilityNav({ theme: true, contrast: true, color: true });
+            <pre class="dark"><code>const bar = new Wexa.AccessibilityNav({ theme: true, contrast: true, dark: true });
 document.getElementById('header-nav-content').appendChild(await bar.build());</code></pre>
         </article>
 
@@ -229,8 +422,8 @@ document.getElementById('header-nav-content').appendChild(await bar.build());</c
             <div class="card-view" style="flex-direction: column; align-items: flex-start;">
                 <p>
                     The wording is proposed, never imposed. <code>NAV_WORDING</code> carries what
-                    a button is called when the page says nothing &mdash; <em>Switch theme</em>,
-                    <em>Switch contrast</em>, <em>Switch light and dark</em>, each one written as
+                    a button is called when the page says nothing &mdash; <em>Next theme</em>,
+                    <em>Switch contrast</em>, <em>Switch dark</em>, each one written as
                     the label and as the title. A page names the ones it wants to name, in its own
                     language, and what it leaves out keeps the proposal.
                 </p>
@@ -238,7 +431,7 @@ document.getElementById('header-nav-content').appendChild(await bar.build());</c
             <pre class="dark"><code>await bar.build({
     wording: {
         contrast: { label: 'Contraste élevé', title: 'Contraste élevé' },
-        color:    { label: 'Clair ou sombre', title: 'Clair ou sombre' }
+        dark:     { label: 'Clair ou sombre', title: 'Clair ou sombre' }
     }
 });</code></pre>
         </article>
@@ -255,8 +448,11 @@ document.getElementById('header-nav-content').appendChild(await bar.build());</c
             is typing. <code>KeyboardController</code> holds that rule, so no component writes
             it again. It listens once, answers the keys the page declared, and gives every key
             back as soon as the focus is on a field, a control, a link, a media with its own
-            commands, or anything the page made reachable with the tab key. Enter and space are
-            never answered: they operate whatever holds the focus.
+            commands, or anything the page made reachable with the tab key. A button only gives
+            back the characters: the arrows, Home, End, Page Up, Page Down and Escape are answered
+            when the focus is on it, unless it is in a dialog or in a menu. Enter and space are
+            never answered: they operate whatever holds the focus. A key pressed with Ctrl, Cmd or
+            Alt is never answered either: it is a command of the browser or of the system.
         </p>
 
         <article class="card card-doc" aria-label="KeyboardController — one shortcut">
@@ -286,6 +482,27 @@ keyboard.init();</code></pre>
             them all back. The slides of the framework are the first user of this class: their
             own file holds nothing but their fourteen shortcuts and the events each of them says.
         </p>
+
+        <article class="card card-doc" aria-label="Letterless mode">
+            <div class="card-view" style="flex-direction: column; align-items: flex-start;">
+                <p><strong>Turn off the letter shortcuts</strong></p>
+                <p>
+                    A letter pressed by mistake, or said to a speech recognition, triggers what nobody asked for.
+                    With the <dfn>letterless mode</dfn>, a shortcut made of one letter, one digit or one sign is
+                    no longer answered. The arrows, Home, End, Page Up, Page Down and Escape always are.
+                    It answers <a class="external-link" href="https://www.w3.org/TR/WCAG22/#character-key-shortcuts">WCAG 2.2 — 2.1.4 Character Key Shortcuts</a> (A).
+                </p>
+                <p>
+                    The slides have its button. A page which declares such shortcuts asks for it. The choice goes
+                    through the address, with <code>wexa_letterless=letterless</code>. The server receives the
+                    event <code>accessibility_letterless</code>.
+                </p>
+            </div>
+            <pre class="dark"><code>Wexa.accessibility.switchLetterlessScheme();  // toggle the letterless mode
+Wexa.accessibility.activatedLetterlessMode;   // "letterless", or "" if it is off
+
+const bar = new Wexa.AccessibilityNav({ letterless: true });</code></pre>
+        </article>
 
         <h2>Reusing a named tab</h2>
 

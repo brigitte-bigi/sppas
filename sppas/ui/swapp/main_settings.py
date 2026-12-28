@@ -164,8 +164,10 @@ class swappSettings:
             # pages. An empty value is the way SPPAS is shown by default. An
             # application bringing its own theme does not change any of them.
             accessibility_theme="",
-            accessibility_color="",
+            accessibility_dark="",
             accessibility_contrast="",
+            accessibility_enhanced="",
+            accessibility_motionless="",
 
             # The lastly used httpd port
             hport=80,

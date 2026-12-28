@@ -42,6 +42,8 @@
  *   slides:navigate   → { action: 'prev'|'next'|'goStart'|'goEnd'|'goTo', index?, step? }
  *   slides:viewmode   → { mode: 'presentation'|'overview' }
  *   slides:fullscreen → {}
+ *   slides:help       → { action: 'toggle' }
+ *   slides:menu       → { action: 'toggle' }
  */
 export default class ButtonsController {
 
@@ -55,6 +57,8 @@ export default class ButtonsController {
      * @param {HTMLElement|null} [buttons.presentationButton]
      * @param {HTMLElement|null} [buttons.fullscreenButton]
      * @param {HTMLElement|null} [buttons.goToButton]
+     * @param {HTMLElement|null} [buttons.helpButton]
+     * @param {HTMLElement|null} [buttons.menuButton] - What opens and closes the bars.
      */
     constructor({
         prevButton         = null,
@@ -67,6 +71,8 @@ export default class ButtonsController {
         presentationButton = null,
         fullscreenButton   = null,
         goToButton         = null,
+        helpButton         = null,
+        menuButton         = null,
     } = {}) {
         this._b = {
             prev:         this._el(prevButton),
@@ -79,6 +85,8 @@ export default class ButtonsController {
             presentation: this._el(presentationButton),
             fullscreen:   this._el(fullscreenButton),
             goto:         this._el(goToButton),
+            help:         this._el(helpButton),
+            menu:         this._el(menuButton),
         };
 
         this._bindEvents();
@@ -104,6 +112,21 @@ export default class ButtonsController {
         }
         if (this._b.presentation instanceof HTMLElement) {
             this._b.presentation.checked = (data.mode === 'presentation');
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Called by SlidesAssembler when a bar is opened or closed
+    // -----------------------------------------------------------------------
+
+    /**
+     * Say on the button of the commands whether one bar is open.
+     * @param {boolean} open
+     * @returns {void}
+     */
+    onCommandsChange(open) {
+        if (this._b.menu instanceof HTMLElement) {
+            this._b.menu.setAttribute('aria-expanded', String(open));
         }
     }
 
@@ -135,6 +158,14 @@ export default class ButtonsController {
 
         b.fullscreen?.addEventListener('click', () =>
             document.dispatchEvent(new CustomEvent('slides:fullscreen', { detail: {} }))
+        );
+
+        b.help?.addEventListener('click', () =>
+            document.dispatchEvent(new CustomEvent('slides:help', { detail: { action: 'toggle' } }))
+        );
+
+        b.menu?.addEventListener('click', () =>
+            document.dispatchEvent(new CustomEvent('slides:menu', { detail: { action: 'toggle' } }))
         );
 
         b.goto?.addEventListener('click', () => {

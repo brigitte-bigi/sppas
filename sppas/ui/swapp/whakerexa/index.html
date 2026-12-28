@@ -20,7 +20,7 @@
             --header-height:   20rem;
             --header-slidein:  none;
             --nav-min-height:  0;
-            --nav-min-width:   max(calc(4rem / var(--size-divisor)), 3rem);
+            --nav-min-width:   max(calc(var(--target-min-size) + var(--typography-spacing-horizontal)), calc(var(--font-size) * 4 / var(--size-divisor)), calc(var(--font-size) * 3));
             --nav-item-width-v-collapsed: calc(var(--nav-min-width) - var(--typography-spacing-horizontal));
             --nav-item-width-v-expanded:  calc(var(--nav-expanded-width) - var(--typography-spacing-horizontal));
             --appmenu-position: left;
@@ -28,9 +28,9 @@
             --card-max-width:  18rem;
         }
         :root {
-            --nav-item-min-height: calc(var(--font-size) * 2.5);
-            --nav-item-height:     calc(var(--font-size) * 2.5);
-            --nav-item-max-height: calc(var(--font-size) * 2.5);
+            --nav-item-min-height: max(var(--target-min-size), calc(var(--font-size) * 2.5));
+            --nav-item-height:     max(var(--target-min-size), calc(var(--font-size) * 2.5));
+            --nav-item-max-height: max(var(--target-min-size), calc(var(--font-size) * 2.5));
         }
         .card-header > svg {
             height: 2rem;
@@ -50,7 +50,7 @@
     <script src="wexa_statics/js/wexa.loader.js"
             data-base="wexa_statics/"
             data-default="wexa_theme"
-            data-links="nav-wexa,nav-quickstart,nav-architecture,nav-javascript,nav-themes,nav-cssvariables,nav-colors,nav-accessibility,nav-icons,nav-gallery,nav-containers,nav-typography,nav-code,nav-tables,nav-inputs,nav-button,nav-switch,nav-progressbar,nav-menu,nav-menu-side,nav-menu-bottom,nav-accordion,nav-dialog,nav-links,nav-autotoc,nav-book,nav-sortatable,nav-bibliography,nav-publications,nav-keypiano,nav-slides,nav-poster,nav-bundle,card-nav-wexa,card-nav-cssvariables,card-nav-architecture,card-nav-accessibility,card-nav-bundle,card-nav-slides,start-quickstart,cta-quickstart,cta-browsedocs"></script>
+            data-links="nav-wexa,nav-quickstart,nav-architecture,nav-javascript,nav-themes,nav-cssvariables,nav-colors,nav-accessibility,nav-enhanced,nav-motionless,nav-icons,nav-gallery,nav-containers,nav-typography,nav-code,nav-tables,nav-inputs,nav-button,nav-switch,nav-progressbar,nav-menu,nav-menu-side,nav-menu-bottom,nav-accordion,nav-dialog,nav-links,nav-autotoc,nav-book,nav-sortatable,nav-bibliography,nav-publications,nav-keypiano,nav-slides,nav-poster,nav-bundle,card-nav-wexa,card-nav-cssvariables,card-nav-architecture,card-nav-accessibility,card-nav-bundle,card-nav-slides,start-quickstart,cta-quickstart,cta-browsedocs"></script>
 
 <script>
         (function () {
@@ -94,15 +94,21 @@
 
     <nav id="header-nav-content" class="nav-wexa header" aria-label="Accessibility navigation">
         <button id="btn-css-theme" class="menuitem" type="button"
-                aria-label="Switch theme" title="Switch theme"
+                aria-label="Next theme" title="Next theme"
                 onclick="window.themes && window.themes.next()">
         </button>
+        <button id="btn-dark" class="menuitem accessibility"
+                type="button" aria-label="Switch dark" title="Switch dark" aria-pressed="false"
+                onclick="Wexa.accessibility.switchDarkScheme()"></button>
+        <button id="btn-enhanced" class="menuitem accessibility"
+                type="button" aria-label="Switch enhanced colors" title="Switch enhanced colors" aria-pressed="false"
+                onclick="Wexa.accessibility.switchEnhancedScheme()"></button>
+        <button id="btn-motionless" class="menuitem accessibility"
+                type="button" aria-label="Reduce motion" title="Reduce motion" aria-pressed="false"
+                onclick="Wexa.accessibility.switchMotionlessScheme()"></button>
         <button id="btn-contrast" class="menuitem accessibility"
                 type="button" aria-label="Switch contrast" title="Switch contrast" aria-pressed="false"
                 onclick="Wexa.accessibility.switchContrastScheme()"></button>
-        <button id="btn-color" class="menuitem accessibility"
-                type="button" aria-label="Switch light and dark" title="Switch light and dark" aria-pressed="false"
-                onclick="Wexa.accessibility.switchColorScheme()"></button>
     </nav>
 
     <h1>Whakerexa</h1>
@@ -168,6 +174,8 @@
             <a class="menuitem" id="nav-architecture"  data-href="docs/architecture.html"   data-target="_self">Architecture</a>
             <a class="menuitem" id="nav-javascript"    data-href="docs/javascript.html"     data-target="_self">JavaScript</a>
             <a class="menuitem" id="nav-accessibility" data-href="docs/accessibility.html"  data-target="_self">Accessibility</a>
+            <a class="menuitem" id="nav-enhanced"      data-href="docs/enhanced.html"       data-target="_self">Enhanced colors</a>
+            <a class="menuitem" id="nav-motionless"    data-href="docs/motionless.html"     data-target="_self">Reduce motion</a>
             </section>
             <section>
             <p class="nav-section-label">Customization:</p>

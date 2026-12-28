@@ -52,6 +52,7 @@ from .dialogs.hmessages import swappInformationDialog
 from .dialogs.hmessages import swappWarnDialog
 from .dialogs.hmessages import swappErrorDialog
 from .dialogs.hmessages import swappYesNoDialog
+from .layout.actions_panel import swappActionsPanel
 from .layout.apps_list import swappAppsList
 from .layout.hheader import swappHeader
 from .layout.hfooter import swappFooter
@@ -79,6 +80,7 @@ __all__ = (
     "swappWarnDialog",
     "swappErrorDialog",
     "swappYesNoDialog",
+    "swappActionsPanel",
     "swappAppsList",
     "swappHeader",
     "swappFooter",

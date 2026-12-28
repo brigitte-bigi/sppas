@@ -21,7 +21,7 @@
         :root {
 
             --nav-min-height:  0;
-            --nav-min-width:   max(calc(4rem / var(--size-divisor)), 3rem);
+            --nav-min-width:   max(calc(var(--target-min-size) + var(--typography-spacing-horizontal)), calc(var(--font-size) * 4 / var(--size-divisor)), calc(var(--font-size) * 3));
             --nav-item-width-v-collapsed: calc(var(--nav-min-width) - var(--typography-spacing-horizontal));
             --nav-item-width-v-expanded:  calc(var(--nav-expanded-width) - var(--typography-spacing-horizontal));
             --appmenu-position: left;
@@ -43,13 +43,21 @@
     <p>Whakerexa > Menus > Side menu demo</p>
 
     <nav id="header-nav-content" class="nav-wexa header" aria-label="Accessibility navigation">
+        <button id="btn-dark" class="menuitem accessibility print-off"
+                type="button" aria-pressed="false" aria-label="Switch dark" title="Switch dark"
+                onclick="Wexa.accessibility.switchDarkScheme()">
+        </button>
+        <button id="btn-enhanced" class="menuitem accessibility print-off"
+                type="button" aria-pressed="false" aria-label="Switch enhanced colors" title="Switch enhanced colors"
+                onclick="Wexa.accessibility.switchEnhancedScheme()">
+        </button>
+        <button id="btn-motionless" class="menuitem accessibility print-off"
+                type="button" aria-pressed="false" aria-label="Reduce motion" title="Reduce motion"
+                onclick="Wexa.accessibility.switchMotionlessScheme()">
+        </button>
         <button id="btn-contrast" class="menuitem accessibility print-off"
                 type="button" aria-pressed="false" aria-label="Switch contrast" title="Switch contrast"
                 onclick="Wexa.accessibility.switchContrastScheme()">
-        </button>
-        <button id="btn-color" class="menuitem accessibility print-off"
-                type="button" aria-pressed="false" aria-label="Switch light and dark" title="Switch light and dark"
-                onclick="Wexa.accessibility.switchColorScheme()">
         </button>
     </nav>
 </header>
@@ -85,7 +93,7 @@
     </button>
 
     <button id="btn-css-theme" class="menuitem" type="button"
-            aria-label="Switch theme" title="Switch theme"
+            aria-label="Next theme" title="Next theme"
             onclick="window.themes && window.themes.next()">
         <span>Theme</span>
     </button>
@@ -215,7 +223,8 @@
 
         <article class="card card-doc" aria-label="Side menu — JS initialization">
             <div class="card-view" style="flex-direction: column; align-items: flex-start; width: 100%;">
-                <p><code>MenuManager</code> handles expand/collapse, pin, mobile toggle, and submenu open/close.</p>
+                <p><code>MenuManager</code> handles expand/collapse, pin, mobile toggle, and submenu open/close.
+                    The Escape key closes the open submenu.</p>
             </div>
             <pre class="dark"><code>const menu = new MenuManager();
 menu.initSideMenu();       // wires #pin-menu

@@ -70,10 +70,17 @@ from .swapp_help_button import swappHelpButton
 # Dashboard, the Journal and the Help.
 NAV_COMMON_ID = "nav_common"
 
+# The item of the nav which opens the submenu of the appearance, and the submenu.
+APPEARANCE_BUTTON_ID = "btn-appearance"
+APPEARANCE_MENU_ID = "appmenu-appearance"
+
 
 MSG_WEB = _("SPPAS website")
+MSG_APPEARANCE = _("Appearance")
 MSG_CONTRAST = _("Contrast")
+MSG_ENHANCED = _("Enhanced colors")
 MSG_COLOR = _("Color")
+MSG_MOTIONLESS = _("No animation")
 MSG_THEME = _("Theme")
 MSG_PIN = _("Pin menu")
 MSG_EXIT = _("Exit")
@@ -104,6 +111,9 @@ JS_BOOT_PAGE = (
     "    window.menu = new wexa.MenuManager();"
     "    window.menu.initSideMenu();"
     "    window.menu.initMobileToggle();"
+    f"    if (document.getElementById('{APPEARANCE_BUTTON_ID}') !== null) {{"
+    f"        window.menu.registerSubmenu('{APPEARANCE_MENU_ID}', '{APPEARANCE_BUTTON_ID}');"
+    "    }"
 
     # The keys answer by clicking the button that already carries the action:
     # a page without its document has a button without href, and the key does
@@ -130,9 +140,17 @@ JS_BOOT_PAGE = (
     "        window.keyboard.register({keys: ['+'], label: 'Contrast',"
     "            action: () => document.getElementById('btn-contrast').click()});"
     "    }"
-    "    if (document.getElementById('btn-color') !== null) {"
+    "    if (document.getElementById('btn-enhanced') !== null) {"
+    "        window.keyboard.register({keys: ['='], label: 'Enhanced colors',"
+    "            action: () => document.getElementById('btn-enhanced').click()});"
+    "    }"
+    "    if (document.getElementById('btn-dark') !== null) {"
     "        window.keyboard.register({keys: ['*'], label: 'Color',"
-    "            action: () => document.getElementById('btn-color').click()});"
+    "            action: () => document.getElementById('btn-dark').click()});"
+    "    }"
+    "    if (document.getElementById('btn-motionless') !== null) {"
+    "        window.keyboard.register({keys: ['-'], label: 'No animation',"
+    "            action: () => document.getElementById('btn-motionless').click()});"
     "    }"
     "    if (document.getElementById('btn-css-theme') !== null) {"
     "        window.keyboard.register({keys: ['>'], label: 'Theme',"
@@ -174,7 +192,7 @@ JS_BOOT_PAGE = (
     # What changes the look of the page is not: it touches nothing of the
     # process. A process starts and ends without the page being loaded
     # again: the main content is watched.
-    "    const appearance = ['pin-menu', 'btn-css-theme', 'btn-contrast', 'btn-color'];"
+    f"    const appearance = ['pin-menu', '{APPEARANCE_BUTTON_ID}', 'btn-css-theme', 'btn-contrast', 'btn-enhanced', 'btn-dark', 'btn-motionless'];"
     "    const holdProcess = function () {"
     "        const nav = document.getElementById('nav-content');"
     "        if (nav === null) { return; }"
@@ -430,9 +448,10 @@ class swappBaseView:
         """Populate the `<nav>` section with navigation and accessibility tools.
 
         Adds base menu styling, then a section with the pin of the menu and
-        the theme, contrast and color buttons, then a section with the
-        Dashboard, the Journal and the Help, and calls `_populate_body_nav()`
-        for the items of the view, which it appends in a section of its own.
+        the button of the appearance, then a section with the Dashboard, the
+        Journal and the Help, and calls `_populate_body_nav()` for the items
+        of the view, which it appends in a section of its own. The submenu
+        the button of the appearance opens is after the sections.
 
         """
         self._htree.body_nav.add_attribute("id", "nav-content")
@@ -443,7 +462,7 @@ class swappBaseView:
 
         _s = TagNode(self._htree.body_nav.identifier, None, "section")
         self.append_pin_button(_s)
-        self.append_accessibility_buttons(_s)
+        self.append_appearance_button(_s)
         self._htree.body_nav.append_child(_s)
 
         _common = TagNode(self._htree.body_nav.identifier, NAV_COMMON_ID, "section")
@@ -462,6 +481,8 @@ class swappBaseView:
         if self._has_help() is True and len(self._form_id()) == 0:
             self._htree.body_nav.append_child(TagNode(self._htree.body_nav.identifier, HELP_FORM_ID, "form",
                                                       attributes={"id": HELP_FORM_ID, "method": "post"}))
+
+        self.append_appearance_menu(self._htree.body_nav)
 
     # -----------------------------------------------------------------------
 
@@ -497,7 +518,7 @@ class swappBaseView:
     # -----------------------------------------------------------------------
 
     def update_accessibility(self):
-        """Remove the color and contrast classes from the body.
+        """Remove the color, contrast, enhanced and motionless classes from the body.
 
         The accessibility state is carried by the classes of the root
         element: it is restored from the URL parameters by the
@@ -510,7 +531,7 @@ class swappBaseView:
             return
 
         tab_classes = body_classes.split(" ")
-        for class_name in ("contrast", "light", "dark"):
+        for class_name in ("contrast", "enhanced", "light", "dark", "motionless"):
             if class_name in tab_classes:
                 tab_classes.remove(class_name)
 
@@ -553,14 +574,54 @@ class swappBaseView:
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def append_appearance_button(parent: HTMLNode) -> None:
+        """Create and append the button which opens the submenu of the appearance.
+
+        :param parent: (HTMLNode) the parent HTML node to append the button in
+
+        """
+        _button = HTMLNode(parent.identifier, None, "button",
+                           value="<span>" + MSG_APPEARANCE + "</span>")
+        _button.add_attribute("id", APPEARANCE_BUTTON_ID)
+        _button.add_attribute("class", "menuitem")
+        _button.add_attribute("type", "button")
+        _button.add_attribute("data-icon", "accessibility")
+        _button.add_attribute("aria-label", MSG_APPEARANCE)
+        _button.add_attribute("title", MSG_APPEARANCE)
+        _button.add_attribute("aria-haspopup", "true")
+        parent.append_child(_button)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def append_appearance_menu(nav: HTMLNode) -> None:
+        """Create and append the submenu with what changes the look of the page.
+
+        Whakerexa requires a submenu to be a direct child of the nav.
+
+        :param nav: (HTMLNode) the nav of the page
+
+        """
+        _menu = TagNode(nav.identifier, APPEARANCE_MENU_ID, "aside",
+                        attributes={"id": APPEARANCE_MENU_ID, "class": "appmenu", "aria-label": MSG_APPEARANCE})
+        nav.append_child(_menu)
+        _items = TagNode(_menu.identifier, None, "nav")
+        _menu.append_child(_items)
+        _items.append_child(HTMLNode(_items.identifier, None, "p", value=MSG_APPEARANCE,
+                                     attributes={"class": "nav-section-label"}))
+        swappBaseView.append_accessibility_buttons(_items)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def append_accessibility_buttons(parent: HTMLNode) -> None:
-        """Create and append custom contrast and theme buttons.
+        """Create and append custom theme, contrast, enhanced, color and motionless buttons.
 
         :param parent: (HTMLNode) the parent HTML node to append the buttons in
 
         """
-        # These three buttons are drawn by Whakerexa itself -- the theme by
-        # its ThemeManager, the two others by its AccessibilityManager. No
+        # These buttons are drawn by Whakerexa itself -- the theme by its
+        # ThemeManager, the other ones by its AccessibilityManager. No
         # data-icon here: it would write a second drawing.
         css_theme_button = HTMLNode(parent.identifier, None, "button",
                                     value="<span>" + MSG_THEME + "</span>")
@@ -586,18 +647,44 @@ class swappBaseView:
         contrast_button.add_attribute("onclick", "window.Wexa.accessibility.switchContrastScheme();")
         parent.append_child(contrast_button)
 
+        # enhanced colors
+        enhanced_button = HTMLNode(parent.identifier, None, "button",
+                                   value="<span>" + MSG_ENHANCED + "</span>")
+        enhanced_button.add_attribute("id", "btn-enhanced")
+        enhanced_button.add_attribute("class", "menuitem accessibility")
+        enhanced_button.add_attribute("type", "button")
+        enhanced_button.add_attribute("aria-label", MSG_ENHANCED)
+        enhanced_button.add_attribute("aria-keyshortcuts", "=")
+        enhanced_button.add_attribute("title", MSG_ENHANCED + " (=)")
+        enhanced_button.add_attribute("aria-pressed", "false")
+        enhanced_button.add_attribute("onclick", "window.Wexa.accessibility.switchEnhancedScheme();")
+        parent.append_child(enhanced_button)
+
         # color scheme
         theme_button = HTMLNode(parent.identifier, None, "button",
                                 value="<span>" + MSG_COLOR + "</span>")
-        theme_button.add_attribute("id", "btn-color")
+        theme_button.add_attribute("id", "btn-dark")
         theme_button.add_attribute("class", "menuitem accessibility")
         theme_button.add_attribute("type", "button")
         theme_button.add_attribute("aria-label", MSG_COLOR)
         theme_button.add_attribute("aria-keyshortcuts", "*")
         theme_button.add_attribute("title", MSG_COLOR + " (*)")
         theme_button.add_attribute("aria-pressed", "false")
-        theme_button.add_attribute("onclick", "window.Wexa.accessibility.switchColorScheme();")
+        theme_button.add_attribute("onclick", "window.Wexa.accessibility.switchDarkScheme();")
         parent.append_child(theme_button)
+
+        # animations
+        motionless_button = HTMLNode(parent.identifier, None, "button",
+                                     value="<span>" + MSG_MOTIONLESS + "</span>")
+        motionless_button.add_attribute("id", "btn-motionless")
+        motionless_button.add_attribute("class", "menuitem accessibility")
+        motionless_button.add_attribute("type", "button")
+        motionless_button.add_attribute("aria-label", MSG_MOTIONLESS)
+        motionless_button.add_attribute("aria-keyshortcuts", "-")
+        motionless_button.add_attribute("title", MSG_MOTIONLESS + " (-)")
+        motionless_button.add_attribute("aria-pressed", "false")
+        motionless_button.add_attribute("onclick", "window.Wexa.accessibility.switchMotionlessScheme();")
+        parent.append_child(motionless_button)
 
     # -----------------------------------------------------------------------
 

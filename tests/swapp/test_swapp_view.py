@@ -236,7 +236,9 @@ class TestBootPage(unittest.TestCase):
                     "Journal": "link-trace_button",
                     "Dashboard": "link-home_button",
                     "Contrast": "btn-contrast",
-                    "Color": "btn-color",
+                    "Enhanced colors": "btn-enhanced",
+                    "Color": "btn-dark",
+                    "No animation": "btn-motionless",
                     "Theme": "btn-css-theme",
                     "Close": "close-tab_button"}
         # The button the condition looks for, the label of the key, and the

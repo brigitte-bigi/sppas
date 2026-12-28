@@ -131,6 +131,13 @@
     --inputs-bg-color:       rgb(255, 255, 255);
     --progress-bg-color:     rgb(118, 118, 118);
     --progress-fg-color:     rgb(0, 0, 0);
+
+    /* The sliders of a switch have the colors of a state, and their text the
+       one which is read on these colors. */
+    --switch-fg-color: var(--dialog-icon-color);
+    --switch-bg-color: var(--inputs-bg-color);
+    --switch-slider-off-color: var(--error-color);
+    --switch-slider-on-color: var(--success-color);
     --shadow-color:          rgba(0, 0, 0, 0.6);
 
 }
@@ -194,8 +201,34 @@
         --progress-fg-color:     rgb(255, 255, 255);
         --shadow-color:          rgba(255, 255, 255, 0.3);
 
+        /* The sliders of a switch have the colors of a state, and their text the
+           one which is read on these colors. */
+        --switch-fg-color: var(--dialog-icon-color);
+        --switch-bg-color: var(--inputs-bg-color);
+        --switch-slider-off-color: var(--error-color);
+        --switch-slider-on-color: var(--success-color);
+
 }
 
+
+/* ======================================================================
+   Enhanced mode -- the colors which do not reach a ratio of 7 for a text
+   (WCAG 1.4.6), or of 3 for a line (WCAG 1.4.11)
+   ====================================================================== */
+
+:root.enhanced:not(.dark) {
+    --progress-bg-color: rgb(150, 150, 150);
+}
+
+:root.enhanced.dark,
+:root.enhanced .dark {
+    --progress-bg-color: rgb(88, 88, 88);
+    /* The text of a switch is light: its slider is dark, and its track light. */
+    --switch-fg-color: rgb(255, 255, 255);
+    --switch-bg-color: rgb(200, 200, 200);
+    --switch-slider-off-color: rgb(146, 26, 26);
+    --switch-slider-on-color: rgb(28, 85, 28);
+}
 
 /* =========================================================================
    Decoration overrides -- inside @layer theme

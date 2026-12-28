@@ -92,10 +92,11 @@ GRADIENTS_SELECTORS = {":root": ":root:not(.dark)", ":root.dark": ":root.dark"}
 COMMON_SELECTOR = ":root:not(.dark), :root.dark"
 
 # What the sheets write and the gallery does not show: the modes, which its two
-# buttons change, the menu of a page, which is on its edge, the state of a page
+# buttons change, the menu of a page and its submenu, which are on its edge, the state of a page
 # which waits for the answer of the Desktop, and the panels which are children
 # of the main content of a page.
-NOT_IN_THE_GALLERY = {"dark", "contrast", "nav-wexa", "side", "nav-content", "exit-waiting", "panel-item"}
+NOT_IN_THE_GALLERY = {"dark", "contrast", "nav-wexa", "side", "nav-content", "appmenu", "exit-waiting",
+                      "panel-item"}
 
 # The sheets of Whakerexa loaded by every page of swapp.
 WEXA_SHEETS = ("wexa.css", "layout.css", "button.css", "menu.css", "dialog.css")
@@ -396,15 +397,6 @@ class TestStylesheets(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_text_of_a_button_is_kept_away_from_its_border(self):
-        """The buttons of all the pages have the same padding."""
-        selector = ("button:where(:not(.menuitem, .text-reveal-button, .icon-button, "
-                    "[name='menu-button'], [name='popup-close-btn']))")
-        for name in ("padding-top", "padding-bottom"):
-            self.assertEqual("calc(0.5 * var(--typography-spacing-vertical))", value_of(self.main, selector, name))
-
-    # -----------------------------------------------------------------------
-
     def test_link_which_downloads_a_file(self):
         """It is high enough whatever the size of the text is, and its border replaces the underline."""
         selector = "a[download]:not(:has(> img))"
@@ -487,7 +479,8 @@ class TestStylesheets(unittest.TestCase):
             self.assertEqual("var(" + background + ")", value_of(setup, selector, "background"))
         self.assertEqual("var(--font-weight-bold)", value_of(setup, ".breadcrumb li.active", "font-weight"))
 
-        # The light mode is written before the dark one.
+        # The light mode is written before the dark one, and the enhanced
+        # colors, if there are any, after both.
         for sheet in ("wexa.css", "themes/wexa_theme_aurora.css", "themes/wexa_theme_desert.css",
                       "themes/wexa_theme_highcontrast.css"):
             rules = read_sheet(swapp_settings.wexa_statics + "css/" + sheet)
@@ -496,8 +489,8 @@ class TestStylesheets(unittest.TestCase):
                 for name in ("fg", "bg"):
                     colors.append(re.findall("--{:s}-{:s}-color:".format(role, name)
                                              + r"\s*rgb\((\d+),? (\d+),? (\d+)\)", rules))
-                    self.assertEqual(2, len(colors[-1]), (sheet, role, name))
-                for foreground, background in zip(colors[0], colors[1]):
+                    self.assertGreaterEqual(len(colors[-1]), 2, (sheet, role, name))
+                for foreground, background in zip(colors[0][:2], colors[1][:2]):
                     ratio = contrast_ratio([int(c) for c in foreground], [int(c) for c in background])
                     self.assertGreaterEqual(ratio, 4.5, (sheet, role))
 

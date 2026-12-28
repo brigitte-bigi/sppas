@@ -46,6 +46,7 @@ import SlidesKeyboard      from './keyboard_controller.js';
 import TouchController     from './touch_controller.js';
 import ButtonsController   from './buttons_controller.js';
 import HelpDialog          from './help_dialog.js';
+import SlidesPointerController from './pointer.js';
 
 /**
  * SlidesAssembler instantiates every component and wires them together.
@@ -65,10 +66,14 @@ import HelpDialog          from './help_dialog.js';
  * @param {HTMLElement|null} [config.progressBarContainer]
  * @param {HTMLElement|null} [config.accessibility]
  * @param {HTMLElement|null} [config.logo]
+ * @param {HTMLElement|null} [config.menuButton] - What opens and closes the bars.
  * @param {boolean} [config.autoPlayEnabled=false]
  * @param {string} [config.mode='presentation']
  */
 export default class SlidesAssembler {
+
+    /** The two bars which the button of the commands opens and closes together. */
+    static COMMANDS = ['accessibility', 'controls'];
 
     constructor(config) {
 
@@ -110,6 +115,7 @@ export default class SlidesAssembler {
         this._helpDialog = new HelpDialog();
         this._keyboard = new SlidesKeyboard();
         this._touch    = new TouchController();
+        this._pointer  = new SlidesPointerController(config.menuButton);
 
         const c = config.controls;
         const v = config.controlsView;
@@ -124,6 +130,8 @@ export default class SlidesAssembler {
             noteButton:         v?.querySelector('#btn-note')         || null,
             presentationButton: v?.querySelector('#btn-presentation') || null,
             fullscreenButton:   c?.querySelector('#btn-fullscreen')   || null,
+            helpButton:         c?.querySelector('#btn-help')         || null,
+            menuButton:         config.menuButton                     || null,
         });
 
         // ── 6. WIRE LOGIC → VIEWS (callbacks) ────────────────────────────────
@@ -162,6 +170,12 @@ export default class SlidesAssembler {
             if (action === 'toggle') { this._visibilityManager.toggle(name); }
             else if (action === 'show')   { this._visibilityManager.show(name);   }
             else if (action === 'hide')   { this._visibilityManager.hide(name);   }
+            this._sayCommands();
+        });
+
+        document.addEventListener('slides:menu', () => {
+            this._visibilityManager.toggleTogether(SlidesAssembler.COMMANDS);
+            this._sayCommands();
         });
 
         document.addEventListener('slides:fullscreen', () => {
@@ -230,6 +244,10 @@ export default class SlidesAssembler {
         // Start input controllers
         this._keyboard.init();
         this._touch.init();
+        this._pointer.init();
+
+        // A bar written by the author may be open already.
+        this._sayCommands();
     }
 
     /** @returns {SlidesFullscreenController} */
@@ -239,6 +257,18 @@ export default class SlidesAssembler {
 
     // -----------------------------------------------------------------------
     // Private
+    // -----------------------------------------------------------------------
+
+    /**
+     * Tell the button of the commands whether a bar is open, whatever opened it.
+     *
+     * @private
+     * @returns {void}
+     */
+    _sayCommands() {
+        this._buttons.onCommandsChange(this._visibilityManager.isOneVisible(SlidesAssembler.COMMANDS));
+    }
+
     // -----------------------------------------------------------------------
 
     /**

@@ -271,11 +271,13 @@ class TestInstalledPlugins(unittest.TestCase):
             fp.write("<b>Hello</b> & more")
 
         page = main_of(swappPluginsResponseRecipe().bake({}))
-        abouts = re.findall(r'<button [^>]*aria-haspopup="dialog" aria-controls="([^"]*)">', page)
+        abouts = re.findall(r'<button [^>]*aria-haspopup="dialog" aria-controls="(plugin_about_[^"]*)"', page)
         self.assertEqual(["plugin_about_hello", "plugin_about_markers"], sorted(abouts))
-        # Its button stands alone in a column of the line.
-        self.assertIsNotNone(re.search(r'<div class="flex-item width_10">\s*<button type="button" aria-haspopup="dialog" '
-                                       r'aria-controls="plugin_about_hello">[^<]*</button>\s*</div>', page))
+        # Its button follows the one of the options, and shows its icon first.
+        self.assertIsNotNone(re.search(r'value="plugins_options_hello"[^>]*>\s*<span>[^<]*</span>\s*</button>\s*'
+                                       r'<button type="button" aria-haspopup="dialog" '
+                                       r'aria-controls="plugin_about_hello" class="text-reveal-button" '
+                                       r'data-icon="info-square">\s*<span>[^<]*</span>\s*</button>\s*</p>', page))
 
         hello = re.search(r'<dialog id="plugin_about_hello"[^>]*>(.*?)</dialog>', page, re.S).group(1)
         self.assertIsNotNone(re.search(r'<dialog id="plugin_about_hello" class="hidden-alert"', page))

@@ -43,6 +43,7 @@ import unittest
 
 from sppas.ui.swapp.app_wkps.page_files.col_wkps import swappWkpsNode
 from sppas.ui.swapp.nodes import swappActionButton
+from sppas.ui.swapp.nodes import swappActionsPanel
 from sppas.ui.swapp.nodes import swappAppsList
 from sppas.ui.swapp.nodes import swappConfirmDialog
 from sppas.ui.swapp.nodes import swappDialog
@@ -374,6 +375,31 @@ class TestPanelsList(unittest.TestCase):
         self.assertIn("checked", content)
         # The switch is written before the name.
         self.assertLess(content.index('class="switch"'), content.index("The name"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestActionsPanel(unittest.TestCase):
+
+    def test_the_panel(self):
+        panel = swappActionsPanel("parent", "the_actions")
+        self.assertEqual("section", panel.tag)
+        self.assertEqual("the_actions", panel.get_attribute_value("id"))
+        self.assertEqual("actions-panel", panel.get_attribute_value("class"))
+        self.assertFalse(swappActionsPanel("parent").has_attribute("id"))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_actions(self):
+        panel = swappActionsPanel("parent")
+        cancel = panel.append_action(None, "Cancel", {"data-icon": "cancel"})
+        okay = panel.append_action("the_okay", "Okay", {"type": "submit", "class": "success-button"})
+        self.assertEqual("button", cancel.get_attribute_value("type"))
+        self.assertEqual("submit", okay.get_attribute_value("type"))
+        self.assertEqual("action-button success-button", okay.get_attribute_value("class"))
+        written = panel.serialize()
+        self.assertEqual(2, written.count("<button"))
+        self.assertLess(written.find("Cancel"), written.find("Okay"))
 
 # ---------------------------------------------------------------------------
 

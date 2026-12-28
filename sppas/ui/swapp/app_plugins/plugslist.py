@@ -103,8 +103,8 @@ class swappPluginsList(swappPanelsList):
 class swappPluginDescription(swappPanelItem):
     """The line of one plugin, in columns, and its two dialogs.
 
-    What selects it, with its name, and what sets its options; what opens
-    its README; then what it says of itself. What is shown is what the plugin
+    What selects it, with its name, what sets its options and what opens its
+    README; then what it says of itself. What is shown is what the plugin
     declares, and nothing is written of its own. Its options and its README
     are in dialogs of their own, which their buttons open.
 
@@ -125,10 +125,12 @@ class swappPluginDescription(swappPanelItem):
         super(swappPluginDescription, self).__init__(parent)
         _key = plugin.get_key()
 
-        # What selects it, with its name; then what sets its options.
+        # What selects it, with its name.
         _column = self.append_column(25)
         self.append_name(_column, "plugins_sel_" + _key, plugin.get_name(), selected, {"form": form_id})
 
+        # What sets its options, and what opens its README: an icon, whose
+        # text is shown under the pointer or with the focus.
         _p = TagNode(_column.identifier, None, "p")
         _column.append_child(_p)
         _configure = TagNode(_p.identifier, None, "button",
@@ -138,12 +140,12 @@ class swappPluginDescription(swappPanelItem):
         _p.append_child(_configure)
         _configure.append_child(HTMLNode(_configure.identifier, None, "span", value=MSG_CONFIGURE))
 
-        # What opens its README.
-        _column = self.append_column(10)
         _dialog_id = "plugin_about_" + _key
-        _column.append_child(HTMLNode(_column.identifier, None, "button", value=MSG_ABOUT + "...",
-                                      attributes={"type": "button", "aria-haspopup": "dialog",
-                                                  "aria-controls": _dialog_id}))
+        _about = TagNode(_p.identifier, None, "button",
+                         attributes={"type": "button", "aria-haspopup": "dialog", "aria-controls": _dialog_id,
+                                     "class": "text-reveal-button", "data-icon": "info-square"})
+        _p.append_child(_about)
+        _about.append_child(HTMLNode(_about.identifier, None, "span", value=MSG_ABOUT + "..."))
 
         # What it says of itself.
         _column = self.append_column(65)

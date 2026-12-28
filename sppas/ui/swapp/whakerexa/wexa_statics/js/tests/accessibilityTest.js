@@ -39,44 +39,44 @@ let accessibility_tests = new UnitTest();
 
 // Default state
 accessibility_tests.add_test(() => {
-    UnitTest.assert_values_equals("", accessibility_manager.activatedColorMode, "default_color_mode_test");
+    UnitTest.assert_values_equals("", accessibility_manager.activatedDarkMode, "default_dark_mode_test");
     UnitTest.assert_values_equals("", accessibility_manager.activatedContrastMode, "default_contrast_mode_test");
 });
 
 // -----------------------------------------------------------------------
-// Switch color mode
+// Switch dark mode
 accessibility_tests.add_test(() => {
     OnLoadManager.addLoadFunction(() => {
-        const initial = accessibility_manager.activatedColorMode;
+        const initial = accessibility_manager.activatedDarkMode;
 
-        accessibility_manager.switchColorScheme();
+        accessibility_manager.switchDarkScheme();
 
         if (initial === "") {
             UnitTest.assert_array_contains(
-                AccessibilityManager.COLOR_MODE,
+                AccessibilityManager.DARK_MODE,
                 Array.from(document.body.classList),
                 "switch_color_on_test"
             );
             UnitTest.assert_values_equals(
-                AccessibilityManager.COLOR_MODE,
-                accessibility_manager.activatedColorMode,
+                AccessibilityManager.DARK_MODE,
+                accessibility_manager.activatedDarkMode,
                 "switch_color_mode_value_on_test"
             );
         } else {
             UnitTest.assert_array_not_contains(
-                AccessibilityManager.COLOR_MODE,
+                AccessibilityManager.DARK_MODE,
                 Array.from(document.body.classList),
                 "switch_color_off_test"
             );
             UnitTest.assert_values_equals(
                 "",
-                accessibility_manager.activatedColorMode,
+                accessibility_manager.activatedDarkMode,
                 "switch_color_mode_value_off_test"
             );
         }
 
         // restore initial state
-        accessibility_manager.switchColorScheme();
+        accessibility_manager.switchDarkScheme();
     });
 });
 
@@ -124,17 +124,17 @@ accessibility_tests.add_test(() => {
         const url = new URLSearchParams(document.location.search);
         const bodyClasses = Array.from(document.body.classList);
 
-        if (url.has(AccessibilityManager.COLOR_PARAMETER_NAME)) {
-            const param = url.get(AccessibilityManager.COLOR_PARAMETER_NAME);
-            if (param === AccessibilityManager.COLOR_MODE) {
-                UnitTest.assert_values_equals(param, accessibility_manager.activatedColorMode, "color_param_loaded_test");
-                UnitTest.assert_array_contains(param, bodyClasses, "color_param_class_test");
+        if (url.has(AccessibilityManager.DARK_PARAMETER_NAME)) {
+            const param = url.get(AccessibilityManager.DARK_PARAMETER_NAME);
+            if (param === AccessibilityManager.DARK_MODE) {
+                UnitTest.assert_values_equals(param, accessibility_manager.activatedDarkMode, "dark_param_loaded_test");
+                UnitTest.assert_array_contains(param, bodyClasses, "dark_param_class_test");
             } else {
-                UnitTest.assert_values_equals("", accessibility_manager.activatedColorMode, "color_param_ignored_test");
-                UnitTest.assert_array_not_contains(param, bodyClasses, "color_param_class_ignored_test");
+                UnitTest.assert_values_equals("", accessibility_manager.activatedDarkMode, "dark_param_ignored_test");
+                UnitTest.assert_array_not_contains(param, bodyClasses, "dark_param_class_ignored_test");
             }
         } else {
-            UnitTest.assert_array_not_contains(AccessibilityManager.COLOR_MODE, bodyClasses, "no_color_param_test");
+            UnitTest.assert_array_not_contains(AccessibilityManager.DARK_MODE, bodyClasses, "no_dark_param_test");
         }
 
         if (url.has(AccessibilityManager.CONTRAST_PARAMETER_NAME)) {

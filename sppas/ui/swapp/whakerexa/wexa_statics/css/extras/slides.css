@@ -125,6 +125,12 @@ Architecture:
 /* Structural slide variables */
 :root {
     --footer-text: "";
+    /* The button of the commands, and the ones of the bar at its right. */
+    --slides-button-size: max(var(--target-min-size), calc(var(--nav-min-height) * 0.65));
+    /* The room the outline of a focused button is drawn in. */
+    --slides-button-space: calc(2 * var(--outline-size));
+    /* The size of the text of a page: the body changes --font-size for the slides. */
+    --slides-page-font-size: var(--font-size);
 }
 
 /* Page header/footer are hidden in slide mode */
@@ -611,10 +617,34 @@ body.presentation-view .incremental-invisible > *[aria-selected] ~ * {
     z-index: 2000;
 }
 
+#btn-menu,
 #accessibility-controls button {
-    width: calc(var(--nav-min-height) * 0.65);
-    height: calc(var(--nav-min-height) * 0.65);
+    width: var(--slides-button-size);
+    height: var(--slides-button-size);
     padding: calc(var(--font-size) * 0.2);
+}
+
+/* The way to the commands: always there, at the top left. */
+#btn-menu {
+    position: fixed;
+    top: var(--slides-button-space);
+    left: var(--slides-button-space);
+    margin: 0;
+    z-index: 2000;
+}
+
+/* The bar of the modes is at its right, at the same height. */
+body:has(#btn-menu) #accessibility-controls {
+    left: calc(var(--slides-button-size) + 2 * var(--slides-button-space));
+    min-height: 0;
+    padding-top: var(--slides-button-space);
+    padding-bottom: var(--slides-button-space);
+}
+
+/* In fullscreen, a slide is shown to an audience: the button is not drawn on it,
+   unless it is asked for. It stays at its place, for the pointer and the tab key. */
+:root:fullscreen #btn-menu:not(.pointer-moves, :hover, :focus-visible, [aria-expanded="true"]) {
+    opacity: 0;
 }
 
 /* nav.nav-wexa.bottom adds padding-bottom to body — irrelevant in presentation mode */
@@ -642,6 +672,22 @@ body.presentation-view {
 #nav-content.controls-hidden,
 #slides-controls-view.controls-hidden {
     display: none;
+}
+
+/* The help is read at the computer: its text has the size of a page. Its width
+   keeps the title on one line, in contrast mode too. */
+#slides-help-dialog {
+    --font-size: var(--slides-page-font-size);
+    font-size: var(--slides-page-font-size);
+    min-width: min(calc(40 * var(--font-size)), 90vw);
+}
+
+@media print {
+    #btn-menu,
+    #accessibility-controls,
+    #nav-content {
+        display: none;
+    }
 }
 
 
