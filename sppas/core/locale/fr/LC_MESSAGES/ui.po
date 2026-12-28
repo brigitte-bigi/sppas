@@ -1994,6 +1994,21 @@ msgstr "La valeur"
 msgid "Add a criterion"
 msgstr "Ajouter un critère"
 
+msgid "The pronunciations to keep"
+msgstr "Les prononciations à garder"
+
+msgid "Keep only the pronunciations that meet the criteria"
+msgstr "Garder seulement les prononciations qui répondent aux critères"
+
+msgid "Keep all the pronunciations of the tokens"
+msgstr "Garder toutes les prononciations des tokens"
+
+msgid "{:s}; only the pronunciations that meet the criteria"
+msgstr "{:s} ; seulement les prononciations qui répondent aux critères"
+
+msgid "{:s}; all the pronunciations of the tokens"
+msgstr "{:s} ; toutes les prononciations des tokens"
+
 msgid "Apply all"
 msgstr "Appliquer tous les critères"
 

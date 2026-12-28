@@ -39,62 +39,52 @@
 """
 
 from __future__ import annotations
-import logging
+from collections.abc import Iterator
 
-from sppas.core.coreutils import sppasBaseProgress
-from sppas.core.coreutils import sppasValueError
 from sppas.src.resources import sppasDictPron
-from sppas.ui import _
 
-from ..services.files import swappFilesManager
-from ..services.process import swappProcessProgress
+from sppas.ui.swapp.services.files import swappFilesManager
+from sppas.ui.swapp.services.process import swappProcessProgress
 
-from .model.searches.tailorphon_basesearch import swappBaseSearch
-from .model.tailorphon_consultation import swappModelConsultation
-from .model.tailorphon_corpus import swappModelCorpus
-from .model.tailorphon_creation import swappModelCreation
-from .model.tailorphon_folder import swappModelFolder
-from .model.tailorphon_modification import swappModelModification
-from .model.tailorphon_provision import swappModelProvision
-from .model.tailorphon_rules import swappModelRules
-from .model.tailorphon_saving import swappModelSaving
-from .model.tailorphon_suggestion import swappModelSuggestion
-from .model.tailorphon_tailoring import swappModelTailoring
-from .model.tailorphon_verification import swappModelVerification
-from .types.tailorphon_change import swappTokenChange
-from .types.tailorphon_created import swappCreatedSources
-from .types.tailorphon_criteria import swappCriteria
-from .types.tailorphon_failures import swappFailures
-from .types.tailorphon_history import swappHistory
-from .types.tailorphon_origin import swappDictionaryOrigin
-from .types.tailorphon_refusedaction import swappRefusedAction
-from .types.tailorphon_refusedfile import swappRefusedFile
-from .types.tailorphon_resources import swappResources
-from .types.tailorphon_result import swappResult
-from .types.tailorphon_state import swappDictionaryState
-from .types.tailorphon_thresholds import swappThresholds
-from .types.tailorphon_toolargefile import swappTooLargeFile
-
-# ---------------------------------------------------------------------------
-
-MSG_WRITING_PAIRS = _("Writing the minimal pairs")
+from .models.consultation_model import swappConsultationModel
+from .models.corpus_model import swappCorpusModel
+from .models.criteria import swappCriteria
+from .models.dictionary_state import swappDictionaryState
+from .models.folder_model import swappFolderModel
+from .models.history import swappHistory
+from .models.loading_model import swappLoadingModel
+from .models.modification_model import swappModificationModel
+from .models.provision_model import swappProvisionModel
+from .models.result import swappResult
+from .models.rules_model import swappRulesModel
+from .models.saving_model import swappSavingModel
+from .models.search_model import swappSearchModel
+from .models.suggestion_model import swappSuggestionModel
+from .models.verification_model import swappVerificationModel
 
 # ---------------------------------------------------------------------------
 
 
 class swappTailorphonModel:
-    """The façade of the model of Tailorphon.
+    """The model of Tailorphon, as the controllers see it.
 
-    It is the only interface the controller expects, and it delegates each
-    treatment to the sub-model of its domain. It is made at each request,
-    and held by nobody between two: nothing of a dictionary stands in a
-    process of the server between two requests.
+    It has no treatment of its own. It creates the classes of the package models, which
+    share the access to the folder of the session, and each method calls the one of the
+    class which does the work:
+
+        - swappFolderModel: the files of the session;
+        - swappLoadingModel: open, import or create a dictionary;
+        - swappConsultationModel, swappSearchModel, swappVerificationModel: the searches;
+        - swappModificationModel: the changes;
+        - swappSavingModel: the dictionary is saved;
+        - swappProvisionModel: the files exchanged with the user;
+        - swappSuggestionModel, swappRulesModel, swappCorpusModel: not available yet.
+
+    The controllers only know this class: what is behind can change without them.
+
+    An instance is created for each request.
 
     """
-
-    # Where a long process stands once the dictionary is read, and once its operation is done.
-    __READ_PERCENT = 30
-    __DONE_PERCENT = 90
 
     def __init__(self, manager: swappFilesManager, folder: str):
         """Create the model of Tailorphon.
@@ -104,18 +94,20 @@ class swappTailorphonModel:
         :raises: sppasTypeError: The given manager is not a swappFilesManager, or the folder is not a string
 
         """
-        self.__provision = swappModelProvision(manager)
+        self.__provision = swappProvisionModel(manager)
         self.__provision.set_deposit_folder(folder)
-        self.__folder = swappModelFolder(folder)
-        self.__tailoring = swappModelTailoring(self.__folder)
-        self.__creation = swappModelCreation(self.__folder)
-        self.__consultation = swappModelConsultation(self.__folder)
-        self.__modification = swappModelModification(self.__folder)
-        self.__verification = swappModelVerification(self.__folder)
-        self.__suggestion = swappModelSuggestion()
-        self.__rules = swappModelRules()
-        self.__corpus = swappModelCorpus()
-        self.__saving = swappModelSaving(self.__folder)
+        # A single access to the folder is shared: the dictionary is read only once, whatever the number
+        # of classes which need it.
+        self.__folder = swappFolderModel(folder)
+        self.__loading = swappLoadingModel(self.__folder)
+        self.__consultation = swappConsultationModel(self.__folder)
+        self.__modification = swappModificationModel(self.__folder)
+        self.__verification = swappVerificationModel(self.__folder)
+        self.__search = swappSearchModel(self.__folder, self.__consultation, self.__verification)
+        self.__suggestion = swappSuggestionModel()
+        self.__rules = swappRulesModel()
+        self.__corpus = swappCorpusModel()
+        self.__saving = swappSavingModel(self.__folder)
 
     # -----------------------------------------------------------------------
     # Folder of the session
@@ -129,6 +121,7 @@ class swappTailorphonModel:
 
         """
         _folder = self.__folder.make()
+        # The files the user sends have to be stored in the same folder.
         self.__provision.set_deposit_folder(_folder)
 
         return _folder
@@ -184,56 +177,117 @@ class swappTailorphonModel:
         return self.__folder.accepts_size(size)
 
     # -----------------------------------------------------------------------
-    # Long processes
+    # Searches
     # -----------------------------------------------------------------------
 
-    def perform(self, search: swappBaseSearch, progress: swappProcessProgress) -> None:
-        """Do a search in the open dictionary, in a long process, and write what it finds.
+    def get_searches(self) -> list:
+        """Return the tasks of the searches (list of str)."""
+        return self.__search.get_tasks()
 
-        When it fails, the text of the progress says why, and the last result
-        stays as it was.
+    # -----------------------------------------------------------------------
 
-        :param search: (swappBaseSearch) The search
-        :param progress: (swappProcessProgress) The progress of the process
+    def is_long_search(self, task: str) -> bool:
+        """Return True if a search is done in a process of swapp.
+
+        :param task: (str) The task of the search
+        :return: (bool)
 
         """
-        progress.set_header(search.MESSAGE)
-        try:
-            self.__folder.read_dictionary()
-            progress.update(swappTailorphonModel.__READ_PERCENT)
-            _result = search.find(self, progress)
-            progress.update(swappTailorphonModel.__DONE_PERCENT)
-        except swappRefusedAction as e:
-            progress.update(message=str(e))
-            return
-        except sppasValueError as e:
-            swappTailorphonModel.__fail(swappFailures.NO_RULES, e, progress)
-            return
-        except Exception as e:
-            swappTailorphonModel.__fail(swappFailures.NOT_READ, e, progress)
-            return
-
-        try:
-            self.__folder.write_result(_result)
-        except swappTooLargeFile as e:
-            progress.update(message=str(e))
-        except OSError as e:
-            swappTailorphonModel.__fail(swappFailures.NOT_PERFORMED, e, progress)
+        return self.__search.is_long(task)
 
     # -----------------------------------------------------------------------
 
-    def find(self, search: swappBaseSearch) -> swappResult:
+    def test_search(self, task: str, given: dict) -> None:
+        """Raise an exception if a search can't be done with what it is given.
+
+        :param task: (str) The task of the search
+        :param given: (dict) What the user gave, by the name of each thing
+        :raises: swappRefusedAction: Its reason says why, and is empty when the page can't ask for it
+        :raises: IOError: The dictionary cannot be read
+
+        """
+        self.__search.test(task, given)
+
+    # -----------------------------------------------------------------------
+
+    def has_found(self, task: str, given: dict, result: swappResult) -> bool:
+        """Return True if a result is the one of a search, which was given the same things.
+
+        :param task: (str) The task of the search
+        :param given: (dict) What the user gave, by the name of each thing
+        :param result: (swappResult) A result
+        :return: (bool)
+
+        """
+        return self.__search.has_found(task, given, result)
+
+    # -----------------------------------------------------------------------
+
+    def perform(self, task: str, given: dict, columns: tuple, progress: swappProcessProgress) -> None:
+        """Do a search in the open dictionary, in a long process, and write what it finds.
+
+        :param task: (str) The task of the search
+        :param given: (dict) What the user gave, by the name of each thing
+        :param columns: (tuple of str) The names of the columns of the file its result can be saved in
+        :param progress: (swappProcessProgress) The progress of the process
+        :raises: swappRefusal: The search can't be done, or its result cannot be written
+        :raises: IOError: The dictionary cannot be read
+
+        """
+        self.__search.perform(task, given, columns, progress)
+
+    # -----------------------------------------------------------------------
+
+    def find(self, task: str, given: dict) -> swappResult:
         """Do a search in the open dictionary at once, and write what it finds.
 
-        :param search: (swappBaseSearch) The search
+        :param task: (str) The task of the search
+        :param given: (dict) What the user gave, by the name of each thing
         :raises: IOError: The dictionary cannot be read, or the result cannot be written
         :return: (swappResult)
 
         """
-        _result = search.find(self, sppasBaseProgress())
-        self.__folder.write_result(_result)
+        return self.__search.find(task, given)
 
-        return _result
+    # -----------------------------------------------------------------------
+
+    def export_result(self, task: str, given: dict, table: list, path: str, name: str) -> str:
+        """Write as CSV the table of the last result, which is the one of the given search, and no other.
+
+        The written file is given back to the provision of files.
+
+        :param task: (str) The task of the search
+        :param given: (dict) What the user gave, by the name of each thing
+        :param table: (list of tuple) What the user sees: the names of the columns, then the rows
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :raises: sppasValueError: The last result is another one
+        :raises: swappExistingFile: Locally, this file already exists
+        :raises: OSError: The result cannot be read, or the file cannot be written
+        :return: (str) Name of the written file, with its path
+
+        """
+        _filename = self.__search.export_result(task, given, table, path, name)
+        self.__provision.give_back(_filename)
+        return _filename
+
+    # -----------------------------------------------------------------------
+
+    def export_minimal_pairs(self, task: str, given: dict, columns: tuple, path: str, name: str,
+                             progress: swappProcessProgress) -> None:
+        """Write as CSV, in a long process, all the minimal pairs which were only counted.
+
+        :param task: (str) The task of the search which counted them
+        :param given: (dict) What the user gave, by the name of each thing
+        :param columns: (tuple of str) The names of the columns of the file
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :param progress: (swappProcessProgress) The progress of the process
+        :raises: sppasValueError: The last result is another one
+        :raises: OSError: The dictionary or the result cannot be read, or the file cannot be written
+
+        """
+        self.__search.export_minimal_pairs(task, given, columns, path, name, progress)
 
     # -----------------------------------------------------------------------
     # Provision of files
@@ -291,7 +345,7 @@ class swappTailorphonModel:
         :return: (list of str) The codes of the languages
 
         """
-        return self.__tailoring.get_langlist()
+        return self.__loading.get_langlist()
 
     # -----------------------------------------------------------------------
 
@@ -302,65 +356,69 @@ class swappTailorphonModel:
         :return: (str) Name of the file, with its path, empty if SPPAS provides none
 
         """
-        return self.__tailoring.get_langresource(language)
+        return self.__loading.get_langresource(language)
 
     # -----------------------------------------------------------------------
 
-    def get_loading_message(self, source: str) -> str:
-        """Return what is said while a file is loading.
-
-        :param source: (str) Name of the file, with its path
-        :return: (str)
-
-        """
-        return self.__tailoring.get_loading_message(source)
-
-    # -----------------------------------------------------------------------
-
-    def tailor(self, source: str, origin: swappDictionaryOrigin, phonemes: list,
+    def tailor(self, source: str, language: str, code: str | None, phonemes: list, imported: bool,
                progress: swappProcessProgress) -> None:
         """Tailor an existing dictionary.
 
         :param source: (str) Name of the file of the dictionary, with its path
-        :param origin: (swappDictionaryOrigin) The language it is written for, and what is imported, if it is
-        :param phonemes: (list of swappPhoneme) The phonemes SPPAS provides if the file is in IPA, empty if it is
-            in X-SAMPA
+        :param language: (str) The language of SPPAS it is written for, empty if it is a new one
+        :param code: (str|None) The code of the new language it is written for, None if it is one of SPPAS
+        :param phonemes: (list of dict) The phonemes SPPAS provides if the file is in IPA, empty if it is in X-SAMPA
+        :param imported: (bool) The file is one of the user, and not one of SPPAS
         :param progress: (swappProcessProgress) The progress of the process of the loading
+        :raises: swappRefusedFile: The dictionary is too large
+        :raises: IOError: The file cannot be read, or the dictionary cannot be written
 
         """
-        self.__tailoring.tailor(source, origin, phonemes, progress)
+        self.__loading.tailor(source, language, code, phonemes, imported, progress)
 
     # -----------------------------------------------------------------------
     # Creation
     # -----------------------------------------------------------------------
 
-    def get_source_file(self, origin: swappDictionaryOrigin) -> str:
+    def get_source_file(self, source: str, language: str = "") -> str:
         """Return the file of the resources of SPPAS a dictionary is created from.
 
-        :param origin: (swappDictionaryOrigin) What the dictionary is created from, and its language if any
+        :param source: (str) What the dictionary is created from
+        :param language: (str) The language of SPPAS whose dictionary is copied, empty if none
         :return: (str) Name of the file, with its path, empty if the resources have none
 
         """
-        return self.__creation.get_source_file(origin)
+        return self.__loading.get_source_file(source, language)
 
     # -----------------------------------------------------------------------
 
-    def create(self, origin: swappDictionaryOrigin, progress: swappProcessProgress) -> None:
+    def create(self, source: str, language: str, code: str, progress: swappProcessProgress) -> None:
         """Create a dictionary.
 
-        :param origin: (swappDictionaryOrigin) What it is created from, and the code of its new language
+        :param source: (str) What the dictionary is created from
+        :param language: (str) The language of SPPAS whose dictionary is copied, empty if none
+        :param code: (str) The code of the new language the dictionary is written for
         :param progress: (swappProcessProgress) The progress of the process of the loading
+        :raises: swappRefusedFile: The dictionary is too large
+        :raises: IOError: The file cannot be read, or the dictionary cannot be written
 
         """
-        self.__creation.create(origin, progress)
+        self.__loading.create(source, language, code, progress)
 
     # -----------------------------------------------------------------------
 
-    def get_resources(self) -> swappResources:
-        """Return what SPPAS and this machine provide to open, import or create a dictionary (swappResources)."""
-        _fillers = self.get_source_file(swappDictionaryOrigin(swappCreatedSources.FILLERS))
-        return swappResources(self.get_langlist(), len(_fillers) > 0, len(self.get_phonemes()) > 0,
-                              self.has_file_chooser())
+    def get_resources(self) -> dict:
+        """Return what SPPAS and this machine provide to open, import or create a dictionary.
+
+        :return: (dict) The languages, and whether there are fillers, phonemes, and a window to choose a file
+
+        """
+        return {
+            "languages": self.get_langlist(),
+            "fillers": len(self.get_source_file("fillers")) > 0,
+            "phonemes": len(self.get_phonemes()) > 0,
+            "file_chooser": self.has_file_chooser()
+        }
 
     # -----------------------------------------------------------------------
     # Consultation
@@ -378,29 +436,19 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def test_criteria(self, criteria: swappCriteria) -> None:
-        """Raise an exception if one of the criteria can't be compared.
-
-        :param criteria: (swappCriteria) The criteria
-        :raises: sppasKeyError: There is no criterion, one bears on something unknown, or a function is unknown
-        :raises: sppasValueError: A regular expression is not valid, or the logic is unknown
-
-        """
-        criteria.test()
-
-    # -----------------------------------------------------------------------
-
-    def extract(self, criteria: swappCriteria) -> list:
+    def extract(self, criteria: swappCriteria, all_pronunciations: bool = False) -> sppasDictPron:
         """Extract the tokens that have at least one pronunciation which meets criteria.
 
         :param criteria: (swappCriteria) The criteria
+        :param all_pronunciations: (bool) Keep all the pronunciations of these tokens, and not only the ones which
+            meet the criteria
         :raises: IOError: The dictionary or its syllables cannot be read
         :raises: sppasKeyError: A criterion can't be compared, or it bears on syllables the dictionary does not have
         :raises: sppasValueError: A regular expression is not valid, or SPPAS has no more the rules which were applied
-        :return: (list of tuple) A token and one of its pronunciations each, with all the pronunciations of the token
+        :return: (sppasDictPron) The extracted tokens, with the pronunciations which are kept
 
         """
-        return self.__consultation.extract(criteria)
+        return self.__consultation.extract(criteria, all_pronunciations)
 
     # -----------------------------------------------------------------------
 
@@ -440,12 +488,6 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def get_syllabifying_message(self) -> str:
-        """Return what is said while the dictionary is syllabified (str)."""
-        return self.__consultation.get_syllabifying_message()
-
-    # -----------------------------------------------------------------------
-
     def syllabify(self, language: str, progress: swappProcessProgress) -> None:
         """Syllabify the dictionary, with the rules of a language.
 
@@ -476,7 +518,7 @@ class swappTailorphonModel:
     def get_phonemes(self) -> list:
         """Return the phonemes SPPAS provides, with their representations and their phonetic features.
 
-        :return: (list of swappPhoneme) Empty if they are missing
+        :return: (list of dict) What is said of each phoneme, by the name of the column, empty if they are missing
 
         """
         return self.__consultation.get_phonemes()
@@ -484,7 +526,7 @@ class swappTailorphonModel:
     # -----------------------------------------------------------------------
 
     def get_units(self) -> list:
-        """Return the units of the n-grams of a distribution (list of str)."""
+        """Return the units of the n-grams a distribution can be computed over (list of str)."""
         return self.__consultation.get_units()
 
     # -----------------------------------------------------------------------
@@ -500,59 +542,6 @@ class swappTailorphonModel:
 
         """
         return self.__consultation.get_distribution(n, unit)
-
-    # -----------------------------------------------------------------------
-
-    def export_result(self, search: swappBaseSearch, path: str, name: str) -> str:
-        """Write as CSV the last result, which is the one of the given search, and no other.
-
-        The written file is given back to the provision of files.
-
-        :param search: (swappBaseSearch) The search which found it
-        :param path: (str) The folder of the file, which is not used online
-        :param name: (str) The name of the file, without its path
-        :raises: sppasValueError: The last result is another one
-        :raises: swappExistingFile: Locally, this file already exists
-        :raises: OSError: The result cannot be read, or the file cannot be written
-        :return: (str) Name of the written file, with its path
-
-        """
-        _result = self.__folder.read_result()
-        if search.has_found(_result) is False:
-            raise sppasValueError("result", search.NAME)
-
-        _filename = self.__consultation.export_result(search.get_columns(), _result.get_rows(), path, name)
-        self.__provision.give_back(_filename)
-
-        return _filename
-
-    # -----------------------------------------------------------------------
-
-    def export_minimal_pairs(self, search: swappBaseSearch, path: str, name: str,
-                             progress: swappProcessProgress) -> None:
-        """Write as CSV, in a long process, all the minimal pairs which were only counted.
-
-        They are found again, and the name of the file is added to the last
-        result. When it fails, the text of the progress says why.
-
-        :param search: (swappBaseSearch) The search which counted them
-        :param path: (str) The folder of the file, which is not used online
-        :param name: (str) The name of the file, without its path
-        :param progress: (swappProcessProgress) The progress of the process
-
-        """
-        progress.set_header(MSG_WRITING_PAIRS)
-        try:
-            _result = self.__folder.read_result()
-            self.__folder.read_dictionary()
-            progress.update(swappTailorphonModel.__READ_PERCENT)
-            _result.set_filename(self.__consultation.export_minimal_pairs(search.get_columns(), path, name))
-            progress.update(swappTailorphonModel.__DONE_PERCENT)
-            self.__folder.write_result(_result)
-        except swappRefusedFile as e:
-            progress.update(message=str(e))
-        except Exception as e:
-            swappTailorphonModel.__fail(swappFailures.RESULT_NOT_SAVED, e, progress)
 
     # -----------------------------------------------------------------------
 
@@ -588,14 +577,13 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def get_minimal_pairs_size(self, columns: tuple) -> int:
-        """Return the size of the CSV file which would have all the minimal pairs, and hold none.
+    def iter_minimal_pairs(self) -> Iterator:
+        """Give the minimal pairs one after the other, and hold none.
 
-        :param columns: (tuple of str) The names of the columns
-        :return: (int) The size, in bytes
+        :return: (iterator of tuple) A token, its pronunciations, another token and its pronunciations each
 
         """
-        return self.__consultation.get_minimal_pairs_size(columns)
+        return self.__consultation.iter_minimal_pairs()
 
     # -----------------------------------------------------------------------
 
@@ -658,25 +646,25 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def add_token(self, token: str, pronunciations: list) -> swappTokenChange:
+    def add_token(self, token: str, pronunciations: list) -> dict:
         """Add a token, with one or more pronunciations.
 
         :param token: (str) The token to add
         :param pronunciations: (list of str) Its pronunciations
         :raises: swappRefusedAction: The dictionary already contains the token, or it cannot be written
-        :return: (swappTokenChange) The token, with the pronunciations which were ignored
+        :return: (dict) The token, its new pronunciation, and the ignored ones
 
         """
         return self.__modification.add_token(token, pronunciations)
 
     # -----------------------------------------------------------------------
 
-    def remove_token(self, token: str) -> swappTokenChange:
+    def remove_token(self, token: str) -> dict:
         """Remove a token.
 
         :param token: (str) The token to remove
         :raises: swappRefusedAction: The dictionary does not contain the token, or it is empty
-        :return: (swappTokenChange)
+        :return: (dict) The token, its new pronunciation, and the ignored ones
 
         """
         return self.__modification.remove_token(token)
@@ -693,21 +681,21 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def add_pronunciation(self, token: str, pronunciation: str) -> swappTokenChange:
+    def add_pronunciation(self, token: str, pronunciation: str) -> dict:
         """Add a pronunciation to a token.
 
         :param token: (str) The token
         :param pronunciation: (str) The pronunciation to add
         :raises: swappRefusedAction: The dictionary does not contain the token, the token already has the
             pronunciation, or it cannot be written
-        :return: (swappTokenChange) The token, with the pronunciation which was added
+        :return: (dict) The token, its new pronunciation, and the ignored ones
 
         """
         return self.__modification.add_pronunciation(token, pronunciation)
 
     # -----------------------------------------------------------------------
 
-    def change_pronunciation(self, token: str, pronunciation: str, new: str) -> swappTokenChange:
+    def change_pronunciation(self, token: str, pronunciation: str, new: str) -> dict:
         """Change a pronunciation of a token.
 
         :param token: (str) The token
@@ -715,21 +703,21 @@ class swappTailorphonModel:
         :param new: (str) The new pronunciation
         :raises: swappRefusedAction: The dictionary does not contain the token, the token does not have the
             pronunciation, or already has the new one
-        :return: (swappTokenChange) The token, with its new pronunciation
+        :return: (dict) The token, its new pronunciation, and the ignored ones
 
         """
         return self.__modification.change_pronunciation(token, pronunciation, new)
 
     # -----------------------------------------------------------------------
 
-    def remove_pronunciation(self, token: str, pronunciation: str) -> swappTokenChange:
+    def remove_pronunciation(self, token: str, pronunciation: str) -> dict:
         """Remove a pronunciation of a token.
 
         :param token: (str) The token
         :param pronunciation: (str) One of its pronunciations
         :raises: swappRefusedAction: The dictionary does not contain the token, or the token does not have the
             pronunciation
-        :return: (swappTokenChange)
+        :return: (dict) The token, its new pronunciation, and the ignored ones
 
         """
         return self.__modification.remove_pronunciation(token, pronunciation)
@@ -746,12 +734,12 @@ class swappTailorphonModel:
 
     # -----------------------------------------------------------------------
 
-    def restore(self, rank: int) -> swappTokenChange:
+    def restore(self, rank: int) -> dict:
         """Restore a token, among the removed tokens of the history.
 
         :param rank: (int) The rank of the token in the history
         :raises: swappRefusedAction: No removed token is at this rank
-        :return: (swappTokenChange) The restored token
+        :return: (dict) The token, its new pronunciation, and the ignored ones
 
         """
         return self.__modification.restore(rank)
@@ -760,16 +748,20 @@ class swappTailorphonModel:
     # Verification
     # -----------------------------------------------------------------------
 
-    def get_default_thresholds(self) -> swappThresholds:
-        """Return the thresholds a pronunciation is suspicious with by default (swappThresholds)."""
+    def get_default_thresholds(self) -> dict:
+        """Return the thresholds a pronunciation is suspicious with by default.
+
+        :return: (dict) key=threshold, value=float
+
+        """
         return self.__verification.get_default_thresholds()
 
     # -----------------------------------------------------------------------
 
-    def get_suspicious_pronunciations(self, thresholds: swappThresholds) -> list:
+    def get_suspicious_pronunciations(self, thresholds: dict) -> list:
         """Find the suspicious pronunciations, according to the thresholds.
 
-        :param thresholds: (swappThresholds) The thresholds
+        :param thresholds: (dict) key=threshold, value=float
         :return: (list of tuple) A token, its pronunciation, its number of phonemes, the number of characters
             of the token, and the threshold which is exceeded each
 
@@ -920,19 +912,3 @@ class swappTailorphonModel:
     def create_lexicon(self) -> None:
         """Create the lexicon."""
         self.__saving.create_lexicon()
-
-    # -----------------------------------------------------------------------
-    # Private
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __fail(name: str, error: Exception, progress: swappProcessProgress) -> None:
-        """Say in the text of the progress why a long process failed.
-
-        :param name: (str) Why it failed, one of swappFailures
-        :param error: (Exception) What was raised
-        :param progress: (swappProcessProgress) The progress of the process
-
-        """
-        logging.error("The process of the dictionary failed: {}".format(error))
-        progress.update(message=swappFailures().get_text(name))

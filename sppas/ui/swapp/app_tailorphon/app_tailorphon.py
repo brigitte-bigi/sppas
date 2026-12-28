@@ -46,7 +46,7 @@ from whakerpy.httpd import BaseResponseRecipe
 from sppas.ui import _
 from sppas.ui.swapp import swappImagesAccess
 
-from ..swapp_base.swapp_bakery import swappWebData
+from sppas.ui.swapp.swapp_base.swapp_bakery import swappWebData
 
 from .tailorphon_maker import swappTailorphonResponseRecipe
 
@@ -59,7 +59,10 @@ MSG_DESCR = _("Looks up, creates and modifies a pronunciation dictionary.")
 
 
 class swappTailorphonWebData(swappWebData):
-    """Parse the JSON file, store data and create the bakery system.
+    """Declare Tailorphon among the applications of SPPAS.
+
+    It gives the name, the description and the icon of the application, and it creates the
+    response when its page is requested. Tailorphon has a single page.
 
     """
 

@@ -2,7 +2,7 @@
 :filename: sppas.ui.swapp.app_tailorphon.tailorphon_record.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: What a request of the Tailorphon application holds.
+:summary: What one request of Tailorphon holds, and what is to be shown.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -42,38 +42,39 @@ from __future__ import annotations
 
 from sppas.core.coreutils import sppasTypeError
 
-from ..services.process import PROCESS_FIELD
+from sppas.ui.swapp.services.process import PROCESS_FIELD
 
-from .types.tailorphon_actions import swappActions
-from .types.tailorphon_answers import swappAnswers
-from .types.tailorphon_created import swappCreatedSources
-from .types.tailorphon_criteria import swappCriteria
-from .types.tailorphon_criterion import swappCriterion
-from .types.tailorphon_events import swappEvents
-from .types.tailorphon_fields import swappFields
-from .types.tailorphon_languagechoices import swappLanguageChoices
-from .types.tailorphon_origin import swappDictionaryOrigin
-from .types.tailorphon_shown import swappShown
-from .types.tailorphon_tasks import swappTasks
-from .types.tailorphon_thresholds import swappThresholds
+from .models.criteria import swappCriteria
 
 # ---------------------------------------------------------------------------
 
 
 class swappTailorphonRecord:
-    """What one request holds, and what is to be shown.
+    """What a request transmits, and what has to be shown in return.
 
-    It holds the task, what it carries, the answer to the question it asked,
-    whether a dictionary is open, the name of the folder of the session, the
-    name of the process while a long one goes, the task which gave what the
-    table shows, and what is to be shown. It is rebuilt at each request from
-    what the page transmitted, and held by nobody between two.
-    It is the only class which knows what the page transmits.
+    The server keeps nothing between two requests. The page then transmits everything
+    which is required: the task to do, what the user gave to it, and the state of the
+    session, which is whether a dictionary is open, the name of its folder, the name of
+    the running process, and what the table shows. This class is the only one which knows
+    the names of the fields of the page: the other ones only call its methods.
+
+    The controllers then add what has to be shown, with set_extra(). The view and the main
+    controller read these extras, by their name:
+
+        - relevant, asked: the tasks which are available, and the current one;
+        - resources: what SPPAS and the computer provide to load a dictionary;
+        - form, proposed: the action whose form is shown, and what its fields have;
+        - pronunciations, state: the rows of the dictionary, its file and if it is saved;
+        - rows: the rows of the only token which was changed;
+        - ignored: the pronunciations of a new token which were ignored;
+        - result: what a search found;
+        - question: what is asked before something is replaced;
+        - written: the file which was written for the user;
+        - error, failure: the refusal of an action, and the text of a failed process;
+        - process, progress: the long process to start, and the one which is running;
+        - columns, saving: the names of the columns of a result, and the result to save.
 
     """
-
-    # What the field of the dictionary holds when one is open.
-    __OPEN = "open"
 
     def __init__(self):
         """Create a record with nothing in it."""
@@ -83,9 +84,12 @@ class swappTailorphonRecord:
         self.__shown_task = ""
         self.__process = ""
         self.__task = ""
-        self.__logic_bool = swappCriteria.ALL
-        self.__origin = swappDictionaryOrigin()
-        self.__to_be_shown = swappShown()
+        self.__logic_bool = "and"
+        self.__source = ""
+        self.__language = ""
+        self.__code = None
+        # The parts of the page which are always there need these two ones.
+        self.__extras = {"relevant": list(), "asked": ""}
 
     # -----------------------------------------------------------------------
 
@@ -103,28 +107,32 @@ class swappTailorphonRecord:
         """
         if isinstance(data, dict) is False:
             raise sppasTypeError(data, "dict")
-
         self.__data = dict(data)
-        self.__open = self.__get(swappFields.DICTIONARY) == swappTailorphonRecord.__OPEN
-        self.__deposit_folder = self.__get(swappFields.DEPOSIT_FOLDER)
-        self.__shown_task = self.__get(swappFields.SHOWN_TASK)
+        self.__logic_bool = "and"
+        self.__source = ""
+        self.__language = ""
+        self.__code = None
+        self.__open = self.__get("tailorphon_dictionary") == "open"
+        self.__deposit_folder = self.__get("tailorphon_deposit_folder")
+        self.__shown_task = self.__get("tailorphon_shown_task")
         self.__process = self.__get(PROCESS_FIELD)
-        self.__logic_bool = swappCriteria.ALL
-
-        if len(self.get_answer()) > 0:
-            self.__task = self.__get(swappFields.ASKING_TASK)
-            self.__origin = self.__parse_carried_origin()
+        # The user answered a question: the task is not the one of the clicked button, but the one which
+        # asked the question.
+        if self.get_answer() is not None:
+            self.__task = self.__get("tailorphon_asking_task")
+            self.__parse_carried()
             return
-
-        self.__task = self.__get(swappEvents.PAGE)
+        self.__task = self.__get("event_bake")
         if len(self.__task) == 0:
-            self.__task = self.__get(swappEvents.CHANGE)
-        _action = swappActions().get_action_of_any(self.__task)
-        if len(_action) > 0:
-            self.__task = _action
-            self.__logic_bool = swappCriteria.ANY
-        self.__origin = self.__parse_origin()
+            self.__task = self.__get("event_name")
+        # Two buttons do the same search: they only differ in the way the criteria are combined.
+        if self.__task == "extract_any":
+            self.__task = "extract"
+            self.__logic_bool = "or"
+        self.__parse_language()
 
+    # -----------------------------------------------------------------------
+    # What the page is to transmit
     # -----------------------------------------------------------------------
 
     def serialize(self) -> dict:
@@ -139,9 +147,8 @@ class swappTailorphonRecord:
         _data = self.serialize_page()
         if len(self.__process) > 0:
             _data[PROCESS_FIELD] = self.__process
-        if self.__to_be_shown.has(swappShown.QUESTION) is True:
+        if "question" in self.__extras:
             _data.update(self.serialize_question())
-
         return _data
 
     # -----------------------------------------------------------------------
@@ -154,12 +161,11 @@ class swappTailorphonRecord:
         """
         _data = dict()
         if self.__open is True:
-            _data[swappFields.DICTIONARY] = swappTailorphonRecord.__OPEN
+            _data["tailorphon_dictionary"] = "open"
         if len(self.__deposit_folder) > 0:
-            _data[swappFields.DEPOSIT_FOLDER] = self.__deposit_folder
+            _data["tailorphon_deposit_folder"] = self.__deposit_folder
         if len(self.__shown_task) > 0:
-            _data[swappFields.SHOWN_TASK] = self.__shown_task
-
+            _data["tailorphon_shown_task"] = self.__shown_task
         return _data
 
     # -----------------------------------------------------------------------
@@ -170,12 +176,25 @@ class swappTailorphonRecord:
         :return: (dict) One entry per name of field, each of them a string
 
         """
-        _data = {swappFields.ASKING_TASK: self.__task, swappFields.CARRIED_LANGUAGE: self.__origin.get_language()}
-        if self.__origin.is_new_language() is True:
-            _data[swappFields.CARRIED_CODE] = self.__origin.get_code()
-        if len(self.__origin.get_source()) > 0:
-            _data[swappFields.CARRIED_SOURCE] = self.__origin.get_source()
+        _data = {"tailorphon_asking_task": self.__task, "tailorphon_carried_language": self.__language}
+        if self.__code is not None:
+            _data["tailorphon_carried_code"] = self.__code
+        if len(self.__source) > 0:
+            _data["tailorphon_carried_source"] = self.__source
+        return _data
 
+    # -----------------------------------------------------------------------
+
+    def serialize_result(self) -> dict:
+        """Return what the dialog of a result transmits: the search which found it, and what it was given.
+
+        :return: (dict) One entry per name of field, each of them a string
+
+        """
+        _result = self.__extras["result"]
+        _data = {"tailorphon_result_task": _result["task"]}
+        for _name in _result["given"]:
+            _data["tailorphon_result_" + _name] = _result["given"][_name]
         return _data
 
     # -----------------------------------------------------------------------
@@ -187,25 +206,29 @@ class swappTailorphonRecord:
         :return: (dict) The task which wrote it, and its name, by name of field
 
         """
-        return {swappEvents.PAGE: self.__task, swappFields.WRITTEN_FILE: name}
+        return {"event_bake": self.__task, "tailorphon_written_file": name}
 
     # -----------------------------------------------------------------------
+    # What is to be shown
+    # -----------------------------------------------------------------------
 
-    def show(self, key: str, value) -> None:
+    def set_extra(self, key: str, value) -> None:
         """Put one thing to be shown in the record.
 
-        :param key: (str) What it is, one of swappShown
-        :param value: What is to be shown, of the type of this key
+        :param key: (str) What it is
+        :param value: What is to be shown
 
         """
-        self.__to_be_shown.set(key, value)
+        self.__extras[key] = value
 
     # -----------------------------------------------------------------------
 
-    def get_to_be_shown(self) -> swappShown:
-        """Return what is to be shown (swappShown)."""
-        return self.__to_be_shown
+    def get_extras(self) -> dict:
+        """Return what is to be shown, by the name of each thing (dict)."""
+        return dict(self.__extras)
 
+    # -----------------------------------------------------------------------
+    # The task
     # -----------------------------------------------------------------------
 
     def get_task(self) -> str:
@@ -222,21 +245,76 @@ class swappTailorphonRecord:
         :return: (str)
 
         """
-        if self.__logic_bool == swappCriteria.ANY:
-            return swappActions().get_action(self.__task).get_any_task()
-
+        if self.__logic_bool == "or":
+            return self.__task + "_any"
         return self.__task
 
     # -----------------------------------------------------------------------
 
-    def get_answer(self) -> str:
-        """Return the answer of the user, one of swappAnswers, empty when no question was asked (str)."""
-        _answer = self.__get(swappFields.ANSWER)
-        if _answer in swappAnswers():
-            return _answer
+    @staticmethod
+    def has_form(task: str) -> bool:
+        """Return True if an action on the dictionary is given something, which its form asks for.
 
+        :param task: (str) The task of the action
+        :return: (bool)
+
+        """
+        return task in ("look_up", "extract", "syllabify", "distribution", "orthographic_neighbors",
+                        "pronunciation_neighbors", "add_token", "remove_token", "add_pronunciation",
+                        "change_pronunciation", "remove_pronunciation", "restore", "suspicious_pronunciations")
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def get_button_task(task: str) -> str:
+        """Return what the button of an action sends: its form is asked for when the action is given something.
+
+        :param task: (str) The task of the action
+        :return: (str)
+
+        """
+        if swappTailorphonRecord.has_form(task) is True:
+            return task + "_form"
+        return task
+
+    # -----------------------------------------------------------------------
+
+    def get_form(self) -> str:
+        """Return the action whose form the request asks for, empty if none (str)."""
+        # The buttons of the menu have no suffix: their task is to show the form.
+        if self.__task in ("open", "create"):
+            return self.__task
+        if self.is_one_more() is True:
+            return self.__task.removesuffix("_next_form")
+        _action = self.__task.removesuffix("_form")
+        if _action != self.__task and swappTailorphonRecord.has_form(_action) is True:
+            return _action
         return ""
 
+    # -----------------------------------------------------------------------
+
+    def is_one_more(self) -> bool:
+        """Return True if the request asks again for a form, once the user wrote in it (bool)."""
+        return self.__task in ("extract_next_form", "add_token_next_form", "change_pronunciation_next_form",
+                               "remove_pronunciation_next_form")
+
+    # -----------------------------------------------------------------------
+
+    def get_answer(self) -> bool | None:
+        """Return the answer of the user to a question.
+
+        :return: (bool|None) True for yes, False for no, None when no question was asked
+
+        """
+        _answer = self.__get("tailorphon_answer")
+        if _answer == "yes":
+            return True
+        if _answer == "no":
+            return False
+        return None
+
+    # -----------------------------------------------------------------------
+    # The session
     # -----------------------------------------------------------------------
 
     def is_open(self) -> bool:
@@ -302,10 +380,12 @@ class swappTailorphonRecord:
         self.__shown_task = task
 
     # -----------------------------------------------------------------------
+    # What the task carries
+    # -----------------------------------------------------------------------
 
-    def get_origin(self) -> swappDictionaryOrigin:
-        """Return what the user says of the dictionary to open, to import or to create (swappDictionaryOrigin)."""
-        return self.__origin
+    def get_source(self) -> str:
+        """Return what is imported, or what the dictionary to create is created from, empty if none (str)."""
+        return self.__source
 
     # -----------------------------------------------------------------------
 
@@ -315,207 +395,179 @@ class swappTailorphonRecord:
         :return: (str) The code of a language of SPPAS, empty if none, or for a new one
 
         """
-        return self.__origin.get_language()
+        return self.__language
 
     # -----------------------------------------------------------------------
 
-    def get_code(self) -> str:
-        """Return the code of the new language the task carries, empty if none (str)."""
-        return self.__origin.get_code()
+    def get_code(self) -> str | None:
+        """Return the code of the new language the task carries.
 
-    # -----------------------------------------------------------------------
+        :return: (str|None) Empty if the user did not give it, None if the language is one of SPPAS
 
-    def get_source(self) -> str:
-        """Return what is imported, or what the dictionary to create is created from, empty if none (str)."""
-        return self.__origin.get_source()
+        """
+        return self.__code
 
     # -----------------------------------------------------------------------
 
     def get_token(self) -> str:
         """Return the token the task carries, empty if none (str)."""
-        return self.__get(swappFields.TOKEN)
+        return self.__get("tailorphon_token")
 
     # -----------------------------------------------------------------------
 
     def get_pronunciation(self) -> str:
         """Return the pronunciation the task carries, empty if none (str)."""
-        return self.__get(swappFields.PRONUNCIATION)
+        return self.__get("tailorphon_pronunciation")
 
     # -----------------------------------------------------------------------
 
     def get_new_pronunciation(self) -> str:
         """Return the new pronunciation the task carries, empty if none (str)."""
-        return self.__get(swappFields.NEW_PRONUNCIATION)
+        return self.__get("tailorphon_new_pronunciation")
 
     # -----------------------------------------------------------------------
 
     def get_pronunciations(self) -> list:
         """Return the pronunciations of the new token the task carries (list of str)."""
-        _pronunciations = list()
-        for _i in self.__get_numbers(swappFields.PRONUNCIATIONS):
-            _pronunciations.append(self.__get(swappFields.of(swappFields.PRONUNCIATIONS, _i)))
-
-        return _pronunciations
+        return [self.__get("tailorphon_pronunciations_{:d}".format(_i))
+                for _i in self.__get_numbers("tailorphon_pronunciations")]
 
     # -----------------------------------------------------------------------
 
     def get_rank(self) -> int:
         """Return the rank of the token to restore, 0 if the task carries no integer (int)."""
-        return self.__get_integer(swappFields.RANK)
+        return self.__get_integer("tailorphon_rank")
 
     # -----------------------------------------------------------------------
 
     def get_n(self) -> int:
         """Return the n of a distribution, 0 if the task carries no integer (int)."""
-        return self.__get_integer(swappFields.N)
+        return self.__get_integer("tailorphon_n")
 
     # -----------------------------------------------------------------------
 
     def get_unit(self) -> str:
         """Return the unit of a distribution, empty if none (str)."""
-        return self.__get(swappFields.UNIT)
+        return self.__get("tailorphon_unit")
 
     # -----------------------------------------------------------------------
 
-    def get_thresholds(self) -> swappThresholds:
-        """Return the thresholds of the suspicious pronunciations, as the user wrote them (swappThresholds)."""
-        _values = dict()
-        for _name in swappThresholds():
-            _values[_name] = self.__get(swappFields.of(swappFields.THRESHOLD, _name))
+    def get_thresholds(self) -> dict:
+        """Return the thresholds of the suspicious pronunciations, as the user wrote them.
 
-        return swappThresholds(_values)
+        :return: (dict) key=threshold, value=what the user wrote
+
+        """
+        return self.__get_all("tailorphon_threshold_")
 
     # -----------------------------------------------------------------------
 
     def get_criteria(self) -> swappCriteria:
         """Return the criteria the task carries (swappCriteria)."""
         _criteria = swappCriteria(self.__logic_bool)
-        for _i in self.__get_numbers(swappFields.CRITERION_COLUMN):
-            _criteria.append(swappCriterion(self.__get(swappFields.of(swappFields.CRITERION_COLUMN, _i)),
-                                            self.__get(swappFields.of(swappFields.CRITERION_FUNCTION, _i)),
-                                            self.__get(swappFields.of(swappFields.CRITERION_VALUE, _i)),
-                                            swappFields.of(swappFields.CRITERION_NEGATED, _i) in self.__data))
-
+        for _i in self.__get_numbers("tailorphon_criterion_column"):
+            _criteria.append(self.__get("tailorphon_criterion_column_{:d}".format(_i)),
+                             self.__get("tailorphon_criterion_function_{:d}".format(_i)),
+                             self.__get("tailorphon_criterion_value_{:d}".format(_i)),
+                             "tailorphon_criterion_negated_{:d}".format(_i) in self.__data)
         return _criteria
+
+    # -----------------------------------------------------------------------
+
+    def get_kept(self) -> str:
+        """Return which pronunciations of the extracted tokens are kept.
+
+        :return: (str) "matching" for the ones which meet the criteria, "all" for all of them, empty if none is chosen
+
+        """
+        return self.__get("tailorphon_kept")
 
     # -----------------------------------------------------------------------
 
     def get_given(self) -> dict:
         """Return what the forms give to a search, as strings (dict)."""
-        _given = {"token": self.get_token(), "n": str(self.get_n()), "unit": self.get_unit()}
-        _given.update(self.get_thresholds().serialize())
+        _given = {"token": self.get_token(), "n": str(self.get_n()), "unit": self.get_unit(),
+                  "kept": self.get_kept()}
+        _given.update(self.get_thresholds())
         _given.update(self.get_criteria().serialize())
-
         return _given
 
     # -----------------------------------------------------------------------
 
     def get_result_task(self) -> str:
         """Return the task which found the result to save, empty if none (str)."""
-        return self.__get(swappFields.RESULT_TASK)
+        return self.__get("tailorphon_result_task")
 
     # -----------------------------------------------------------------------
 
     def get_result_given(self) -> dict:
         """Return what was given to the search whose result is to save, as strings (dict)."""
-        _given = dict()
-        _start = swappFields.of(swappFields.RESULT, "")
-        for _name in self.__data:
-            if _name.startswith(_start) is True:
-                _given[_name.removeprefix(_start)] = self.__get(_name)
-
-        return _given
+        return self.__get_all("tailorphon_result_")
 
     # -----------------------------------------------------------------------
 
     def get_path(self) -> str:
         """Return the path of the file the user gives, empty if none (str)."""
-        if self.__task == swappTasks.SAVE_AS:
-            return self.__get(swappFields.DICTIONARY_PATH).strip()
-        if self.__task == swappTasks.SAVE_RESULT:
-            return self.__get(swappFields.PATH).strip()
-
+        if self.__task == "save_as":
+            return self.__get("tailorphon_dictionary_path").strip()
+        if self.__task == "save_result":
+            return self.__get("tailorphon_path").strip()
         return ""
 
     # -----------------------------------------------------------------------
 
     def get_name(self) -> str:
         """Return the name of the file the user gives, empty if none (str)."""
-        if self.__task == swappTasks.SAVE_AS:
-            return self.__get(swappFields.DICTIONARY_NAME).strip()
-        if self.__task == swappTasks.SAVE_RESULT:
-            return self.__get(swappFields.NAME).strip()
-
+        if self.__task == "save_as":
+            return self.__get("tailorphon_dictionary_name").strip()
+        if self.__task == "save_result":
+            return self.__get("tailorphon_name").strip()
         return ""
 
     # -----------------------------------------------------------------------
 
     def get_written_file(self) -> str:
         """Return the name of the file which was just written for the user, empty if none (str)."""
-        return self.__get(swappFields.WRITTEN_FILE)
+        return self.__get("tailorphon_written_file")
 
     # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 
-    def __parse_carried_origin(self) -> swappDictionaryOrigin:
-        """Return what the task which asked a question carried (swappDictionaryOrigin)."""
-        return swappDictionaryOrigin(self.__get(swappFields.CARRIED_SOURCE), self.__get(swappFields.CARRIED_LANGUAGE),
-                                     self.__get(swappFields.CARRIED_CODE), swappFields.CARRIED_CODE in self.__data)
+    def __parse_carried(self) -> None:
+        """Set the source and the language with what the task which asked a question carried."""
+        self.__source = self.__get("tailorphon_carried_source")
+        self.__language = self.__get("tailorphon_carried_language")
+        if "tailorphon_carried_code" in self.__data:
+            self.__code = self.__get("tailorphon_carried_code")
 
     # -----------------------------------------------------------------------
 
-    def __parse_origin(self) -> swappDictionaryOrigin:
-        """Return the language the task carries: one of SPPAS, or a new one with its code.
+    def __parse_language(self) -> None:
+        """Set the source and the language with what the form of the task transmits.
 
-        The task to syllabify the dictionary carries the one whose rules are
-        applied.
-
-        :return: (swappDictionaryOrigin)
-
-        """
-        if self.__task == swappTasks.CREATE_DICTIONARY:
-            return self.__parse_created_origin()
-        if self.__task == swappTasks.TAILOR_FILE:
-            return self.__parse_imported_origin()
-        if self.__task == swappTasks.SYLLABIFY:
-            return swappDictionaryOrigin(language=self.__get(swappFields.RULES_LANGUAGE))
-
-        return swappDictionaryOrigin(language=self.__get(swappFields.OPEN_LANGUAGE))
-
-    # -----------------------------------------------------------------------
-
-    def __parse_created_origin(self) -> swappDictionaryOrigin:
-        """Return what a dictionary is created from: it is always written for a new language.
-
-        The spaces around the code of this language are left out. The language
-        whose dictionary it is created from is read only when it is required.
-
-        :return: (swappDictionaryOrigin)
+        The language is one of SPPAS, or a new one with its code, without the
+        spaces around it. A dictionary is always created for a new one, and
+        the language it is created from is read only when it is required.
 
         """
-        _source = self.__get(swappFields.CREATE_CHOICE)
-        _language = ""
-        if _source == swappCreatedSources.LANGUAGE:
-            _language = self.__get(swappFields.CREATE_LANGUAGE)
-
-        return swappDictionaryOrigin(_source, _language, self.__get(swappFields.CREATE_CODE).strip(), True)
-
-    # -----------------------------------------------------------------------
-
-    def __parse_imported_origin(self) -> swappDictionaryOrigin:
-        """Return what is imported, and the language it is written for: one of SPPAS, or a new one.
-
-        The spaces around the code of a new one are left out.
-
-        :return: (swappDictionaryOrigin)
-
-        """
-        _source = self.__get(swappFields.IMPORT_SOURCE)
-        if self.__get(swappFields.IMPORT_CHOICE) == swappLanguageChoices.NEW:
-            return swappDictionaryOrigin(_source, "", self.__get(swappFields.IMPORT_CODE).strip(), True)
-
-        return swappDictionaryOrigin(_source, self.__get(swappFields.IMPORT_LANGUAGE))
+        # Each form has its own fields: only the ones of the task are read, because the page sends all of
+        # them.
+        if self.__task == "create_dictionary":
+            self.__source = self.__get("tailorphon_create_choice")
+            self.__code = self.__get("tailorphon_create_code").strip()
+            if self.__source == "language":
+                self.__language = self.__get("tailorphon_create_language")
+        elif self.__task == "tailor_file":
+            self.__source = self.__get("tailorphon_import_source")
+            if self.__get("tailorphon_import_choice") == "new":
+                self.__code = self.__get("tailorphon_import_code").strip()
+            else:
+                self.__language = self.__get("tailorphon_import_language")
+        elif self.__task == "syllabify":
+            self.__language = self.__get("tailorphon_rules_language")
+        else:
+            self.__language = self.__get("tailorphon_open_language")
 
     # -----------------------------------------------------------------------
 
@@ -527,10 +579,21 @@ class swappTailorphonRecord:
 
         """
         _value = self.__data.get(name, "")
+        # A request may not come from the page: its values are not reliable.
         if isinstance(_value, str) is False:
             return ""
-
         return _value
+
+    # -----------------------------------------------------------------------
+
+    def __get_all(self, start: str) -> dict:
+        """Return what the page sent under the names which start the same way.
+
+        :param start: (str) The start of the names of these fields
+        :return: (dict) key=the end of the name, value=str
+
+        """
+        return {_name.removeprefix(start): self.__get(_name) for _name in self.__data if _name.startswith(start)}
 
     # -----------------------------------------------------------------------
 
@@ -556,7 +619,6 @@ class swappTailorphonRecord:
 
         """
         _i = 1
-        while swappFields.of(name, _i) in self.__data:
+        while "{:s}_{:d}".format(name, _i) in self.__data:
             _i += 1
-
         return range(1, _i)

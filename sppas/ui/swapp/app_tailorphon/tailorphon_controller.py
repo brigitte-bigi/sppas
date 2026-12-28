@@ -39,40 +39,54 @@
 """
 
 from __future__ import annotations
+import logging
+import os
 
 from sppas.core.coreutils import sppasTypeError
-from sppas.ui import _
 
-from ..services.files import swappFilesManager
+from sppas.ui.swapp.services.files import swappFilesManager
+from sppas.ui.swapp.services.process import PROCESS_FIELD
+from sppas.ui.swapp.services.process import swappProcess
+from sppas.ui.swapp.services.process import swappProcessManager
+from sppas.ui.swapp.services.process import swappProcessProgress
 
-from .tailorphon_answer import swappTailorphonAnswer
+from .controllers.base_controller import swappBaseController
+from .controllers.consultation_controller import swappConsultationController
+from .controllers.dictionary_controller import swappDictionaryController
+from .controllers.form_controller import swappFormController
+from .controllers.loading_controller import swappLoadingController
+from .controllers.modification_controller import swappModificationController
+from .controllers.saving_controller import swappSavingController
+from .tailorphon_exc import swappRefusal
+from .tailorphon_exc import swappRefusedAction
 from .tailorphon_model import swappTailorphonModel
 from .tailorphon_record import swappTailorphonRecord
 from .tailorphon_view import swappTailorphonView
-from .tasks.tailorphon_basetask import swappBaseTask
-from .tasks.tailorphon_display import swappDictionaryDisplay
-from .tasks.tailorphon_followed import swappFollowedProcess
-from .tasks.tailorphon_list import swappTasksList
-from .tasks.tailorphon_proposals import swappProposals
-from .tasks.tailorphon_relevance import swappRelevance
-from .types.tailorphon_actions import swappActions
-from .types.tailorphon_shown import swappShown
-from .types.tailorphon_tasks import swappTasks
-
-# ---------------------------------------------------------------------------
-
-MSG_NO_DICTIONARY = _("No dictionary of SPPAS is installed. Run Setup to install some.")
 
 # ---------------------------------------------------------------------------
 
 
 class swappTailorphonController:
-    """Read the task a request carries, and answer it.
+    """Answer a request: the main controller of Tailorphon.
 
-    It is called once per request, and holds nothing afterward. The model is
-    made once the record is rebuilt, with the manager of the provision of
-    files, and the name of the folder of the session, which the record
-    carries. What a task does is in the class of this task.
+    It is created for each request, with the view, and with the manager of the
+    service of files. It builds the record from what the page sent, and the model from
+    the folder of the session. Nothing remains afterward in the server.
+
+    There are two kinds of requests:
+
+        - the whole page is requested: handle(), then populate_view();
+        - an action leaves the page the same: handle(), then get_changed(), which only
+          returns what changed. The script of the page updates it.
+
+    The action itself is done by the controller of its kind, which only knows the
+    record and the model. This class is the only one which has both the model and the
+    view. When an action needs texts, for its long process or for a CSV file, they are
+    asked to the view here.
+
+    It is also this class which starts the long processes and which follows them. The
+    page asks where a process stands by itself: it reads the progress directly, and
+    sends the task again once it has ended.
 
     """
 
@@ -88,12 +102,10 @@ class swappTailorphonController:
             raise sppasTypeError(manager, "swappFilesManager")
         if isinstance(view, swappTailorphonView) is False:
             raise sppasTypeError(view, "swappTailorphonView")
-
         self.__manager = manager
         self.__view = view
         self.__record = swappTailorphonRecord()
         self.__model = swappTailorphonModel(manager, "")
-        self.__process = swappFollowedProcess(self.__record, self.__model)
 
     # -----------------------------------------------------------------------
 
@@ -109,10 +121,11 @@ class swappTailorphonController:
         self.__record = swappTailorphonRecord()
         self.__record.parse(events)
         self.__model = swappTailorphonModel(self.__manager, self.__record.get_deposit_folder())
-        self.__process = swappFollowedProcess(self.__record, self.__model)
-
-        if self.__process.exists() is False:
-            self.__create_task().prepare()
+        # If the page follows a process, the task is the one which started it: it must not be started
+        # twice.
+        if len(self.__record.get_process()) == 0:
+            self.__get_action_controller().prepare()
+            self.__start_process()
 
     # -----------------------------------------------------------------------
 
@@ -120,9 +133,8 @@ class swappTailorphonController:
         """Have the view build its tree from the record.
 
         The dictionary of the session, the actions which are relevant, the
-        one the user asked for and what its form proposes, what SPPAS
-        provides, and what the user gave to import a dictionary or to create
-        one, are put in the record first. While a long process goes, its
+        one the user asked for and what its form proposes, and what SPPAS
+        provides, are put in the record first. While a long process goes, its
         progress is shown over the page. Once it has ended, the form to
         import a dictionary, to open one or to create one stays when it could
         not be loaded. An action which is not relevant shows nothing. When
@@ -133,29 +145,26 @@ class swappTailorphonController:
         """
         _asked = self.__record.get_task()
         if self.is_loading() is True:
-            self.__create_task().show_progress(self.__process.get_label())
+            self.__get_action_controller().show_progress(self.__get_process_label())
             _asked = ""
-        elif self.__process.exists() is True:
+        elif len(self.__record.get_process()) > 0:
+            # The process has ended. If it failed, the form of its action stays in the page.
             _asked = self.__end_loading()
-
         if self.__record.is_open() is True:
-            swappDictionaryDisplay(self.__record, self.__model).show_dictionary()
+            swappDictionaryController(self.__record, self.__model).show_dictionary()
         if self.__record.is_open() is True and len(self.__record.get_written_file()) > 0:
-            self.__create_task().download()
-
+            self.__get_action_controller().download()
+        # The available actions are known only now: they depend on the dictionary.
         _relevant = self.get_relevant_actions()
         if _asked not in _relevant:
             _asked = ""
-
-        self.__record.show(swappShown.RELEVANT, _relevant)
-        if swappTasks.OPEN not in _relevant:
-            self.__record.show(swappShown.WHY_NOT_OPEN, MSG_NO_DICTIONARY)
-        self.__record.show(swappShown.ASKED, _asked)
-        self.__record.show(swappShown.RESOURCES, self.__model.get_resources())
-        self.__record.show(swappShown.ORIGIN, self.__record.get_origin())
-        if swappActions().has_form(_asked) is True:
-            self.__record.show(swappShown.PROPOSED, swappProposals(self.__record, self.__model).get(_asked))
-            self.__record.show(swappShown.FORM, _asked)
+        self.__record.set_extra("relevant", _relevant)
+        self.__record.set_extra("asked", _asked)
+        self.__record.set_extra("resources", self.__model.get_resources())
+        if self.__record.has_form(_asked) is True:
+            _form = swappFormController(self.__record, self.__model)
+            self.__record.set_extra("proposed", _form.get_proposed(_asked))
+            self.__record.set_extra("form", _asked)
         self.__view.populate_tree_content(self.__record)
 
     # -----------------------------------------------------------------------
@@ -169,7 +178,6 @@ class swappTailorphonController:
         given: the dialog of what a search found, or the table of the
         dictionary with its syllables. While a process goes, its progress is
         given again, whatever the task.
-
         When the task asks for the form of an action, this form is given. When
         a token or a pronunciation is changed, the rows of this token are
         given, with the token they come after, the actions that are relevant
@@ -189,43 +197,165 @@ class swappTailorphonController:
             or failed under "error"
 
         """
-        _task = self.__create_task()
+        _controller = self.__get_action_controller()
         if self.is_loading() is True:
-            _task.show_progress(self.__process.get_label())
-        elif self.__process.exists() is False:
-            _task.do()
-        elif self.__process.end() is True:
-            _task.end()
-
-        if self.__record.get_to_be_shown().has(swappShown.ROWS) is True:
-            self.__record.show(swappShown.RELEVANT, swappRelevance(self.__record, self.__model).get_buttons())
-
-        return swappTailorphonAnswer(self.__record, self.__view).serialize()
+            _controller.show_progress(self.__get_process_label())
+        elif len(self.__record.get_process()) == 0:
+            self.__do(_controller)
+        # The process has ended. If it failed, the reason is already in the record.
+        elif self.__end_process() is True:
+            _controller.end()
+        # The dictionary was changed: some actions may be available from now on, or no longer.
+        if "rows" in self.__record.get_extras():
+            _dictionary = swappDictionaryController(self.__record, self.__model)
+            self.__record.set_extra("relevant", _dictionary.get_relevant_buttons())
+        return self.__serialize()
 
     # -----------------------------------------------------------------------
 
     def is_loading(self) -> bool:
         """Return True if a long process goes.
 
+        It is read in the file of the process the record names.
+
         :raises: OSError: The file of the process exists, and it can't be read
         :return: (bool) False when the record names none
 
         """
-        return self.__process.is_running()
+        return len(swappProcessManager.get_running_name({PROCESS_FIELD: self.__record.get_process()})) > 0
 
     # -----------------------------------------------------------------------
 
     def get_relevant_actions(self) -> list:
         """Return the tasks of the actions whose preconditions hold (list of str)."""
-        return swappRelevance(self.__record, self.__model).get_tasks()
+        return swappDictionaryController(self.__record, self.__model).get_relevant_tasks()
 
     # -----------------------------------------------------------------------
-    # Private
+    # Private: the action of the request
     # -----------------------------------------------------------------------
 
-    def __create_task(self) -> swappBaseTask:
-        """Return the task the request asks for (swappBaseTask)."""
-        return swappTasksList.create(self.__record, self.__model)
+    def __get_action_controller(self) -> swappBaseController:
+        """Return the controller of the action the request asks for.
+
+        :return: (swappBaseController) The one which does nothing when the action is unknown, or not written yet
+
+        """
+        _task = self.__record.get_task()
+        if len(self.__record.get_form()) > 0:
+            return swappFormController(self.__record, self.__model)
+        if _task in ("import", "tailor", "tailor_file", "create_dictionary"):
+            return swappLoadingController(self.__record, self.__model)
+        if _task == "syllabify" or _task in self.__model.get_searches():
+            return swappConsultationController(self.__record, self.__model)
+        if _task in ("add_token", "remove_token", "add_pronunciation", "change_pronunciation",
+                     "remove_pronunciation", "restore"):
+            return swappModificationController(self.__record, self.__model)
+        if _task in ("save", "save_as", "save_result"):
+            return swappSavingController(self.__record, self.__model)
+        return swappBaseController(self.__record, self.__model)
+
+    # -----------------------------------------------------------------------
+    # Private: what the view writes for an action
+    # -----------------------------------------------------------------------
+
+    def __do(self, controller: swappBaseController) -> None:
+        """Do the action of the request, with the texts of the view it requires.
+
+        :param controller: (swappBaseController) The controller of the action
+
+        """
+        # A search and the saving of its result need the names of the columns of its table.
+        _search = self.__record.get_task()
+        if _search == "save_result":
+            _search = self.__record.get_result_task()
+        if _search in self.__model.get_searches():
+            self.__record.set_extra("columns", self.__view.get_columns(_search))
+        controller.do()
+        # The action has put a result to save in the record: its table is written by the view.
+        if "saving" in self.__record.get_extras():
+            controller.write_table(self.__view.get_result_table(self.__record))
+        self.__start_process()
+
+    # -----------------------------------------------------------------------
+
+    def __start_process(self) -> None:
+        """Start the long process the action put in the record, if any, and put in the record its progress."""
+        if "process" not in self.__record.get_extras():
+            return
+        _asked = self.__record.get_extras()["process"]
+        _given = (_asked["operation"], _asked["given"], self.__view.get_header(self.__record), _asked["failure"],
+                  self.__view)
+        try:
+            _process = swappProcess.start(swappTailorphonController.__perform, _given)
+        except OSError as e:
+            logging.error("The process could not be started: {}".format(e))
+            self.__record.set_extra("error", swappRefusedAction("not_performed"))
+            return
+        self.__record.set_process(_process.get_name())
+        # The controller of the action knows what the page has to ask for once the process has ended.
+        self.__get_action_controller().show_progress(self.__view.get_label(self.__record))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __perform(operation, given: tuple, header: str, failure: swappRefusal, view: swappTailorphonView,
+                  progress: swappProcessProgress) -> None:
+        """Run an operation of the model in its process, and write in the progress why it failed, if so.
+
+        :param operation: (callable) The operation of the model
+        :param given: (tuple) What this operation is given, but the progress
+        :param header: (str) What the page says while the process goes
+        :param failure: (swappRefusal) What is said when the operation fails, and what it raised does not say why
+        :param view: (swappTailorphonView) The view, which says in words why it failed
+        :param progress: (swappProcessProgress) The progress of the process
+
+        """
+        # It is performed in the thread of the process: the request is answered without waiting for
+        # it. The page only reads the progress: the reason of a failure is written there.
+        progress.set_header(header)
+        _error = None
+        try:
+            operation(*given, progress=progress)
+        except swappRefusal as e:
+            _error = e
+        except Exception as e:
+            logging.error("The process of the dictionary failed: {}".format(e))
+            _error = failure
+        if _error is not None:
+            progress.update(message=view.write_error(_error))
+
+    # -----------------------------------------------------------------------
+    # Private: the long process the page follows
+    # -----------------------------------------------------------------------
+
+    def __get_process_label(self) -> str:
+        """Return what the progress of the process measures, as the process says it (str)."""
+        _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
+        return _header
+
+    # -----------------------------------------------------------------------
+
+    def __end_process(self) -> bool:
+        """Forget the process which has ended, and put in the record why it failed, if so.
+
+        The dictionary which was open, if any, still is when it failed.
+
+        :return: (bool) True if it succeeded
+
+        """
+        try:
+            _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
+        except ValueError as e:
+            logging.error(str(e))
+            _text = ""
+        self.__record.set_process("")
+        # The loading of a dictionary may have been the process: it is verified whether one is open.
+        self.__record.set_open(self.__model.has_dictionary())
+        # A text is only written in the progress when the process failed.
+        if len(_text) > 0:
+            self.__record.set_extra("failure", _text)
+            return False
+        return True
 
     # -----------------------------------------------------------------------
 
@@ -239,11 +369,80 @@ class swappTailorphonController:
         :return: (str) The task of the action whose form stays, empty when the dictionary was loaded
 
         """
-        if self.__process.end() is False:
-            return self.__create_task().MENU
-
+        if self.__end_process() is False:
+            return self.__get_action_controller().get_menu_task()
         self.__record.set_shown_task("")
         if self.__model.is_syllabified() is True:
-            self.__record.set_shown_task(swappTasks.SYLLABIFY)
-
+            self.__record.set_shown_task("syllabify")
         return ""
+
+    # -----------------------------------------------------------------------
+    # Private: what is sent back when the page stays the same
+    # -----------------------------------------------------------------------
+
+    def __serialize(self) -> dict:
+        """Return what changed in the page, with the nodes of the view.
+
+        :return: (dict) As get_changed() says it
+
+        """
+        _shown = self.__record.get_extras()
+        _answer = dict()
+        _error = self.__view.get_error(self.__record)
+        # A message replaces everything else, but the form: this one can be shown again with it.
+        if len(_error) > 0:
+            _answer["error"] = _error
+        elif "progress" in _shown:
+            _answer["progress"] = self.__view.get_progress(self.__record).serialize()
+            _answer["record"] = self.__record.serialize_page()
+        elif "question" in _shown or "result" in _shown:
+            _answer["dialog"] = self.__view.get_dialog(self.__record).serialize()
+        elif "written" in _shown:
+            _answer.update(self.__serialize_written())
+        elif "pronunciations" in _shown:
+            _answer["table"] = self.__view.get_table(self.__record).serialize()
+            _answer["record"] = self.__record.serialize_page()
+        elif "rows" in _shown:
+            _answer.update(self.__serialize_rows())
+        if "form" in _shown:
+            _answer["form"] = self.__view.get_form(self.__record).serialize()
+        return _answer
+
+    # -----------------------------------------------------------------------
+
+    def __serialize_written(self) -> dict:
+        """Return what is said of a file which was written: its dialog, or what asks for the page to download it.
+
+        :return: (dict)
+
+        """
+        _shown = self.__record.get_extras()
+        # The file is to be downloaded: the page has to be requested entirely, because of the signed link.
+        if len(_shown["written"]["address"]) > 0:
+            _name = os.path.basename(_shown["written"]["filename"])
+            return {"page": self.__record.serialize_written_file(_name)}
+        _answer = {"dialog": self.__view.get_dialog(self.__record).serialize()}
+        if "state" in _shown:
+            _answer["footer"] = self.__view.get_footer(self.__record).serialize()
+        return _answer
+
+    # -----------------------------------------------------------------------
+
+    def __serialize_rows(self) -> dict:
+        """Return the rows of the token which changed, the relevant buttons, the footer, and what is said, if any.
+
+        :return: (dict)
+
+        """
+        _shown = self.__record.get_extras()
+        _rows = {"token": _shown["rows"]["token"], "after": _shown["rows"]["after"],
+                 "rows": self.__view.get_rows(self.__record)}
+        _answer = {
+            "rows": [_rows],
+            "relevant": _shown["relevant"],
+            "footer": self.__view.get_footer(self.__record).serialize()
+        }
+        _info = self.__view.get_info(self.__record)
+        if len(_info) > 0:
+            _answer["info"] = _info
+        return _answer

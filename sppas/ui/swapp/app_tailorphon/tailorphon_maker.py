@@ -44,36 +44,32 @@ import logging
 from whakerpy.htmlmaker import HTMLTree
 
 from sppas.core.config import sg
-from sppas.ui import _
 
-from ..nodes.feedback.hstatus_node import swappHTMLTreeError410
-from ..swapp_base.swapp_response import swappBaseResponse
+from sppas.ui.swapp.nodes.feedback.hstatus_node import swappHTMLTreeError410
+from sppas.ui.swapp.swapp_base.swapp_response import swappBaseResponse
 
 from .tailorphon_controller import swappTailorphonController
+from .tailorphon_msg import MSG_TITLE
 from .tailorphon_view import swappTailorphonView
-from .types.tailorphon_events import swappEvents
-from .types.tailorphon_identifiers import swappIdentifiers
-
-# ---------------------------------------------------------------------------
-
-MSG_TITLE = f"SPPAS {sg.__release__} " + _("Tailorphon")
 
 # ---------------------------------------------------------------------------
 
 
 class swappTailorphonResponseRecipe(swappBaseResponse):
-    """The tailorphon.html HTTPD response bakery.
+    """Create the response to the requests of the page tailorphon.html.
 
-    It receives the events of a request, has the controller answer them,
-    and bakes the tree the view built. It holds the manager of the provision
-    of files, which that service requires an app to hold between two
-    requests, and gives it to the controller.
+    For each request, a controller is created, which answers it. It is then either the
+    whole page which is returned, or only the data of what changed, if the request is the
+    one of an action which leaves the page the same.
+
+    This class owns the view, and the manager of the service of files, which adds its own
+    part to the page.
 
     """
 
     def __init__(self, name: str = "Tailorphon",
                  tree: HTMLTree | None = None,
-                 title: str = MSG_TITLE):
+                 title: str = f"SPPAS {sg.__release__} " + MSG_TITLE):
         """Create the ResponseRecipe for the Tailorphon application.
 
         :param name: (str) Name of the body main content
@@ -98,7 +94,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
     @classmethod
     def form_id(cls) -> str:
         """Override. Return the identifier of the form carrying the record of the app."""
-        return swappIdentifiers.FORM
+        return "tailorphon_form"
 
     # -----------------------------------------------------------------------
 
@@ -120,7 +116,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         self.__view = swappTailorphonView(self._htree)
 
         # Its container is placed in the section of the files.
-        self.__manager = self._files_manager(swappIdentifiers.FILES)
+        self.__manager = self._files_manager("tailorphon_files_panel")
 
     # -----------------------------------------------------------------------
     # Callbacks
@@ -152,7 +148,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         # and the controller does the task it carries.
         self.__controller.handle(events)
 
-        if swappEvents.CHANGE in events:
+        if "event_name" in events:
             self._data = self.__controller.get_changed()
             self.__controller = None
             return False
