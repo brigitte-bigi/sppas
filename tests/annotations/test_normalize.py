@@ -280,7 +280,7 @@ class TestNormalizer(unittest.TestCase):
         repl = sppasDictRepl(os.path.join(paths.resources, "repl", "fra.repl"), nodump=True)
         self.tok.set_repl(repl)
         s = self.tok.replace(text)
-        self.assertEqual(u("carrés pourcents degrés_celcius kilomètres_heure etcetera euros yens dollars"),
+        self.assertEqual(u("carrés pourcents degrés_celsius kilomètres_heure etcetera euros yens dollars"),
                           " ".join(s))
 
         spa = os.path.join(paths.resources, "repl", "spa.repl")
@@ -740,6 +740,28 @@ class TestTextNormOptions(unittest.TestCase):
         tier = tn.get_inputs([input_file])
         self.assertEqual(tier.get_name(), "translation")
 
+    # -----------------------------------------------------------------------
+
+    def test_get_inputs_missing_tiername(self):
+        """Test of the warning if another tier than the expected one is used."""
+
+        input_file = TestTextNormOptions.create_input_file()
+
+        tn = sppasTextNorm()
+        tn.set_tiername("toto")
+        with self.assertLogs(level="WARNING") as logs:
+            tier = tn.get_inputs([input_file])
+        self.assertEqual(tier.get_name(), "transcription")
+        self.assertEqual(1, len(logs.records))
+        self.assertIn("toto", logs.output[0])
+        self.assertIn("transcription", logs.output[0])
+
+        # no warning if the expected tier is found
+        tn.set_tiername("Translation")
+        with mock.patch("sppas.src.annotations.searchtier.logging.warning") as warning:
+            tn.get_inputs([input_file])
+        warning.assert_not_called()
+
 # ---------------------------------------------------------------------------
 
 
@@ -759,20 +781,23 @@ class TestTextNormResources(FolderTestCase):
         super(TestTextNormResources, self).setUp()
         for name in ("vocab", "repl", "num"):
             os.mkdir(self.path_of(name))
-        self.write("l'\nassiette\naujourd'hui\nau_fur_et_à_mesure\npomme_de_terre\n",
+        self.write("l'\nassiette\naujourd'hui\nau_fur_et_à_mesure\npomme_de_terre\nco2\nc'est\nj'\nparce_que\n-t\n",
                    os.path.join("vocab", "fra.vocab"))
-        self.write("!\n,\n", os.path.join("vocab", "Punctuations.txt"))
-        self.write("% pourcents\n€ euros\n", os.path.join("repl", "fra.repl"))
+        self.write("我\n拉倒\nxian\n", os.path.join("vocab", "cmn.vocab"))
+        self.write("আমি\nযাই\n", os.path.join("vocab", "ben.vocab"))
+        self.write("!\n,\n-\n=\n", os.path.join("vocab", "Punctuations.txt"))
+        self.write("% pourcents\n€ euros\n² carrés\nM. monsieur\n", os.path.join("repl", "fra.repl"))
         numbers = "".join("{:s} {:s}\n".format(number, text) for number, text in self.NUMBERS.items())
         self.write(numbers, os.path.join("num", "fra_num.repl"))
 
     # -----------------------------------------------------------------------
 
-    def normalize(self, vocab, text):
+    def normalize(self, vocab, text, lang="fra"):
         """Return the tokens of the text: the faked ones, the standard ones and the custom ones.
 
         :param vocab: (str) Name of a file of the folder "vocab"
-        :param text: (str) A transcription in French
+        :param text: (str) A transcription
+        :param lang: (str) Language of the transcription
         :return: (list) Three strings
 
         """
@@ -784,7 +809,7 @@ class TestTextNormResources(FolderTestCase):
         normalizer.set_std(True)
         normalizer.set_custom(True)
         with mock.patch("sppas.src.annotations.TextNorm.sppastextnorm.paths", mock.Mock(resources=self.folder)):
-            normalizer.load_resources(self.path_of(os.path.join("vocab", vocab)), lang="fra")
+            normalizer.load_resources(self.path_of(os.path.join("vocab", vocab)), lang=lang)
 
         return [serialize_labels(tier[0].get_labels(), separator=" ") for tier in normalizer.convert(tier)]
 
@@ -816,3 +841,140 @@ class TestTextNormResources(FolderTestCase):
         """... Without its vocabulary, the transcription is split and it is normalized."""
         faked, std, custom = self.normalize("missing.vocab", "une Pomme de terre, 12 % !")
         self.assertEqual("une pomme de terre douze pourcents", faked)
+
+    # -----------------------------------------------------------------------
+
+    def test_ligatures(self):
+        """... The ligatures are replaced, whatever their case."""
+        faked, std, custom = self.normalize("fra.vocab", "Œuvre œuvre Æsop æsop")
+        self.assertEqual("oeuvre oeuvre aesop aesop", faked)
+        self.assertEqual("OEuvre oeuvre AEsop aesop", custom)
+
+    # -----------------------------------------------------------------------
+
+    def test_all_replacements(self):
+        """... The transcription convention is applied to the whole text, whatever its length."""
+        faked, std, custom = self.normalize("fra.vocab", " ".join(["p(e)tit [je,ch]"] * 40))
+        self.assertEqual(" ".join(["ptit ch"] * 40), faked)
+        self.assertEqual(" ".join(["petit je"] * 40), std)
+
+    # -----------------------------------------------------------------------
+
+    def test_sampa(self):
+        """... A pronunciation in X-SAMPA is a token, whatever the one before."""
+        faked, std, custom = self.normalize("fra.vocab", "je [suis,/SHi/] là /a/ /b/ ! /D-i-s/ $Paul$ /S/")
+        self.assertEqual("je /SHi/ là /a/ /b/ /D-i-s/ $paul$ /S/", faked)
+        self.assertEqual("je suis là /a/ /b/ /D-i-s/ $paul$ /S/", std)
+
+        # the schwa is not a laughter
+        faked, std, custom = self.normalize("fra.vocab", "/l@/ mot [le,/l@/] mot@ oui @mot @@ /@/ /S-@-v@/")
+        self.assertEqual("/l@/ mot /l@/ mot @ oui @ mot /@/ /S-@-v@/", faked)
+        self.assertEqual("/l@/ mot le mot @ oui @ mot /@/ /S-@-v@/", std)
+
+    # -----------------------------------------------------------------------
+
+    def test_specific_pronunciations(self):
+        """... The left part of a pronunciation can have an apostrophe, and the right one is in X-SAMPA or not."""
+        faked, std, custom = self.normalize("fra.vocab", "[c'est,sé] bien [je suis,/S-H-i/] là [bon,/bo~/]")
+        self.assertEqual("sé bien /S-H-i/ là /bo~/", faked)
+        self.assertEqual("c'est bien je_suis là bon", std)
+
+        # with a dot, and in a language with vowel signs
+        faked, std, custom = self.normalize("fra.vocab", "[3.5,troicinq] ans [a.b,abé]")
+        self.assertEqual("troicinq ans abé", faked)
+        faked, std, custom = self.normalize("ben.vocab", "[আমি যাই,আমিযাই] আমি", "ben")
+        self.assertEqual("আমিযাই আমি", faked)
+        self.assertEqual("আমি_যাই আমি", std)
+
+    # -----------------------------------------------------------------------
+
+    def test_same_number_of_tokens(self):
+        """... There is one standard token for each faked token."""
+        for text, expected_faked, expected_std in (
+                ("p(arce) que oui", "p_que oui", "parce_que oui"),
+                ("[parce,pasque] que oui", "pasque_que oui", "parce_que oui"),
+                ("au fur et à m(esure) <le,la>", "au_fur_et_à_m {le|la}", "au_fur_et_à_mesure {le|la}"),
+                ("[parce,pasque] que <le,la>", "pasque_que {le|la}", "parce_que {le|la}")):
+            faked, std, custom = self.normalize("fra.vocab", text)
+            self.assertEqual(expected_faked, faked)
+            self.assertEqual(expected_std, std)
+
+    # -----------------------------------------------------------------------
+
+    def test_liaison(self):
+        """... A liaison is stuck to the previous token, and it is not a standard token."""
+        for text, expected_faked, expected_std in (
+                ("les =z= amis p(arce) que oui", "les-z amis p_que oui", "les amis parce_que oui"),
+                ("les =t= amis", "les-t amis", "les amis"),
+                ("c'est =t= un", "c'est-t un", "c'est un"),
+                ("2, =z= assiette", "deux-z assiette", "deux assiette"),
+                ("les =z=amis", "les zamis", "les amis")):
+            faked, std, custom = self.normalize("fra.vocab", text)
+            self.assertEqual(expected_faked, faked)
+            self.assertEqual(expected_std, std)
+
+        # a language without whitespace
+        faked, std, custom = self.normalize("cmn.vocab", "我 =z= 拉倒", "cmn")
+        self.assertEqual("我-z 拉倒", faked)
+        self.assertEqual("我 拉倒", std)
+
+    # -----------------------------------------------------------------------
+
+    def test_split_numbers_and_symbols(self):
+        """... A number is separated from the letters and from the symbols that follow it."""
+        faked, std, custom = self.normalize("fra.vocab", "10km à 21h30 5² ans")
+        self.assertEqual("dix km à vingt-et-un h trente cinq carrés ans", faked)
+
+        # neither a word of the vocabulary, nor a name to anonymize, nor X-SAMPA
+        faked, std, custom = self.normalize("fra.vocab", "/a2/ CO2 $Paul2$ 2")
+        self.assertEqual("/a2/ co2 $paul2$ deux", faked)
+
+        # a replacement that is a word is not the end of another word
+        faked, std, custom = self.normalize("fra.vocab", "M. IBM.")
+        self.assertEqual("monsieur ibm .", faked)
+
+    # -----------------------------------------------------------------------
+
+    def test_superscript(self):
+        """... The other numbers are converted if there is a superscript."""
+        faked, std, custom = self.normalize("fra.vocab", "3³ ans 12")
+        self.assertEqual("3³ ans douze", faked)
+
+    # -----------------------------------------------------------------------
+
+    def test_latin_words_without_whitespace_language(self):
+        """... The whitespace between words in Latin letters is kept, and "_" is for a single token."""
+        faked, std, custom = self.normalize("cmn.vocab", "我 like the music吧 拉倒", "cmn")
+        self.assertEqual("我 like the music 吧 拉倒", faked)
+
+        faked, std, custom = self.normalize("cmn.vocab", "wo_da kai xi an xian", "cmn")
+        self.assertEqual("wo_da kai xi an xian", faked)
+
+    # -----------------------------------------------------------------------
+
+    def test_bengali(self):
+        """... A word that is not in the vocabulary is not split."""
+        faked, std, custom = self.normalize("ben.vocab", "আমি কখগঘঙ যাই", "ben")
+        self.assertEqual("আমি কখগঘঙ যাই", faked)
+
+    # -----------------------------------------------------------------------
+
+    def test_language_metadata(self):
+        """... The result has the code and the name of the language."""
+        trs = sppasTranscription()
+        tier = trs.create_tier(name="transcription")
+        tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+                               sppasLabel(sppasTag("assiette")))
+        input_file = self.path_of("sample.xra")
+        sppasTrsRW(input_file).write(trs)
+
+        for lang, code, name in (("fra", "fra", "Français"), ("und", "und", "Undetermined"),
+                                 ("dut", "dut", "Undetermined"), ("", "und", "Undetermined")):
+            normalizer = sppasTextNorm()
+            with mock.patch("sppas.src.annotations.TextNorm.sppastextnorm.paths",
+                            mock.Mock(resources=self.folder)):
+                normalizer.load_resources(self.path_of(os.path.join("vocab", "fra.vocab")), lang=lang)
+            output_file = normalizer.run([input_file], self.path_of("sample-token.xra"))[0]
+            result = sppasTrsRW(output_file).read()
+            self.assertEqual(code, result.get_meta("language_code_0"))
+            self.assertEqual(name, result.get_meta("language_name_0"))

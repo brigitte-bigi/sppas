@@ -44,6 +44,8 @@ import logging
 
 from sppas.core.config import paths
 from sppas.core.coreutils import info
+from sppas.core.coreutils import ISO639
+from sppas.core.coreutils import LanguageNotFoundError
 
 from sppas.src.resources import sppasDictRepl
 from sppas.src.resources import sppasVocabulary
@@ -374,7 +376,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
         trs_output.set_meta('text_normalization_result_of', input_files[0])
         trs_output.set_meta('language_iso', "iso639-3")
-        trs_output.set_meta('language_name_0', "Undetermined")
+        trs_output.set_meta('language_name_0', self.__get_language_name())
         if len(self.__normalizer.lang) == 3:
             trs_output.set_meta('language_code_0', self.__normalizer.lang)
             trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/"+self.__normalizer.lang)
@@ -404,6 +406,19 @@ class sppasTextNorm(sppasBaseAnnotation):
     # Private: some workers...
     # -----------------------------------------------------------------------
 
+    def __get_language_name(self):
+        """Return the name of the language of the normalizer.
+
+        :return: (str) "Undetermined" if the language has no known name
+
+        """
+        try:
+            return ISO639.get_language_info(self.__normalizer.lang).language_name
+        except LanguageNotFoundError:
+            return "Undetermined"
+
+    # -----------------------------------------------------------------------
+
     def __force_align_tiers(self, std_tier, faked_tier):
         """Force standard spelling and faked spelling to share the same
         number of tokens.
@@ -419,24 +434,62 @@ class sppasTextNorm(sppasBaseAnnotation):
         # for each annotation of both tiers
         for ann_std, ann_faked in zip(std_tier, faked_tier):
             i += 1
-            # for each label of both annotations
-            for label_std, label_faked in zip(ann_std.get_labels(), ann_faked.get_labels()):
-                # for each alternative tag of each label
-                for ((text_std, s1), (text_faked, s2)) in zip(label_std, label_faked):
-                    try:
-                        texts, textf = self.__align_tiers(text_std.get_content(),
-                                                          text_faked.get_content())
-                        text_std.set_content(texts)
-                        text_faked.set_content(textf)
+            text_std = sppasTextNorm.__labels_to_text(ann_std)
+            text_faked = sppasTextNorm.__labels_to_text(ann_faked)
+            try:
+                texts, textf = self.__align_tiers(text_std, text_faked)
+                if textf != text_faked:
+                    sppasTextNorm.__set_text_to_labels(ann_faked, textf)
 
-                    except:
-                        self.logfile.print_message(
-                            "Standard/Faked tokens matching error, "
-                            "at interval {:d}\n".format(i), indent=2, status=1)
-                        self.logfile.print_message(text_std.get_content(), indent=3)
-                        self.logfile.print_message(text_faked.get_content(), indent=3)
-                        self.logfile.print_message("Fall back on faked.", indent=3, status=3)
-                        text_std.set_content(text_faked.get_content())
+            except (ValueError, IndexError):
+                self.logfile.print_message(
+                    "Standard/Faked tokens matching error, "
+                    "at interval {:d}\n".format(i), indent=2, status=1)
+                self.logfile.print_message(text_std, indent=3)
+                self.logfile.print_message(text_faked, indent=3)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __labels_to_text(ann):
+        """Return the tokens of an annotation, separated by a whitespace.
+
+        :param ann: (sppasAnnotation) Each label is a token
+        :return: (str) The variants of a token are like "{a|b}"
+
+        """
+        tokens = list()
+        for label in ann.get_labels():
+            variants = [tag.get_content() for tag, score in label]
+            if len(variants) > 1:
+                tokens.append("{" + "|".join(variants) + "}")
+            else:
+                tokens.append(variants[0])
+
+        return " ".join(tokens)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __set_text_to_labels(ann, text):
+        """Set the labels of an annotation: one for each token of the text.
+
+        :param ann: (sppasAnnotation)
+        :param text: (str) Tokens separated by a whitespace
+        :raises: ValueError: The variants of a token are mixed with another one
+
+        """
+        labels = list()
+        for token in text.split():
+            tags = [sppasTag(token)]
+            if token.startswith("{") and token.endswith("}"):
+                tags = [sppasTag(variant) for variant in token[1:-1].split("|")]
+            elif "{" in token or "}" in token:
+                raise ValueError
+            label = sppasLabel(tags)
+            label.set_key("w_" + str(len(labels) + 1))
+            labels.append(label)
+        ann.set_labels(labels)
 
     # -----------------------------------------------------------------------
 

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,6 +40,7 @@
 """
 
 import re
+from unicodedata import category
 
 from sppas.core.coreutils import sppasUnicode
 
@@ -102,7 +103,8 @@ class sppasPhonUnk(object):
         """
         _str = sppasUnicode(entry).to_strip()
         _str = sppasUnicode(_str).to_lower()
-        if len(_str) > 0 and _str[-1].isalnum() is False:
+        # A combining mark is a part of the last letter: a vowel sign in Bengali.
+        if len(_str) > 0 and _str[-1].isalnum() is False and category(_str[-1])[0] != "M":
             _str = _str[:-1]
         if len(_str) > 0 and _str[0].isalnum() is False:
             _str = _str[1:]

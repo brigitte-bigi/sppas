@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -80,6 +80,18 @@ class sppasOrthoTranscription(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def is_liaison(token):
+        """Return True if the token is an un-regular liaison, like "=z=".
+
+        :param token: (str)
+        :return: (bool)
+
+        """
+        return re.fullmatch(u(r"=\w+="), token) is not None
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def clean_toe(entry):
         """Clean Enriched Orthographic Transcription.
 
@@ -94,17 +106,17 @@ class sppasOrthoTranscription(object):
         ### entry = re.sub(u('\$'), r'$', entry, re.UNICODE)
 
         # Tags of the activity
-        entry = re.sub(u('(gpd_[0-9]+)'), r" ", entry, re.UNICODE)
-        entry = re.sub(u('(gpf_[0-9]+)'), r" ", entry, re.UNICODE)
-        entry = re.sub(u('(ipu_[0-9]+)'), r" ", entry, re.UNICODE)
+        entry = re.sub(u('(gpd_[0-9]+)'), r" ", entry)
+        entry = re.sub(u('(gpf_[0-9]+)'), r" ", entry)
+        entry = re.sub(u('(ipu_[0-9]+)'), r" ", entry)
 
         # Remove invalid parenthesis content
-        entry = re.sub(u(r'\s+\([\w\xaa-\xff]+\)\s+'), ' ', entry, re.UNICODE)
-        entry = re.sub(u(r'^\([\w\xaa-\xff]+\)\s+'), ' ', entry, re.UNICODE)
-        entry = re.sub(u(r'\s+\([\w\xaa-\xff]+\)$'), ' ', entry, re.UNICODE)
+        entry = re.sub(u(r'\s+\([\w\xaa-\xff]+\)\s+'), ' ', entry)
+        entry = re.sub(u(r'^\([\w\xaa-\xff]+\)\s+'), ' ', entry)
+        entry = re.sub(u(r'\s+\([\w\xaa-\xff]+\)$'), ' ', entry)
 
         entry = re.sub(u(r'\s*\[([^,]+),([^,]+)\]'),
-                       sppasOrthoTranscription.__replace, entry, re.UNICODE)
+                       sppasOrthoTranscription.__replace, entry)
 
         return " ".join(entry.split())
 
@@ -129,53 +141,55 @@ class sppasOrthoTranscription(object):
         _fentry = " " + u(entry) + " "
 
         if std is False:
-            # Stick un-regular liaisons to the previous token
-            _fentry = re.sub(u(r'\s=([\w]+)='), r'-\1', _fentry, re.UNICODE)
+            # The un-regular liaisons are kept: the normalizer sticks them to
+            # the previous token. The ones that are stuck to the next token are
+            # a part of it.
+            _fentry = re.sub(u(r'\s=([\w]+)=(?=\S)'), r' \1', _fentry)
         else:
             # Remove liaisons
-            _fentry = re.sub(u(r'\s=([\w]+)='), u(' '), _fentry, re.UNICODE)
+            _fentry = re.sub(u(r'\s=([\w]+)='), u(' '), _fentry)
 
-        # Laughing sequences
-        _fentry = re.sub(u(r"\s?@\s?@\s?"), u(' '), _fentry, re.UNICODE)
-
-        # Laughter
-        _fentry = re.sub(u(r"([\w\xaa-\xff]+)@"), u(r"\1 @"), _fentry, re.UNICODE)
-        _fentry = re.sub(u(r"@([\w\xaa-\xff]+)"), u(r"@ \1"), _fentry, re.UNICODE)
+        # Laughing sequences and laughter, except in the SAMPA sequences like
+        # /l@/: they are the odd items of the list.
+        parts = re.split(u(r"(?<=[\s,])(/[^\s\],]+/)(?=[\s\]])"), _fentry)
+        for i in range(0, len(parts), 2):
+            parts[i] = sppasOrthoTranscription.__laughter(parts[i])
+        _fentry = "".join(parts)
 
         # Noises
-        _fentry = re.sub(u(r"([\w\xaa-\xff]+)\*"), u(r"\1 *"), _fentry, re.UNICODE)
-        _fentry = re.sub(u(r"\*([\w\xaa-\xff]+)"), u(r"* \1"), _fentry, re.UNICODE)
+        _fentry = re.sub(u(r"([\w\xaa-\xff]+)\*"), u(r"\1 *"), _fentry)
+        _fentry = re.sub(u(r"\*([\w\xaa-\xff]+)"), u(r"* \1"), _fentry)
 
         # Transcriptor comment's: {comment} {com-ment} {comment: hello}
-        _fentry = re.sub(u(r'\{[\s\w\xaa-\xff\-:]+\}'), '', _fentry, re.UNICODE)
+        _fentry = re.sub(u(r'\{[\s\w\xaa-\xff\-:]+\}'), '', _fentry)
         # Transcriptor comment's: [comment]
-        _fentry = re.sub(u(r'\[[\s\w\xaa-\xff\-:]+\]'), '', _fentry, re.UNICODE)
+        _fentry = re.sub(u(r'\[[\s\w\xaa-\xff\-:]+\]'), '', _fentry)
 
         if std is False:
             # Special elisions (remove parenthesis content)
-            _fentry = re.sub(u(r'\([\s\w\xaa-\xff\-\']+\)'), '', _fentry, re.UNICODE)
+            _fentry = re.sub(u(r'\([\s\w\xaa-\xff\-\']+\)'), '', _fentry)
         else:
             # Special elisions (keep parenthesis content)
-            _fentry = re.sub(u(r'\(([\s\w\xaa-\xff\-]+)\)'), u(r'\1'), _fentry, re.UNICODE)
+            _fentry = re.sub(u(r'\(([\s\w\xaa-\xff\-]+)\)'), u(r'\1'), _fentry)
 
         # Morphological variants
-        _fentry = re.sub(u(r'\s+\<([\-\'\s\w\xaa-\xff]+),([\-\'\s\w\xaa-\xff]+)\>'), u(r' {\1|\2}'), _fentry, re.UNICODE)
+        _fentry = re.sub(u(r'\s+\<([\-\'\s\w\xaa-\xff]+),([\-\'\s\w\xaa-\xff]+)\>'), u(r' {\1|\2}'), _fentry)
 
         if std is False:
             # Special pronunciations (keep right part)
-            _fentry = re.sub(u(r'\s+\[([\s\w\xaa-\xff/-]+),([\*\+\s\w\xaa-\xff/]+)\]'), u(r' \2'), _fentry, re.UNICODE)
+            _fentry = re.sub(u(r"\s+\[([^\[\],]+),([^\[\],]+)\]"), u(r' \2'), _fentry)
         else:
             # Special pronunciations (keep left part)
-            _fentry = re.sub(u(r'\s+\[([\s\w\xaa-\xff\\/-]+),[\+\*\s\w\xaa-\xff\\/]+\]'), u(r' \1'), _fentry, re.UNICODE)
+            _fentry = re.sub(u(r"\s+\[([^\[\],]+),([^\[\],]+)\]"), u(r' \1'), _fentry)
 
         # Changed in SPPAS 4.12: proper names with "PTS" system  $John Doe, P/$
         # are no longer supported because "$" can be used as a symbol for "dollars"!
         # So it must not be used to represent anything else.
-        _fentry = re.sub(u(r',\s?[PTS]+\s?[\/\\]+\s?\$'), '', _fentry, re.UNICODE)
+        _fentry = re.sub(u(r',\s?[PTS]+\s?[\/\\]+\s?\$'), '', _fentry)
         # _fentry = re.sub(u('\\$'), '', _fentry, re.UNICODE)
 
         # specific case with numbers
-        _fentry = re.sub(u(r"\s(?=,[0-9]+)"), '', _fentry, re.UNICODE)
+        _fentry = re.sub(u(r"\s(?=,[0-9]+)"), '', _fentry)
 
         # ok, now stop regexp and work with unicode:
         _fentry = sppasUnicode(_fentry).to_strip()
@@ -201,8 +215,10 @@ class sppasOrthoTranscription(object):
             else:
                 is_buzz = False
 
+            is_liaison = sppasOrthoTranscription.is_liaison(c)
+
             # if not is_sampa, add a whitespace if some punctuations are stick to a word
-            if is_sampa is False and is_buzz is False:
+            if is_sampa is False and is_buzz is False and is_liaison is False:
 
                 # if there is a series of punctuations at the beginning
                 while len(c) > 0 and category(c[0])[0] in ('P', 'S'):
@@ -222,16 +238,27 @@ class sppasOrthoTranscription(object):
                     if len(end_punct) > 0:
                         s.extend(reversed(end_punct))
 
-            if is_sampa is True:
-                if len(s) == 0:
-                    s.append(c)
-                else:
-                    s[-1] += c
-
-            if is_buzz is True:
+            if is_sampa is True or is_buzz is True or is_liaison is True:
                 s.append(c)
 
         return " ".join(s)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __laughter(text):
+        """Remove the laughing sequences and separate a laughter from a word.
+
+        :param text: (str)
+        :return: (str)
+
+        """
+        # Laughing sequences
+        text = re.sub(u(r"\s?@\s?@\s?"), u(' '), text)
+
+        # Laughter
+        text = re.sub(u(r"([\w\xaa-\xff]+)@"), u(r"\1 @"), text)
+        return re.sub(u(r"@([\w\xaa-\xff]+)"), u(r"@ \1"), text)
 
     # -----------------------------------------------------------------------
 

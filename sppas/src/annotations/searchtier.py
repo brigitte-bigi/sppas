@@ -38,6 +38,10 @@
 
 """
 
+import logging
+
+# ---------------------------------------------------------------------------
+
 
 class sppasFindTier:
     """Search for tiers in a sppasTranscription.
@@ -66,6 +70,9 @@ class sppasFindTier:
     def transcription(trs, default="transcription"):
         """Return the tier with orthographic transcription.
 
+        If there is no tier with the default name, another one can be
+        returned. A warning is then logged.
+
         :param trs: (sppasTranscription)
         :param default: (str) default tier name for the orthographic transcription
         :return: (sppasTier or None)
@@ -76,6 +83,24 @@ class sppasFindTier:
         if tier is not None:
             return tier
 
+        tier = sppasFindTier.__other_transcription(trs, default)
+        if tier is not None:
+            logging.warning("A tier with name {:s} was expected but not found. The tier {:s} is used instead."
+                            "".format(default, tier.get_name()))
+
+        return tier
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __other_transcription(trs, default):
+        """Return a tier whose name looks like the one of a transcription.
+
+        :param trs: (sppasTranscription)
+        :param default: (str) default tier name for the orthographic transcription
+        :return: (sppasTier or None)
+
+        """
         # Search for a tier containing "transcription" in its name
         for tier in trs:
             tier_name = tier.get_name().lower()

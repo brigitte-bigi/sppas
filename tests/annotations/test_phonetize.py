@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -151,6 +151,33 @@ class TestDictPhon(unittest.TestCase):
 
         self.assertEqual([('/A-a/', 'A-a', annots.ok), ('d', symbols.unk, annots.error)],
                          self.grph.get_phon_tokens(['/A-a/', 'd']))
+
+        # an unknown symbol has always a phonetization
+        for symbol in ("=", "-", "…"):
+            self.assertEqual([('a', 'a', annots.ok), (symbol, symbols.unk, annots.error)],
+                             self.grph.get_phon_tokens(['a', symbol]))
+
+    # -----------------------------------------------------------------------
+
+    def test_set_unk_variants(self):
+        """... Maximum number of variants of an unknown entry."""
+        self.dd.add_pron("a", "A")
+        self.dd.add_pron("a", "aa")
+
+        # "a-b" is a compound word, and "ab" is phonetized by analogy
+        for entry in ("a-b", "ab"):
+            for value, expected in ((1, 1), (2, 2), (0, 3), (4, 3)):
+                self.grph.set_unk_variants(value)
+                phon = self.grph.get_phon_tokens([entry])[0][1]
+                self.assertEqual(expected, len(phon.split("|")))
+
+        with self.assertRaises(ValueError):
+            self.grph.set_unk_variants(-1)
+
+        # the value is still the same with another dictionary
+        self.grph.set_unk_variants(1)
+        self.grph.set_dict(self.dd)
+        self.assertEqual(1, len(self.grph.get_phon_tokens(["ab"])[0][1].split("|")))
 
     # -----------------------------------------------------------------------
 
@@ -337,6 +364,14 @@ class TestPhonUnk(unittest.TestCase):
 
         self.assertEqual(set('a-b|aa-b'.split('|')),
                          set(self.p.get_phon('abd').split('|')))
+
+    # -----------------------------------------------------------------------
+
+    def test_phon_combining_mark(self):
+        """... The vowel sign at the end of an unknown entry is not a punctuation."""
+        p = sppasPhonUnk({'আম': 'a-m', 'আমি': 'a-m-i', 'যাই': 'dZ-a-i'})
+        self.assertEqual('dZ-a-i-a-m-i', p.get_phon('যাইআমি'))
+        self.assertEqual('dZ-a-i-a-m-i', p.get_phon('যাইআমি-'))
 
 
 # ---------------------------------------------------------------------------

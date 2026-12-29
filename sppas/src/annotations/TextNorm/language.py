@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -49,7 +49,7 @@ class sppasLangISO:
 
     lang_list = ["cmn", "jpn", "yue", "zho", "cdo", "cjy", "cmo", "cpx",
                  "czh", "czo", "czt", "gan", "hak", "hsn", "ltc", "lzh",
-                 "mnp", "och", "wuu", "ben"]  # TODO: add languages
+                 "mnp", "och", "wuu"]  # TODO: add languages
 
     # -----------------------------------------------------------------------
 

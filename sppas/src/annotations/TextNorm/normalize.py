@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -70,6 +70,8 @@ class DictReplUTF8(sppasDictRepl):
 
         self.add(u("æ"), u("ae"))
         self.add(u("œ"), u("oe"))
+        self.add(u("Æ"), u("AE"))
+        self.add(u("Œ"), u("OE"))
         self.add(u("，"), u(", "))
         self.add(u("”"), u('"'))
         self.add(u("“"), u('"'))
@@ -263,7 +265,7 @@ class TextNormalizer(object):
         try:
             _result = list()
             for token in utt:
-                if token.isdigit():
+                if token.isdecimal() is True:
                     _result.append(num2letter.convert(token))
                 else:
                     _result.append(token)
@@ -358,7 +360,7 @@ class TextNormalizer(object):
             _str = ortho.toe_spelling(_str, False)
 
         # Split using whitespace or characters.
-        splitter = sppasSimpleSplitter(self.lang, self.repl)
+        splitter = sppasSimpleSplitter(self.lang, self.repl, vocab=self.vocab)
         utt = splitter.split(_str)
 
         # The entry is now a list of strings on which we'll perform actions
@@ -387,6 +389,8 @@ class TextNormalizer(object):
         if "punct" in actions:
             utt = self.remove(utt, self.punct)
 
+        utt = TextNormalizer.__stick_liaisons(utt)
+
         return [sppasUnicode(s).to_strip() for s in utt]
 
         # Until SPPAS 1.9.5:
@@ -398,6 +402,30 @@ class TextNormalizer(object):
         # if len(result) == 0:
         #     return ""  # Nothing valid!
         # return result.replace(" ", self.delimiter)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __stick_liaisons(utt):
+        """Stick the un-regular liaisons to the previous token.
+
+        For example, "les" "=z=" "amis" are turned into "les-z" "amis". The
+        liaison is a token, like "z", if there is no word before it.
+
+        :param utt: (list)
+        :return: (list)
+
+        """
+        _utt = list()
+        for tok in utt:
+            if sppasOrthoTranscription.is_liaison(tok) is False:
+                _utt.append(tok)
+            elif len(_utt) > 0 and _utt[-1][-1:].isalnum() is True:
+                _utt[-1] = _utt[-1] + "-" + tok[1:-1]
+            else:
+                _utt.append(tok[1:-1])
+
+        return _utt
 
     # -----------------------------------------------------------------------
 

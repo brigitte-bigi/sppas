@@ -94,6 +94,7 @@ class sppasDictPhonetizer(object):
         self._phonunk = None
         self._map_table = sppasMapping()
         self._dag_phon = sppasDAGPhonetizer()
+        self.__unk_variants = self._dag_phon.variants
 
         self.set_dict(pdict)
         self.set_maptable(maptable)
@@ -135,6 +136,7 @@ class sppasDictPhonetizer(object):
 
         self._pdict = pron_dict
         self._phonunk = sppasPhonUnk(self._pdict)
+        self._phonunk.set_variants(self.__unk_variants)
 
     # -----------------------------------------------------------------------
 
@@ -161,7 +163,8 @@ class sppasDictPhonetizer(object):
         :param value: (int) If v is set to 0, all variants will be returned.
 
         """
-        self._dag_phon.set_variants(value)
+        self._phonunk.set_variants(value)
+        self.__unk_variants = value
 
     # -----------------------------------------------------------------------
 
@@ -251,7 +254,7 @@ class sppasDictPhonetizer(object):
                         if self._pdict.get_unkstamp() not in _tabpron:
                             # ATTENTION: each part can have variants!
                             # must be decomposed.
-                            self._dag_phon.variants = 4
+                            self._dag_phon.variants = self.__unk_variants
                             phon = sppasUnicode(
                                 self._dag_phon.decompose(" ".join(_tabpron))).to_strip()
                             status = annots.warning
@@ -263,6 +266,12 @@ class sppasDictPhonetizer(object):
                         except:
                             phon = self._pdict.get_unkstamp()
                             status = annots.error
+
+                    # Nothing in the entry can be phonetized, like in "=".
+                    if len(phon) == 0:
+                        phon = self._pdict.get_unkstamp()
+                        status = annots.error
+
             if len(phon) > 0:
                 tab.append((entry, phon, status))
 

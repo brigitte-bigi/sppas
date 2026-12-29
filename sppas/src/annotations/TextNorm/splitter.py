@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,8 +42,11 @@
 import re
 
 from sppas.src.resources.dictrepl import sppasDictRepl
+from sppas.src.resources.vocab import sppasVocabulary
 from sppas.core.coreutils import u
+from sppas.core.coreutils import sppasUnicode
 
+from .orthotranscription import sppasOrthoTranscription
 from .language import sppasLangISO
 
 # ---------------------------------------------------------------------------
@@ -59,12 +62,13 @@ class sppasSimpleSplitter(object):
     (for written texts).
 
     """
-    def __init__(self, lang, dict_replace=None, speech=True):
+    def __init__(self, lang, dict_replace=None, speech=True, vocab=None):
         """Creates a sppasSimpleSplitter.
 
         :param lang: the language code in iso639-3.
         :param dict_replace: Replacement dictionary
         :param speech: (bool) split transcribed speech vs written text
+        :param vocab: (sppasVocabulary) The words that are not split
 
         """
         self.__lang = lang
@@ -73,22 +77,33 @@ class sppasSimpleSplitter(object):
             self.__repl = dict_replace
         else:
             self.__repl = sppasDictRepl(None)
+        self.__vocab = vocab
+        if vocab is None:
+            self.__vocab = sppasVocabulary()
 
     # -----------------------------------------------------------------------
 
     def split_characters(self, utt):
         """Split an utterance by characters.
 
+        The words in Latin letters are not split, and the whitespace between
+        two of them is kept.
+
         :param utt: (str) the utterance (a transcription, a sentence, ...) in utf-8
         :return: A string (split character by character, using whitespace)
 
         """
-        y = u(utt)
-        tmp = " ".join(y)
+        # the whitespace before or after a Latin letter separates two tokens
+        parts = re.split(u("(?<=[a-zA-ZＡ-Ｔ])\\s+|\\s+(?=[a-zA-ZＡ-Ｔ])"), u(utt))
 
         # split all characters except numbers and ascii characters
-        sstr = re.sub(u("([０-９0-9a-zA-ZＡ-Ｔ\\s]+\\.?[０-９0-9a-zA-ZＡ-Ｔ\\s]+)"),
-                      lambda o: u(" %s " % o.group(0).replace(" ", "")), tmp)
+        split_parts = list()
+        for part in parts:
+            tmp = " ".join(part)
+            split_parts.append(re.sub(u("([０-９0-9a-zA-ZＡ-Ｔ_\\s]+\\.?[０-９0-9a-zA-ZＡ-Ｔ_\\s]+)"),
+                                      lambda o: u(" %s " % o.group(0).replace(" ", "")), tmp))
+        sstr = " ".join(split_parts)
+
         # and dates...
         if self.__speech is False:
             sstr = re.sub(u("([０-９0-9\\s]+\\.?[月年日\\s]+)"),
@@ -113,13 +128,22 @@ class sppasSimpleSplitter(object):
         """
         s = utt
         if sppasLangISO.without_whitespace(self.__lang) is True:
-            s = self.split_characters(s)
+            # The liaisons, which are the odd items of the list, are not split
+            parts = re.split(u("(?<!\\S)(=\\w+=)(?!\\S)"), u(s))
+            for i in range(0, len(parts), 2):
+                parts[i] = self.split_characters(parts[i])
+            s = " ".join(parts)
 
         toks = list()
         for t in s.split():
 
-            # if not a phonetized entry
-            if t.startswith("/") is False and t.endswith("/") is False:
+            is_word = self.__vocab.is_unk(t.lower()) is False
+            is_buzz = t.startswith("$") and t.endswith("$")
+            is_liaison = sppasOrthoTranscription.is_liaison(t)
+
+            # if not a phonetized entry, nor a word, nor an entry to anonymize, nor a liaison
+            if t.startswith("/") is False and t.endswith("/") is False \
+                    and is_word is False and is_buzz is False and is_liaison is False:
 
                 if sppasLangISO.without_whitespace(self.__lang) is False:
                     # Split numbers if stick to characters
@@ -129,24 +153,25 @@ class sppasSimpleSplitter(object):
                     t = re.sub(u('([a-zA-Z])([0-9])'), u(r'\1 \2'), t)
 
                 # Split some punctuation
-                t = re.sub(u('\\[\\]'), u(r'\\] \\['), t)
+                t = re.sub(u('\\[\\]'), u('] ['), t)
 
                 # Split dots if stick to the beginning of a word
                 # info: a dot at the end of a word is analyzed by the tokenizer
                 t = re.sub(u(' \\.([\\w-])'), u(r' . \1'), t)
                 t = re.sub(u('^\\.([\\w-])'), u(r' . \1'), t)
 
-                # Split replacement characters
+                # Split replacement characters. A key that starts with a letter
+                # is a word: it can't be the end of another one.
                 for r in self.__repl:
-                    if t.endswith(r):
+                    if r[0].isalpha() is False and t.endswith(r):
                         t = t[:-len(r)]
                         t = t + ' ' + r
 
             toks.append(t.strip())
 
-        # s = " ".join(toks)
+        s = " ".join(toks)
 
         # Then split each time there is a space and return result
-        # s = sppasUnicode(s).to_strip()
+        s = sppasUnicode(s).to_strip()
 
         return s.split()

@@ -117,6 +117,26 @@ class sppasTokenSegmenter(object):
 
     # -------------------------------------------------------------------------
 
+    @staticmethod
+    def __stick(tokens, separator):
+        """Return the tokens in a single string.
+
+        If the separator is an empty string, "_" separates two tokens that
+        are both written with Latin letters or digits.
+
+        :param tokens: (list) List of strings
+        :param separator: (str) Can be an empty string
+        :return: (str)
+
+        """
+        if len(separator) > 0:
+            return separator.join(tokens)
+
+        phrase = re.sub("(?<=[0-9a-zA-Z]) (?=[0-9a-zA-Z])", sppasTokenSegmenter.SEPARATOR, " ".join(tokens))
+        return phrase.replace(" ", "")
+
+    # -------------------------------------------------------------------------
+
     def __stick_longest_lr(self, phrase, separator):
         """Return the longest first word of a phrase.
 
@@ -135,7 +155,7 @@ class sppasTokenSegmenter(object):
 
         while i > 0:
             # try to aggregate all tokens -- the longest token
-            token = separator.join(tab_toks)
+            token = self.__stick(tab_toks, separator)
 
             # next round will try without the last token
             tab_toks.pop()
