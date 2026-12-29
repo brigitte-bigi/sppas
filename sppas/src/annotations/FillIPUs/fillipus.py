@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -72,13 +72,15 @@ class FillIPUs(SearchForIPUs):
     def __check_boundaries(self, tracks):
         """Check if silences at start and end are as expected.
 
-        :param tracks:
+        :param tracks: (list of tuples) Positions (from, to), in frames
         :return: (bool)
 
         """
         if len(self._units) == 0:
             return False
         if self._channel is None:
+            return False
+        if len(tracks) == 0:
             return False
 
         first_from_pos = tracks[0][0]
@@ -124,7 +126,7 @@ class FillIPUs(SearchForIPUs):
 
         # First Test
         self._vol_threshold = vmin
-        tracks = self.get_tracks(vmin)
+        tracks = self.get_tracks()
         n = len(tracks)
         b = self.__check_boundaries(tracks)
 
@@ -134,6 +136,7 @@ class FillIPUs(SearchForIPUs):
                 return n
 
             # Try with the middle volume value
+            bounds = (vmin, vmax)
             vmid = int(vmin + (vmax - vmin) / 2.0)
             if n > self._nb_ipus:
                 # We split too often. Need to consider less as silence.
@@ -145,9 +148,14 @@ class FillIPUs(SearchForIPUs):
                 # We did not find start/end silence.
                 vmin += vstep
 
+            # The same volume would be tried forever: with a very low volume,
+            # the step is 0 and the middle value is the min one.
+            if (vmin, vmax) == bounds and vmid == self._vol_threshold:
+                return n
+
             # Find silences with these parameters
             self._vol_threshold = int(vmid)
-            tracks = self.get_tracks(vmid)
+            tracks = self.get_tracks()
             n = len(tracks)
             b = self.__check_boundaries(tracks)
 
@@ -172,7 +180,7 @@ class FillIPUs(SearchForIPUs):
         # Search tracks with default parameters
         self._vol_threshold = self.fix_threshold_vol()
 
-        tracks = self.get_tracks(self._vol_threshold)
+        tracks = self.get_tracks()
         n = len(tracks)
         b = self.__check_boundaries(tracks)
         if n == self._nb_ipus and b is True:
@@ -183,8 +191,9 @@ class FillIPUs(SearchForIPUs):
 
         if n > self._nb_ipus:
             # We split too often.
-            # Search with higher minimum duration of silences and ipus
-            while n > self._nb_ipus:
+            # Search with higher minimum duration of silences and ipus,
+            # except if there is nothing to fill in.
+            while n > self._nb_ipus > 0:
                 self._min_sil_dur += self._win_len
                 self._min_ipu_dur += self._win_len
                 n = self._split_into_vol()

@@ -232,6 +232,9 @@ msgstr "Cette annotation requiert un fichier nommé {!s:s}"
 msgid ":INFO 1312: "
 msgstr "Annotation annulée."
 
+msgid ":INFO 1314: "
+msgstr "Le fichier existant {!s:s} ne peut pas être lu ou converti : l'annotation est faite sans en tenir compte."
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------

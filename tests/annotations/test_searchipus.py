@@ -42,7 +42,11 @@
 import unittest
 import os
 import shutil
+from unittest import mock
 
+from sppas.core.config import annots
+from sppas.core.config import sg
+from sppas.core.coreutils import info
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.annotations.SearchIPUs import sppasSearchIPUs
 from sppas.src.utils.fileutils import sppasFileUtils
@@ -105,3 +109,51 @@ class TestSearchIPUs(unittest.TestCase):
         self.assertEqual([self.expected], ann.run_for_batch_processing([self.audio]))
         self.assertTrue(os.path.exists(other))
         self.assertIsNotNone(sppasTrsRW(self.expected).read().find("Checked"))
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_existing_unreadable(self):
+        """The annotation is performed, and the user is informed."""
+        base_name = os.path.splitext(self.expected)[0]
+        for ext in (".xra", ".TextGrid"):
+            for content in ("", "This is not an annotated file"):
+                with self.subTest(ext=ext, content=content):
+                    existing = base_name + ext
+                    with open(existing, "w", encoding=sg.__encoding__) as fp:
+                        fp.write(content)
+
+                    ann = sppasSearchIPUs()
+                    with mock.patch.object(ann.logfile, "print_message") as print_message:
+                        self.assertEqual([self.expected], ann.run_for_batch_processing([self.audio]))
+                    self.assertGreater(len(sppasTrsRW(self.expected).read()), 0)
+                    print_message.assert_any_call(info(1314, "annotations").format(existing),
+                                                  indent=2, status=annots.warning)
+
+                    # The unreadable file of another format is not changed
+                    if existing != self.expected:
+                        with open(existing, "r", encoding=sg.__encoding__) as fp:
+                            self.assertEqual(content, fp.read())
+                        os.remove(existing)
+                    os.remove(self.expected)
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_existing_readable_and_unreadable(self):
+        """A readable file is never overridden, even if another one is unreadable."""
+        base_name = os.path.splitext(self.expected)[0]
+        for readable, unreadable in ((".xra", ".TextGrid"), (".TextGrid", ".xra")):
+            with self.subTest(readable=readable):
+                ann = sppasSearchIPUs()
+                ann.set_out_extension(readable, "ANNOT")
+                checked = base_name + readable
+                self.assertEqual([checked], ann.run_for_batch_processing([self.audio]))
+                trs = sppasTrsRW(checked).read()
+                trs[0].set_name("Checked")
+                sppasTrsRW(checked).write(trs)
+                with open(base_name + unreadable, "w", encoding=sg.__encoding__) as fp:
+                    fp.write("This is not an annotated file")
+
+                self.assertEqual([], ann.run_for_batch_processing([self.audio]))
+                self.assertIsNotNone(sppasTrsRW(checked).read().find("Checked"))
+                os.remove(checked)
+                os.remove(base_name + unreadable)

@@ -235,7 +235,7 @@ class sppasFillIPUs(sppasBaseAnnotation):
         filler.set_shift_end(self._options['shift_end'])
 
         n = filler.fix_threshold_durations()
-        if n != len(ipus):
+        if n == 0 or n != len(ipus):
             return None
 
         # Process the data
@@ -291,7 +291,7 @@ class sppasFillIPUs(sppasBaseAnnotation):
                 trs_input = parser.read()
                 # a raw transcription is expected. "raw" must be in the name.
                 tier = sppasFindTier.transcription(trs_input)
-                if "raw" not in tier.get_name().lower():
+                if tier is not None and "raw" not in tier.get_name().lower():
                     tier = None
 
         # Check input tier
@@ -366,7 +366,8 @@ class sppasFillIPUs(sppasBaseAnnotation):
         This method is called by 'batch_processing'. It fixes the name of the
         output file, and call the run method.
 
-        Override to NOT ANNOTATE if an annotation is already existing.
+        Override to NOT ANNOTATE if an annotation is already existing, except
+        if its file can't be read.
 
         :param input_files: (list of str) the required inputs for a run
         :returns: output file name or None
@@ -380,32 +381,39 @@ class sppasFillIPUs(sppasBaseAnnotation):
         for e in sppasTrsRW.annot_extensions():
             if e != "txt":
                 ext.append("." + e)
-        exists_out_name = sppasBaseAnnotation._get_filename(root_pattern, ext)
+        exist_out_names = [sppasBaseAnnotation._get_filename(root_pattern, [e]) for e in ext]
+        exist_out_names = [name for name in exist_out_names if name is not None]
 
-        # it's existing... but not in the expected format: we convert!
-        new_files = list()
-        if exists_out_name is not None:
+        unreadable = list()
+        if len(exist_out_names) > 0:
             out_name = self.fix_out_file_ext(root_pattern)
-            if exists_out_name.lower() == out_name.lower():
-                return list()
-
-            else:
+            for exist_out_name in exist_out_names:
                 try:
-                    parser = sppasTrsRW(exists_out_name)
+                    parser = sppasTrsRW(exist_out_name)
                     t = parser.read()
+                    if exist_out_name.lower() == out_name.lower():
+                        return list()
+
+                    # it's existing... but not in the expected format: we convert!
                     parser.set_filename(out_name)
                     parser.write(t)
                     self.logfile.print_message(_info(1302).format(out_name), indent=2, status=annots.info)
                     return [out_name]
-                except:
-                    pass
-        else:
-            # Create annotation instance, fix options, run.
-            try:
-                new_files = self.run(input_files, root_pattern)
-            except Exception as e:
-                self.logfile.print_message(
-                    "{:s}\n".format(str(e)), indent=1, status=-1)
+                except Exception:
+                    # Another existing file can be readable.
+                    unreadable.append(exist_out_name)
+
+        # None of the existing files can be used: the annotation is performed.
+        for name in unreadable:
+            self.logfile.print_message(_info(1314).format(name), indent=2, status=annots.warning)
+
+        # Create annotation instance, fix options, run.
+        try:
+            new_files = self.run(input_files, root_pattern)
+        except Exception as e:
+            new_files = list()
+            self.logfile.print_message(
+                "{:s}\n".format(str(e)), indent=1, status=-1)
 
         return new_files
 

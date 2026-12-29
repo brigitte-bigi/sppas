@@ -234,6 +234,9 @@ msgstr "This annotation expects a file with name {!s:s}"
 msgid ":INFO 1312: "
 msgstr "Annotation cancelled."
 
+msgid ":INFO 1314: "
+msgstr "The existing file {!s:s} can't be read or converted: the annotation is performed without it."
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------

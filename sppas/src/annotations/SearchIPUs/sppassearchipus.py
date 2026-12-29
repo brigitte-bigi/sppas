@@ -384,8 +384,8 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
         This method is called by 'batch_processing'. It fixes the name of the
         output file. If the output file is already existing, the annotation
-        is cancelled (the file won't be overridden). If not, it calls the run
-        method.
+        is cancelled (the file won't be overridden), except if this file can't
+        be read. If not, it calls the run method.
 
         :param input_files: (list of str) the inputs to perform a run
         :returns: output file name or None
@@ -399,24 +399,31 @@ class sppasSearchIPUs(sppasBaseAnnotation):
         for e in sppasTrsRW.annot_extensions():
             if e != "txt":
                 ext.append("." + e)
-        exist_out_name = sppasBaseAnnotation._get_filename(root_pattern, ext)
+        exist_out_names = [sppasBaseAnnotation._get_filename(root_pattern, [e]) for e in ext]
+        exist_out_names = [name for name in exist_out_names if name is not None]
 
-        # it's existing... but not in the expected format: convert!
-        if exist_out_name is not None:
+        unreadable = list()
+        if len(exist_out_names) > 0:
             out_name = self.fix_out_file_ext(root_pattern)
-            if exist_out_name.lower() == out_name.lower():
-                return list()
-
-            else:
+            for exist_out_name in exist_out_names:
                 try:
                     parser = sppasTrsRW(exist_out_name)
                     t = parser.read()
+                    if exist_out_name.lower() == out_name.lower():
+                        return list()
+
+                    # it's existing... but not in the expected format: convert!
                     parser.set_filename(out_name)
                     parser.write(t)
                     self.logfile.print_message(_info(1302).format(out_name), indent=2, status=annots.warning)
                     return [out_name]
-                except:
-                    pass
+                except Exception:
+                    # Another existing file can be readable.
+                    unreadable.append(exist_out_name)
+
+        # None of the existing files can be used: the annotation is performed.
+        for name in unreadable:
+            self.logfile.print_message(_info(1314).format(name), indent=2, status=annots.warning)
 
         try:
             # Execute annotation

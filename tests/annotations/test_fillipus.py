@@ -42,9 +42,23 @@
 import unittest
 import os
 import shutil
+from unittest import mock
 
+import audioopy.aio
+from audioopy.audioframes import AudioFrames
+from audioopy.channel import Channel
+
+from sppas.core.config import annots
 from sppas.core.config import sg
+from sppas.core.coreutils import info
+from sppas.src.anndata import sppasLabel
+from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTrsRW
+from sppas.src.annotations.annotationsexc import NoTierInputError
+from sppas.src.annotations.FillIPUs import FillIPUs
 from sppas.src.annotations.FillIPUs import sppasFillIPUs
 from sppas.src.utils.fileutils import sppasFileUtils
 
@@ -109,3 +123,173 @@ class TestFillIPUs(unittest.TestCase):
         self.assertEqual([self.expected], ann.run_for_batch_processing([self.audio, self.text]))
         self.assertTrue(os.path.exists(other))
         self.assertIsNotNone(sppasTrsRW(self.expected).read().find("Checked"))
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_existing_unreadable(self):
+        """The annotation is performed, and the user is informed."""
+        base_name = os.path.splitext(self.expected)[0]
+        for ext in (".xra", ".TextGrid"):
+            for content in ("", "This is not an annotated file"):
+                with self.subTest(ext=ext, content=content):
+                    existing = base_name + ext
+                    with open(existing, "w", encoding=sg.__encoding__) as fp:
+                        fp.write(content)
+
+                    ann = sppasFillIPUs()
+                    with mock.patch.object(ann.logfile, "print_message") as print_message:
+                        self.assertEqual([self.expected], ann.run_for_batch_processing([self.audio, self.text]))
+                    self.assertGreater(len(sppasTrsRW(self.expected).read()), 0)
+                    print_message.assert_any_call(info(1314, "annotations").format(existing),
+                                                  indent=2, status=annots.warning)
+
+                    # The unreadable file of another format is not changed
+                    if existing != self.expected:
+                        with open(existing, "r", encoding=sg.__encoding__) as fp:
+                            self.assertEqual(content, fp.read())
+                        os.remove(existing)
+                    os.remove(self.expected)
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_existing_readable_and_unreadable(self):
+        """A readable file is never overridden, even if another one is unreadable."""
+        base_name = os.path.splitext(self.expected)[0]
+        for readable, unreadable in ((".xra", ".TextGrid"), (".TextGrid", ".xra")):
+            with self.subTest(readable=readable):
+                ann = sppasFillIPUs()
+                ann.set_out_extension(readable, "ANNOT")
+                checked = base_name + readable
+                self.assertEqual([checked], ann.run_for_batch_processing([self.audio, self.text]))
+                trs = sppasTrsRW(checked).read()
+                trs[0].set_name("Checked")
+                sppasTrsRW(checked).write(trs)
+                with open(base_name + unreadable, "w", encoding=sg.__encoding__) as fp:
+                    fp.write("This is not an annotated file")
+
+                self.assertEqual([], ann.run_for_batch_processing([self.audio, self.text]))
+                self.assertIsNotNone(sppasTrsRW(checked).read().find("Checked"))
+                os.remove(checked)
+                os.remove(base_name + unreadable)
+
+    # -----------------------------------------------------------------------
+
+    def test_run_not_matching(self):
+        """There is no result if the IPUs can't match the transcription."""
+        # Two sounding segments of 1 second, separated by a silence of 1 second
+        audio = audioopy.aio.open(self.audio)
+        channel = audio.get_channel(audio.extract_channel(0))
+        audio.close()
+        speech = channel.extract_fragment(2 * channel.get_framerate(), 3 * channel.get_framerate())
+        speech = speech.get_frames(speech.get_nframes())
+        silence = b"\x00" * len(speech)
+        channel = Channel(channel.get_framerate(), channel.get_sampwidth(), silence.join([b"", speech, speech, b""]))
+
+        ann = sppasFillIPUs()
+        for content in ("#", "a", "a a a"):
+            tier = sppasTier("RawTranscription")
+            for i, unit in enumerate(content.split()):
+                tier.create_annotation(sppasLocation(sppasPoint(i + 1)), sppasLabel(sppasTag(unit)))
+            with self.subTest(content=content):
+                self.assertIsNone(ann.convert(channel, tier))
+
+        # Nothing is written
+        with open(self.text, "w", encoding=sg.__encoding__) as fp:
+            fp.write("#\n")
+        self.assertEqual([], ann.run([self.audio, self.text], self.expected))
+        self.assertFalse(os.path.exists(self.expected))
+
+    # -----------------------------------------------------------------------
+
+    def test_run_empty_transcription(self):
+        """The error is the one of a missing transcription."""
+        with open(self.text, "w", encoding=sg.__encoding__) as fp:
+            fp.write("")
+        with self.assertRaises(NoTierInputError):
+            sppasFillIPUs().run([self.audio, self.text])
+
+# ---------------------------------------------------------------------------
+
+
+class TestFillIPUsSearch(unittest.TestCase):
+    """Test of the search for the parameters matching the units.
+
+    """
+
+    # The searches of these tests need less than 200 iterations
+    MAX_SEARCHES = 1000
+
+    def setUp(self):
+        audio = audioopy.aio.open(os.path.join(DATA, "oriana1.wav"))
+        self.channel = audio.get_channel(audio.extract_channel(0))
+        audio.close()
+
+    # -----------------------------------------------------------------------
+
+    def get_low_channel(self):
+        """Return the same channel but with a volume 20 times lower."""
+        frames = AudioFrames(self.channel.get_frames(self.channel.get_nframes()), self.channel.get_sampwidth(), 1)
+        return Channel(self.channel.get_framerate(), self.channel.get_sampwidth(), frames.mul(0.05))
+
+    # -----------------------------------------------------------------------
+
+    def search(self, channel, units):
+        """Return the number of tracks, or fail if the search is endless."""
+        filler = FillIPUs(channel, units)
+        with mock.patch.object(filler, "get_tracks", wraps=filler.get_tracks,
+                               side_effect=self.limited_side_effect()):
+            return filler.fix_threshold_durations()
+
+    # -----------------------------------------------------------------------
+
+    def limited_side_effect(self):
+        """Return a function which fails if it is called too many times."""
+        searches = list()
+
+        def count_searches(*args, **kwargs):
+            searches.append(1)
+            if len(searches) > TestFillIPUsSearch.MAX_SEARCHES:
+                self.fail("The search is endless.")
+            return mock.DEFAULT
+
+        return count_searches
+
+    # -----------------------------------------------------------------------
+
+    def test_search_boundaries(self):
+        """The first result is accepted if its silences are the expected ones."""
+        # The units are matching the audio: the automatic threshold is kept
+        filler = FillIPUs(self.channel, ["#", "a", "#", "b", "#", "c", "#"])
+        threshold = filler.fix_threshold_vol()
+        self.assertEqual(3, filler.fix_threshold_durations())
+        self.assertEqual(threshold, filler.get_vol_threshold())
+
+        # The audio ends during the last IPU: the final silence is searched
+        tracks = filler.get_tracks()
+        end = (tracks[-1][0] + tracks[-1][1]) // 2
+        channel = self.channel.extract_fragment(0, end)
+        filler = FillIPUs(channel, ["#", "a", "#", "b", "#", "c", "#"])
+        threshold = filler.fix_threshold_vol()
+        self.assertEqual(3, filler.fix_threshold_durations())
+        self.assertNotEqual(threshold, filler.get_vol_threshold())
+
+        # The same audio, but the final silence is not expected
+        filler = FillIPUs(channel, ["#", "a", "#", "b", "#", "c"])
+        self.assertEqual(3, filler.fix_threshold_durations())
+        self.assertEqual(threshold, filler.get_vol_threshold())
+
+    # -----------------------------------------------------------------------
+
+    def test_search_low_volume(self):
+        """The search ends if the volume is very low."""
+        channel = self.get_low_channel()
+        for nb_units in (3, 5, 8):
+            self.assertEqual(nb_units, self.search(channel, ["a"] * nb_units))
+        # There are not so many IPUs in this audio
+        self.assertLess(self.search(channel, ["a"] * 30), 30)
+
+    # -----------------------------------------------------------------------
+
+    def test_search_nothing_to_fill(self):
+        """The search ends if there are only silences in the transcription."""
+        self.assertGreater(self.search(self.channel, ["#"]), 0)
