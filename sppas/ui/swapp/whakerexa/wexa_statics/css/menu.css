@@ -261,7 +261,8 @@ This banner notice must not be removed.
 
     /* Expand when hovered, focused, or pinned (.expanded).
        When a submenu (aside.appmenu) is open the nav collapses back — the aside
-       takes over visually and closes via the body click handler. */
+       takes over visually and closes via the body click handler. Only a pinned
+       nav of a wide screen does not: see "Pinned, with an open submenu". */
     nav.nav-wexa.side.collapsible:hover:not(:has(aside.appmenu.open)),
     nav.nav-wexa.side.collapsible:has(:is([role="menuitem"], .menuitem):focus-visible):not(:has(aside.appmenu.open)),
     nav.nav-wexa.side.collapsible.expanded:not(:has(aside.appmenu.open)) {
@@ -466,6 +467,26 @@ This banner notice must not be removed.
         display: none;
     }
 
+    /* Pinned, with an open submenu: on a wide screen, the submenu is beside the
+       nav, which keeps its width and its labels. */
+    @media all and (min-width: 1024px) {
+        nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]:has(aside.appmenu.open) {
+            width: var(--nav-expanded-width);
+        }
+
+        nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]:has(aside.appmenu.open) > :is([role="menuitem"], .menuitem),
+        nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]:has(aside.appmenu.open) > section > :is([role="menuitem"], .menuitem) {
+            min-width: var(--nav-item-width-v-expanded);
+            width:     var(--nav-item-width-v-expanded);
+            max-width: var(--nav-item-width-v-expanded);
+        }
+
+        nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]:has(aside.appmenu.open) > :is([role="menuitem"], .menuitem) span,
+        nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]:has(aside.appmenu.open) > section > :is([role="menuitem"], .menuitem) span {
+            display: inline;
+        }
+    }
+
     /* Smooth transition for menu items and container */
     nav.nav-wexa.side.collapsible,
     nav.nav-wexa.side.collapsible :is([role="menuitem"], .menuitem) {
@@ -636,8 +657,13 @@ This banner notice must not be removed.
             padding-left: 0;
         }
 
+        /* There is no room for the menu and a submenu side by side: the submenu
+           covers the menu, pinned or not. It starts under the mobile button. */
         body:has(nav.nav-wexa.side) aside.appmenu.open[data-submenu-position="left"] {
             left: 0;
+        }
+        body:has(nav.nav-wexa.side) aside.appmenu.open[data-submenu-position="left"] nav {
+            padding-top: calc(2.4 * var(--font-size) + var(--menu-button-size));
         }
     }
 
@@ -812,16 +838,19 @@ This banner notice must not be removed.
         left: 0;
     }
 
-    body:has(nav.nav-wexa.side) aside.appmenu.open[data-submenu-position="left"] {
-        left: var(--nav-min-width);
-        padding-left: 0;
-        margin: 0; /* avoid cumulative spacing */
-    }
+    /* On a wide screen, the submenu is beside the menu. */
+    @media all and (min-width: 1024px) {
+        body:has(nav.nav-wexa.side) aside.appmenu.open[data-submenu-position="left"] {
+            left: var(--nav-min-width);
+            padding-left: 0;
+            margin: 0; /* avoid cumulative spacing */
+        }
 
-    body:has(nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]) aside.appmenu.open[data-submenu-position="left"] {
-        left: var(--nav-expanded-width);
-        padding-left: 0;
-        margin: 0; /* avoid cumulative spacing */
+        body:has(nav.nav-wexa.side.collapsible.expanded[aria-pinned="true"]) aside.appmenu.open[data-submenu-position="left"] {
+            left: var(--nav-expanded-width);
+            padding-left: 0;
+            margin: 0; /* avoid cumulative spacing */
+        }
     }
 
     aside.appmenu.open[data-submenu-position="right"] {

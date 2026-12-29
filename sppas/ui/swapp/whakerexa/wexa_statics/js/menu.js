@@ -298,6 +298,8 @@ export class MenuManager {
     // A dictionary of registered submenus: each key is the submenu
     // identifier, and the value is its associated toggle button element.
     #submenus = new Map();
+    // The checkbox which says if the mobile menu is open, or null if the page has none.
+    #mobileCheckbox = null;
 
     // --------------------------------------------------------------------
     // Public members
@@ -412,9 +414,12 @@ export class MenuManager {
             this.#updateMobileState(checkbox, button);
         });
 
-        // Bind button activation.
+        this.#mobileCheckbox = checkbox;
+
+        // Bind button activation. A pinned menu is open too, and the checkbox
+        // does not know it: the click closes the menu which is seen.
         button.addEventListener('click', () => {
-            checkbox.checked = !checkbox.checked;
+            checkbox.checked = this.#navElement.classList.contains('expanded') === false;
             this.#updateMobileState(checkbox, button);
         });
 
@@ -457,10 +462,12 @@ export class MenuManager {
             event.preventDefault();
             event.stopPropagation();
 
-            // Collapse main menu if not pinned.
+            // Collapse main menu if neither pinned nor opened by the mobile button:
+            // on a narrow screen, a collapsed menu is hidden and hides its submenus.
             const pin = document.getElementById('pin-menu');
             const isPinned = pin !== null && pin.getAttribute('aria-pressed') === 'true';
-            if (isPinned === false) {
+            const isMobileOpen = this.#mobileCheckbox !== null && this.#mobileCheckbox.checked === true;
+            if (isPinned === false && isMobileOpen === false) {
                 this.#navElement.classList.remove('expanded');
                 this.#navElement.setAttribute('aria-expanded', 'false');
             }
