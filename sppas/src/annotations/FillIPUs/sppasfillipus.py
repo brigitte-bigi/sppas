@@ -47,6 +47,7 @@ import audioopy.aio
 
 from sppas.core.config import symbols
 from sppas.core.coreutils import info
+from sppas.core.coreutils import sppasTrash
 from sppas.core.config import annots
 from sppas.core.coreutils import u
 from sppas.src.anndata.aio.aioutils import serialize_labels
@@ -352,6 +353,8 @@ class sppasFillIPUs(sppasBaseAnnotation):
         # Save in a file
         if output is not None:
             output_file = self.fix_out_file_ext(output)
+            # An existing file is not deleted: it is put into the trash.
+            sppasTrash().put_file_into(output_file)
             parser = sppasTrsRW(output_file)
             parser.write(trs_output)
             return [output_file]
@@ -387,7 +390,12 @@ class sppasFillIPUs(sppasBaseAnnotation):
         unreadable = list()
         if len(exist_out_names) > 0:
             out_name = self.fix_out_file_ext(root_pattern)
-            for exist_out_name in exist_out_names:
+
+            # The output file is the first one to be read: if it is readable, it is never replaced.
+            same_names = [name for name in exist_out_names if name.lower() == out_name.lower()]
+            other_names = [name for name in exist_out_names if name.lower() != out_name.lower()]
+
+            for exist_out_name in same_names + other_names:
                 try:
                     parser = sppasTrsRW(exist_out_name)
                     t = parser.read()
@@ -395,6 +403,8 @@ class sppasFillIPUs(sppasBaseAnnotation):
                         return list()
 
                     # it's existing... but not in the expected format: we convert!
+                    # An unreadable output file is put into the trash.
+                    sppasTrash().put_file_into(out_name)
                     parser.set_filename(out_name)
                     parser.write(t)
                     self.logfile.print_message(_info(1302).format(out_name), indent=2, status=annots.info)

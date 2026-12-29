@@ -47,6 +47,7 @@ from unittest import mock
 from sppas.core.config import annots
 from sppas.core.config import sg
 from sppas.core.coreutils import info
+from sppas.core.coreutils import sppasTrash
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.annotations.SearchIPUs import sppasSearchIPUs
 from sppas.src.utils.fileutils import sppasFileUtils
@@ -66,6 +67,13 @@ class TestSearchIPUs(unittest.TestCase):
 
     def setUp(self):
         os.mkdir(TEMP)
+        # The files are not put into the trash of the user
+        trash = os.path.join(TEMP, "trash")
+        os.mkdir(trash)
+        patcher = mock.patch("sppas.core.coreutils.trash.paths", mock.Mock(trash=trash))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
         self.audio = os.path.join(TEMP, "oriana1.wav")
         shutil.copy(os.path.join(DATA, "oriana1.wav"), self.audio)
         self.expected = os.path.join(TEMP, "oriana1-ipus.xra")
@@ -157,3 +165,44 @@ class TestSearchIPUs(unittest.TestCase):
                 self.assertIsNotNone(sppasTrsRW(checked).read().find("Checked"))
                 os.remove(checked)
                 os.remove(base_name + unreadable)
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_two_readable(self):
+        """The output file is not replaced by the conversion of another one."""
+        base_name = os.path.splitext(self.expected)[0]
+        ann = sppasSearchIPUs()
+        ann.set_out_extension(".TextGrid", "ANNOT")
+        checked = base_name + ".TextGrid"
+        ann.run_for_batch_processing([self.audio])
+        trs = sppasTrsRW(checked).read()
+        sppasTrsRW(self.expected).write(trs)
+        trs[0].set_name("Checked")
+        sppasTrsRW(checked).write(trs)
+
+        self.assertEqual([], ann.run_for_batch_processing([self.audio]))
+        self.assertIsNotNone(sppasTrsRW(checked).read().find("Checked"))
+        self.assertTrue(sppasTrash().is_empty())
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_trash(self):
+        """A replaced file is put into the trash."""
+        ann = sppasSearchIPUs()
+        content = "This is not an annotated file"
+
+        # The unreadable file is replaced by the result of the annotation
+        with open(self.expected, "w", encoding=sg.__encoding__) as fp:
+            fp.write(content)
+        self.assertEqual([self.expected], ann.run_for_batch_processing([self.audio]))
+        trash = sppasTrash().get_content()
+        self.assertEqual([os.path.basename(self.expected)], [item["name"] for item in trash])
+        self.assertEqual([len(content)], [item["size"] for item in trash])
+
+        # The unreadable file is replaced by the conversion of a readable one
+        trs = sppasTrsRW(self.expected).read()
+        sppasTrsRW(os.path.splitext(self.expected)[0] + ".TextGrid").write(trs)
+        with open(self.expected, "w", encoding=sg.__encoding__) as fp:
+            fp.write(content)
+        self.assertEqual([self.expected], ann.run_for_batch_processing([self.audio]))
+        self.assertEqual([len(content)] * 2, [item["size"] for item in sppasTrash().get_content()])

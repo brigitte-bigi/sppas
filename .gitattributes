@@ -26,3 +26,4 @@
 *.dat -text
 *.caffemodel -text
 *.pb -text
+*.mo -text
