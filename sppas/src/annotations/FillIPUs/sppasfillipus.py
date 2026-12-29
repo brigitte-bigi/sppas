@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -378,8 +378,8 @@ class sppasFillIPUs(sppasBaseAnnotation):
         # Is there already an existing IPU-seg (in any format)!
         ext = []
         for e in sppasTrsRW.annot_extensions():
-            if e not in ('.txt', ):
-                ext.append(e)
+            if e != "txt":
+                ext.append("." + e)
         exists_out_name = sppasBaseAnnotation._get_filename(root_pattern, ext)
 
         # it's existing... but not in the expected format: we convert!
