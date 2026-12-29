@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -101,14 +101,14 @@ class BaseAlignersReader(object):
         """
         units = list()
         i = 0
-        while "=== begin forced alignment ===" not in lines[i]:
+        while i < len(lines) and "=== begin forced alignment ===" not in lines[i]:
             i += 1
-            if i > len(lines):
-                raise IOError('Time units not found')
+        if i == len(lines):
+            raise IOError('Time units not found')
 
         while "=== end forced alignment ===" not in lines[i]:
             i += 1
-            if i > len(lines):
+            if i == len(lines):
                 raise IOError('Time units not found in alignment result')
             if lines[i].startswith('['):
                 # New phonemes
@@ -120,7 +120,12 @@ class BaseAlignersReader(object):
                 # tab 1: last frame
                 # tab 2: score of the segmentation (log proba)
                 # tab 3: triphone used
-                units.append((int(tab[0]), int(tab[1])))
+                # The frames are decimal values only if the phonemes are
+                # shorter than a frame. Julius never does it.
+                if "." in tab[0]:
+                    units.append((float(tab[0]), float(tab[1])))
+                else:
+                    units.append((int(tab[0]), int(tab[1])))
         return units
 
     # -----------------------------------------------------------------------
@@ -135,10 +140,10 @@ class BaseAlignersReader(object):
         """
         phonemes = list()
         i = 0
-        while lines[i].startswith('phseq1') is False:
+        while i < len(lines) and lines[i].startswith('phseq1') is False:
             i += 1
-            if i == len(lines):
-                raise IOError('Phonemes sequence not found.')
+        if i == len(lines):
+            raise IOError('Phonemes sequence not found.')
         line = lines[i]
         line = line[7:].strip()
         if len(line) == 0:
@@ -160,10 +165,10 @@ class BaseAlignersReader(object):
 
         """
         i = 0
-        while lines[i].startswith('sentence1') is False:
+        while i < len(lines) and lines[i].startswith('sentence1') is False:
             i += 1
-            if i == len(lines):
-                raise IOError('Words not found in alignment result')
+        if i == len(lines):
+            raise IOError('Words not found in alignment result')
         line = lines[i]
         line = line[10:]
         line = line.strip()
@@ -180,10 +185,10 @@ class BaseAlignersReader(object):
 
         """
         i = 0
-        while lines[i].startswith('cmscore1') is False:
+        while i < len(lines) and lines[i].startswith('cmscore1') is False:
             i += 1
-            if i == len(lines):
-                raise IOError('Scores not found in alignment result')
+        if i == len(lines):
+            raise IOError('Scores not found in alignment result')
         line = lines[i]
         line = line[9:]
         line = line.strip()
@@ -275,6 +280,9 @@ class BaseAlignersReader(object):
         i = 0
         for wd, phn_seq, sc in zip(words, phonemes, scores):
 
+            if i == len(units):
+                raise IOError('Phonemes/Units are not matching '
+                              'in alignment result')
             start_wd = units[i][0]
             for phn in phn_seq:
                 if i == len(units):
@@ -346,12 +354,33 @@ class palign(BaseAlignersReader):
                           "of file {:s}".format(filename))
 
         units = b.get_units_julius(lines)
+        shift = palign.__is_shiftable(units)
         units = b.units_to_time(units, 100)
-        units = b.shift_time_units(units, 0.01)
+        if shift is True:
+            units = b.shift_time_units(units, 0.01)
 
         data_phon, data_words = b.make_result(units, words, phonemes, None)
         d, data_pron = b.make_result(units, pron_words, phonemes, scores)
         return data_phon, data_words, data_pron
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __is_shiftable(units):
+        """Return False if a shift of one frame removes the last phoneme.
+
+        It happens if the last phoneme is not longer than one frame: its start
+        is shifted but its end is not.
+
+        :param units: (list of tuples) First and last frames of the phonemes
+        :return: (bool)
+
+        """
+        if len(units) == 0:
+            return False
+        first_frame, last_frame = units[-1]
+
+        return isinstance(first_frame, int) and last_frame > first_frame
 
     # -----------------------------------------------------------------------
 
@@ -407,8 +436,8 @@ class palign(BaseAlignersReader):
             fp.write(" id: from  to    n_score    unit\n")
             fp.write(" ----------------------------------------\n")
             for tv1, tv2, phon in alignments:
-                fp.write("[ {:d} ".format(tv1))
-                fp.write(" {:d}]".format(tv2))
+                fp.write("[ {} ".format(tv1))
+                fp.write(" {}]".format(tv2))
                 fp.write(" -30.000000 " + str(phon) + "\n")
             fp.write("=== end forced alignment ===\n")
 

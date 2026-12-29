@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,6 +42,8 @@
 import unittest
 import os
 import shutil
+import shlex
+from unittest import mock
 
 from sppas.core.config import sg
 from sppas.core.config import paths
@@ -66,6 +68,7 @@ from sppas.src.annotations.Align.tracksio import TracksWriter
 from sppas.src.annotations.Align.tracksio import TracksReader
 from sppas.src.annotations.Align.tracksio import TracksReaderWriter
 from sppas.src.annotations.Align.sppasalign import sppasAlign
+from sppas.src.annotations.Align.tracksgmt import TrackSegmenter
 
 from sppas.src.annotations.Align.aligners import sppasAligners
 from sppas.src.annotations.Align.aligners.basealigner import BaseAligner
@@ -92,6 +95,34 @@ class TestAlignersIO(unittest.TestCase):
         self.assertEqual('', b.extension)
         with self.assertRaises(NotImplementedError):
             b.read('toto')
+
+    def test_read_truncated_palign(self):
+        """An IOError is raised if the file is empty or if its end is missing."""
+        os.mkdir(TEMP)
+        try:
+            with open(os.path.join(DATA, "track_000002.palign"), "r", encoding=sg.__encoding__) as fp:
+                content = fp.read()
+            for end in ("phseq1", "cmscore1", "=== begin forced", "=== end forced"):
+                filename = os.path.join(TEMP, "truncated.palign")
+                with open(filename, "w", encoding=sg.__encoding__) as fp:
+                    fp.write(content[:content.index(end)])
+                with self.assertRaises(IOError):
+                    palign.read(filename)
+
+            filename = os.path.join(TEMP, "empty.palign")
+            with open(filename, "w", encoding=sg.__encoding__) as fp:
+                fp.write("")
+            with self.assertRaises(IOError):
+                palign.read(filename)
+            with self.assertRaises(IOError):
+                walign.read(filename)
+        finally:
+            shutil.rmtree(TEMP)
+
+    def test_make_result_missing_units(self):
+        """An IOError is raised if there are less units than phonemes."""
+        with self.assertRaises(IOError):
+            BaseAlignersReader.make_result([(0., 0.1)], ["a", "b"], [("a",), ("b",)], None)
 
     def test_getlines(self):
         b = BaseAlignersReader()
@@ -212,6 +243,20 @@ class TestAligners(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_extensions(self):
+        """Return the extensions of all aligners, or the ones of the given one."""
+        aligners = sppasAligners()
+        self.assertEqual(["palign", "walign"], aligners.extensions("julius"))
+        self.assertEqual("palign", aligners.default_extension("julius"))
+        self.assertEqual("mlf", aligners.default_extension("HVite"))
+        self.assertEqual(JuliusAligner, aligners.classes("Julius"))
+        for a in aligners.names():
+            self.assertEqual(aligners.extensions()[a], aligners.extensions(a))
+            self.assertEqual(aligners.default_extension()[a], aligners.default_extension(a))
+        self.assertEqual("palign", TrackSegmenter(aligner_name="julius").get_aligner_ext())
+
+    # -----------------------------------------------------------------------
+
     def test_instantiate(self):
         """Instantiate an aligner to the appropriate Aligner system."""
         aligners = sppasAligners()
@@ -263,7 +308,9 @@ class TestBaseAligner(unittest.TestCase):
 
         # tokens not matching phones
         self._aligner.set_tokens("w1www")
-        self.assertTrue(len(self._aligner.check_data()) > 20)  # error msg
+        msg = self._aligner.check_data()
+        self.assertIn("tokenization (1)", msg)
+        self.assertIn("phonetization (3)", msg)
         self.assertEqual("w_0 w_1 w_2", self._aligner._tokens)
 
 # ---------------------------------------------------------------------------
@@ -289,7 +336,7 @@ class TestBasicAlign(unittest.TestCase):
         self.assertEqual([(0, 1, "a")], self._aligner.run_basic(0.02))
 
         self._aligner.set_phones("a b c")
-        self.assertEqual([(0, 2, "")], self._aligner.run_basic(0.02))
+        self.assertEqual([(0., 0.6, "a"), (0.6, 1.3, "b"), (1.3, 2., "c")], self._aligner.run_basic(0.02))
 
         self._aligner.set_phones("a b")
         self.assertEqual([(0, 9, "a"), (10, 19, "b")],
@@ -303,6 +350,45 @@ class TestBasicAlign(unittest.TestCase):
         self.assertEqual([(0, 9, "a"), (10, 19, "b")],
                           self._aligner.run_basic(0.2))
 
+    def test_run_basic_shares_duration(self):
+        """The phonemes share the whole duration, up to 1 centi-second."""
+        for nb_phones, duration in ((40, 398), (10, 11), (10, 15), (10, 19), (3, 100), (7, 50)):
+            self._aligner.set_phones(" ".join(["a"] * nb_phones))
+            result = self._aligner.run_basic(duration / 100.)
+            self.assertEqual(nb_phones, len(result))
+            self.assertEqual(0, result[0][0])
+            self.assertEqual(duration - 1, result[-1][1])
+            durations = [end - start + 1 for start, end, phon in result]
+            self.assertLessEqual(max(durations) - min(durations), 1)
+            # The last one is never the shortest
+            self.assertEqual(max(durations), durations[-1])
+
+    def test_run_basic_too_many_phonemes(self):
+        """The minimum duration of a phoneme is 1 millisecond."""
+        for nb_phones, duration in ((100, 1.), (101, 1.), (1000, 1.), (10, 0.05), (11, 0.104), (1, 0.001)):
+            self._aligner.set_phones(" ".join(["a"] * nb_phones))
+            result = self._aligner.run_basic(duration)
+            self.assertEqual(nb_phones, len(result))
+            for i in range(1, nb_phones):
+                self.assertGreaterEqual(result[i][0] - result[i - 1][0], 0.0999)
+
+        # No time value can be assigned to the phonemes
+        self._aligner.set_phones(" ".join(["a"] * 1001))
+        self.assertEqual([(0, 100, "")], self._aligner.run_basic(1.))
+
+    def test_run_alignment_with_duration(self):
+        """The given duration can be either an int or a float."""
+        os.mkdir(TEMP)
+        try:
+            self._aligner.set_phones("a b")
+            self._aligner.set_tokens("w1 w2")
+            for duration in (2, 2.):
+                self._aligner.run_alignment(duration, os.path.join(TEMP, "basic"))
+                phones, words, prons = palign.read(os.path.join(TEMP, "basic.palign"))
+                self.assertEqual([(0., 1.01), (1.01, 1.99)], [(p[0], p[1]) for p in phones])
+        finally:
+            shutil.rmtree(TEMP)
+
     def test_run_basic_times(self):
         # No phoneme
         self._aligner.set_phones("")
@@ -313,6 +399,10 @@ class TestBasicAlign(unittest.TestCase):
         self.assertEqual([(0., 0.12, "a")], self._aligner.run_basic())
         self._aligner.set_phones("#")
         self.assertEqual([(0., 0.5, "#")], self._aligner.run_basic())
+
+        # A schwa is shorter than the other phonemes
+        self._aligner.set_phones("@")
+        self.assertEqual([(0., 0.05, "@")], self._aligner.run_basic())
 
         # A sequence of phonemes
         self._aligner.set_phones("a b|bb")
@@ -333,6 +423,23 @@ class TestJuliusAlign(unittest.TestCase):
         self._modeldir = os.path.join(MODELDIR, "models-fra")
         self._aligner = JuliusAligner(self._modeldir)
 
+    def test_some_missing_triphones(self):
+        """The error message gives the entries added in the acoustic model."""
+        os.mkdir(TEMP)
+        try:
+            with open(os.path.join(TEMP, "result.palign"), "w", encoding=sg.__encoding__) as fp:
+                fp.write("Error: voca_load_htkdict: a-b+c is unknown\n")
+                fp.write("Error: voca_load_htkdict: d-e+f is unknown\n")
+            self._aligner.set_phones("a b")
+            self._aligner.set_tokens("w1 w2")
+            with mock.patch.object(JuliusAligner, "run_julius"), \
+                    mock.patch.object(JuliusAligner, "add_tiedlist", return_value=["a-b+c"]):
+                with self.assertRaises(Exception) as context:
+                    self._aligner.run_alignment(os.path.join(TEMP, "audio.wav"), os.path.join(TEMP, "result"))
+            self.assertIn("added in the acoustic model: a-b+c.", str(context.exception))
+        finally:
+            shutil.rmtree(TEMP)
+
 # ---------------------------------------------------------------------------
 
 
@@ -341,6 +448,40 @@ class TestHviteAlign(unittest.TestCase):
     def setUp(self):
         self._modeldir = os.path.join(MODELDIR, "models-fra")
         self._aligner = HviteAligner(self._modeldir)
+        self._aligner.set_phones("a b")
+        self._aligner.set_tokens("w1 w2")
+        os.mkdir(TEMP)
+
+    def tearDown(self):
+        shutil.rmtree(TEMP)
+
+    def run_with_output(self, output, audio):
+        """Run the aligner with a simulated HVite and return its arguments."""
+        with mock.patch("sppas.src.annotations.Align.aligners.hvitealign.Popen") as popen:
+            popen.return_value.communicate.return_value = (output, None)
+            self._aligner.run_alignment(audio, os.path.join(TEMP, "result"))
+            return shlex.split(popen.call_args[0][0])
+
+    def test_command_failed(self):
+        """The message of HVite is in the raised error."""
+        with self.assertRaises(OSError) as context:
+            self.run_with_output(b"ERROR [+1234] Unknown phone", os.path.join(TEMP, "audio.wav"))
+        self.assertIn("ERROR [+1234] Unknown phone", str(context.exception))
+
+    def test_no_result(self):
+        """An IOError is raised if HVite only wrote the header."""
+        with open(os.path.join(TEMP, "result.mlf"), "w", encoding=sg.__encoding__) as fp:
+            fp.write("#!MLF!#\n")
+        with self.assertRaises(IOError):
+            self.run_with_output(b"No tokens survived", os.path.join(TEMP, "audio.wav"))
+
+    def test_audio_filename_with_whitespace(self):
+        """The name of the audio file is only one argument of the command."""
+        os.mkdir(os.path.join(TEMP, "a folder"))
+        audio = os.path.join(TEMP, "a folder", "audio.wav")
+        with open(os.path.join(TEMP, "result.mlf"), "w", encoding=sg.__encoding__) as fp:
+            fp.write("#!MLF!#\n.\n")
+        self.assertEqual(audio, self.run_with_output(b"", audio)[-1])
 
 # ---------------------------------------------------------------------------
 
@@ -543,6 +684,25 @@ class TestTracksWriter(unittest.TestCase):
         self.assertTrue("je suis" in lines)
         self.assertTrue("{j|S} {e|E}" in lines)
         self.assertTrue("j-e s-H-i" in lines)
+
+    # -----------------------------------------------------------------------
+
+    def test_write_text_tracks_rescued(self):
+        """The message gives the number of tokens which are not matching."""
+        location = sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.)))
+        tiers = list()
+        for content in ("a b", "w1 w2 w3", "r1 r2"):
+            tier = sppasTier("tier")
+            tier.create_annotation(location.copy(), sppasLabel(sppasTag(content)))
+            tiers.append(tier)
+        dir_tracks = os.path.join(TEMP, "test_write_text_tracks_3")
+        os.mkdir(dir_tracks)
+        msg = TracksWriter._write_text_tracks(tiers[0], tiers[1], tiers[2], dir_tracks)
+        self.assertIn("rescued at interval 1.", msg)
+        self.assertIn("phonetization is 2 in length", msg)
+        self.assertIn("tokenization is 3.", msg)
+        with open(TrackNamesGenerator.tokens_filename(dir_tracks, 1), "r", encoding=sg.__encoding__) as fp:
+            self.assertEqual("r1 r2", fp.read().strip())
 
     # -----------------------------------------------------------------------
 
@@ -829,6 +989,147 @@ class TestAlign(unittest.TestCase):
         # The aligner selected the "@-n-d" variant of "and" among the others
         self.assertEqual("@", aioutils.serialize_labels(tier_phn[21].get_labels()))
         self.assertEqual("@-n-d=0.812", aioutils.serialize_labels(tier_pron[7].get_labels()))
+
+    # -----------------------------------------------------------------------
+
+    def convert_intervals(self, intervals, audio):
+        """Return the tiers aligned with the basic aligner.
+
+        :param intervals: (list) Tuples (start, end, number of tokens)
+        :param audio: (str|None) Audio file name
+
+        """
+        phn_tier = sppasTier("Phones")
+        tok_tier = sppasTier("Tokens")
+        for start, end, nb_tokens in intervals:
+            location = sppasLocation(sppasInterval(sppasPoint(start), sppasPoint(end)))
+            phn_tier.create_annotation(location, [sppasLabel(sppasTag("D-@")) for i in range(nb_tokens)])
+            tok_tier.create_annotation(location.copy(), [sppasLabel(sppasTag("the")) for i in range(nb_tokens)])
+
+        a = sppasAlign()
+        a.load_resources(os.path.join(paths.resources, "models", "models-eng"))
+        a.set_aligner("basic")
+        return a.convert(phn_tier, tok_tier, None, audio, TEMP)
+
+    # -----------------------------------------------------------------------
+
+    def test_convert_last_interval_without_audio(self):
+        """Without audio, the last interval is aligned with its own duration."""
+        tier_phn, tier_tok, tier_pron = self.convert_intervals([(0., 1., 2), (1., 3., 2)], None)
+        self.assertEqual(8, len(tier_phn))
+        self.assertEqual(4, len(tier_tok))
+        self.assertEqual(4, len(tier_pron))
+        ends = [ann.get_highest_localization().get_midpoint() for ann in tier_tok]
+        for expected, end in zip((0.5, 1., 2., 3.), ends):
+            self.assertAlmostEqual(expected, end, delta=0.011)
+
+    # -----------------------------------------------------------------------
+
+    def test_convert_too_many_phonemes(self):
+        """Too many phonemes in an interval have no effect on the other ones."""
+        for audio in (None, os.path.join(DATA, "oriana1.wav")):
+            # 10 phonemes from 1 to 19 milliseconds: nothing is lost
+            for duration in (0.01, 0.05, 0.09, 0.1, 0.104, 0.11, 0.15, 0.19):
+                intervals = [(0., 1., 1), (1., 1. + duration, 5), (1. + duration, 2., 1)]
+                tier_phn, tier_tok, tier_pron = self.convert_intervals(intervals, audio)
+                self.assertEqual(2 + 10 + 2, len(tier_phn))
+                self.assertEqual(1 + 5 + 1, len(tier_tok))
+                self.assertEqual(1 + 5 + 1, len(tier_pron))
+                for i in range(1, len(tier_phn)):
+                    start = tier_phn[i].get_lowest_localization().get_midpoint()
+                    end = tier_phn[i].get_highest_localization().get_midpoint()
+                    previous_end = tier_phn[i - 1].get_highest_localization().get_midpoint()
+                    self.assertAlmostEqual(previous_end, start, places=4)
+                    self.assertGreaterEqual(end - start, 0.0009)
+
+    # -----------------------------------------------------------------------
+
+    def test_convert_radius(self):
+        """The points of the phonemes shorter than 5 milliseconds have no radius."""
+        for duration, radius in ((0.01, None), (0.049, None), (0.05, 0.005), (0.1, 0.005), (0.5, 0.005)):
+            intervals = [(1., 1. + duration, 5), (1. + duration, 2., 1)]
+            tier_phn, tier_tok, tier_pron = self.convert_intervals(intervals, None)
+            self.assertEqual(10 + 2, len(tier_phn))
+            self.assertEqual(radius, tier_phn[0].get_lowest_localization().get_radius())
+            self.assertEqual(radius, tier_phn[0].get_highest_localization().get_radius())
+            self.assertEqual(0.005, tier_phn[-1].get_lowest_localization().get_radius())
+
+    # -----------------------------------------------------------------------
+
+    def test_run_without_audio_then_with_audio(self):
+        """The chosen aligner is used again after a file without audio."""
+        phon = os.path.join(DATA, "oriana1-phon.xra")
+        a = sppasAlign()
+        a.load_resources(os.path.join(paths.resources, "models", "models-eng"))
+        a.set_aligner("julius")
+        self.assertEqual("basic", a.run([phon]).get_meta("aligner_name"))
+        trs = a.run([phon, os.path.join(DATA, "oriana1.wav")])
+        self.assertEqual("julius", trs.get_meta("aligner_name"))
+
+    # -----------------------------------------------------------------------
+
+    def test_convert_without_durations(self):
+        """Without audio nor durations, each phoneme has its own duration."""
+        # The 1st text is longer than 1 second, and the 2nd one is a silence
+        phn_tier = sppasTier("Phones")
+        tok_tier = sppasTier("Tokens")
+        texts = (["D-I"] * 5, ["the"] * 5), (["sil"], ["#"]), (["D-I"] * 2, ["the"] * 2)
+        for i, (phones, tokens) in enumerate(texts):
+            location = sppasLocation(sppasPoint(i + 1))
+            phn_tier.create_annotation(location, [sppasLabel(sppasTag(p)) for p in phones])
+            tok_tier.create_annotation(location.copy(), [sppasLabel(sppasTag(t)) for t in tokens])
+
+        a = sppasAlign()
+        a.load_resources(os.path.join(paths.resources, "models", "models-eng"))
+        tier_phn, tier_tok, tier_pron = a.convert(phn_tier, tok_tier, None, None, TEMP)
+
+        # Nothing is lost
+        self.assertEqual(10 + 1 + 4, len(tier_phn))
+        self.assertEqual(5 + 1 + 2, len(tier_tok))
+        self.assertEqual(5 + 1 + 2, len(tier_pron))
+
+        # A phoneme is 0.12 seconds and a silence is 0.5 seconds
+        self.assertEqual(1., tier_tok.get_first_point().get_midpoint())
+        ends = [ann.get_highest_localization().get_midpoint() for ann in tier_tok]
+        self.assertAlmostEqual(1. + 10 * 0.12, ends[4], delta=0.001)
+        self.assertAlmostEqual(ends[4] + 0.5, ends[5], delta=0.001)
+        self.assertAlmostEqual(ends[5] + 4 * 0.12, ends[7], delta=0.001)
+
+        # Each text starts when the previous one ends
+        starts = [ann.get_lowest_localization().get_midpoint() for ann in tier_tok]
+        for i in range(1, len(starts)):
+            self.assertAlmostEqual(ends[i - 1], starts[i], delta=0.001)
+
+    # -----------------------------------------------------------------------
+
+    def test_convert_julius_no_result(self):
+        """An interval is not lost silently if Julius finds no alignment."""
+        nb_tokens = 20
+        phn_labels = [sppasLabel(sppasTag("D-@")) for i in range(nb_tokens)]
+        tok_labels = [sppasLabel(sppasTag("the")) for i in range(nb_tokens)]
+        location = sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.)))
+        phn_tier = sppasTier("Phones")
+        phn_tier.create_annotation(location, phn_labels)
+        tok_tier = sppasTier("Tokens")
+        tok_tier.create_annotation(location.copy(), tok_labels)
+
+        a = sppasAlign()
+        a.load_resources(os.path.join(paths.resources, "models", "models-eng"))
+        a.set_aligner("julius")
+        audio = os.path.join(DATA, "oriana1.wav")
+
+        # The user is informed of the failure, and the interval is empty
+        a.set_basic(False)
+        with self.assertLogs(level="ERROR") as logs:
+            tier_phn, tier_tok, tier_pron = a.convert(phn_tier, tok_tier, None, audio, TEMP)
+        self.assertIn("Julius found no alignment", " ".join(logs.output))
+        self.assertEqual(0, len([ann for ann in tier_tok if len(ann.get_labels()) > 0]))
+
+        # The interval is rescued by the basic aligner
+        a.set_basic(True)
+        tier_phn, tier_tok, tier_pron = a.convert(phn_tier, tok_tier, None, audio, TEMP)
+        self.assertEqual(nb_tokens * 2, len(tier_phn))
+        self.assertEqual(nb_tokens, len(tier_tok))
 
     # -----------------------------------------------------------------------
 

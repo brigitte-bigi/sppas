@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -107,6 +107,19 @@ class TracksReaderWriter(object):
 
         """
         return ListOfTracks.read(dir_name)
+
+    # ------------------------------------------------------------------------
+
+    def update_units(self, dir_name):
+        """Replace the time units of the tracks by the ones of their alignment.
+
+        To be used if the durations of the tracks were unknown before their
+        alignment. Each track starts when the previous one ends.
+
+        :param dir_name: (str) Directory with the aligned tracks.
+
+        """
+        self.__reader.update_units(dir_name)
 
     # ------------------------------------------------------------------------
     # Alternatives of the tokens
@@ -469,6 +482,9 @@ class TracksReader(object):
 
     RADIUS = 0.005  # Half-size of a frame in the acoustic model
 
+    # Under this duration, in seconds, the points of an interval have no radius
+    MIN_DURATION_WITH_RADIUS = 0.005
+
     # ------------------------------------------------------------------------
 
     def __init__(self, radius=None):
@@ -522,10 +538,43 @@ class TracksReader(object):
 
     # ------------------------------------------------------------------------
 
+    @staticmethod
+    def update_units(dir_name):
+        """Replace the time units of the tracks by the ones of their alignment.
+
+        The first track starts at its current time value, and each other one
+        starts when the previous one ends.
+
+        :param dir_name: (str) Directory with the aligned tracks.
+
+        """
+        # An aligner gives the last frame of a phoneme, so the phoneme ends
+        # one frame later.
+        frame_duration = 2. * TracksReader.RADIUS
+
+        units = ListOfTracks.read(dir_name)
+        updated_units = list()
+        start = units[0][0]
+        for i in range(len(units)):
+            end = start
+            basename = TrackNamesGenerator.align_filename(dir_name, i + 1)
+            try:
+                phons, words, prons = AlignerIO.read_aligned(basename)
+                end = start + phons[-1][1] + frame_duration
+            except IOError:
+                logging.info("No duration for the track {:d}: it is not aligned.".format(i + 1))
+            updated_units.append((start, end))
+            start = end
+
+        ListOfTracks.write(dir_name, updated_units)
+
+    # ------------------------------------------------------------------------
+
     def _add_aligned_track_into_tier(self, tier, tdata, delta, unitend):
         """Append a list of (start, end, text, score) into the tier.
 
-        Shift start/end of a delta value and set the last end value.
+        Shift start/end of a delta value and set the last end value. The
+        points have no radius if the interval is too short.
 
         """
         try:
@@ -536,7 +585,10 @@ class TracksReader(object):
                 loc_e += delta
                 if i == (len(tdata)-1):
                     loc_e = unitend
-                location = sppasLocation(sppasInterval(sppasPoint(loc_s, self.__radius), sppasPoint(loc_e, self.__radius)))
+                radius = self.__radius
+                if round(loc_e - loc_s, 3) < TracksReader.MIN_DURATION_WITH_RADIUS:
+                    radius = None
+                location = sppasLocation(sppasInterval(sppasPoint(loc_s, radius), sppasPoint(loc_e, radius)))
 
                 # fix the label
                 # allow to work with alternative tags. The aligners are
@@ -707,12 +759,12 @@ class TracksWriter:
             tok_ann = tok_tier[i]
             tok_ann_labels = serialize_labels(tok_ann.get_labels())
             if len(phon_ann_labels.split()) != len(tok_ann_labels.split()):
+                msg = "Alignment of tokens rescued at interval {:d}.\n".format(i + 1)
+                msg += "The interval with phonetization is {:d} in length but the one " \
+                       "with tokenization is {:d}.\n"\
+                       "".format(len(phon_ann_labels.split()), len(tok_ann_labels.split()))
                 tok_ann = tok_rescue_tier[i]
                 tok_ann_labels = serialize_labels(tok_ann.get_labels())
-                msg = "Alignment of tokens rescued at interval {:d}.\n".format(i)
-                msg += "The interval with phonetization is {:d} in length but the one " \
-                       "with tokenization is {:d}."\
-                       "".format(len(phon_ann_labels.split()), len(tok_ann_labels.split()))
                 logging.warning(msg)
                 errmsg += msg
                 if len(phon_ann_labels.split()) != len(tok_ann_labels.split()):

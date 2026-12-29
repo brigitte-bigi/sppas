@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -167,8 +167,8 @@ class BaseAligner(object):
         if len(tokens) != len(phones):
             message = "Tokens alignment disabled: " \
                       "not the same number of tokens in tokenization ({:d}) " \
-                      "and phonetization ({:d}).".format(len(self._tokens),
-                                                         len(self._phones))
+                      "and phonetization ({:d}).".format(len(tokens),
+                                                         len(phones))
             # assign a "w_" to each phone
             self._tokens = " ".join(["w_" + str(i)
                                      for i in range(len(phones))])

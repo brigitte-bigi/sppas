@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -90,8 +90,8 @@ class sppasAligners(object):
 
         """
         if aligner_name is not None:
-            self.check(aligner_name)
-            return self._aligners[aligner_name]
+            a = self.check(aligner_name)
+            return self._aligners[a]
 
         return tuple(self._aligners.values())
 
@@ -105,8 +105,8 @@ class sppasAligners(object):
 
         """
         if aligner_name is not None:
-            sppasAligners.check(aligner_name)
-            return self._aligners[aligner_name].extensions()
+            a = self.check(aligner_name)
+            return self._aligners[a]().extensions()
 
         ext = dict()
         for a in self._aligners:
@@ -123,8 +123,8 @@ class sppasAligners(object):
 
         """
         if aligner_name is not None:
-            self.check()
-            return self._aligners[aligner_name].outext()
+            a = self.check(aligner_name)
+            return self._aligners[a]().outext()
 
         ext = dict()
         for a in self._aligners:

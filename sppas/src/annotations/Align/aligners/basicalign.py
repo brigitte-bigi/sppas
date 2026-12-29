@@ -86,8 +86,8 @@ class BasicAligner(BaseAligner):
         if input_wav is None:
             duration = None
 
-        elif isinstance(input_wav, float) is True:
-            duration = input_wav
+        elif isinstance(input_wav, (int, float)) is True:
+            duration = float(input_wav)
 
         else:
             try:
@@ -127,61 +127,62 @@ class BasicAligner(BaseAligner):
             select_phonetization.append(
                 token.replace(separators.phonemes, " "))
 
-        # Estimate the duration of a phoneme (in centi-seconds) from
-        # the given total duration
+        # Estimate the duration of a phoneme from the given total duration
         if duration is None:
             return self.__gen_time_alignment(
                 select_phonetization, tokenization, phones_list, output_align)
 
         else:
-            # Can only work if less than 100 phonemes in 1 second of time
-            # -----------------------------------------------------------
-            delta = 0.
-            if len(phones_list) > 0:
-                # estimate delta in centiseconds -- which is a Julius requirement.
-                delta = (duration / float(len(phones_list))) * 100.
-                if delta < 1.:
-                    logging.error(f"Delta time {delta} < 1.0 is too short for basic alignment."
-                                  f"It means there are too many phones (> 100) in the unit.")
+            # The time values are rounded to 1 millisecond, so it's the minimum
+            # duration of a phoneme.
+            duration_ms = int(round(duration * 1000.))
+            if duration_ms < len(phones_list):
+                logging.error(f"A duration of {duration_ms} ms is too short for the basic alignment "
+                              f"of {len(phones_list)} phonemes.")
 
             # Generate the time-aligned result.
-            if delta < 1. or len(select_phonetization) == 0:
-                return self.__gen_index_alignment([],
-                                                  [],
-                                                  [],
-                                                  int(duration*100.),
-                                                  output_align)
+            if duration_ms < len(phones_list) or len(select_phonetization) == 0:
+                return self.__gen_index_alignment([], [], [], duration, output_align)
 
             return self.__gen_index_alignment(select_phonetization,
                                               tokenization,
                                               phones_list,
-                                              int(delta),
+                                              duration,
                                               output_align)
 
     # ------------------------------------------------------------------------
     # private
     # ------------------------------------------------------------------------
 
-    def __gen_index_alignment(self, phonetization, tokenization, phoneslist, phonesdur, output_align=None):
+    def __gen_index_alignment(self, phonetization, tokenization, phoneslist, duration, output_align=None):
         """Write an alignment in an output file with indexes for the localization.
+
+        The indexes are in centi-seconds, which is a Julius requirement. If
+        there are too many phonemes, they are decimal values, like 2.5, to be
+        precise to the millisecond. The last phoneme is never the shortest.
 
         :param phonetization: (list) phonetization of each token
         :param tokenization: (list) each token
         :param phoneslist: (list) each phone
-        :param phonesdur: (int) the duration of each phone in centi-seconds
+        :param duration: (float) the total duration in seconds
         :param output_align: (str) the output file name
 
         """
-        timeval = 0
         alignments = []
+        nb_phones = len(phoneslist)
+        duration_cs = int(round(duration * 100.))
+        duration_ms = int(round(duration * 1000.))
         for i, phon in enumerate(phoneslist):
-            tv1 = timeval
-            tv2 = timeval + phonesdur - 1
+            if nb_phones <= duration_cs:
+                tv1 = (i * duration_cs) // nb_phones
+                tv2 = ((i + 1) * duration_cs) // nb_phones - 1
+            else:
+                tv1 = ((i * duration_ms) // nb_phones) / 10.
+                tv2 = (((i + 1) * duration_ms) // nb_phones) / 10.
             alignments.append((tv1, tv2, phon))
-            timeval = tv2 + 1
 
         if len(alignments) == 0:
-            alignments = [(0, int(phonesdur), "")]
+            alignments = [(0, duration_cs, "")]
 
         self.__write_alignments(phonetization, tokenization, alignments, output_align)
         return alignments
@@ -207,7 +208,12 @@ class BasicAligner(BaseAligner):
         if len(alignments) == 0:
             alignments = [(0., 0., "")]
 
-        self.__write_alignments(phonetization, tokenization, alignments, output_align)
+        # The times are written in frames of 10 ms, like Julius does.
+        frames = list()
+        for start, end, phon in alignments:
+            frames.append((int(round(start * 100.)), int(round(end * 100.)) - 1, phon))
+
+        self.__write_alignments(phonetization, tokenization, frames, output_align)
         return alignments
 
     # ------------------------------------------------------------------------
@@ -254,7 +260,11 @@ class BasicAligner(BaseAligner):
         :return: (float) duration IN SECONDS
 
         """
-        if pron in ("#", "@", "+", "sp", "sil", "dummy", "noise", "laugh"):
+        if pron in ("#", "+", "sp", "sil", "dummy", "noise", "laugh"):
             return 0.5
+
+        # By definition, a schwa is shorter than the other phonemes.
+        if pron == "@":
+            return 0.05
 
         return 0.12

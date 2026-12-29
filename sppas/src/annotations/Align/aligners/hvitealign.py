@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -171,7 +171,7 @@ class HviteAligner(BaseAligner):
         command += ' -y lab'
         command += ' "' + dict_name.replace('"', '\\"') + '" '
         command += ' "' + graph.replace('"', '\\"') + '" '
-        command += inputwav
+        command += '"' + inputwav.replace('"', '\\"') + '"'
 
         # Execute command
         p = Popen(command, shell=True, stdout=PIPE, stderr=STDOUT)
@@ -185,13 +185,13 @@ class HviteAligner(BaseAligner):
                 raise OSError("HVite is not properly installed. "
                               "See installation instructions for details.")
             if "ERROR [" in msg:
-                raise OSError("HVite command failed: {:s}".format(line[0]))
+                raise OSError("HVite command failed: {:s}".format(msg))
 
         # Check output file
         if os.path.isfile(outputalign) is False:
             raise Exception('HVite did not created an alignment file.')
 
-        return line[0]
+        return msg
 
     # -----------------------------------------------------------------------
 

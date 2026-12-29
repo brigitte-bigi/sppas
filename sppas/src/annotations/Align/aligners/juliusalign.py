@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -397,16 +397,14 @@ class JuliusAligner(BaseAligner):
                            "{:s}.\nSPPAS calls Julius alignment system for a 2nd time." \
                            "\n".format(",".join(added))
                 self.run_julius(input_wav, basename, output_align)
-                with open(output_align, 'r', encoding=sg.__encoding__, newline="") as f:
-                    lines = f.readlines()
-                    f.close()
+                lines = BaseAlignersReader.get_lines(output_align)
 
             elif len(added) > 0:
                     message += "The acoustic model was modified. " \
                               "The following entries were successfully added in the acoustic model: {:s}.\n" \
                               "However not all missing entries were added. " \
                               "Alignment can't be performed by 'Julius' aligner." \
-                              "\n".format(added)
+                              "\n".format(",".join(added))
             else:
                 message += "None of the entries were added in the acoustic model. " \
                           "Alignment can't be performed by 'Julius' aligner." \
@@ -421,4 +419,24 @@ class JuliusAligner(BaseAligner):
         if len(error_lines) > 0:
             raise Exception(message + error_lines)
 
+        # Julius does not report any error if its search failed.
+        if self.__has_result(lines) is False:
+            raise Exception(message + "Julius found no alignment of the transcription with the audio file.")
+
         return message
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __has_result(lines):
+        """Return True if the output of Julius contains an alignment.
+
+        :param lines: (list) Lines of the output file of Julius
+        :return: (bool) A sentence was found by Julius
+
+        """
+        for line in lines:
+            if line.startswith("sentence1") is True:
+                return True
+
+        return False

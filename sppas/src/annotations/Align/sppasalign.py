@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -249,10 +249,11 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def _segment_tracks(self, workdir):
+    def _segment_tracks(self, workdir, has_durations=True):
         """Call the Aligner to align each unit of a directory.
 
         :param workdir: (str) directory to get units and put alignments.
+        :param has_durations: (bool) The durations of the units are known.
 
         """
         # Search for the number of tracks
@@ -262,10 +263,11 @@ class sppasAlign(sppasBaseAnnotation):
 
         # Store the duration of each track --
         durations = list()
-        with open(os.path.join(workdir, "tracks.list"), "r") as fp:
-            for line in fp:
-                v1, v2 = line.split(" ")
-                durations.append(float(v2) - float(v1))
+        if has_durations is True:
+            with open(os.path.join(workdir, "tracks.list"), "r") as fp:
+                for line in fp:
+                    v1, v2 = line.split(" ")
+                    durations.append(float(v2) - float(v1))
 
         # Align each track
         track_number = 0
@@ -281,7 +283,7 @@ class sppasAlign(sppasBaseAnnotation):
             # Perform speech segmentation
             try:
                 if os.path.exists(audio) is False:
-                    if track_number < len(durations):
+                    if track_number <= len(durations):
                         msg = self._segmenter.segment(durations[track_number-1], phn, token, align)
                     else:
                         msg = self._segmenter.segment(None, phn, token, align)
@@ -326,8 +328,13 @@ class sppasAlign(sppasBaseAnnotation):
         :returns: tier_phn, tier_tok
 
         """
-        self._segmenter.set_aligner(self._options['aligner'])
-        self._options['aligner'] = self._segmenter.get_aligner_name()
+        # Without audio, only the basic aligner can be used. The option is not
+        # changed, because it's also the one of the next files to be aligned.
+        if input_audio is None:
+            self._segmenter.set_aligner("basic")
+        else:
+            self._segmenter.set_aligner(self._options['aligner'])
+            self._options['aligner'] = self._segmenter.get_aligner_name()
 
         # Verify if the directory exists
         if os.path.exists(workdir) is False:
@@ -345,8 +352,12 @@ class sppasAlign(sppasBaseAnnotation):
         if len(errmsg) > 0:
             self.logfile.print_message(errmsg, indent=2, status=annots.warning)
 
-        # Align each track
-        self._segment_tracks(workdir)
+        # Align each track. The duration of a point is unknown: it's the one
+        # of its phonemes.
+        has_durations = phon_tier.is_point() is False
+        self._segment_tracks(workdir, has_durations)
+        if has_durations is False:
+            self._tracksrw.update_units(workdir)
 
         # Merge track alignment results
         self.logfile.print_message(MSG_ACTION_MERGE_INTERVALS, indent=1)
@@ -452,8 +463,6 @@ class sppasAlign(sppasBaseAnnotation):
             logging.warning(msg)
             if self.logfile is not None:
                 self.logfile.print_message(msg, indent=1, status=annots.warning)
-            # Disable the alignment with audio but perform with basic.
-            self._options['aligner'] = "basic"
 
         # Prepare data
         workdir = sppasAlign.fix_workingdir(audio_filename)

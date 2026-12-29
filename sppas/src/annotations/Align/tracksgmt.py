@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -138,7 +138,7 @@ class TrackSegmenter(object):
 
     def get_aligner_ext(self):
         """Return the output file extension the aligner will use."""
-        return self._aligner.get_outext()
+        return self._aligner.outext()
 
     # -----------------------------------------------------------------------
 
@@ -166,9 +166,7 @@ class TrackSegmenter(object):
         an empty string if success.
 
         """
-        if audio is None:
-            audio = 100.
-        if isinstance(audio, (int, float)) is False and os.path.exists(audio) is False:
+        if isinstance(audio, str) is True and os.path.exists(audio) is False:
             raise IOError(f"Audio file {audio} does not exist.")
 
         # Get the phonetization and tokenization strings to time-align.
@@ -192,7 +190,7 @@ class TrackSegmenter(object):
 
         # If no audio available...
         # if os.path.exists(audio_filename) is False:
-        if isinstance(audio, (float, int)) is True:
+        if audio is None or isinstance(audio, (float, int)) is True:
             ret = self._basic_aligner.run_alignment(audio, align_name)
 
         else:
