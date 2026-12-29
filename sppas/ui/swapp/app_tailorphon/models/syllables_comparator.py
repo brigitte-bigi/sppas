@@ -66,7 +66,9 @@ class swappSyllablesComparator(sppasBaseComparator):
     def __init__(self):
         """Create a swappSyllablesComparator instance."""
         super(swappSyllablesComparator, self).__init__()
+
         _strings = sppasStringComparator()
+
         # Each function on a string becomes a function on a list of strings, under the same name.
         for _name in _strings.get_function_names():
             self._methods[_name] = partial(swappSyllablesComparator.__has_syllable, _strings.get(_name))
@@ -83,4 +85,8 @@ class swappSyllablesComparator(sppasBaseComparator):
         :return: (bool)
 
         """
-        return any(function(_syllable, value) for _syllable in syllables)
+        for _syllable in syllables:
+            if function(_syllable, value) is True:
+                return True
+
+        return False

@@ -41,10 +41,10 @@
 from __future__ import annotations
 import os
 
+from sppas.core.coreutils import sppasKeyError
+
 from ..tailorphon_exc import swappRefusal
 from ..tailorphon_msg import MSG_ERRORS
-from ..tailorphon_msg import MSG_IGNORED_EMPTY
-from ..tailorphon_msg import MSG_IGNORED_TWICE
 from ..tailorphon_msg import MSG_PROGRESS
 from ..tailorphon_msg import MSG_QUESTIONS
 
@@ -60,7 +60,6 @@ class swappMessageView:
 
         - why an action was refused, or why it failed;
         - the question which is asked before something is replaced;
-        - the pronunciations which were ignored when a token was added;
         - what a long process is doing.
 
     :example:
@@ -73,11 +72,18 @@ class swappMessageView:
         """Return why an action is refused, or why it failed.
 
         :param error: (swappRefusal) The reason, with the values it bears on
-        :raises: KeyError: The reason is unknown
+        :raises: sppasKeyError: The reason is unknown
         :return: (str)
 
         """
-        return MSG_ERRORS[error.get_reason()].format(*error.get_values())
+        _reason = error.get_reason()
+        if _reason not in MSG_ERRORS:
+            raise sppasKeyError("errors", _reason)
+
+        _message = MSG_ERRORS[_reason]
+        _values = error.get_values()
+
+        return _message.format(*_values)
 
     # -----------------------------------------------------------------------
 
@@ -85,29 +91,15 @@ class swappMessageView:
         """Return what is asked before something is replaced.
 
         :param question: (dict) The name of the question, and the file it bears on, empty if none
-        :raises: KeyError: The question is unknown
+        :raises: sppasKeyError: The question is unknown
         :return: (str)
 
         """
+        if question["name"] not in MSG_QUESTIONS:
+            raise sppasKeyError("questions", question["name"])
+
         # Only the name of the file is shown, without its path.
         return MSG_QUESTIONS[question["name"]].format(os.path.basename(question["filename"]))
-
-    # -----------------------------------------------------------------------
-
-    def write_ignored(self, pronunciations: list) -> str:
-        """Return which pronunciations of a new token were ignored.
-
-        :param pronunciations: (list of str) An empty string, or the one which was given more than once each
-        :return: (str) Empty if none was ignored
-
-        """
-        _texts = list()
-        for _pronunciation in pronunciations:
-            if len(_pronunciation) == 0:
-                _texts.append(MSG_IGNORED_EMPTY)
-            else:
-                _texts.append(MSG_IGNORED_TWICE.format(_pronunciation))
-        return " ".join(_texts)
 
     # -----------------------------------------------------------------------
 
@@ -116,8 +108,11 @@ class swappMessageView:
 
         :param doing: (str) What it does: the task of a search, "load", "syllabify" or "save_result"
         :param filename: (str) The file which is loaded, or the code of the language of a dictionary with no entry
-        :raises: KeyError: What it does is unknown
+        :raises: sppasKeyError: What it does is unknown
         :return: (str)
 
         """
+        if doing not in MSG_PROGRESS:
+            raise sppasKeyError("progress", doing)
+
         return MSG_PROGRESS[doing].format(os.path.basename(filename))

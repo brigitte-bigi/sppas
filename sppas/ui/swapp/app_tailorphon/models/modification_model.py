@@ -42,6 +42,7 @@ from __future__ import annotations
 
 from sppas.core.config import separators
 from sppas.core.coreutils import IndexRangeException
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
 from sppas.src.resources import sppasDictPron
 
@@ -69,8 +70,7 @@ class swappModificationModel:
     token had before. A token whose last pronunciation is removed is removed too.
 
     Each method returns the same dictionary, to say what was changed: the token as
-    it is in the dictionary, its new pronunciation if there is one, and the given
-    pronunciations which were ignored.
+    it is in the dictionary, and its new pronunciation if there is one.
 
     """
 
@@ -78,8 +78,12 @@ class swappModificationModel:
         """Create the domain Modification.
 
         :param folder: (swappFolderModel) The access to the folder of the session
+        :raises: sppasTypeError: The given folder is not a swappFolderModel
 
         """
+        if isinstance(folder, swappFolderModel) is False:
+            raise sppasTypeError(folder, "swappFolderModel")
+
         self.__folder = folder
 
     # -----------------------------------------------------------------------
@@ -87,27 +91,25 @@ class swappModificationModel:
     def add_token(self, token: str, pronunciations: list) -> dict:
         """Add a token, with one or more pronunciations.
 
-        A pronunciation which is empty, or which is given again, is ignored,
-        but one at least is not.
+        A pronunciation which is empty, or which is given again, is not added,
+        but one at least is.
 
         :param token: (str) The token to add
         :param pronunciations: (list of str) Its pronunciations
         :raises: swappRefusedAction: The dictionary already contains the token, or it cannot be written
-        :raises: IOError: The dictionary cannot be read or written
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary cannot be read or written
+        :return: (dict) The token, and its new pronunciation
 
         """
         # Everything the user gave is verified before the dictionary is read or changed.
         _spelling = swappModificationModel.__get_spelling(token)
         _sequences = list()
-        _ignored = list()
         for _pronunciation in pronunciations:
             _sequence = swappModificationModel.__get_sequence(_pronunciation)
             if len(_sequence) > 0 and _sequence not in _sequences:
                 _sequences.append(_sequence)
-            # It is empty, or it was already given: it is ignored, and the user is told about it once.
-            elif _sequence not in _ignored:
-                _ignored.append(_sequence)
+
         if len(_sequences) == 0:
             raise swappRefusedAction("empty_pronunciation")
 
@@ -117,9 +119,10 @@ class swappModificationModel:
 
         for _sequence in _sequences:
             _dictionary.add_pron(_spelling, _sequence)
+
         self.__folder.write_change(_dictionary)
 
-        return swappModificationModel.__get_change(_spelling, ignored=_ignored)
+        return swappModificationModel.__get_change(_spelling)
 
     # -----------------------------------------------------------------------
 
@@ -128,18 +131,23 @@ class swappModificationModel:
 
         :param token: (str) The token to remove
         :raises: swappRefusedAction: The dictionary does not contain the token, or it is empty
-        :raises: IOError: The dictionary or the history cannot be read or written
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary or the history cannot be read or written
+        :return: (dict) The token, and its new pronunciation
 
         """
         _dictionary = self.__read_with(token)
         _history = self.__folder.read_history()
+
         # The pronunciations are added to the history before they are removed from the dictionary.
-        _history.put(sppasDictPron.format_token(token), swappModificationModel.__get_variants(_dictionary, token))
+        _written = sppasDictPron.format_token(token)
+        _variants = swappModificationModel.__get_variants(_dictionary, token)
+        _history.put(_written, _variants)
+
         _dictionary.remove(token)
         self.__folder.write_removal(_dictionary, _history)
 
-        return swappModificationModel.__get_change(sppasDictPron.format_token(token))
+        return swappModificationModel.__get_change(_written)
 
     # -----------------------------------------------------------------------
 
@@ -161,8 +169,9 @@ class swappModificationModel:
         :param pronunciation: (str) The pronunciation to add
         :raises: swappRefusedAction: The dictionary does not contain the token, the token already has the
             pronunciation, or it cannot be written
-        :raises: IOError: The dictionary cannot be read or written
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary cannot be read or written
+        :return: (dict) The token, and its new pronunciation
 
         """
         _dictionary = self.__read_with(token)
@@ -182,12 +191,14 @@ class swappModificationModel:
         :param new: (str) The new pronunciation
         :raises: swappRefusedAction: The dictionary does not contain the token, the token does not have the
             pronunciation, or already has the new one
-        :raises: IOError: The dictionary cannot be read or written
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary cannot be read or written
+        :return: (dict) The token, and its new pronunciation
 
         """
         _dictionary = self.__read_with(token)
         swappModificationModel.__test_variant(_dictionary, token, pronunciation)
+
         _sequence = swappModificationModel.__get_new_sequence(_dictionary, token, new)
         _dictionary.replace_pron(token, pronunciation, _sequence)
         self.__folder.write_change(_dictionary)
@@ -206,20 +217,26 @@ class swappModificationModel:
         :param pronunciation: (str) One of its pronunciations
         :raises: swappRefusedAction: The dictionary does not contain the token, or the token does not have the
             pronunciation
-        :raises: IOError: The dictionary or the history cannot be read or written
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary or the history cannot be read or written
+        :return: (dict) The token, and its new pronunciation
 
         """
         _dictionary = self.__read_with(token)
         swappModificationModel.__test_variant(_dictionary, token, pronunciation)
+
         _history = self.__folder.read_history()
+
         # All the pronunciations are added to the history, and not only the removed one: the token is
         # restored as it was.
-        _history.put(sppasDictPron.format_token(token), swappModificationModel.__get_variants(_dictionary, token))
+        _written = sppasDictPron.format_token(token)
+        _variants = swappModificationModel.__get_variants(_dictionary, token)
+        _history.put(_written, _variants)
+
         _dictionary.remove_pron(token, pronunciation)
         self.__folder.write_removal(_dictionary, _history)
 
-        return swappModificationModel.__get_change(sppasDictPron.format_token(token))
+        return swappModificationModel.__get_change(_written)
 
     # -----------------------------------------------------------------------
 
@@ -241,23 +258,28 @@ class swappModificationModel:
 
         :param rank: (int) The rank of the token in the history; the one of the oldest is 1
         :raises: swappRefusedAction: No removed token is at this rank
-        :raises: IOError: The dictionary or the history cannot be read or written
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary or the history cannot be read or written
+        :return: (dict) The token, and its new pronunciation
 
         """
         _history = self.__folder.read_history()
+
         try:
             _token, _pronunciations = _history.take(rank)
         except IndexRangeException:
             raise swappRefusedAction("not_in_history")
 
         _dictionary = self.__folder.read_dictionary()
+
         # The token may have been added again since it was removed: its current pronunciations are
         # replaced.
         if _token in _dictionary:
             _dictionary.remove(_token)
+
         for _pronunciation in _pronunciations:
             _dictionary.add_pron(_token, _pronunciation)
+
         # The history changed too: the token is no longer in it.
         self.__folder.write_removal(_dictionary, _history)
 
@@ -268,16 +290,15 @@ class swappModificationModel:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_change(token: str, pronunciation: str = "", ignored: list = list()) -> dict:
+    def __get_change(token: str, pronunciation: str = "") -> dict:
         """Return what was changed in the dictionary, as the dictionary holds it.
 
         :param token: (str) The token which changed
         :param pronunciation: (str) The pronunciation which was added, or the new one, empty if none
-        :param ignored: (list of str) The pronunciations which were ignored: an empty string, or the one given again
-        :return: (dict) The token, its new pronunciation, and the ignored ones
+        :return: (dict) The token, and its new pronunciation
 
         """
-        return {"token": token, "pronunciation": pronunciation, "ignored": ignored}
+        return {"token": token, "pronunciation": pronunciation}
 
     # -----------------------------------------------------------------------
 
@@ -311,7 +332,12 @@ class swappModificationModel:
         :return: (list of str)
 
         """
-        return [_row[1] for _row in sppasDictPronStats(dictionary).get_pronunciations(token)]
+        _stats = sppasDictPronStats(dictionary)
+        _variants = list()
+        for _token, _pronunciation in _stats.get_pronunciations(token):
+            _variants.append(_pronunciation)
+
+        return _variants
 
     # -----------------------------------------------------------------------
 
@@ -327,6 +353,7 @@ class swappModificationModel:
         _spelling = sppasDictPron.format_token(token)
         if len(_spelling) == 0:
             raise swappRefusedAction("empty_token")
+
         # In the file of a dictionary, they end the token, or start the number of a variant.
         for _character in ("(", "[", "]"):
             if _character in _spelling:
@@ -354,7 +381,9 @@ class swappModificationModel:
 
         # The two ways to separate the phonemes are accepted, even mixed. The empty ones are removed by
         # the split.
-        return separators.phonemes.join(pronunciation.replace(separators.phonemes, " ").split())
+        _phonemes = pronunciation.replace(separators.phonemes, " ").split()
+
+        return separators.phonemes.join(_phonemes)
 
     # -----------------------------------------------------------------------
 
@@ -372,6 +401,7 @@ class swappModificationModel:
         _sequence = swappModificationModel.__get_sequence(pronunciation)
         if len(_sequence) == 0:
             raise swappRefusedAction("empty_pronunciation")
+
         if dictionary.is_pron_of(token, _sequence) is True:
             raise swappRefusedAction("known_pronunciation", sppasDictPron.format_token(token), _sequence)
 
@@ -392,5 +422,6 @@ class swappModificationModel:
         # The page sends an empty pronunciation when the user chose none.
         if len(pronunciation) == 0:
             raise swappRefusedAction("empty_pronunciation")
+
         if dictionary.is_pron_of(token, pronunciation) is False:
             raise swappRefusedAction("no_pronunciation", sppasDictPron.format_token(token), pronunciation)

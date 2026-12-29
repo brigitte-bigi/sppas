@@ -44,6 +44,9 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.ui.swapp.nodes import swappActionButton
 
+from ..models.action import swappAction
+from ..models.actions import tailorphon_actions
+from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_MENU
 from ..tailorphon_msg import MSG_MENU_ACTIONS
 
@@ -75,43 +78,59 @@ class swappMenuView(swappBasePartView):
         _menu = TagNode(self._parent, "tailorphon_form", "form",
                         attributes={"id": "tailorphon_form", "method": "post", "class": "wrap-panel",
                                     "aria-label": MSG_MENU, "novalidate": None})
+
         # An action which imports or exports is answered with the whole page.
-        self.__append_button(_menu, "import", "import", "event_bake",
+        self.__append_button(_menu, tailorphon_actions.import_dictionary, "import", "event_bake",
                              "tailorphon_files_panel tailorphon_import_panel")
-        self.__append_button(_menu, "open", "open", "event_name", "tailorphon_open_panel")
-        self.__append_button(_menu, "create", "add", "event_name", "tailorphon_create_panel")
-        self.__append_button(_menu, "save", "save", "event_name")
-        self.__append_button(_menu, "export", "export", "event_bake")
+        self.__append_button(_menu, tailorphon_actions.open, "open", "event_name", "tailorphon_open_panel")
+        self.__append_button(_menu, tailorphon_actions.create, "add", "event_name", "tailorphon_create_panel")
+        self.__append_button(_menu, tailorphon_actions.save, "save", "event_name")
+        self.__append_button(_menu, tailorphon_actions.export, "export", "event_bake")
+
         # The server keeps nothing between two requests: the page transmits the folder of the session, and
         # what it shows.
         _carried = self._record.serialize_page()
         for _name in _carried:
-            _menu.append_child(swappTailorphonTags.create_hidden(_menu.identifier, _name, _carried[_name]))
+            _hidden = swappTailorphonTags.create_hidden(_menu.identifier, _name, _carried[_name])
+            _menu.append_child(_hidden)
+
         return _menu
 
     # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 
-    def __append_button(self, menu: TagNode, task: str, icon: str, event: str, controls: str = "") -> None:
+    def __append_button(self, menu: TagNode, action: swappAction, icon: str, event: str,
+                        controls: str = "") -> None:
         """Append the button of an action.
 
         :param menu: (TagNode) The menu
-        :param task: (str) The task of the action
+        :param action: (swappAction) The action
         :param icon: (str) The name of the icon of Whakerexa
         :param event: (str) The event under which the task is sent
         :param controls: (str) The identifiers of the parts of the page the button shows, empty if none
 
         """
-        _button = swappActionButton(menu.identifier, None, MSG_MENU_ACTIONS[task],
-                                    {"type": "submit", "name": event, "value": task, "data-icon": icon})
+        _name = action.get_name()
+        _attributes = {"type": "submit", "name": event, "value": _name, "data-icon": icon}
+        _button = swappActionButton(menu.identifier, None, MSG_MENU_ACTIONS[_name], _attributes)
+
         # A screen reader needs to know which part of the page the button shows, and if it is visible.
         if len(controls) > 0:
+            _asked = self._extras[tailorphon_extras.asked]
+            _expanded = "false"
+
+            if action.does(_asked) is True:
+                _expanded = "true"
+
             _button.add_attribute("aria-controls", controls)
-            _button.add_attribute("aria-expanded", str(self._extras["asked"] == task).lower())
-        if task not in self._extras["relevant"]:
+            _button.add_attribute("aria-expanded", _expanded)
+
+        if _name not in self._extras[tailorphon_extras.relevant]:
             _button.add_attribute("disabled", None)
+
             # The page has a text which says why no dictionary can be opened.
-            if task == "open":
+            if action is tailorphon_actions.open:
                 _button.add_attribute("aria-describedby", "tailorphon_open_state")
+
         menu.append_child(_button)

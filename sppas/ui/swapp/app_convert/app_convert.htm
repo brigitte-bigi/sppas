@@ -696,7 +696,7 @@
 			pattern shared by every application of the swapp package. What each class holds, and why,
 			is the subject of the Modeling chapter; this section says where to look. The model, the
 			view and the controller stand at the same level, at the root of the application. The
-			package <code>model/</code> holds the modules the model delegates to, and the package
+			package <code>models/</code> holds the modules the model delegates to, and the package
 			<code>nodes/</code> holds the panels the view is made of.
 		</p>
 
@@ -710,11 +710,11 @@
 				the task a request carries and does it.</li>
 			<li><code>convert_model.py</code> -- <code>swappConvertModel</code>, which starts the
 				conversion in a thread of its own and reads its report.</li>
-			<li><code>model/convert_conversion.py</code> -- <code>swappModelConversion</code>, the only class
+			<li><code>models/convert_conversion.py</code> -- <code>swappModelConversion</code>, the only class
 				which reads and writes a file of the API, and <code>swappConversionReport</code>, which
 				keeps what happened to each of them.</li>
-			<li><code>model/convert_formats.py</code> -- what each format supports, read from the API.</li>
-			<li><code>model/convert_remediation.py</code> -- what is transformed in a content so that a
+			<li><code>models/convert_formats.py</code> -- what each format supports, read from the API.</li>
+			<li><code>models/convert_remediation.py</code> -- what is transformed in a content so that a
 				format can hold it.</li>
 			<li><code>convert_record.py</code> -- what a page transmits from one request to the next.</li>
 			<li><code>convert_view.py</code> -- the HTML tree, made of the panels of
@@ -722,7 +722,7 @@
 				chosen one does not support; <code>nodes/convert_compare.py</code>, the table of the
 				formats, in a dialog; <code>nodes/convert_options.py</code>, the general options and the
 				form of the conversion; <code>nodes/convert_results.py</code>, the results.</li>
-			<li><code>model/convert_provision.py</code> -- what the service of the files is asked for.</li>
+			<li><code>models/convert_provision.py</code> -- what the service of the files is asked for.</li>
 		</ul>
 
 	</section>
@@ -2514,7 +2514,7 @@
 		must keep is the one stated below, and these are its four lines.</p>
 
 		<p>The modules formats, remediation, conversion and provision stand in the package
-		<code>model/</code>. The panels of the presentation stand in the package <code>nodes/</code>.
+		<code>models/</code>. The panels of the presentation stand in the package <code>nodes/</code>.
 		The model, the view, the controller and the record stand at the root of the application.</p>
 
 		<table>

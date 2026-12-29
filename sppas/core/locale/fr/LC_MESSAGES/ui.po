@@ -1736,12 +1736,6 @@ msgstr "Effacer le dernier phonème"
 msgid "Clear the pronunciation"
 msgstr "Effacer la prononciation"
 
-msgid "An empty pronunciation was ignored."
-msgstr "Une prononciation vide a été ignorée."
-
-msgid "The pronunciation \"{:s}\" was given more than once: it was added only once."
-msgstr "La prononciation « {:s} » a été donnée plusieurs fois : elle n'est ajoutée qu'une fois."
-
 msgid "Choose the language of the dictionary, or give a new one."
 msgstr "Choisissez la langue du dictionnaire, ou donnez-en une nouvelle."
 

@@ -46,17 +46,13 @@ from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import sg
+from sppas.core.coreutils import sppasTypeError
 
 from sppas.ui.swapp.services.process import swappProcessManager
 from sppas.ui.swapp.services.process import swappProgressDialog
 from sppas.ui.swapp.swapp_base.swapp_view import swappBaseView
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from .tailorphon_exc import swappRefusal
-from .tailorphon_msg import MSG_INTRO
-from .tailorphon_msg import MSG_NO_DICTIONARY
-from .tailorphon_msg import MSG_TITLE
-from .tailorphon_record import swappTailorphonRecord
 from .views.action_bar_view import swappActionBarView
 from .views.criteria_view import swappCriteriaView
 from .views.dialog_view import swappDialogView
@@ -67,6 +63,14 @@ from .views.menu_view import swappMenuView
 from .views.message_view import swappMessageView
 from .views.nodes.tags import swappTailorphonTags
 from .views.result_view import swappResultView
+from .models.actions import tailorphon_actions
+from .tailorphon_exc import swappRefusal
+from .tailorphon_extras import tailorphon_extras
+from .tailorphon_msg import MSG_INTRO
+from .tailorphon_msg import MSG_NO_DICTIONARY
+from .tailorphon_msg import MSG_SAVE_RESULT
+from .tailorphon_msg import MSG_TITLE
+from .tailorphon_record import swappTailorphonRecord
 
 # ---------------------------------------------------------------------------
 
@@ -96,9 +100,9 @@ class swappTailorphonView(swappBaseView):
     places them. From the top to the bottom:
 
         - the dialogs of the errors, of the information and of a result;
-        - the menu, and the dialog of a question;
+        - the menu;
         - the section of the files, and the forms to load a dictionary;
-        - the form of the criteria, and the one of the current action;
+        - the section of the criteria;
         - the actions on the dictionary;
         - the table of the dictionary, or an introduction if none is open;
         - the footer of the dictionary, in the footer of the page.
@@ -114,12 +118,12 @@ class swappTailorphonView(swappBaseView):
         """Initialize and populate the Tailorphon view structure.
 
         :param tree: (HTMLTree) An existing HTML tree to populate
-        :raises: TypeError: tree is not an instance of HTMLTree
+        :raises: sppasTypeError: tree is not an instance of HTMLTree
 
         """
         if isinstance(tree, HTMLTree) is False:
-            raise TypeError("swappTailorphonView: tree must be an instance of HTMLTree. "
-                            "Got {} instead.".format(type(tree)))
+            raise sppasTypeError(tree, "HTMLTree")
+
         # The footer of the dictionary is created when the base view populates
         # the footer of the page, and the section of the files with the main content.
         self.__footer = None
@@ -154,6 +158,7 @@ class swappTailorphonView(swappBaseView):
     def _populate_body_footer(self, *args, **kwargs):
         """Override. Append the footer of the dictionary to the one of swapp."""
         super()._populate_body_footer(*args, **kwargs)
+
         _dictionary = swappDictionaryView(self._htree.body_footer.identifier, swappTailorphonRecord())
         self.__footer = _dictionary.create_footer()
         self._htree.body_footer.append_child(self.__footer)
@@ -163,7 +168,9 @@ class swappTailorphonView(swappBaseView):
     def populate_body_script(self):
         """Override. Populate the script body section."""
         self._htree.body_script.add_attribute("type", "module")
-        self._htree.body_script.set_value(BODY_SCRIPT.format(js=swapp_settings.js, section="tailorphon_files_panel"))
+
+        _script = BODY_SCRIPT.format(js=swapp_settings.js, section="tailorphon_files_panel")
+        self._htree.body_script.set_value(_script)
 
     # -----------------------------------------------------------------------
     # Update the tree -- for baking the page
@@ -177,44 +184,51 @@ class swappTailorphonView(swappBaseView):
         action to import a dictionary uses, then the actions to import a
         dictionary, to open one and to create one; each is hidden until the
         user asks for it with the menu. The section of the criteria follows,
-        hidden until the user asks for an action which is given some, then the
-        form of the action asked for, if it has one, and the
+        hidden until the user asks for an action which is given some, and the
         actions on the dictionary, hidden while there is none. Then stands the
         text that says what Tailorphon does, or the dictionary. The progress
         of a long process is over them. What was refused or failed is said
-        in the dialog of the errors, what the user has to know of an action
-        which is done, in the one of the information, and what is asked before
-        something is replaced, in a dialog of its own. A file which was written
-        for the user is said in the dialog of the information, and the result
-        it was written with stays in its dialog. The container of the provision of
+        in the dialog of the errors. A file which was written for the user is
+        said in the dialog of the information, and the result it was written
+        with stays in its dialog. The container of the provision of
         files is placed by populate_files().
 
         :param record: (swappTailorphonRecord) What is to be shown
-        :raises: TypeError: The given record is not a swappTailorphonRecord
+        :raises: sppasTypeError: The given record is not a swappTailorphonRecord
 
         """
         if isinstance(record, swappTailorphonRecord) is False:
-            raise TypeError("swappTailorphonView: record must be an instance of swappTailorphonRecord. "
-                            "Got {} instead.".format(type(record)))
+            raise sppasTypeError(record, "swappTailorphonRecord")
 
-        _shown = record.get_extras()
+        _shown = record.extras
         _main = self._htree.body_main
         self.append_alert_dialogs(_main)
         self.__populate_messages(record)
-        if "result" in _shown:
-            _main.append_child(swappDialogView(_main.identifier, record).create_result())
+
+        if tailorphon_extras.result in _shown:
+            _dialogs = swappDialogView(_main.identifier, record)
+            _main.append_child(_dialogs.create_result())
+
         self.__populate_menu(record)
-        if "question" in _shown:
-            _main.append_child(swappDialogView(_main.identifier, record).create_question())
+
         self.__populate_panels(record)
-        self.__populate_action(record)
-        _main.append_child(swappActionBarView(_main.identifier, record).create())
-        if "pronunciations" in _shown:
+
+        # It is hidden: the script of the page puts the criteria in it when the user asks for them.
+        _criteria = swappCriteriaView(_main.identifier, record)
+        _main.append_child(_criteria.create())
+
+        _action_bar = swappActionBarView(_main.identifier, record)
+        _main.append_child(_action_bar.create())
+
+        if tailorphon_extras.pronunciations in _shown:
             _main.append_child(self.get_table(record))
         else:
-            _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_INTRO))
-        if "progress" in _shown:
+            _p = HTMLNode(_main.identifier, None, "p", value=MSG_INTRO)
+            _main.append_child(_p)
+
+        if tailorphon_extras.progress in _shown:
             _main.append_child(self.get_progress(record))
+
         # The footer of the dictionary is already in the page: only its text has to be updated.
         self.get_footer(record)
 
@@ -242,13 +256,16 @@ class swappTailorphonView(swappBaseView):
         :return: (swappProgressDialog) The dialog, which is not appended to the page
 
         """
-        _running = record.get_extras()["progress"]
+        _running = record.extras[tailorphon_extras.progress]
         _manager = swappProcessManager(self._htree.body_main.identifier, "tailorphon_form")
-        _dialog = _manager.container(record.get_process(), _running["label"])
+        _dialog = _manager.container(record.process, _running["label"])
         _place = _dialog.get_place()
+
         # The script of the page sends this field once the process has ended.
-        _place.append_child(swappTailorphonTags.create_hidden(_place.identifier, _running["event"],
-                                                              record.get_sent_task()))
+        _task = record.get_sent_task()
+        _hidden = swappTailorphonTags.create_hidden(_place.identifier, _running["event"], _task)
+        _place.append_child(_hidden)
+
         return _dialog
 
     # -----------------------------------------------------------------------
@@ -265,10 +282,13 @@ class swappTailorphonView(swappBaseView):
 
         """
         _dialogs = swappDialogView(self._htree.body_main.identifier, record)
-        if "question" in record.get_extras():
+
+        if tailorphon_extras.question in record.extras:
             return _dialogs.create_question()
-        if "written" in record.get_extras():
+
+        if tailorphon_extras.written in record.extras:
             return self.__create_information(record)
+
         return _dialogs.create_result()
 
     # -----------------------------------------------------------------------
@@ -285,13 +305,16 @@ class swappTailorphonView(swappBaseView):
 
         """
         _parent = self._htree.body_main.identifier
-        _form = record.get_extras()["form"]
-        if _form == "open":
+        _form = record.extras[tailorphon_extras.form]
+        if _form == tailorphon_actions.open.get_name():
             return swappLoadingView(_parent, record).create_open()
-        if _form == "create":
+
+        if _form == tailorphon_actions.create.get_name():
             return swappLoadingView(_parent, record).create_creation()
-        if _form == "extract":
+
+        if _form == tailorphon_actions.extract.get_name():
             return swappCriteriaView(_parent, record).create()
+
         return swappFormView(_parent, record).create()
 
     # -----------------------------------------------------------------------
@@ -316,6 +339,7 @@ class swappTailorphonView(swappBaseView):
         """
         _dictionary = swappDictionaryView(self._htree.body_footer.identifier, record)
         self.__footer.set_value(_dictionary.write_state())
+
         return self.__footer
 
     # -----------------------------------------------------------------------
@@ -327,11 +351,12 @@ class swappTailorphonView(swappBaseView):
         :return: (str) Empty if nothing is refused and nothing failed
 
         """
-        _shown = record.get_extras()
-        if "error" in _shown:
-            return swappMessageView().write_error(_shown["error"])
+        _shown = record.extras
+        if tailorphon_extras.error in _shown:
+            return swappMessageView().write_error(_shown[tailorphon_extras.error])
+
         # The process wrote its reason in words when it failed, with write_error().
-        return _shown.get("failure", "")
+        return _shown.get(tailorphon_extras.failure, "")
 
     # -----------------------------------------------------------------------
 
@@ -346,32 +371,31 @@ class swappTailorphonView(swappBaseView):
 
     # -----------------------------------------------------------------------
 
-    def get_header(self, record: swappTailorphonRecord) -> str:
-        """Return what the page says while the process of the action goes.
+    def get_header(self, name: str, filename: str = "") -> str:
+        """Return what the page says while a long process goes.
 
-        :param record: (swappTailorphonRecord) What is to be shown, among it the process
+        :param name: (str) What the process does: the task of its action, or "load"
+        :param filename: (str) The file which is loaded, or the code of the language of a dictionary with no entry
         :return: (str)
 
         """
-        _doing = record.get_extras()["process"]["doing"]
-        return swappMessageView().write_progress(_doing["name"], _doing.get("filename", ""))
+        return swappMessageView().write_progress(name, filename)
 
     # -----------------------------------------------------------------------
 
-    def get_label(self, record: swappTailorphonRecord) -> str:
-        """Return what the percent of the process of the action measures.
+    def get_label(self, name: str, given: dict) -> str:
+        """Return what the percent of the process of a search measures, or of the saving of its result.
 
-        :param record: (swappTailorphonRecord) What is to be shown, among it the process
-        :return: (str) The summary of a search, or what the process does
+        :param name: (str) The task of the action
+        :param given: (dict) What the search was given
+        :return: (str) The summary of the search, or what is saved
 
         """
-        _doing = record.get_extras()["process"]["doing"]
-        # It is not a search: there is no summary.
-        if "given" not in _doing:
-            return self.get_header(record)
-        _view = swappResultView(_doing["name"], _doing["given"])
-        if _doing["name"] == "save_result":
-            return _view.get_saving()
+        if name == tailorphon_actions.save_result.get_name():
+            return MSG_SAVE_RESULT
+
+        _view = swappResultView(name, given)
+
         return _view.get_text()
 
     # -----------------------------------------------------------------------
@@ -383,31 +407,23 @@ class swappTailorphonView(swappBaseView):
         :return: (tuple of str)
 
         """
-        return swappResultView(task, dict()).get_columns()
+        _view = swappResultView(task, dict())
+
+        return _view.get_columns()
 
     # -----------------------------------------------------------------------
 
-    def get_result_table(self, record: swappTailorphonRecord) -> list:
+    def get_result_table(self, task: str, given: dict, rows: list) -> list:
         """Return the table of the result to save, as the dialog shows it.
 
-        :param record: (swappTailorphonRecord) What is to be shown, among it the result to save
+        :param task: (str) The task of the search
+        :param given: (dict) What the search was given
+        :param rows: (list of tuple) What it found
         :return: (list of tuple) The names of the columns, then the rows
 
         """
-        _saving = record.get_extras()["saving"]
-        _view = swappResultView(_saving["task"], _saving["given"], _saving["rows"])
+        _view = swappResultView(task, given, rows)
         return [_view.get_columns()] + _view.get_rows()
-
-    # -----------------------------------------------------------------------
-
-    def get_info(self, record: swappTailorphonRecord) -> str:
-        """Return what the user has to know of an action which is done.
-
-        :param record: (swappTailorphonRecord) What is to be shown
-        :return: (str) Empty if there is nothing to say
-
-        """
-        return swappMessageView().write_ignored(record.get_extras().get("ignored", list()))
 
     # -----------------------------------------------------------------------
 
@@ -420,6 +436,7 @@ class swappTailorphonView(swappBaseView):
 
         """
         self.__files.append_child(container)
+
         if container.has_attribute("hidden") is True:
             self.__files.set_attribute("hidden", None)
 
@@ -433,13 +450,17 @@ class swappTailorphonView(swappBaseView):
         :param record: (swappTailorphonRecord) What is to be shown
 
         """
-        for _name, _text in (("error_dialog", self.get_error(record)), ("info_dialog", self.get_info(record))):
-            if len(_text) > 0:
-                _dialog = self._htree.body_main.get_child(_name)
-                _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_text)))
-        if "written" in record.get_extras():
+        _error = self.get_error(record)
+
+        if len(_error) > 0:
+            _dialog = self._htree.body_main.get_child("error_dialog")
+            _p = HTMLNode(_dialog.identifier, None, "p", value=html.escape(_error))
+            _dialog.append_child(_p)
+
+        if tailorphon_extras.written in record.extras:
             _dialog = self._htree.body_main.get_child("info_dialog")
-            _dialog.append_child(swappDialogView(_dialog.identifier, record).create_written())
+            _written = swappDialogView(_dialog.identifier, record)
+            _dialog.append_child(_written.create_written())
 
     # -----------------------------------------------------------------------
 
@@ -449,12 +470,16 @@ class swappTailorphonView(swappBaseView):
         :param record: (swappTailorphonRecord) What is to be shown
 
         """
-        _shown = record.get_extras()
+        _shown = record.extras
         _main = self._htree.body_main
-        _main.append_child(swappMenuView(_main.identifier, record).create())
-        if "open" not in _shown["relevant"]:
-            _main.append_child(HTMLNode(_main.identifier, None, "p", value=MSG_NO_DICTIONARY,
-                                        attributes={"id": "tailorphon_open_state"}))
+
+        _menu = swappMenuView(_main.identifier, record)
+        _main.append_child(_menu.create())
+
+        if tailorphon_actions.open.get_name() not in _shown[tailorphon_extras.relevant]:
+            _state = HTMLNode(_main.identifier, None, "p", value=MSG_NO_DICTIONARY,
+                              attributes={"id": "tailorphon_open_state"})
+            _main.append_child(_state)
 
     # -----------------------------------------------------------------------
 
@@ -464,35 +489,22 @@ class swappTailorphonView(swappBaseView):
         :param record: (swappTailorphonRecord) What is to be shown
 
         """
-        _shown = record.get_extras()
+        _shown = record.extras
         _main = self._htree.body_main
         self.__files = TagNode(_main.identifier, "tailorphon_files_panel", "section",
                                attributes={"id": "tailorphon_files_panel"})
+
         # The section of the files is only useful if the user can't choose a file in a window.
-        if _shown["asked"] != "import" or _shown["resources"]["file_chooser"] is True:
+        _import = tailorphon_actions.import_dictionary.get_name()
+        if _shown[tailorphon_extras.asked] != _import or _shown[tailorphon_extras.resources]["file_chooser"] is True:
             self.__files.add_attribute("hidden", None)
+
         _main.append_child(self.__files)
+
         _loading = swappLoadingView(_main.identifier, record)
         _main.append_child(_loading.create_import())
         _main.append_child(_loading.create_open())
         _main.append_child(_loading.create_creation())
-
-    # -----------------------------------------------------------------------
-
-    def __populate_action(self, record: swappTailorphonRecord) -> None:
-        """Append the section of the criteria, and the form of the action asked for, if it has one.
-
-        :param record: (swappTailorphonRecord) What is to be shown
-
-        """
-        _main = self._htree.body_main
-        _form = record.get_extras().get("form", "")
-        # The section of the criteria has to be in the page only once: if it is the current form, it is
-        # appended below.
-        if _form != "extract":
-            _main.append_child(swappCriteriaView(_main.identifier, record).create())
-        if len(_form) > 0:
-            _main.append_child(self.get_form(record))
 
     # -----------------------------------------------------------------------
 
@@ -506,7 +518,9 @@ class swappTailorphonView(swappBaseView):
         # The dialog is created by the base view, which appends it to a node: a temporary one is given.
         _dialogs = TagNode(self._htree.body_main.identifier, None, "div")
         self.append_alert_dialogs(_dialogs)
+
         _dialog = _dialogs.get_child("info_dialog")
-        _dialog.append_child(swappDialogView(_dialog.identifier, record).create_written())
+        _written = swappDialogView(_dialog.identifier, record)
+        _dialog.append_child(_written.create_written())
 
         return _dialog

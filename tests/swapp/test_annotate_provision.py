@@ -51,7 +51,7 @@ from sppas.src.wkps import States
 
 from sppas.ui.swapp.services.files import swappFilesManager
 from sppas.ui.swapp.services.files import swappWorkspaceFiles
-from sppas.ui.swapp.app_annotate.model.annotate_provision import swappModelProvision
+from sppas.ui.swapp.app_annotate.models.annotate_provision import swappModelProvision
 
 # ---------------------------------------------------------------------------
 

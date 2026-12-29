@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_annotate.model.__init__.py
+:filename: sppas.ui.swapp.app_annotate.models.__init__.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The init file of the package of the domains of Annotate.

@@ -141,8 +141,7 @@ export default class TailorphonManager extends SwappManager {
 
     /**
      * Listen to the actions, open the dialog of a result if there is one, the one of the errors or the one of
-     * the information if it was filled in, or the one of the question if there is one, and follow a process
-     * which goes.
+     * the information if it was filled in, and follow a process which goes.
      *
      * @returns {void}
      */
@@ -161,10 +160,6 @@ export default class TailorphonManager extends SwappManager {
             if (dialog instanceof HTMLDialogElement && dialog.textContent.trim().length > 0) {
                 this._dialog.open(id, true);
             }
-        }
-
-        if (document.getElementById(ID_CONFIRMATION_DIALOG) !== null) {
-            this._dialog.open(ID_CONFIRMATION_DIALOG, true);
         }
 
         // A page asked for while a process goes follows it.

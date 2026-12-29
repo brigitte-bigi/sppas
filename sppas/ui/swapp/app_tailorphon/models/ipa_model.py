@@ -47,6 +47,7 @@ import unicodedata
 
 from sppas.core.config import separators
 from sppas.core.config import sg
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
 from sppas.src.resources import sppasDictPron
 from sppas.src.resources import sppasMapping
@@ -78,8 +79,16 @@ class swappIPAModel:
         """Create the reading of a dictionary in IPA.
 
         :param phonemes: (list of dict) What SPPAS says of each phoneme it provides, by the name of its columns
+        :raises: sppasTypeError: The phonemes are not a list of dictionaries
 
         """
+        if isinstance(phonemes, list) is False:
+            raise sppasTypeError(phonemes, "list")
+
+        for _phoneme in phonemes:
+            if isinstance(_phoneme, dict) is False:
+                raise sppasTypeError(_phoneme, "dict")
+
         self.__phonemes = list(phonemes)
 
     # -----------------------------------------------------------------------
@@ -92,7 +101,9 @@ class swappIPAModel:
         meta-phonemes are replaced in a copy of the file, which is read.
 
         :param source: (str) Name of the file of the dictionary, with its path
-        :raises: IOError: The file cannot be read
+        :raises: OSError: The file cannot be opened
+        :raises: UnicodeDecodeError: The file has not the expected encoding
+        :raises: FileFormatError: The file is an XML one
         :return: (sppasDictPron)
 
         """
@@ -103,15 +114,17 @@ class swappIPAModel:
         if len(_written) > 0:
             # A meta-phoneme is replaced only if it is a whole symbol: it is preceded by a whitespace or by
             # the bracket which ends the token, and it is followed by a whitespace or by the end of the file.
-            _symbols = "|".join(re.escape(_symbol) for _symbol in _written)
-            _content = re.sub(r"(?<=[ \t\]])(?:{})(?=\s|$)".format(_symbols),
-                              lambda found: _written[found.group()], _content)
+            _escaped = [re.escape(_symbol) for _symbol in _written]
+            _pattern = r"(?<=[ \t\]])(?:{})(?=\s|$)".format("|".join(_escaped))
+            _content = re.sub(_pattern, lambda found: _written[found.group()], _content)
 
         # A sppasDictPron can only be read from a file. The one of the user is never written: a copy is.
         with tempfile.TemporaryDirectory() as _folder:
             _copy = os.path.join(_folder, os.path.basename(source))
+
             with open(_copy, "w", encoding=sg.__encoding__, newline="") as _fd:
                 _fd.write(_content)
+
             return sppasDictPron(_copy, nodump=True)
 
     # -----------------------------------------------------------------------
@@ -141,9 +154,11 @@ class swappIPAModel:
         _written = dict()
         for _phoneme in self.__phonemes:
             _members = _phoneme["IPA"].split(separators.variants)
+
             # Neither a simple phoneme nor a symbol which is "|" itself is a meta-phoneme.
             if len(_members) < 2 or "" in _members:
                 continue
+
             for _ordered in itertools.permutations(_members):
                 for _form in ("NFC", "NFD"):
                     _symbol = unicodedata.normalize(_form, separators.variants.join(_ordered))
@@ -172,13 +187,16 @@ class swappIPAModel:
         for _phoneme in self.__phonemes:
             _xsampa = _phoneme["X-SAMPA"]
             _ipa = unicodedata.normalize("NFC", _phoneme["IPA"])
+
             # The table is limited to the phonemes of the dictionary, because it is entirely searched for each
             # phoneme of each pronunciation.
             if _ipa not in _symbols or separators.phonemes in _xsampa or separators.variants in _xsampa:
                 continue
+
             # When several X-SAMPA symbols exist for the same phoneme, the first one is used: the next ones
             # are ignored because the phoneme is no longer in the set.
             _symbols.remove(_ipa)
+
             for _form in ("NFC", "NFD"):
                 _mapping.add(_xsampa, unicodedata.normalize(_form, _ipa))
 
@@ -198,6 +216,7 @@ class swappIPAModel:
         for _token, _pronunciation in sppasDictPronStats(dictionary).get_tokens():
             for _symbol in _pronunciation.split(separators.phonemes):
                 _symbols.add(unicodedata.normalize("NFC", _symbol))
+
         # An entry with no pronunciation gives an empty string, which is not a phoneme.
         _symbols.discard("")
 

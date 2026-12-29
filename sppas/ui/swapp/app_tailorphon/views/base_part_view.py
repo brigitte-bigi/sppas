@@ -40,7 +40,11 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
+
 from ..tailorphon_record import swappTailorphonRecord
+
+from .nodes.tags import swappTailorphonTags
 
 # ---------------------------------------------------------------------------
 
@@ -63,8 +67,15 @@ class swappBasePartView:
 
         :param parent: (str) Identifier of the node this part is appended to
         :param record: (swappTailorphonRecord) What is to be shown
+        :raises: sppasTypeError: One of them is of a wrong type
+        :raises: sppasValueError: The identifier is empty, or it has a whitespace
 
         """
+        swappTailorphonTags.test_identifier(parent)
+
+        if isinstance(record, swappTailorphonRecord) is False:
+            raise sppasTypeError(record, "swappTailorphonRecord")
+
         self._parent = parent
         self._record = record
-        self._extras = record.get_extras()
+        self._extras = record.extras

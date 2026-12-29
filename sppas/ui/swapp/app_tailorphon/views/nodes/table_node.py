@@ -46,6 +46,10 @@ import html
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
+from sppas.core.coreutils import sppasTypeError
+
+from .tags import swappTailorphonTags
+
 # ---------------------------------------------------------------------------
 
 
@@ -64,17 +68,39 @@ class swappTableNode(TagNode):
         :param caption: (str) What the table shows
         :param columns: (tuple of str) The names of the columns
         :param rows: (iterable of tuple) One string per column each
+        :raises: sppasTypeError: One of them is of a wrong type
+        :raises: sppasValueError: The identifier is empty, or it has a whitespace
 
         """
+        swappTailorphonTags.test_identifier(parent)
+
+        if isinstance(caption, str) is False:
+            raise sppasTypeError(caption, "str")
+
+        if isinstance(columns, tuple) is False:
+            raise sppasTypeError(columns, "tuple")
+
+        if isinstance(rows, Iterable) is False:
+            raise sppasTypeError(rows, "Iterable")
+
         super(swappTableNode, self).__init__(parent, None, "table")
-        self.append_child(HTMLNode(self.identifier, None, "caption", value=caption))
+
+        _caption = HTMLNode(self.identifier, None, "caption", value=caption)
+        self.append_child(_caption)
+
         _head = TagNode(self.identifier, None, "thead")
         self.append_child(_head)
+
         _names = TagNode(_head.identifier, None, "tr")
         _head.append_child(_names)
+
         for _column in columns:
-            _names.append_child(HTMLNode(_names.identifier, None, "th", value=_column, attributes={"scope": "col"}))
-        self.append_child(HTMLNode(self.identifier, None, "tbody", value=swappTableNode.write_rows(rows)))
+            _name = HTMLNode(_names.identifier, None, "th", value=_column, attributes={"scope": "col"})
+            _names.append_child(_name)
+
+        _rows = swappTableNode.write_rows(rows)
+        _body = HTMLNode(self.identifier, None, "tbody", value=_rows)
+        self.append_child(_body)
 
     # -----------------------------------------------------------------------
 
@@ -95,5 +121,7 @@ class swappTableNode(TagNode):
             _cells = '<th scope="row">' + html.escape(_row[0]) + "</th>"
             for _value in _row[1:]:
                 _cells += "<td>" + html.escape(_value) + "</td>"
+
             _written.append("<tr>" + _cells + "</tr>")
+
         return "\n".join(_written)

@@ -40,6 +40,7 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
 
 from .folder_model import swappFolderModel
@@ -64,8 +65,12 @@ class swappVerificationModel:
         """Create the domain Verification.
 
         :param folder: (swappFolderModel) The access to the folder of the session
+        :raises: sppasTypeError: The given folder is not a swappFolderModel
 
         """
+        if isinstance(folder, swappFolderModel) is False:
+            raise sppasTypeError(folder, "swappFolderModel")
+
         self.__folder = folder
 
     # -----------------------------------------------------------------------

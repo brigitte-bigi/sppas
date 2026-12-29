@@ -49,8 +49,8 @@ from sppas.ui import _
 from ...nodes import swappActionButton
 from ...nodes import swappMessageParagraph
 
-from ..model.annotate_annotations import LANG_NONE
-from ..model.annotate_annotations import LANG_MIX
+from ..models.annotate_annotations import LANG_NONE
+from ..models.annotate_annotations import LANG_MIX
 
 # ---------------------------------------------------------------------------
 

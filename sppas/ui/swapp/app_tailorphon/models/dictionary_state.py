@@ -84,6 +84,7 @@ class swappDictionaryState:
         for _value in (filename, language, code):
             if isinstance(_value, str) is False:
                 raise sppasTypeError(_value, "str")
+
         for _value in (saved, imported):
             if isinstance(_value, bool) is False:
                 raise sppasTypeError(_value, "bool")

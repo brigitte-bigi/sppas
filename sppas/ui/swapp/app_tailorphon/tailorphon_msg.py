@@ -49,6 +49,8 @@ from sppas.ui.swapp.services.files.files_provision import MSG_NO_DEPOSIT_FOLDER
 from sppas.ui.swapp.services.files.files_view import MSG_ONE_EXPECTED
 from sppas.ui.swapp.services.filters.filters_acceptance import MSG_EXPECTED_REGEXP
 
+from .models.columns import tailorphon_columns
+
 # ---------------------------------------------------------------------------
 # The page
 # ---------------------------------------------------------------------------
@@ -124,22 +126,22 @@ MSG_NOT_SAVED = _("{:s} — what you see is not saved")
 
 # What is known of a pronunciation, by the name of its column.
 MSG_COLUMNS = {
-    "token": _("Token"),
-    "pronunciation": _("Pronunciation"),
-    "syllables": _("Syllables"),
-    "frequency": _("Frequency"),
-    "ipa": _("IPA"),
-    "praat": _("Praat code"),
-    "class": _("Class"),
-    "height": _("Height"),
-    "backness": _("Backness"),
-    "roundness": _("Roundness"),
-    "manner": _("Manner of articulation"),
-    "place": _("Place of articulation"),
-    "phonation": _("Phonation"),
-    "location": _("Location"),
-    "position": _("Position"),
-    "airstream": _("Airstream")
+    tailorphon_columns.token: _("Token"),
+    tailorphon_columns.pronunciation: _("Pronunciation"),
+    tailorphon_columns.syllables: _("Syllables"),
+    tailorphon_columns.frequency: _("Frequency"),
+    tailorphon_columns.ipa: _("IPA"),
+    tailorphon_columns.praat: _("Praat code"),
+    tailorphon_columns.phoneme_class: _("Class"),
+    tailorphon_columns.height: _("Height"),
+    tailorphon_columns.backness: _("Backness"),
+    tailorphon_columns.roundness: _("Roundness"),
+    tailorphon_columns.manner: _("Manner of articulation"),
+    tailorphon_columns.place: _("Place of articulation"),
+    tailorphon_columns.phonation: _("Phonation"),
+    tailorphon_columns.location: _("Location"),
+    tailorphon_columns.position: _("Position"),
+    tailorphon_columns.airstream: _("Airstream")
 }
 
 # ---------------------------------------------------------------------------
@@ -318,14 +320,15 @@ MSG_FOUND = {
 
 # The columns of the table of a result, by the task of the search.
 MSG_RESULT_COLUMNS = {
-    "look_up": (MSG_COLUMNS["token"], MSG_COLUMNS["pronunciation"]),
-    "extract": (MSG_COLUMNS["token"], MSG_COLUMNS["pronunciation"]),
+    "look_up": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation]),
+    "extract": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation]),
     "distribution": (_("N-gram"), _("Occurrences")),
-    "homophones": (MSG_COLUMNS["pronunciation"], MSG_COLUMNS["token"]),
+    "homophones": (MSG_COLUMNS[tailorphon_columns.pronunciation], MSG_COLUMNS[tailorphon_columns.token]),
     "minimal_pairs": (_("First token"), _("Its pronunciation"), _("Second token"), _("Its pronunciation")),
-    "orthographic_neighbors": (MSG_COLUMNS["token"], MSG_COLUMNS["pronunciation"]),
-    "pronunciation_neighbors": (MSG_COLUMNS["token"], MSG_COLUMNS["pronunciation"]),
-    "suspicious_pronunciations": (MSG_COLUMNS["token"], MSG_COLUMNS["pronunciation"], _("Why"))
+    "orthographic_neighbors": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation]),
+    "pronunciation_neighbors": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation]),
+    "suspicious_pronunciations": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation],
+                                  _("Why"))
 }
 
 # Why a pronunciation is suspicious.
@@ -360,9 +363,6 @@ MSG_QUESTIONS = {
     "replace_reference": _("{:s} is a dictionary of SPPAS. Do you want to replace it?")
 }
 
-# The pronunciations of a new token which are ignored.
-MSG_IGNORED_EMPTY = _("An empty pronunciation was ignored.")
-MSG_IGNORED_TWICE = _("The pronunciation \"{:s}\" was given more than once: it was added only once.")
 
 # Why an action is refused, then why one failed, by the name of the reason.
 MSG_ERRORS = {

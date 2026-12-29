@@ -47,7 +47,9 @@ import os
 from sppas.core.config import paths
 from sppas.core.config import separators
 from sppas.core.config import sg
+from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasKeyError
+from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
 from sppas.src.analysis import sppasDictPronStats
 from sppas.src.resources import sppasDictPron
@@ -56,9 +58,11 @@ from sppas.ui.swapp.services.process import swappProcessProgress
 
 from ..tailorphon_exc import swappUnknownToken
 
+from .columns import tailorphon_columns
 from .criteria import swappCriteria
 from .folder_model import swappFolderModel
 from .pronunciation_filters import swappPronunciationFilters
+from .saving_model import swappSavingModel
 from .syllabification_model import swappSyllabificationModel
 from .syllables import swappSyllables
 
@@ -70,7 +74,8 @@ class swappConsultationModel:
 
     This class answers the questions of the user on the open dictionary:
 
-        - look up a token, or extract the tokens which meet criteria;
+        - look up a token, or extract the tokens which meet criteria, and write
+          them in a dictionary;
         - find the homophones, the minimal pairs, and the orthographic or the
           pronunciation neighbors of a token;
         - compute the distribution of the n-grams of phonemes or of syllables;
@@ -91,8 +96,12 @@ class swappConsultationModel:
         """Create the domain Consultation.
 
         :param folder: (swappFolderModel) The access to the folder of the session
+        :raises: sppasTypeError: The given folder is not a swappFolderModel
 
         """
+        if isinstance(folder, swappFolderModel) is False:
+            raise sppasTypeError(folder, "swappFolderModel")
+
         self.__folder = folder
 
     # -----------------------------------------------------------------------
@@ -101,7 +110,7 @@ class swappConsultationModel:
         """Look up a token.
 
         :param token: (str) The token to look up
-        :raises: IOError: The dictionary cannot be read
+        :raises: sppasIOError: The dictionary cannot be read
         :return: (list of tuple) The token and one of its pronunciations each, empty if it is not in the dictionary
 
         """
@@ -119,7 +128,7 @@ class swappConsultationModel:
         :param criteria: (swappCriteria) The criteria
         :param all_pronunciations: (bool) Keep all the pronunciations of these tokens, and not only the ones which
             meet the criteria
-        :raises: IOError: The dictionary or its syllables cannot be read
+        :raises: sppasIOError: The dictionary or its syllables cannot be read
         :raises: sppasKeyError: A criterion can't be compared, or it bears on syllables the dictionary does not have
         :raises: sppasValueError: A regular expression is not valid, or SPPAS has no more the rules which were applied
         :return: (sppasDictPron) The extracted tokens, with the pronunciations which are kept
@@ -128,23 +137,37 @@ class swappConsultationModel:
         # The syllables are read only if a criterion requires them: the dictionary may not have been
         # syllabified.
         _syllables = dict()
-        if criteria.bears_on("syllables") is True:
+
+        if criteria.bears_on(tailorphon_columns.syllables) is True:
             _rows = self.__get_stats().get_tokens()
-            _syllables = dict(zip(_rows, self.__get_syllables(_rows, "syllables")))
+            _written = self.__get_syllables(_rows, "syllables")
+            _syllables = dict(zip(_rows, _written))
 
         _filters = swappPronunciationFilters(self.__folder.read_dictionary(), _syllables)
+
         return _filters.match(criteria, all_pronunciations)
 
     # -----------------------------------------------------------------------
 
-    def export_tokens(self, tokens) -> None:
-        """Export the extracted tokens.
+    def export_tokens(self, tokens: list, path: str, name: str) -> str:
+        """Write the extracted tokens in a dictionary, for the user.
 
-        :param tokens: The extracted tokens
-        :raises: NotImplementedError
+        :param tokens: (list of tuple) A token and one of its pronunciations each, as extract() kept them
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :raises: swappTooLargeFile: Online, the file is larger than the server accepts
+        :raises: sppasIOError: The file cannot be written
+        :return: (str) Name of the written file, with its path
 
         """
-        raise NotImplementedError
+        _extracted = sppasDictPron()
+        for _token, _pronunciation in tokens:
+            _extracted.add_pron(_token, _pronunciation)
+
+        _filename = os.path.abspath(os.path.join(path, name))
+        _saving = swappSavingModel(self.__folder)
+
+        return _saving.write_file(_extracted, _filename)
 
     # -----------------------------------------------------------------------
 
@@ -180,14 +203,20 @@ class swappConsultationModel:
         """
         try:
             _syllables = self.__folder.read_syllables()
+
             # No language means that the dictionary was never syllabified.
             if len(_syllables.get_language()) == 0:
                 return False
-            return all(_syllables.has(_token, _pronunciation)
-                       for _token, _pronunciation in self.__get_stats().get_tokens())
+
+            for _token, _pronunciation in self.__get_stats().get_tokens():
+                if _syllables.has(_token, _pronunciation) is False:
+                    return False
+
+            return True
+
         # The syllables can be computed again: if their file can't be read, the page is shown without
         # them.
-        except Exception as e:
+        except sppasIOError as e:
             logging.error("The syllables of the dictionary could not be read: {}".format(e))
 
         return False
@@ -207,7 +236,7 @@ class swappConsultationModel:
         :param progress: (swappProcessProgress) The progress of the process of the syllabification
         :raises: sppasValueError: SPPAS does not syllabify the language
         :raises: swappTooLargeFile: The syllables are too large
-        :raises: IOError: The dictionary cannot be read, or its syllables cannot be written
+        :raises: sppasIOError: The dictionary cannot be read, or its syllables cannot be written
 
         """
         self.__folder.write_syllables(self.__annotate(language, progress))
@@ -221,13 +250,14 @@ class swappConsultationModel:
         syllabified has none.
 
         :param tokens: (list of str) Tokens of the dictionary
-        :raises: IOError: The dictionary or its syllables cannot be read
+        :raises: sppasIOError: The dictionary or its syllables cannot be read
         :raises: sppasKeyError: The dictionary has not been syllabified
         :raises: sppasValueError: SPPAS has no more the rules which were applied
         :return: (list of tuple) A token, its pronunciation, its syllables, their classes and their structures each
 
         """
         _syllables = self.__read_syllables()
+
         # The boundaries of the syllables are in the file, but not their classes: they depend on the
         # rules, which are the ones of the language the dictionary was syllabified with.
         _syllabifier = swappSyllabificationModel(_syllables.get_language())
@@ -237,10 +267,12 @@ class swappConsultationModel:
             for _token, _pronunciation in _stats.get_pronunciations(_entry):
                 _boundaries = _syllables.get(_entry, _pronunciation)
                 _row = [_token, _pronunciation]
+
                 # One column of the table is written for each unit.
                 for _unit in ("syllables", "syllable classes", "syllable structures"):
-                    _row.append(separators.syllables.join(
-                        _syllabifier.write(_pronunciation, _boundaries, _unit)))
+                    _written = _syllabifier.write(_pronunciation, _boundaries, _unit)
+                    _row.append(separators.syllables.join(_written))
+
                 _rows.append(tuple(_row))
 
         return _rows
@@ -278,6 +310,7 @@ class swappConsultationModel:
         """
         if self.is_syllabified() is True:
             return swappConsultationModel.__get_all_units()
+
         return ["phonemes"]
 
     # -----------------------------------------------------------------------
@@ -302,13 +335,17 @@ class swappConsultationModel:
 
         """
         _stats = self.__get_stats()
+
         # An unknown unit is verified first: it is an error, whether the dictionary is syllabified or not.
         if unit not in swappConsultationModel.__get_all_units():
             raise sppasValueError("unit", unit)
+
         if unit == "phonemes":
             return _stats.get_phonemes_distribution(n)
 
-        return sppasDictPronStats.get_syllables_distribution(self.__get_syllables(_stats.get_tokens(), unit), n)
+        _syllables = self.__get_syllables(_stats.get_tokens(), unit)
+
+        return sppasDictPronStats.get_syllables_distribution(_syllables, n)
 
     # -----------------------------------------------------------------------
 
@@ -323,6 +360,7 @@ class swappConsultationModel:
         _phonemes = set()
         for _token, _pronunciation in self.__get_stats().get_tokens():
             _phonemes.update(_pronunciation.split(separators.phonemes))
+
         # An entry with no pronunciation gives an empty string, which is not a phoneme.
         _phonemes.discard("")
 
@@ -344,7 +382,7 @@ class swappConsultationModel:
     def get_nb_minimal_pairs(self) -> int:
         """Count the minimal pairs, and hold none.
 
-        :raises: IOError: The dictionary cannot be read
+        :raises: sppasIOError: The dictionary cannot be read
         :return: (int)
 
         """
@@ -370,7 +408,7 @@ class swappConsultationModel:
     def iter_minimal_pairs(self) -> Iterator:
         """Give the minimal pairs one after the other, and hold none.
 
-        :raises: IOError: The dictionary cannot be read
+        :raises: sppasIOError: The dictionary cannot be read
         :return: (iterator of tuple) A token, its pronunciations, another token and its pronunciations each
 
         """
@@ -453,7 +491,7 @@ class swappConsultationModel:
     def __read_syllables(self) -> swappSyllables:
         """Return the syllables of the dictionary.
 
-        :raises: IOError: They cannot be read
+        :raises: sppasIOError: They cannot be read
         :raises: sppasKeyError: The dictionary has not been syllabified
         :return: (swappSyllables)
 
@@ -484,7 +522,10 @@ class swappConsultationModel:
             # error, and it is not skipped.
             if _syllables.has(_token, _pronunciation) is False:
                 raise sppasKeyError("syllables", _token)
-            _written.append(_syllabifier.write(_pronunciation, _syllables.get(_token, _pronunciation), unit))
+
+            _boundaries = _syllables.get(_token, _pronunciation)
+            _syllabified = _syllabifier.write(_pronunciation, _boundaries, unit)
+            _written.append(_syllabified)
 
         return _written
 
@@ -495,7 +536,7 @@ class swappConsultationModel:
 
         :param language: (str) The language whose rules are applied
         :param progress: (swappProcessProgress) The progress, which is set each time its percent goes up
-        :raises: IOError: The dictionary cannot be read
+        :raises: sppasIOError: The dictionary cannot be read
         :raises: sppasValueError: SPPAS does not syllabify the language
         :return: (swappSyllables)
 
@@ -508,8 +549,10 @@ class swappConsultationModel:
         for _i, _entry in enumerate(_dictionary, 1):
             for _token, _pronunciation in _stats.get_pronunciations(_entry):
                 _syllables.add(_entry, _pronunciation, _syllabifier.syllabify(_pronunciation))
+
             # Writing the syllables is far shorter than finding them.
             _reached = 90 * _i // len(_dictionary)
+
             # The progress is a file: it is written only when its percent goes up, and not for each token.
             if _reached > _percent:
                 _percent = _reached

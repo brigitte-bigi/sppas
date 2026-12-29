@@ -60,9 +60,9 @@ from sppas.src.annotations import sppasParam
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
-from sppas.ui.swapp.app_annotate.model import annotate_run
-from sppas.ui.swapp.app_annotate.model.annotate_run import swappModelRun
-from sppas.ui.swapp.app_annotate.model.annotate_run import swappAnnotateProgress
+from sppas.ui.swapp.app_annotate.models import annotate_run
+from sppas.ui.swapp.app_annotate.models.annotate_run import swappModelRun
+from sppas.ui.swapp.app_annotate.models.annotate_run import swappAnnotateProgress
 from sppas.ui.swapp.services.process import swappProcess
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 

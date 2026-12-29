@@ -43,6 +43,8 @@ from __future__ import annotations
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
+from ..models.actions import tailorphon_actions
+from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_ACTION_BAR
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_DOMAINS
@@ -72,48 +74,33 @@ class swappActionBarView(swappBasePartView):
         """Return the actions, hidden while no dictionary is open (TagNode)."""
         _bar = TagNode(self._parent, "tailorphon_action_bar", "section",
                        attributes={"id": "tailorphon_action_bar", "aria-label": MSG_ACTION_BAR})
-        if self._record.is_open() is False:
+
+        if self._record.open is False:
             _bar.add_attribute("hidden", None)
+
         # The buttons of the domains are all together, before the sections they show.
         _domains = TagNode(_bar.identifier, None, "div", attributes={"class": "wrap-panel"})
         _bar.append_child(_domains)
+
         for _domain in MSG_DOMAINS:
-            # The section stays open if the current action is one of this domain.
-            _shown = self._extras["asked"] in swappActionBarView.__get_tasks(_domain)
-            _domains.append_child(HTMLNode(_domains.identifier, None, "button", value=MSG_DOMAINS[_domain],
-                                           attributes={"type": "button", "aria-expanded": str(_shown).lower(),
-                                                       "aria-controls": "tailorphon_action_bar_" + _domain}))
+            _button = HTMLNode(_domains.identifier, None, "button", value=MSG_DOMAINS[_domain])
+            _button.add_attribute("type", "button")
+            _button.add_attribute("aria-expanded", "false")
+            _button.add_attribute("aria-controls", "tailorphon_action_bar_" + _domain)
+            _domains.append_child(_button)
+
         for _domain in MSG_DOMAINS:
-            _bar.append_child(self.__create_domain(_bar.identifier, _domain))
+            _section = self.__create_domain(_bar.identifier, _domain)
+            _bar.append_child(_section)
+
         return _bar
 
     # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 
-    @staticmethod
-    def __get_tasks(domain: str) -> tuple:
-        """Return the tasks of the actions of a domain, in the order they are shown.
-
-        :param domain: (str) The functional domain
-        :return: (tuple of str)
-
-        """
-        return {
-            "consultation": ("look_up", "extract", "syllabify", "rewrite", "distribution", "homophones",
-                             "minimal_pairs", "orthographic_neighbors", "pronunciation_neighbors"),
-            "modification": ("add_token", "remove_token", "remove_tokens", "add_pronunciation",
-                             "change_pronunciation", "remove_pronunciation", "remove_pronunciations", "restore"),
-            "verification": ("suspicious_pronunciations", "words_without_pronunciation"),
-            "suggestion": ("suggest",),
-            "rules": ("write_rule", "apply_rules"),
-            "corpus": ("missing_tokens", "faked_spellings", "chosen_variants")
-        }[domain]
-
-    # -----------------------------------------------------------------------
-
     def __create_domain(self, parent: str, domain: str) -> TagNode:
-        """Return the actions of a domain, hidden unless the user asked for one of them.
+        """Return the actions of a domain, hidden until the user clicks its button.
 
         :param parent: (str) Identifier of the parent node
         :param domain: (str) The functional domain
@@ -123,15 +110,23 @@ class swappActionBarView(swappBasePartView):
         _identifier = "tailorphon_action_bar_" + domain
         _section = TagNode(parent, _identifier, "section",
                            attributes={"id": _identifier, "aria-label": MSG_DOMAINS[domain]})
-        if self._extras["asked"] not in swappActionBarView.__get_tasks(domain):
-            _section.add_attribute("hidden", None)
+        _section.add_attribute("hidden", None)
+
         _buttons = TagNode(_section.identifier, None, "div", attributes={"class": "wrap-panel"})
         _section.append_child(_buttons)
-        for _task in swappActionBarView.__get_tasks(domain):
-            _button = HTMLNode(_buttons.identifier, None, "button", value=MSG_ACTIONS[_task],
-                               attributes={"type": "submit", "form": "tailorphon_form", "name": "event_name",
-                                           "value": self._record.get_button_task(_task)})
-            if _task not in self._extras["relevant"]:
+
+        for _action in tailorphon_actions.get_group(domain):
+            _name = _action.get_name()
+
+            _button = HTMLNode(_buttons.identifier, None, "button", value=MSG_ACTIONS[_name])
+            _button.add_attribute("type", "submit")
+            _button.add_attribute("form", "tailorphon_form")
+            _button.add_attribute("name", "event_name")
+            _button.add_attribute("value", _action.get_button_task())
+
+            if _name not in self._extras[tailorphon_extras.relevant]:
                 _button.add_attribute("disabled", None)
+
             _buttons.append_child(_button)
+
         return _section

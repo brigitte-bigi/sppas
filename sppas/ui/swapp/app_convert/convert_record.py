@@ -239,9 +239,13 @@ class swappConvertRecord:
         """Set the name of the report of the conversion the page follows.
 
         :param name: (str) Name of the report, without its path
+        :raises: sppasTypeError: The given name is not a string
 
         """
-        self.__report = str(name)
+        if isinstance(name, str) is False:
+            raise sppasTypeError(name, "str")
+
+        self.__report = name
 
     # -----------------------------------------------------------------------
 

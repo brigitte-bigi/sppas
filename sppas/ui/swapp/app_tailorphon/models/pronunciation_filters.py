@@ -40,12 +40,16 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasKeyError
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
+from sppas.src.filters import sppasBaseComparator
 from sppas.src.filters import sppasBaseFilters
 from sppas.src.filters import sppasBaseValueSet
 from sppas.src.filters import sppasStringComparator
 from sppas.src.resources import sppasDictPron
 
+from .columns import tailorphon_columns
 from .criteria import swappCriteria
 from .syllables_comparator import swappSyllablesComparator
 
@@ -59,25 +63,65 @@ class swappPronunciationFilters(sppasBaseFilters):
     which meet the criteria, or with all the pronunciations of the tokens which
     have at least one of them. The filtered dictionary does not change.
 
-    In the following example, "petit" has two pronunciations, and only one of
-    them is selected.
+    In the following example, "petit", "plume" and "tape" have two pronunciations
+    each. The first search selects the pronunciations which start with "p" and do
+    not contain "@": one of "petit" and one of "plume". The second one selects the
+    pronunciations which contain "p-@": one of "petit" and one of "tape". The third
+    one selects the pronunciations which start with "p" and contain "@", but not
+    just after this "p": one of "plume".
 
     :example:
     >>> dictionary = sppasDictPron()
     >>> dictionary.add_pron("petit", "p-@-t-i")
     >>> dictionary.add_pron("petit", "p-t-i")
+    >>> dictionary.add_pron("plume", "p-l-y-m-@")
+    >>> dictionary.add_pron("plume", "p-l-y-m")
+    >>> dictionary.add_pron("tape", "t-a-p-@")
+    >>> dictionary.add_pron("tape", "t-a-p")
     >>> dictionary.add_pron("tapis", "t-a-p-i")
     >>> criteria = swappCriteria("and")
     >>> criteria.append("pronunciation", "startswith", "p")
     >>> criteria.append("pronunciation", "contains", "@", negated=True)
     >>> selected = swappPronunciationFilters(dictionary).match(criteria)
     >>> list(selected)
-    ["petit"]
+    ["petit", "plume"]
     >>> selected.get_pron("petit")
     "p-t-i"
+    >>> selected.get_pron("plume")
+    "p-l-y-m"
     >>> selected = swappPronunciationFilters(dictionary).match(criteria, all_pronunciations=True)
     >>> selected.get_pron("petit")
     "p-@-t-i|p-t-i"
+    >>> selected.get_pron("plume")
+    "p-l-y-m-@|p-l-y-m"
+
+    >>> criteria = swappCriteria("and")
+    >>> criteria.append("pronunciation", "contains", "p-@")
+    >>> selected = swappPronunciationFilters(dictionary).match(criteria)
+    >>> list(selected)
+    ["petit", "tape"]
+    >>> selected.get_pron("petit")
+    "p-@-t-i"
+    >>> selected.get_pron("tape")
+    "t-a-p-@"
+    >>> selected = swappPronunciationFilters(dictionary).match(criteria, all_pronunciations=True)
+    >>> selected.get_pron("petit")
+    "p-@-t-i|p-t-i"
+    >>> selected.get_pron("tape")
+    "t-a-p-@|t-a-p"
+
+    >>> criteria = swappCriteria("and")
+    >>> criteria.append("pronunciation", "startswith", "p")
+    >>> criteria.append("pronunciation", "contains", "@")
+    >>> criteria.append("pronunciation", "startswith", "p-@", negated=True)
+    >>> selected = swappPronunciationFilters(dictionary).match(criteria)
+    >>> list(selected)
+    ["plume"]
+    >>> selected.get_pron("plume")
+    "p-l-y-m-@"
+    >>> selected = swappPronunciationFilters(dictionary).match(criteria, all_pronunciations=True)
+    >>> selected.get_pron("plume")
+    "p-l-y-m-@|p-l-y-m"
 
     """
 
@@ -87,9 +131,17 @@ class swappPronunciationFilters(sppasBaseFilters):
         :param dictionary: (sppasDictPron) The dictionary whose pronunciations are filtered
         :param syllables: (dict) The list of the syllables of each token and pronunciation (tuple), when a criterion
             bears on them
+        :raises: sppasTypeError: One of them is of a wrong type
 
         """
+        if isinstance(dictionary, sppasDictPron) is False:
+            raise sppasTypeError(dictionary, "sppasDictPron")
+
+        if isinstance(syllables, dict) is False:
+            raise sppasTypeError(syllables, "dict")
+
         super(swappPronunciationFilters, self).__init__(dictionary)
+
         self.__syllables = syllables
 
     # -----------------------------------------------------------------------
@@ -102,14 +154,27 @@ class swappPronunciationFilters(sppasBaseFilters):
             meet the criteria
         :raises: sppasKeyError: One of them can't be compared
         :raises: sppasValueError: A regular expression is not valid, or the logic is unknown
-        :raises: KeyError: A pronunciation has no syllables, and a criterion bears on them
+        :raises: sppasKeyError: A pronunciation has no syllables, and a criterion bears on them
         :return: (sppasDictPron) The tokens, with the pronunciations which are kept
 
         """
         # The criteria are verified first: none of them is compared if one of them can't be.
         criteria.test()
+
         # Each criterion is applied to the whole dictionary, independently of the other ones.
-        _selected = [self.__select(_column, _function, _value) for _column, _function, _value in criteria.get_all()]
+        _rows = sppasDictPronStats(self._obj).get_tokens()
+        _selected = list()
+        for _column, _function, _value in criteria.get_all():
+            _items = self.__get_items(_rows, _column)
+
+            # The syllables of a pronunciation are a list of strings, which requires its own comparator.
+            _comparator = sppasStringComparator()
+            if _column == tailorphon_columns.syllables:
+                _comparator = swappSyllablesComparator()
+
+            _set = self.__compare(_comparator, _rows, _items, _function, _value)
+            _selected.append(_set)
+
         _matching = _selected.pop(0)
         for _set in _selected:
             if criteria.get_logic_bool() == "and":
@@ -119,12 +184,13 @@ class swappPronunciationFilters(sppasBaseFilters):
 
         _pronunciations = set(_matching)
         _tokens = set()
+
         if all_pronunciations is True:
             _tokens = set(_token for _token, _pronunciation in _pronunciations)
 
-        # The filtered dictionary is read again: the pronunciations of a token stay in the same order.
+        # The rows are read in their order: the pronunciations of a token stay in the same one.
         _dictionary = sppasDictPron()
-        for _token, _pronunciation in sppasDictPronStats(self._obj).get_tokens():
+        for _token, _pronunciation in _rows:
             if _token in _tokens or (_token, _pronunciation) in _pronunciations:
                 _dictionary.add_pron(_token, _pronunciation)
 
@@ -134,47 +200,49 @@ class swappPronunciationFilters(sppasBaseFilters):
     # Private
     # -----------------------------------------------------------------------
 
-    def __select(self, column: str, function: str, value: str) -> sppasBaseValueSet:
-        """Return the pronunciations which meet a criterion.
+    def __get_items(self, rows: list, column: str) -> list:
+        """Return what a criterion is compared with, one item for each row.
 
+        :param rows: (list of tuple) The tokens and their pronunciations
         :param column: (str) What the criterion bears on
-        :param function: (str) The name of the function, with the prefix of the filters of sppas if it is negated
-        :param value: (str) The value to compare with
-        :raises: KeyError: A pronunciation has no syllables, and the criterion bears on them
-        :return: (sppasBaseValueSet) A token and one of its pronunciations each
+        :raises: sppasKeyError: A pronunciation has no syllables
+        :return: (list) The tokens, the pronunciations, or the list of the syllables of each pronunciation
 
         """
-        # The token and the pronunciation are strings. The syllables are a list of strings, which requires
-        # its own comparator.
-        _comparator = sppasStringComparator()
-        if column == "syllables":
-            _comparator = swappSyllablesComparator()
-        _logic_bool = sppasBaseFilters.fix_logic_bool(**{function: value})
-        _functions = sppasBaseFilters.fix_functions(_comparator, **{function: value})
+        if column == tailorphon_columns.token:
+            return [_token for _token, _pronunciation in rows]
 
-        _data = sppasBaseValueSet()
-        for _token, _pronunciation in sppasDictPronStats(self._obj).get_tokens():
-            _item = self.__get_item(column, _token, _pronunciation)
-            if _comparator.match(_item, _functions, _logic_bool) is True:
-                _data.append((_token, _pronunciation), list())
+        if column == tailorphon_columns.pronunciation:
+            return [_pronunciation for _token, _pronunciation in rows]
 
-        return _data
+        _items = list()
+        for _row in rows:
+            if _row not in self.__syllables:
+                raise sppasKeyError("syllables", _row[0])
+
+            _items.append(self.__syllables[_row])
+
+        return _items
 
     # -----------------------------------------------------------------------
 
-    def __get_item(self, column: str, token: str, pronunciation: str) -> str | list:
-        """Return what a criterion compares.
+    @staticmethod
+    def __compare(comparator: sppasBaseComparator, rows: list, items: list, function: str,
+                  value: str) -> sppasBaseValueSet:
+        """Return the rows whose item meets a criterion.
 
-        :param column: (str) What the criterion bears on
-        :param token: (str) A token of the dictionary
-        :param pronunciation: (str) One of its pronunciations
-        :raises: KeyError: The pronunciation has no syllables, and the criterion bears on them
-        :return: (str|list of str) The token, the pronunciation, or its syllables
+        :param comparator: (sppasBaseComparator) The functions which compare such items
+        :param rows: (list of tuple) The tokens and their pronunciations
+        :param items: (list) What is compared, one item for each row
+        :param function: (str) The name of the function, with the prefix of the filters of sppas if it is negated
+        :param value: (str) The value to compare with
+        :return: (sppasBaseValueSet) A token and one of its pronunciations each
 
         """
-        if column == "token":
-            return token
-        if column == "syllables":
-            return self.__syllables[(token, pronunciation)]
+        _functions = sppasBaseFilters.fix_functions(comparator, **{function: value})
+        _data = sppasBaseValueSet()
+        for _row, _item in zip(rows, items):
+            if comparator.match(_item, _functions) is True:
+                _data.append(_row, list())
 
-        return pronunciation
+        return _data

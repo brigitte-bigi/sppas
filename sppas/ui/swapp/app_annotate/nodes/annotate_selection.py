@@ -51,7 +51,7 @@ from ...nodes import swappPanelItem
 from ...nodes import swappPanelsList
 from ...services.options import swappOptionsDialog
 
-from ..model.annotate_annotations import LANG_NONE
+from ..models.annotate_annotations import LANG_NONE
 
 from .annotate_head import append_head
 

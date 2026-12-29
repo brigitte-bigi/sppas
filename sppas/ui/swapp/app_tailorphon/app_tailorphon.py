@@ -73,6 +73,7 @@ class swappTailorphonWebData(swappWebData):
 
         """
         super(swappTailorphonWebData, self).__init__(json_filename)
+
         # Filename of the default page. The only one of the Tailorphon application.
         self._default = swappTailorphonResponseRecipe.page()
 
@@ -126,8 +127,10 @@ class swappTailorphonWebData(swappWebData):
 
         """
         logging.info(f"Requested page name: {page_name}")
+
         if self._is_welcome_page(page_name) is True:
             return self._welcome_response()
+
         if self._is_app_page(page_name) is True:
             return swappTailorphonResponseRecipe()
 

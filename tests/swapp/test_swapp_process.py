@@ -67,7 +67,7 @@ from sppas.ui.swapp.swapp_base.swapp_process import swappProcess
 from sppas.ui.swapp.swapp_base.swapp_process import PROGRESS_EVENT
 from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
 from sppas.ui.swapp.services.process import swappProcessFile
-from sppas.ui.swapp.app_annotate.model import annotate_run
+from sppas.ui.swapp.app_annotate.models import annotate_run
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_annotate.nodes.annotate_steps import MSG_STEP_RUN
 from sppas.ui.swapp.app_convert.convert_maker import swappConvertResponseRecipe

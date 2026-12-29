@@ -64,6 +64,7 @@ from sppas.core.config import cfg
 from sppas.core.config import paths
 from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasBaseProgress
+from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
@@ -88,6 +89,11 @@ from sppas.ui.swapp.services.process import swappProcess
 from sppas.ui.swapp.services.process import swappProgressDialog
 from sppas.ui.swapp.app_tailorphon import swappTailorphonWebData
 from sppas.ui.swapp.app_tailorphon import swappTailorphonResponseRecipe
+from sppas.ui.swapp.app_tailorphon.controllers.record_controller import swappTailorphonRecordController
+from sppas.ui.swapp.app_tailorphon.models.action import swappAction
+from sppas.ui.swapp.app_tailorphon.models.action_names import action_names
+from sppas.ui.swapp.app_tailorphon.models.actions import tailorphon_actions
+from sppas.ui.swapp.app_tailorphon.models.columns import tailorphon_columns
 from sppas.ui.swapp.app_tailorphon.models.consultation_model import swappConsultationModel
 from sppas.ui.swapp.app_tailorphon.models.corpus_model import swappCorpusModel
 from sppas.ui.swapp.app_tailorphon.models.criteria import swappCriteria
@@ -95,6 +101,7 @@ from sppas.ui.swapp.app_tailorphon.models.csv_model import swappCSVModel
 from sppas.ui.swapp.app_tailorphon.models.dictionary_state import swappDictionaryState
 from sppas.ui.swapp.app_tailorphon.models.folder_model import swappFolderModel
 from sppas.ui.swapp.app_tailorphon.models.history import swappHistory
+from sppas.ui.swapp.app_tailorphon.models.ipa_model import swappIPAModel
 from sppas.ui.swapp.app_tailorphon.models.loading_model import swappLoadingModel
 from sppas.ui.swapp.app_tailorphon.models.modification_model import swappModificationModel
 from sppas.ui.swapp.app_tailorphon.models.phonological_rule import swappPhonologicalRule
@@ -105,6 +112,7 @@ from sppas.ui.swapp.app_tailorphon.models.rules_model import swappRulesModel
 from sppas.ui.swapp.app_tailorphon.models.saving_model import swappSavingModel
 from sppas.ui.swapp.app_tailorphon.models.search_model import swappSearchModel
 from sppas.ui.swapp.app_tailorphon.models.suggestion_model import swappSuggestionModel
+from sppas.ui.swapp.app_tailorphon.models.syllabification_model import swappSyllabificationModel
 from sppas.ui.swapp.app_tailorphon.models.syllables import swappSyllables
 from sppas.ui.swapp.app_tailorphon.models.verification_model import swappVerificationModel
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import swappTailorphonController
@@ -112,23 +120,26 @@ from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappExistingFile
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappRefusedAction
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappRefusedFile
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappTooLargeFile
+from sppas.ui.swapp.app_tailorphon.tailorphon_extras import tailorphon_extras
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappUnknownToken
 from sppas.ui.swapp.app_tailorphon.tailorphon_model import swappTailorphonModel
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_ACTIONS
+from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_BUTTONS
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_COLUMNS
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_DOMAINS
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_ERRORS
+from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_FOUND
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_FUNCTIONS
-from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_IGNORED_EMPTY
-from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_IGNORED_TWICE
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_KEPT_CHOICES
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_MENU_ACTIONS
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_NO_DICTIONARY
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_PROGRESS
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_QUESTIONS
+from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_RESULT_COLUMNS
 from sppas.ui.swapp.app_tailorphon.tailorphon_record import swappTailorphonRecord
 from sppas.ui.swapp.app_tailorphon.tailorphon_view import swappTailorphonView
 from sppas.ui.swapp.app_tailorphon.views.action_bar_view import swappActionBarView
+from sppas.ui.swapp.app_tailorphon.views.base_part_view import swappBasePartView
 from sppas.ui.swapp.app_tailorphon.views.criteria_view import swappCriteriaView
 from sppas.ui.swapp.app_tailorphon.views.loading_view import swappLoadingView
 from sppas.ui.swapp.app_tailorphon.views.menu_view import swappMenuView
@@ -144,7 +155,7 @@ from tests.swapp.page_requests import swappPageFields
 # ---------------------------------------------------------------------------
 
 # The actions on the dictionary which have a form.
-WITH_FORM = [name for name in MSG_ACTIONS if swappTailorphonRecord.has_form(name) is True]
+WITH_FORM = [action.get_name() for action in tailorphon_actions.get_all() if action.has_form() is True]
 
 # -----------------------------------------------------------------------
 
@@ -216,7 +227,7 @@ class TestTailorphonApp(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @mock.patch.object(swappTailorphonModel, "get_langlist", new=lambda model: ["fra"])
+    @mock.patch.object(swappLoadingModel, "get_langlist", new=mock.Mock(return_value=["fra"]))
     def test_the_page_at_first(self):
         """The menu, the files, the actions to import, to open and to create, the criteria, each hidden; the text."""
         recipe = swappTailorphonResponseRecipe()
@@ -299,10 +310,78 @@ class TestTailorphonModel(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_a_file_of_the_session_which_is_damaged(self):
+        """Whatever is wrong in it, the exception is the one of a file which can't be read."""
+        folder = swappFolderModel("")
+        name = folder.make()
+        dictionary = sppasDictPron()
+        dictionary.add_pron("bol", "b-O-l")
+        folder.write_dictionary(dictionary, swappDictionaryState("/a/fra.dict", True, "fra", "", False))
+
+        # It is not JSON, it has no entry, a value or the whole content is of a wrong type, it is not UTF-8.
+        for content in (b"{", b"{}", b'{"filename": 1, "saved": 1, "language": 1, "code": 1, "imported": 1}',
+                        b"[1]", b"\xff"):
+            for filename, operation in (("dictionary.json", "read_state"), ("syllables.json", "read_syllables"),
+                                        ("history.json", "read_history"), ("result.json", "read_result")):
+                # An empty history and an empty object are the same thing.
+                if (filename, content) == ("history.json", b"{}"):
+                    continue
+                with open(os.path.join(swappDepositSettings().space, name, filename), "wb") as fd:
+                    fd.write(content)
+                with self.subTest(filename=filename, content=content):
+                    with self.assertRaises(sppasIOError):
+                        getattr(swappFolderModel(name), operation)()
+
+        for content in (b"\xff", b"<?xml version='1.0'?>"):
+            with open(os.path.join(swappDepositSettings().space, name, "dictionary.dict"), "wb") as fd:
+                fd.write(content)
+            with self.subTest(content=content):
+                with self.assertRaises(sppasIOError):
+                    swappFolderModel(name).read_dictionary()
+
+    # -----------------------------------------------------------------------
+
+    def test_a_file_of_the_session_which_cannot_be_written(self):
+        """The error of the system is the one of a file which can't be written, and what was is still there."""
+        folder = swappFolderModel("")
+        folder.make()
+        dictionary = sppasDictPron()
+        dictionary.add_pron("bol", "b-O-l")
+        folder.write_dictionary(dictionary, swappDictionaryState("/a/fra.dict", True, "fra", "", False))
+        other = sppasDictPron()
+        other.add_pron("vol", "v-O-l")
+        with mock.patch.object(swappDepositSpace, "put", side_effect=OSError):
+            with self.assertRaises(sppasIOError):
+                folder.write_dictionary(other, swappDictionaryState("/a/a.dict", True, "fra", "", False))
+        self.assertEqual(["bol"], list(folder.read_dictionary()))
+        with self.assertRaises(sppasIOError):
+            folder.put_file(os.path.join(self.root, "missing.dict"))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_dictionary_which_cannot_be_read(self):
+        """A file which is not a dictionary is not loaded, in X-SAMPA or in IPA."""
+        folder = swappFolderModel("")
+        folder.make()
+        model = swappLoadingModel(folder)
+        phonemes = swappConsultationModel.get_phonemes()
+        for content in (b"\xff", b"<?xml version='1.0'?>"):
+            filename = os.path.join(self.root, "a.dict")
+            with open(filename, "wb") as fd:
+                fd.write(content)
+            for given in (list(), phonemes):
+                with self.subTest(content=content, ipa=len(given) > 0):
+                    with self.assertRaises(sppasIOError):
+                        model._swappLoadingModel__read(filename, given, mock.Mock())
+            os.remove(filename)
+        self.assertFalse(folder.has_dictionary())
+
+    # -----------------------------------------------------------------------
+
     def test_the_folder_of_the_session(self):
         """It is a deposit folder; it holds the dictionary, and what is written with it."""
         with self.assertRaises(sppasTypeError):
-            swappFolderModel(None)
+            swappFolderModel(swappFolderModel(""))
 
         # Nothing stands in a folder which was not asked for, and none is made.
         folder = swappFolderModel("")
@@ -396,7 +475,7 @@ class TestTailorphonModel(unittest.TestCase):
 
         counted = swappResult("minimal_pairs")
         counted.set_counted(2000, 45000)
-        counted.set_filename("/a/pairs.csv")
+        counted.filename = "/a/pairs.csv"
         for result in (swappResult("look_up", {"token": "r&b"}, [("r&b", "E-R")]),
                        swappResult("distribution", {"n": "2", "unit": "phonemes"}, [("a-b", "3")]),
                        counted, swappResult("suspicious_pronunciations", {"fewer": "0.5"})):
@@ -499,15 +578,14 @@ class TestTailorphonModel(unittest.TestCase):
 
     def test_the_domains(self):
         """The treatments of the functional domains which are not written yet."""
-        consultation = swappConsultationModel(None)
-        modification = swappModificationModel(None)
-        verification = swappVerificationModel(None)
+        consultation = swappConsultationModel(swappFolderModel(""))
+        modification = swappModificationModel(swappFolderModel(""))
+        verification = swappVerificationModel(swappFolderModel(""))
         suggestion = swappSuggestionModel()
         rules = swappRulesModel()
         corpus = swappCorpusModel()
-        saving = swappSavingModel(None)
+        saving = swappSavingModel(swappFolderModel(""))
         operations = (
-            (consultation.export_tokens, (None,)),
             (consultation.rewrite, (None,)),
             (consultation.export_table, (None,)),
             (modification.remove_tokens, (None,)),
@@ -573,7 +651,7 @@ class TestTailorphonModel(unittest.TestCase):
             self.assertIsInstance(code, str)
 
         model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
-        self.assertEqual(languages, model.get_langlist())
+        self.assertEqual(languages, model.get_loading().get_langlist())
 
     # -----------------------------------------------------------------------
 
@@ -583,8 +661,8 @@ class TestTailorphonModel(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_the_facade(self):
-        """It refuses what is not a manager; it delegates each treatment to its domain."""
+    def test_the_classes_of_the_model(self):
+        """It refuses what is not a manager; it gives the class of each domain."""
         with self.assertRaises(sppasTypeError):
             swappTailorphonModel("manager", "")
         with self.assertRaises(sppasTypeError):
@@ -592,22 +670,21 @@ class TestTailorphonModel(unittest.TestCase):
 
         model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
         operations = (
-            (model.export_tokens, (None,)),
-            (model.rewrite, (None,)),
-            (model.export_table, (None,)),
-            (model.remove_tokens, (None,)),
-            (model.remove_pronunciations, (None,)),
-            (model.get_words_without_pronunciation, ()),
-            (model.suggest, ("token",)),
-            (model.add_token_with_kept_pronunciations, ("token", None)),
-            (model.write_rule, (None,)),
-            (model.apply_rules, ()),
-            (model.get_missing_tokens, (None,)),
-            (model.get_faked_spellings, (None,)),
-            (model.add_faked_spellings, (None, None)),
-            (model.get_chosen_variants, (None,)),
-            (model.get_frequencies, (None,)),
-            (model.create_lexicon, ())
+            (model.get_consultation().rewrite, (None,)),
+            (model.get_consultation().export_table, (None,)),
+            (model.get_modification().remove_tokens, (None,)),
+            (model.get_modification().remove_pronunciations, (None,)),
+            (model.get_verification().get_words_without_pronunciation, ()),
+            (model.get_suggestion().suggest, ("token",)),
+            (model.get_suggestion().add_token, ("token", None)),
+            (model.get_rules().write_rule, (None,)),
+            (model.get_rules().apply_rules, ()),
+            (model.get_corpus().get_missing_tokens, (None,)),
+            (model.get_corpus().get_faked_spellings, (None,)),
+            (model.get_corpus().add_faked_spellings, (None, None)),
+            (model.get_corpus().get_chosen_variants, (None,)),
+            (model.get_corpus().get_frequencies, (None,)),
+            (model.get_saving().create_lexicon, ())
         )
         for operation, arguments in operations:
             with self.assertRaises(NotImplementedError):
@@ -624,7 +701,7 @@ PAIRS_CSV = "First token;Its pronunciation;Second token;Its pronunciation\nbol;b
 # ---------------------------------------------------------------------------
 
 
-class FolderInMemory:
+class FolderInMemory(swappFolderModel):
     """A folder of the session which stands in the memory, and in no file.
 
     It holds one dictionary, its syllables and the last result, which are read
@@ -638,6 +715,8 @@ class FolderInMemory:
         :param entries: (tuple) A token and one of its pronunciations each
 
         """
+        super(FolderInMemory, self).__init__("")
+
         self.__syllables = json.dumps(swappSyllables().serialize())
         self.__result = json.dumps(swappResult().serialize())
         self.__dictionary = sppasDictPron()
@@ -758,6 +837,70 @@ class TestTailorphonConsultation(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_the_names_of_the_columns(self):
+        """Each one has its text, a criterion can bear on it by its name, and none of them can be modified."""
+        names = [name for column, name in vars(tailorphon_columns).items() if column != "_is_frozen"]
+        self.assertEqual(names, list(MSG_COLUMNS))
+        self.assertEqual(["token", "pronunciation", "syllables"], swappCriteria.get_columns(True))
+        self.assertEqual(["token", "pronunciation"], swappCriteria.get_columns(False))
+        with self.assertRaises(AttributeError):
+            tailorphon_columns.token = "pronunciation"
+        with self.assertRaises(AttributeError):
+            del tailorphon_columns.token
+        self.assertEqual("token", tailorphon_columns.token)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_actions(self):
+        """Each one is described once: it has its texts, its own tasks, and what does it."""
+        actions = tailorphon_actions.get_all()
+        # In the page, every action has its text, and every form has the one of its button.
+        in_menu = [action.get_name() for action in tailorphon_actions.get_group("menu")]
+        self.assertEqual(list(MSG_MENU_ACTIONS), in_menu)
+        in_bar = list()
+        for domain in MSG_DOMAINS:
+            in_bar.extend(action.get_name() for action in tailorphon_actions.get_group(domain))
+        self.assertEqual(list(MSG_ACTIONS), in_bar)
+        self.assertEqual(set(WITH_FORM), set(MSG_BUTTONS) | {"extract"})
+        searches = [action.get_name() for action in actions if action.get_kind() == "search"]
+        self.assertEqual(set(searches), set(MSG_FOUND))
+        self.assertEqual(set(searches), set(MSG_RESULT_COLUMNS))
+
+        # A task is the one of a single action.
+        tasks = [action.get_name() for action in actions]
+        tasks.extend(action.get_other_task() for action in actions if len(action.get_other_task()) > 0)
+        self.assertEqual(len(tasks), len(set(tasks)))
+        self.assertIs(tailorphon_actions.open, tailorphon_actions.get("tailor"))
+        self.assertIs(tailorphon_actions.extract, tailorphon_actions.get("extract_any"))
+        for task in ("", "anything", "look_up_form"):
+            self.assertFalse(tailorphon_actions.has(task))
+            with self.assertRaises(sppasKeyError):
+                tailorphon_actions.get(task)
+
+        # What describes them is one of the names.
+        names = vars(action_names).values()
+        for action in actions:
+            for name in action.get_given() + action.get_requirements():
+                self.assertIn(name, names)
+        with self.assertRaises(AttributeError):
+            tailorphon_actions.open = tailorphon_actions.create
+
+    # -----------------------------------------------------------------------
+
+    def test_the_names_of_what_is_to_be_shown(self):
+        """The one of an attribute is the attribute, none of them can be modified, and there is no other one."""
+        for name, value in vars(tailorphon_extras).items():
+            if name != "_is_frozen":
+                self.assertEqual(name, value)
+        with self.assertRaises(AttributeError):
+            tailorphon_extras.question = "result"
+        with self.assertRaises(AttributeError):
+            del tailorphon_extras.question
+        with self.assertRaises(AttributeError):
+            self.assertEqual("", tailorphon_extras.questions)
+
+    # -----------------------------------------------------------------------
+
     def test_the_functions_of_a_criterion(self):
         """Each one is the one of the filters of sppas, negated or not."""
         for function, value, expected in (
@@ -787,6 +930,11 @@ class TestTailorphonConsultation(unittest.TestCase):
         for function, expected in (("exact", [("petit", "p-@-t-i")]), ("not_exact", others)):
             criteria = criteria_of("and", (("syllables", function, "t-i"),))
             self.assertEqual(expected, sppasDictPronStats(filters.match(criteria)).get_tokens())
+
+        # A pronunciation without its syllables can't be compared.
+        syllables.pop(("vil", "v-i-l"))
+        with self.assertRaises(sppasKeyError):
+            filters.match(criteria_of("and", (("syllables", "exact", "t-i"),)))
 
     # -----------------------------------------------------------------------
 
@@ -945,7 +1093,7 @@ class TestTailorphonSyllables(unittest.TestCase):
         self.assertLess(len(progress.percents), 101)
 
         progress = ProgressInMemory()
-        with mock.patch.object(self.folder, "write_syllables", side_effect=OSError):
+        with mock.patch.object(self.folder, "write_syllables", side_effect=sppasIOError("a file")):
             with self.assertRaises(OSError):
                 self.consultation.syllabify("eng", progress)
         self.assertEqual("fra", self.folder.read_syllables().get_language())
@@ -1060,20 +1208,6 @@ class TestTailorphonSyllables(unittest.TestCase):
         with self.assertRaises(sppasValueError):
             self.consultation.get_syllabified(["petit"])
 
-    # -----------------------------------------------------------------------
-
-    def test_the_facade(self):
-        """It gives what the domain gives."""
-        with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_model.swappFolderModel", return_value=self.folder):
-            model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
-        self.assertTrue(model.can_syllabify())
-        self.assertEqual(2, len(model.get_syll_langlist()))
-        model.syllabify("fra", ProgressInMemory())
-        self.assertEqual(6, len(model.get_syllabified(list(self.folder.read_dictionary()))))
-        self.assertEqual([("bol", "b-O-l", "b-O-l", "P-V-L", "C-V-C")], model.get_syllabified(["bol"]))
-        self.assertEqual([("p-@.t-i", 1)], model.get_distribution(2, "syllables"))
-        self.assertEqual(["phonemes", "syllables", "syllable classes", "syllable structures"], model.get_units())
-
 # ---------------------------------------------------------------------------
 
 
@@ -1110,32 +1244,15 @@ class TestTailorphonVerification(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestTailorphonFacade(unittest.TestCase):
-    """The treatments which are written, asked for as the controller does."""
-
-    def test_the_facade_gives_what_the_domains_find(self):
-        """Each one works on the whole dictionary, whatever the previous one found."""
-        folder = FolderInMemory(TestTailorphonConsultation.ENTRIES)
-        with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_model.swappFolderModel", return_value=folder):
-            model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
-
-        self.assertEqual(2, len(model.get_minimal_pairs()))
-        self.assertEqual(list(), model.get_homophones())
-        self.assertEqual(2, len(model.get_pronunciation_neighbors("vol")))
-        self.assertEqual([("vol", "v-O-l")], model.look_up("vol"))
-        self.assertEqual(6, len(model.get_distribution(3, "phonemes")))
-        self.assertEqual(2, len(model.get_orthographic_neighbors("vol")))
-        self.assertEqual(list(), model.get_suspicious_pronunciations(model.get_default_thresholds()))
-        self.assertEqual({FEWER: 0.5, MORE: 1.4, FAR_MORE: 1.8}, model.get_default_thresholds())
-        self.assertEqual(["phonemes"], model.get_units())
-
-    # -----------------------------------------------------------------------
+class TestTailorphonSearches(unittest.TestCase):
+    """The searches, asked for as the controller does."""
 
     def test_a_long_process(self):
         """It writes what it found, or raises why it failed, and the model writes no text in its progress."""
         folder = FolderInMemory(TestTailorphonConsultation.ENTRIES)
         with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_model.swappFolderModel", return_value=folder):
             model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
+        search = model.get_search()
 
         thresholds = {"fewer": "0.5", "more": "1.4", "far_more": "1.8"}
         for task, given, found in (("distribution", {"n": "3", "unit": "phonemes"}, 6), ("homophones", dict(), 0),
@@ -1143,40 +1260,40 @@ class TestTailorphonFacade(unittest.TestCase):
                                    ("pronunciation_neighbors", {"token": "vol"}, 2),
                                    ("suspicious_pronunciations", thresholds, 0)):
             progress = ProgressInMemory()
-            model.perform(task, given, swappResultView(task, given).get_columns(), progress)
-            self.assertTrue(model.is_long_search(task))
+            search.perform(task, given, swappResultView(task, given).get_columns(), progress)
+            self.assertTrue(search.is_long(task))
             self.assertEqual(sorted(progress.percents), progress.percents)
             self.assertGreater(len(progress.percents), 1)
             self.assertEqual((list(), list()), (progress.headers, progress.messages))
-            self.assertTrue(model.has_found(task, given, model.read_result()))
-            self.assertEqual(found, model.read_result().get_nb_rows())
-            self.assertFalse(model.read_result().is_counted())
+            self.assertEqual(task, search.read_result(task, given).get_task())
+            self.assertEqual(found, folder.read_result().get_nb_rows())
+            self.assertFalse(folder.read_result().is_counted())
 
         # Above the limit, the minimal pairs are only counted: they are not asked for.
         progress = ProgressInMemory()
         columns = swappResultView("minimal_pairs", dict()).get_columns()
         with mock.patch.object(swappConsultationModel, "get_minimal_pairs", side_effect=AssertionError):
             with mock.patch.object(swappConsultationModel, "get_nb_minimal_pairs", return_value=1001):
-                model.perform("minimal_pairs", dict(), columns, progress)
-        result = model.read_result()
+                search.perform("minimal_pairs", dict(), columns, progress)
+        result = folder.read_result()
         self.assertTrue(result.is_counted())
         self.assertEqual((1001, len(PAIRS_CSV), list()), (result.get_nb_rows(), result.get_size(), result.get_rows()))
 
         # A token which is looked up is a result too.
-        self.assertEqual([("vol", "v-O-l")], model.find("look_up", {"token": "vol"}).get_rows())
-        self.assertEqual([("vol", "v-O-l")], model.read_result().get_rows())
+        self.assertEqual([("vol", "v-O-l")], search.find("look_up", {"token": "vol"}).get_rows())
+        self.assertEqual([("vol", "v-O-l")], folder.read_result().get_rows())
 
         # The former result stays when nothing is found, and why is raised.
         for error, expected in ((swappUnknownToken("xxx"), "unknown_token"), (sppasValueError("a", "b"), "no_rules")):
             with mock.patch.object(swappConsultationModel, "get_pronunciation_neighbors", side_effect=error):
                 with self.assertRaises(swappRefusedAction) as raised:
-                    model.perform("pronunciation_neighbors", {"token": "xxx"}, tuple(), ProgressInMemory())
+                    search.perform("pronunciation_neighbors", {"token": "xxx"}, tuple(), ProgressInMemory())
             self.assertEqual(expected, raised.exception.get_reason())
-        with mock.patch.object(folder, "write_result", side_effect=OSError):
+        with mock.patch.object(folder, "write_result", side_effect=sppasIOError("a file")):
             with self.assertRaises(swappRefusedFile) as raised:
-                model.perform("homophones", dict(), tuple(), ProgressInMemory())
+                search.perform("homophones", dict(), tuple(), ProgressInMemory())
         self.assertEqual("not_performed", raised.exception.get_reason())
-        self.assertEqual("look_up", model.read_result().get_task())
+        self.assertEqual("look_up", folder.read_result().get_task())
 
     # -----------------------------------------------------------------------
 
@@ -1185,6 +1302,7 @@ class TestTailorphonFacade(unittest.TestCase):
         folder = FolderInMemory(TestTailorphonConsultation.ENTRIES)
         with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_model.swappFolderModel", return_value=folder):
             model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
+        search = model.get_search()
         criteria = criteria_of("or", (("token", "not_exact", "a"), ("pronunciation", "contains", "b")))
         searches = {
             "look_up": ({"token": "vol"}, "Look up a token: vol"),
@@ -1202,21 +1320,26 @@ class TestTailorphonFacade(unittest.TestCase):
                 "Find the suspicious pronunciations: Fewer phonemes than characters, times 0.5, More phonemes than "
                 "characters, times 1.4, More phonemes than characters, second level, times 1.8")
         }
-        self.assertEqual(sorted(searches), sorted(model.get_searches()))
+        self.assertEqual(sorted(searches), sorted(MSG_FOUND))
         for task in searches:
             given, text = searches[task]
-            model.test_search(task, given)
+            search.test(task, given)
             self.assertEqual(text, swappResultView(task, given).get_text())
-            result = model.find(task, given)
+            result = search.find(task, given)
             self.assertEqual((task, given), (result.get_task(), result.get_given()))
 
             # What the page sends besides is not what the search is given.
             sent = dict(given)
             sent["another"] = "a"
-            self.assertTrue(model.has_found(task, sent, model.read_result()))
-            self.assertFalse(model.has_found(task, given, swappResult()))
+            self.assertEqual(result.serialize(), search.read_result(task, sent).serialize())
+
+            # The last result is the one of another search, or of the same one which was given something else.
+            for other in (swappResult(), swappResult(task, {"another": "a"})):
+                folder.write_result(other)
+                with self.assertRaises(sppasValueError):
+                    search.read_result(task, given)
         with self.assertRaises(sppasKeyError):
-            model.test_search("anything", dict())
+            search.test("anything", dict())
 
     # -----------------------------------------------------------------------
 
@@ -1225,19 +1348,20 @@ class TestTailorphonFacade(unittest.TestCase):
         folder = FolderInMemory(TestTailorphonConsultation.ENTRIES)
         with mock.patch("sppas.ui.swapp.app_tailorphon.tailorphon_model.swappFolderModel", return_value=folder):
             model = swappTailorphonModel(swappFilesManager(HTMLTree("test_tailorphon").body_main.identifier), "")
-        self.assertFalse(model.is_syllabified())
+        consultation = model.get_consultation()
+        self.assertFalse(consultation.is_syllabified())
 
         syllables = syllables_of("fra", (("bol", "b-O-l", [[0, 2]]), ("petit", "p-@-t-i", [[0, 1], [2, 3]]),
                                          ("vil", "v-i-l", [[0, 2]]), ("vol", "v-O-l", [[0, 2]])))
         folder.write_syllables(syllables)
-        self.assertFalse(model.is_syllabified())
+        self.assertFalse(consultation.is_syllabified())
         syllables.add("petit", "p-t-i", [[0, 2]])
         folder.write_syllables(syllables)
-        self.assertTrue(model.is_syllabified())
+        self.assertTrue(consultation.is_syllabified())
 
         # A pronunciation which was added since then has no syllable.
         folder.read_dictionary().add_pron("vil", "v-i")
-        self.assertFalse(model.is_syllabified())
+        self.assertFalse(consultation.is_syllabified())
 
 # ---------------------------------------------------------------------------
 
@@ -1288,20 +1412,16 @@ class TestTailorphonModification(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_add_token(self):
-        """The token with its pronunciations, whatever separates the phonemes; what is empty is ignored."""
+        """The token with its pronunciations, whatever separates the phonemes; what is empty or given again is not added."""
         change = self.modification.add_token(" Pot ", ["p-o", "", " p  O t ", "p o", " - "])
-        self.assertEqual("pot", change["token"])
-        self.assertEqual(["", "p-o"], change["ignored"])
-        self.assertEqual(MSG_IGNORED_EMPTY + " " + MSG_IGNORED_TWICE.format("p-o"),
-                         swappMessageView().write_ignored(change["ignored"]))
+        self.assertEqual({"token": "pot", "pronunciation": ""}, change)
         self.assertEqual("p-o|p-O-t", self.read().get("pot"))
         self.assertEqual(swappDictionaryState("/a/fra.dict", False, "fra", "", False).serialize(),
                          self.folder.read_state().serialize())
         self.assertEqual(0, len(self.folder.read_history()))
 
         # A phoneme the dictionary does not have, and a token of several words.
-        change = self.modification.add_token("pomme de terre", ["p-O-m-d-@-t-E-R"])
-        self.assertEqual("", swappMessageView().write_ignored(change["ignored"]))
+        self.modification.add_token("pomme de terre", ["p-O-m-d-@-t-E-R"])
         self.assertEqual("p-O-m-d-@-t-E-R", self.read().get("pomme de terre"))
 
         for given in (("petit", ["p-t-i"]), ("PETIT", ["p-t-i"]), ("", ["p"]), ("sou", list()), ("sou", ["", " - "]),
@@ -1447,9 +1567,9 @@ class TestTailorphonRecord(unittest.TestCase):
     def test_a_new_record_holds_nothing(self):
         """No dictionary, no task, no process."""
         record = swappTailorphonRecord()
-        self.assertFalse(record.is_open())
-        self.assertEqual("", record.get_task())
-        self.assertEqual("", record.get_process())
+        self.assertFalse(record.open)
+        self.assertEqual("", record.task)
+        self.assertEqual("", record.process)
 
     # -----------------------------------------------------------------------
 
@@ -1460,34 +1580,87 @@ class TestTailorphonRecord(unittest.TestCase):
             record.parse("event_bake")
 
         record.parse({"event_bake": "anything"})
-        self.assertEqual("anything", record.get_task())
+        self.assertEqual("anything", record.task)
         record.parse({"event_bake": 1})
-        self.assertEqual("", record.get_task())
+        self.assertEqual("", record.task)
         record.parse(dict())
-        self.assertEqual("", record.get_task())
+        self.assertEqual("", record.task)
 
     # -----------------------------------------------------------------------
 
     def test_what_the_page_is_to_transmit(self):
-        """Whether a dictionary is open, and the process, when there is one; what it gives is read again."""
+        """Whether a dictionary is open; what it gives is read again, and so is the process."""
         record = swappTailorphonRecord()
-        self.assertEqual(dict(), record.serialize())
+        self.assertEqual(dict(), record.serialize_page())
 
         record.parse({"tailorphon_dictionary": 1, PROCESS_FIELD: None, "tailorphon_open_language": list()})
-        self.assertEqual(dict(), record.serialize())
-        self.assertEqual("", record.get_language())
+        self.assertEqual(dict(), record.serialize_page())
+        self.assertEqual("", record.language)
 
-        record.set_open(True)
-        record.set_process("process")
-        self.assertEqual({"tailorphon_dictionary": "open", PROCESS_FIELD: "process"}, record.serialize())
+        record.open = True
+        self.assertEqual({"tailorphon_dictionary": "open"}, record.serialize_page())
 
-        transmitted = record.serialize()
+        transmitted = record.serialize_page()
+        transmitted[PROCESS_FIELD] = "process"
         transmitted["tailorphon_open_language"] = "fra"
         record = swappTailorphonRecord()
         record.parse(transmitted)
-        self.assertTrue(record.is_open())
-        self.assertEqual("process", record.get_process())
-        self.assertEqual("fra", record.get_language())
+        self.assertTrue(record.open)
+        self.assertEqual("process", record.process)
+        self.assertEqual("fra", record.language)
+
+    # -----------------------------------------------------------------------
+
+    def test_what_the_record_refuses(self):
+        """A value of another type, a task of no action, and a name which is not one of the extras."""
+        record = swappTailorphonRecord()
+        for name, wrong in (("open", ("yes", 1, None)), ("deposit_folder", (True, 0.1234, None)),
+                            ("process", (True, 0.1234, None)), ("shown_task", (True, 0.1234, None))):
+            before = getattr(record, name)
+            for value in wrong:
+                with self.assertRaises(sppasTypeError):
+                    setattr(record, name, value)
+            self.assertEqual(before, getattr(record, name))
+        with self.assertRaises(sppasKeyError):
+            record.shown_task = "anything"
+        with self.assertRaises(sppasTypeError):
+            record.set_extra(True, "")
+        for name in ("anything", "_is_frozen"):
+            with self.assertRaises(sppasKeyError):
+                record.set_extra(name, "")
+        for name in ("task", "source", "language", "code", "extras"):
+            with self.assertRaises(AttributeError):
+                setattr(record, name, "")
+
+        # The page is not reliable either.
+        record.parse({"tailorphon_shown_task": "anything", "tailorphon_deposit_folder": 12, PROCESS_FIELD: True})
+        self.assertEqual(("", "", ""), (record.shown_task, record.deposit_folder, record.process))
+
+    # -----------------------------------------------------------------------
+
+    def test_what_the_data_refuse(self):
+        """A value of another type is never held, by the result, the history or the syllables."""
+        for given in ((True,), ("look_up", "vol"), ("look_up", dict(), "vol")):
+            with self.assertRaises(sppasTypeError):
+                swappResult(*given)
+        result = swappResult("minimal_pairs")
+        for given in (("2000",), (True,), (2000.5,), (2000, "45000")):
+            with self.assertRaises(sppasTypeError):
+                result.set_counted(*given)
+        for given in ((0,), (-1,), (2000, -1)):
+            with self.assertRaises(sppasValueError):
+                result.set_counted(*given)
+        with self.assertRaises(sppasTypeError):
+            result.filename = 0.1234
+        self.assertEqual((0, ""), (result.get_nb_rows(), result.filename))
+        for given in ((True, list()), ("petit", "p-t-i")):
+            with self.assertRaises(sppasTypeError):
+                swappHistory().put(*given)
+        with self.assertRaises(sppasTypeError):
+            swappSyllables(None)
+        for given in ((True, "p-t-i", list()), ("petit", 1, list()), ("petit", "p-t-i", "0")):
+            with self.assertRaises(sppasTypeError):
+                swappSyllables("fra").add(*given)
 
     # -----------------------------------------------------------------------
 
@@ -1498,17 +1671,18 @@ class TestTailorphonRecord(unittest.TestCase):
         record.parse({"event_name": "look_up", "tailorphon_token": "vol", "tailorphon_n": "3",
                       "tailorphon_unit": "syllables", threshold + "_" + FEWER: "0.5",
                       threshold + "_" + MORE: "2", threshold + "_" + FAR_MORE: "2.5"})
-        self.assertEqual("look_up", record.get_task())
+        self.assertEqual("look_up", record.task)
         self.assertEqual("vol", record.get_token())
-        self.assertEqual(3, record.get_n())
-        self.assertEqual("syllables", record.get_unit())
-        self.assertEqual({FEWER: "0.5", MORE: "2", FAR_MORE: "2.5"}, record.get_thresholds())
+        given = record.get_given()
+        self.assertEqual(("3", "syllables"), (given["n"], given["unit"]))
+        self.assertEqual(("0.5", "2", "2.5"), (given[FEWER], given[MORE], given[FAR_MORE]))
 
         record.parse({"event_name": "look_up", "tailorphon_n": "1.5", threshold + "_" + FEWER: "0.5",
                       threshold + "_" + MORE: ""})
         self.assertEqual("", record.get_token())
-        self.assertEqual(0, record.get_n())
-        self.assertEqual({FEWER: "0.5", MORE: ""}, record.get_thresholds())
+        given = record.get_given()
+        self.assertEqual(("0", "0.5", ""), (given["n"], given[FEWER], given[MORE]))
+        self.assertNotIn(FAR_MORE, given)
 
     # -----------------------------------------------------------------------
 
@@ -1537,30 +1711,32 @@ class TestTailorphonRecord(unittest.TestCase):
         transmitted = {"tailorphon_open_language": "eng", "tailorphon_import_language": "fra",
                        "event_bake": "tailor"}
         record.parse(transmitted)
-        self.assertEqual("eng", record.get_language())
+        self.assertEqual("eng", record.language)
         transmitted["event_bake"] = "tailor_file"
+        record = swappTailorphonRecord()
         record.parse(transmitted)
-        self.assertEqual("fra", record.get_language())
+        self.assertEqual("fra", record.language)
         transmitted["tailorphon_rules_language"] = "ita"
         transmitted["event_bake"] = "syllabify"
+        record = swappTailorphonRecord()
         record.parse(transmitted)
-        self.assertEqual("ita", record.get_language())
+        self.assertEqual("ita", record.language)
 
     # -----------------------------------------------------------------------
 
     def test_what_the_table_shows(self):
         """The task which gave it is transmitted from a page to the next one, with the answer to a question too."""
         record = swappTailorphonRecord()
-        self.assertEqual("", record.get_shown_task())
-        self.assertNotIn("tailorphon_shown_task", record.serialize())
-        record.set_shown_task("syllabify")
-        carried = record.serialize()
+        self.assertEqual("", record.shown_task)
+        self.assertNotIn("tailorphon_shown_task", record.serialize_page())
+        record.shown_task = "syllabify"
+        carried = record.serialize_page()
         self.assertEqual({"tailorphon_shown_task": "syllabify"}, carried)
         for answer in ("", "yes"):
             carried["tailorphon_answer"] = answer
             record = swappTailorphonRecord()
             record.parse(carried)
-            self.assertEqual("syllabify", record.get_shown_task())
+            self.assertEqual("syllabify", record.shown_task)
 
     # -----------------------------------------------------------------------
 
@@ -1571,20 +1747,22 @@ class TestTailorphonRecord(unittest.TestCase):
                        "tailorphon_import_code": " gal ", "event_bake": "tailor_file"}
         record.parse(transmitted)
         self.assertEqual(("", "gal"),
-                         (record.get_language(), record.get_code()))
+                         (record.language, record.code))
 
         transmitted["tailorphon_import_choice"] = "sppas"
+        record = swappTailorphonRecord()
         record.parse(transmitted)
         self.assertEqual(("fra", None),
-                         (record.get_language(), record.get_code()))
+                         (record.language, record.code))
 
         # It is the choice of the action to import a dictionary only.
         transmitted["tailorphon_import_choice"] = "new"
         transmitted["tailorphon_open_language"] = "eng"
         transmitted["event_bake"] = "tailor"
+        record = swappTailorphonRecord()
         record.parse(transmitted)
         self.assertEqual(("eng", None),
-                         (record.get_language(), record.get_code()))
+                         (record.language, record.code))
 
     # -----------------------------------------------------------------------
 
@@ -1595,18 +1773,17 @@ class TestTailorphonRecord(unittest.TestCase):
                       "tailorphon_open_language": "fra",
                       "event_name": "create_dictionary"})
         self.assertEqual(("", "gal"),
-                         (record.get_language(), record.get_code()))
-        self.assertEqual("empty", record.get_source())
+                         (record.language, record.code))
+        self.assertEqual("empty", record.source)
 
-        record.set_extra("question", {"name": "replace", "filename": ""})
-        carried = record.serialize()
+        carried = record.serialize_question()
         self.assertEqual({"tailorphon_asking_task": "create_dictionary", "tailorphon_carried_language": "",
                           "tailorphon_carried_code": "gal", "tailorphon_carried_source": "empty"},
                           carried)
         carried["tailorphon_answer"] = "yes"
         record = swappTailorphonRecord()
         record.parse(carried)
-        self.assertEqual(("gal", "empty"), (record.get_code(), record.get_source()))
+        self.assertEqual(("gal", "empty"), (record.code, record.source))
 
         # The language it is created from is read and carried only when the choice requires it.
         for source, expected in (("empty", ""), ("language", "fra")):
@@ -1615,19 +1792,19 @@ class TestTailorphonRecord(unittest.TestCase):
                           "tailorphon_create_language": "fra",
                           "event_name": "create_dictionary"})
             self.assertEqual((expected, "gal"),
-                             (record.get_language(), record.get_code()))
-            record.set_extra("question", {"name": "replace", "filename": ""})
-            carried = record.serialize()
+                             (record.language, record.code))
+            carried = record.serialize_question()
             carried["tailorphon_answer"] = "yes"
             record = swappTailorphonRecord()
             record.parse(carried)
             self.assertEqual((source, expected, "gal"),
-                             (record.get_source(), record.get_language(), record.get_code()))
+                             (record.source, record.language, record.code))
 
         # Another task carries none.
+        record = swappTailorphonRecord()
         record.parse({"tailorphon_create_choice": "empty", "tailorphon_open_language": "fra",
                       "event_name": "tailor"})
-        self.assertEqual(("", None), (record.get_source(), record.get_code()))
+        self.assertEqual(("", None), (record.source, record.code))
 
     # -----------------------------------------------------------------------
 
@@ -1637,13 +1814,12 @@ class TestTailorphonRecord(unittest.TestCase):
             record = swappTailorphonRecord()
             record.parse({"tailorphon_import_source": source, "tailorphon_import_language": "fra",
                           "event_name": "tailor_file"})
-            self.assertEqual((source, "fra"), (record.get_source(), record.get_language()))
-            record.set_extra("question", {"name": "replace", "filename": ""})
-            carried = record.serialize()
+            self.assertEqual((source, "fra"), (record.source, record.language))
+            carried = record.serialize_question()
             carried["tailorphon_answer"] = "yes"
             record = swappTailorphonRecord()
             record.parse(carried)
-            self.assertEqual((source, "fra"), (record.get_source(), record.get_language()))
+            self.assertEqual((source, "fra"), (record.source, record.language))
 
     # -----------------------------------------------------------------------
 
@@ -1680,7 +1856,7 @@ class TestTailorphonRecord(unittest.TestCase):
             data["event_name"] = sent
             record = swappTailorphonRecord()
             record.parse(data)
-            self.assertEqual("extract", record.get_task())
+            self.assertEqual("extract", record.task)
             self.assertEqual(sent, record.get_sent_task())
             self.assertEqual(criteria_of(logic_bool, expected).serialize(), record.get_criteria().serialize())
             self.assertEqual("", record.get_kept())
@@ -1698,15 +1874,14 @@ class TestTailorphonRecord(unittest.TestCase):
             record = swappTailorphonRecord()
             record.parse({"tailorphon_import_choice": "new", "tailorphon_import_code": code,
                           "event_bake": "tailor_file"})
-            record.set_extra("question", {"name": "replace", "filename": ""})
-            carried = record.serialize()
+            carried = record.serialize_question()
             self.assertEqual({"tailorphon_asking_task": "tailor_file", "tailorphon_carried_language": "",
                               "tailorphon_carried_code": code}, carried)
             carried["tailorphon_answer"] = "yes"
             record = swappTailorphonRecord()
             record.parse(carried)
             self.assertEqual(("", code),
-                             (record.get_language(), record.get_code()))
+                             (record.language, record.code))
 
     # -----------------------------------------------------------------------
 
@@ -1715,9 +1890,8 @@ class TestTailorphonRecord(unittest.TestCase):
         record = swappTailorphonRecord()
         record.parse({"tailorphon_import_language": "fra", "event_bake": "tailor_file"})
         self.assertIsNone(record.get_answer())
-        self.assertEqual(dict(), record.serialize())
-        record.set_extra("question", {"name": "replace", "filename": ""})
-        carried = record.serialize()
+        self.assertEqual(dict(), record.serialize_page())
+        carried = record.serialize_question()
         self.assertEqual({"tailorphon_asking_task": "tailor_file", "tailorphon_carried_language": "fra"},
                          carried)
 
@@ -1727,8 +1901,8 @@ class TestTailorphonRecord(unittest.TestCase):
             record = swappTailorphonRecord()
             record.parse(carried)
             self.assertIs(expected, record.get_answer())
-            self.assertEqual("tailor_file", record.get_task())
-            self.assertEqual("fra", record.get_language())
+            self.assertEqual("tailor_file", record.task)
+            self.assertEqual("fra", record.language)
 
         for answer in ("", "anything"):
             carried["tailorphon_answer"] = answer
@@ -1736,7 +1910,7 @@ class TestTailorphonRecord(unittest.TestCase):
             record = swappTailorphonRecord()
             record.parse(carried)
             self.assertIsNone(record.get_answer())
-            self.assertEqual("open", record.get_task())
+            self.assertEqual("open", record.task)
 
 # ---------------------------------------------------------------------------
 
@@ -1787,6 +1961,13 @@ class TestTailorphonMessages(unittest.TestCase):
         refusal = swappUnknownToken("petiit")
         self.assertEqual(("unknown_token", ("petiit",)), (refusal.get_reason(), refusal.get_values()))
         self.assertEqual('The dictionary does not contain "petiit".', swappMessageView().write_error(refusal))
+        # What has no message.
+        with self.assertRaises(sppasKeyError):
+            swappMessageView().write_error(swappRefusedAction("anything"))
+        with self.assertRaises(sppasKeyError):
+            swappMessageView().write_question({"name": "anything", "filename": ""})
+        with self.assertRaises(sppasKeyError):
+            swappMessageView().write_progress("anything")
         for refusal, expected in ((swappExistingFile("a.csv"), FileExistsError), (swappTooLargeFile(), OSError)):
             self.assertIsInstance(refusal, expected)
             self.assertIsInstance(refusal, swappRefusedFile)
@@ -1874,8 +2055,10 @@ class TestTailorphonViewController(unittest.TestCase):
 
     def test_the_view_is_given_a_record(self):
         """Anything else is refused."""
-        with self.assertRaises(TypeError):
+        with self.assertRaises(sppasTypeError):
             self.view.populate_tree_content(dict())
+        with self.assertRaises(sppasTypeError):
+            swappTailorphonView(dict())
         self.view.populate_tree_content(self.record_of(dict(), resources=resources_of(list())))
 
     # -----------------------------------------------------------------------
@@ -1884,8 +2067,8 @@ class TestTailorphonViewController(unittest.TestCase):
         """The parts of the actions which are not written yet are not built."""
         with self.assertRaises(NotImplementedError):
             swappColumnChooserNode(self.tree.body_main.identifier)
-        for task in ("remove_tokens", "rewrite", "suggest", "anything"):
-            self.assertFalse(swappTailorphonRecord.has_form(task))
+        for action in (tailorphon_actions.remove_tokens, tailorphon_actions.rewrite, tailorphon_actions.suggest):
+            self.assertFalse(action.has_form())
 
     # -----------------------------------------------------------------------
 
@@ -1911,13 +2094,11 @@ class TestTailorphonViewController(unittest.TestCase):
         for task in ("look_up_form", "homophones"):
             self.assertIn(button.format("tailorphon_form", "event_name", task), bar)
 
-        # The actions of the domain of the one the user asked for stay shown.
-        record = self.record_of({"tailorphon_dictionary": "open"}, asked="suspicious_pronunciations")
+        # It is shown when a dictionary is open, and the actions of each domain are hidden until the user asks.
+        record = self.record_of({"tailorphon_dictionary": "open"})
         bar = swappActionBarView(parent, record).create().serialize()
-        self.assertEqual(5, bar.count(" hidden>"))
-        self.assertEqual(1, bar.count('aria-expanded="true"'))
-        self.assertIn('aria-expanded="true" aria-controls="tailorphon_action_bar_verification"', bar)
-        self.assertIn('<section id="tailorphon_action_bar_verification" aria-label="Verification">', bar)
+        self.assertEqual(6, bar.count(" hidden>"))
+        self.assertEqual(0, bar.count('aria-expanded="true"'))
 
     # -----------------------------------------------------------------------
 
@@ -1972,7 +2153,7 @@ class TestTailorphonViewController(unittest.TestCase):
     def test_the_form_of_a_change(self):
         """What the user wrote, one key per phoneme, and the pronunciations of the token."""
         proposed = {"token": 'l"a', "pronunciation": "b-{", "new_pronunciation": "p", "pronunciations": ["a-b", ""],
-                    "variants": ["a", "b-{"], "phonemes": ["a", '"', "{"]}
+                    "variants": [("chat", "a"), ("chat", "b-{")], "phonemes": ["a", '"', "{"]}
         second = "tailorphon_pronunciations_2"
         form = self.form_of("add_token", proposed)
         self.assertEqual({"tailorphon_token": 'l"a', "tailorphon_pronunciations_1": "a-b", second: "",
@@ -2068,7 +2249,7 @@ class TestTailorphonViewController(unittest.TestCase):
             self.assertEqual(expected, transmitted)
             record = self.record_of(transmitted)
             self.assertEqual(task, record.get_result_task())
-            self.assertTrue(swappSearchModel.has_found(task, record.get_result_given(), result))
+            self.assertEqual({"task": task} | result.get_given(), record.get_result_given())
 
         result = swappResult("minimal_pairs")
         result.set_counted(2, 50)
@@ -2431,7 +2612,7 @@ class TestTailorphonViewController(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    @mock.patch.object(swappTailorphonModel, "get_langlist", new=lambda model: ["fra"])
+    @mock.patch.object(swappLoadingModel, "get_langlist", new=mock.Mock(return_value=["fra"]))
     def test_the_controller(self):
         """It refuses a wrong manager or view; it says which actions are relevant."""
         manager = swappFilesManager(self.tree.body_main.identifier)
@@ -2452,6 +2633,143 @@ class TestTailorphonViewController(unittest.TestCase):
                              controller.get_relevant_actions())
         with mock.patch.object(swapp_settings, "served_locally", False):
             self.assertEqual(["open", "create"], controller.get_relevant_actions())
+
+# ---------------------------------------------------------------------------
+
+
+class TestTailorphonConstructors(unittest.TestCase):
+    """Whatever is created, it verifies the type of what it is given, and its value."""
+
+    def test_the_views(self):
+        """A part of the page has the identifier of a node, and a record."""
+        record = swappTailorphonRecord()
+        for parent in (None, 3, record):
+            with self.assertRaises(sppasTypeError):
+                swappBasePartView(parent, record)
+
+        for parent in ("", " ", "two words", " body_main"):
+            with self.assertRaises(sppasValueError):
+                swappBasePartView(parent, record)
+
+        for wrong in (None, "record", dict()):
+            with self.assertRaises(sppasTypeError):
+                swappBasePartView("body_main", wrong)
+
+        # The views of the parts of the page are created the same way.
+        for view in (swappActionBarView, swappCriteriaView, swappLoadingView, swappMenuView):
+            with self.assertRaises(sppasValueError):
+                view("two words", record)
+            with self.assertRaises(sppasTypeError):
+                view("body_main", "record")
+
+    # -----------------------------------------------------------------------
+
+    def test_the_view_of_a_result(self):
+        """A result has the task of an action, what was given, and rows."""
+        for task, given, rows in ((None, dict(), list()), ("look_up", "petit", list()), ("look_up", dict(), "rows")):
+            with self.assertRaises(sppasTypeError):
+                swappResultView(task, given, rows)
+
+        with self.assertRaises(sppasValueError):
+            swappResultView("anything", dict())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_nodes(self):
+        """The table and the field of a pronunciation."""
+        for given in ((3, "Title", ("Token",), list()), ("parent", None, ("Token",), list()),
+                      ("parent", "Title", "Token", list()), ("parent", "Title", ("Token",), 3)):
+            with self.assertRaises(sppasTypeError):
+                swappTableNode(*given)
+
+        with self.assertRaises(sppasValueError):
+            swappTableNode("two words", "Title", ("Token",), list())
+
+        for given in ((3, "name", "Label", "", list()), ("parent", 3, "Label", "", list()),
+                      ("parent", "name", 3, "", list()), ("parent", "name", "Label", None, list()),
+                      ("parent", "name", "Label", "", "p t i")):
+            with self.assertRaises(sppasTypeError):
+                swappPronunciationNode(*given)
+
+        for parent, name in (("two words", "name"), ("parent", "two words"), ("parent", "")):
+            with self.assertRaises(sppasValueError):
+                swappPronunciationNode(parent, name, "Label", "", list())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_domains(self):
+        """They are given the access to the folder of the session."""
+        folder = swappFolderModel("")
+        for domain in (swappConsultationModel, swappLoadingModel, swappModificationModel, swappSavingModel,
+                       swappVerificationModel):
+            for wrong in (None, "folder"):
+                with self.assertRaises(sppasTypeError):
+                    domain(wrong)
+
+        consultation = swappConsultationModel(folder)
+        verification = swappVerificationModel(folder)
+        for given in (("folder", consultation, verification), (folder, verification, verification),
+                      (folder, consultation, consultation)):
+            with self.assertRaises(sppasTypeError):
+                swappSearchModel(*given)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_controller_of_the_record(self):
+        """It is given a record and the model."""
+        record = swappTailorphonRecord()
+        model = swappTailorphonModel(swappFilesManager("body_main"), "")
+        with self.assertRaises(sppasTypeError):
+            swappTailorphonRecordController("record", model)
+
+        with self.assertRaises(sppasTypeError):
+            swappTailorphonRecordController(record, "model")
+
+    # -----------------------------------------------------------------------
+
+    def test_an_action(self):
+        """It is described with the names of action_names, and with no other."""
+        for given in ((None,), ("name", None), ("name", "", 3), ("name", "", "", "token"),
+                      ("name", "", "", tuple(), ["dictionary"]), ("name", "", "", tuple(), tuple(), "yes"),
+                      ("name", "", "", tuple(), tuple(), False, None)):
+            with self.assertRaises(sppasTypeError):
+                swappAction(*given)
+
+        for given in (("",), ("name", "anything"), ("name", "", "anything"), ("name", "", "", ("anything",)),
+                      ("name", "", "", tuple(), ("anything",))):
+            with self.assertRaises(sppasValueError):
+                swappAction(*given)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_data(self):
+        """The criteria, the columns, the phonemes, the filters, the syllabification and the reasons."""
+        with self.assertRaises(sppasTypeError):
+            swappCriteria(None)
+
+        for logic_bool in ("", "xor"):
+            with self.assertRaises(sppasValueError):
+                swappCriteria(logic_bool)
+
+        for columns in ("Token", ["Token"], ("Token", 3)):
+            with self.assertRaises(sppasTypeError):
+                swappCSVModel(columns)
+
+        for phonemes in ("p", ("p",), ["p"]):
+            with self.assertRaises(sppasTypeError):
+                swappIPAModel(phonemes)
+
+        with self.assertRaises(sppasTypeError):
+            swappPronunciationFilters(dict())
+
+        with self.assertRaises(sppasTypeError):
+            swappPronunciationFilters(sppasDictPron(), list())
+
+        with self.assertRaises(sppasTypeError):
+            swappSyllabificationModel(swappFolderModel(""))
+
+        with self.assertRaises(sppasTypeError):
+            swappRefusedAction(3)
 
 # ---------------------------------------------------------------------------
 
@@ -2503,6 +2821,96 @@ class TestTailorphonRequests(unittest.TestCase):
         for patcher in self.patchers:
             patcher.stop()
         shutil.rmtree(self.root, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+
+    def get_reason(self, operation, *given) -> str:
+        """Return the reason an operation refuses what it is given, empty if it accepts it."""
+        try:
+            operation(*given)
+        except (swappRefusedAction, swappRefusedFile) as e:
+            return e.get_reason()
+
+        return ""
+
+    # -----------------------------------------------------------------------
+
+    def test_what_can_be_loaded(self):
+        """The model says whether a language, a source or a file is accepted, and why it is not."""
+        model = swappLoadingModel(swappFolderModel(""))
+
+        for language, code, reason in (("fra", None, ""), ("", None, "no_language"), ("xyz", None, "no_language"),
+                                       ("", "", "no_code"), ("", "a b", "wrong_code"), ("", "abcdefghi", "wrong_code"),
+                                       ("", "FRA", "language_exists"), ("", "new", "")):
+            self.assertEqual(reason, self.get_reason(model.test_language, language, code), (language, code))
+
+        for source, language, reason in (("empty", "", ""), ("fillers", "", ""), ("language", "fra", ""),
+                                         ("language", "xyz", "no_reference"), ("anything", "", "not_performed")):
+            self.assertEqual(reason, self.get_reason(model.test_source, source, language), (source, language))
+
+        # The phonemes are only required for a dictionary in IPA, and the resources of the tests have none.
+        self.assertEqual(list(), model.get_required_phonemes("dictionary"))
+        self.assertEqual("no_phonemes", self.get_reason(model.get_required_phonemes, "ipa"))
+        self.assertEqual("not_performed", self.get_reason(model.get_required_phonemes, "anything"))
+
+        # A file is recognized even if its path is written in another way.
+        self.assertTrue(model.is_reference(os.path.join(self.dict, "fra.dict")))
+        self.assertTrue(model.is_reference(os.path.join(self.dict, os.pardir, "dict", "fra.dict")))
+        self.assertFalse(model.is_reference(self.imported))
+        self.assertFalse(model.is_reference(os.path.join(self.dict, "missing.dict")))
+
+    # -----------------------------------------------------------------------
+
+    def test_what_can_be_replaced(self):
+        """A dictionary with unsaved changes can't be, and there is nothing to lose without a dictionary."""
+        self.assertTrue(swappLoadingModel(swappFolderModel("")).can_be_replaced())
+
+        folder = swappFolderModel(swappFolderModel("").make())
+        dictionary = sppasDictPron()
+        dictionary.add_pron("petit", "p-t-i")
+        for saved in (True, False):
+            folder.write_dictionary(dictionary, swappDictionaryState("fra.dict", saved, "fra"))
+            self.assertEqual(saved, swappLoadingModel(folder).can_be_replaced())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_file_the_user_gives(self):
+        """Locally, its folder exists and it does not; online, only its name is verified."""
+        model = swappSavingModel(swappFolderModel(""))
+        for path, name, reason in ((self.root, "new.dict", ""), (self.root, "", "wrong_file_name"),
+                                   (self.root, "..", "wrong_file_name"), (self.root, "a/b.dict", "wrong_file_name"),
+                                   ("missing", "new.dict", "no_path"), (self.root, "mine.dict", "file_exists")):
+            self.assertEqual(reason, self.get_reason(model.test_file, path, name), (path, name))
+
+        with mock.patch.object(swapp_settings, "served_locally", False):
+            self.assertEqual("", self.get_reason(model.test_file, "missing", "mine.dict"))
+            self.assertEqual("wrong_file_name", self.get_reason(model.test_file, "", ""))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_folder_of_the_session(self):
+        """It is made, or it is said why it is not."""
+        model = swappTailorphonModel(swappFilesManager("body_main"), "")
+        with mock.patch.object(swappFolderModel, "make", mock.Mock(side_effect=OSError)):
+            self.assertEqual("no_folder", self.get_reason(model.make_folder))
+
+        with mock.patch.object(swappFolderModel, "make", mock.Mock(return_value="")):
+            self.assertEqual("every_folder_taken", self.get_reason(model.make_folder))
+
+        self.assertGreater(len(model.make_folder()), 0)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_available_actions(self):
+        """The ones of the dictionary require it to be open; the ones which are not written are never available."""
+        model = swappTailorphonModel(swappFilesManager("body_main"), "")
+        self.assertEqual(["import", "open", "create"], model.get_relevant_tasks(False))
+        self.assertFalse(model.is_available(tailorphon_actions.look_up, False))
+        self.assertTrue(model.is_available(tailorphon_actions.look_up, True))
+        self.assertFalse(model.is_available(tailorphon_actions.suggest, True))
+
+        # Nothing was removed.
+        self.assertFalse(model.is_available(tailorphon_actions.restore, True))
 
     # -----------------------------------------------------------------------
 
@@ -2794,7 +3202,7 @@ class TestTailorphonRequests(unittest.TestCase):
         :param given: (dict) What the user writes in its form
 
         """
-        if swappTailorphonRecord.has_form(task) is True:
+        if task in WITH_FORM:
             page = self.show_form(page, task + "_form")
         events = swappPageFields(page).submitted("event_name", task)
         for name in given:
@@ -2877,27 +3285,21 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_the_form_of_an_action_in_the_page(self):
-        """It stands between the criteria and the actions on the dictionary, whose domain stays shown."""
+    def test_the_form_of_an_action_is_not_in_the_page(self):
+        """It is answered alone: the whole page has the section of the criteria, hidden, and the actions."""
         page = self.open("fra")
         events = swappPageFields(page).fields_of("tailorphon_form")
         for task in WITH_FORM:
-            if task == "restore":
-                continue
             events["event_bake"] = task
             asked = self.recipe.bake(events)
-            if task == "extract":
-                self.assertIn('<section id="tailorphon_criteria">', asked)
-                self.assertNotIn('<fieldset id="tailorphon_action_form">', asked)
-                continue
+            self.assertNotIn('<fieldset id="tailorphon_action_form">', asked)
             positions = (
                 asked.index('<section id="tailorphon_criteria" hidden>'),
-                asked.index('<fieldset id="tailorphon_action_form">'),
                 asked.index('<section id="tailorphon_action_bar" aria-label="Actions on the dictionary">'),
                 asked.index("<table")
             )
             self.assertEqual(sorted(positions), list(positions))
-            self.assertEqual(1, main_of(asked).count('aria-expanded="true"'))
+            self.assertEqual(0, main_of(asked).count('aria-expanded="true"'))
 
     # -----------------------------------------------------------------------
 
@@ -2982,7 +3384,7 @@ class TestTailorphonRequests(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_the_tokens_which_meet_criteria(self):
-        """They are in the dialog of the result, with the criteria in words, and are saved."""
+        """They are in the dialog of the result, with the criteria in words, and are saved in a dictionary."""
         page = self.open("fra")
         folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
         state = folder.read_state()
@@ -2992,9 +3394,10 @@ class TestTailorphonRequests(unittest.TestCase):
         only = "only the pronunciations that meet the criteria"
         every = "all the pronunciations of the tokens"
         for sent, kept, logic, said, expected in (
-                ("extract", "matching", "and", only, "petit;p-t-i\n"),
-                ("extract", "all", "and", every, "petit;p-@-t-i\npetit;p-t-i\n"),
-                (any_of_them, "matching", "or", only, "petit;p-@-t-i\npetit;p-t-i\nr&b;E-R\n")):
+                ("extract", "matching", "and", only, "petit [petit] p t i\n"),
+                ("extract", "all", "and", every, "petit [petit] p @ t i\npetit(2) [petit] p t i\n"),
+                (any_of_them, "matching", "or", only,
+                 "petit [petit] p @ t i\npetit(2) [petit] p t i\nr&b [r&b] E R\n")):
             answered = self.search(page, criteria, sent, kept)
             self.assertEqual(["dialog"], list(answered))
             self.assertIn("Pronunciation starts with &quot;p&quot; " + logic +
@@ -3002,11 +3405,22 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual(expected.count("\n"), answered["dialog"].count('<th scope="row">'))
 
             shown = TestTailorphonRequests.place(page, answered)
-            name = logic + "_" + kept + ".csv"
+            name = logic + "_" + kept + ".dict"
             saved = self.save_result(shown, self.root, name)
             self.assertIn(os.path.join(self.root, name), saved["dialog"])
             with open(os.path.join(self.root, name), "r", encoding="utf-8") as fd:
-                self.assertEqual("Token;Pronunciation\n" + expected, fd.read())
+                self.assertEqual(expected, fd.read())
+
+            # The file is a dictionary of sppas, and the one which stands there is not replaced.
+            self.assertTrue(sppasDictPron(os.path.join(self.root, name), nodump=True).is_pron_of("petit", "p-t-i"))
+            self.assertEqual({"error": MSG_ERRORS["file_exists"].format(name)},
+                             self.save_result(shown, self.root, name))
+
+        # What can't be written is said, and nothing is there.
+        with mock.patch.object(sppasDictPron, "save_as_ascii", return_value=False):
+            self.assertEqual({"error": MSG_ERRORS["result_not_saved"]},
+                             self.save_result(shown, self.root, "failed.dict"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "failed.dict")))
 
         answered = self.search(page, (("token", "exact", False, "<b>"),), "extract")
         self.assertIn("Nothing was found.", answered["dialog"])
@@ -3016,15 +3430,15 @@ class TestTailorphonRequests(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_the_tokens_which_meet_criteria_online(self):
-        """The result is a download."""
+        """The dictionary of these tokens is a download."""
         page = self.open("fra")
         with mock.patch.object(swapp_settings, "served_locally", False):
             shutil.copytree(self.space, swappDepositSettings().space)
             self.recipe = swappTailorphonResponseRecipe()
             answered = self.search(page, (("token", "contains", False, "&"),), "extract")
             shown = TestTailorphonRequests.place(page, answered)
-            asked = self.ask_for_page(shown, self.save_result(shown, "", "found.csv"))
-            self.assertEqual("Token;Pronunciation\nr&b;E-R\n".encode("utf-8"), self.download(asked))
+            asked = self.ask_for_page(shown, self.save_result(shown, "", "found.dict"))
+            self.assertEqual("r&b [r&b] E R\n".encode("utf-8"), self.download(asked))
 
     # -----------------------------------------------------------------------
 
@@ -3048,7 +3462,7 @@ class TestTailorphonRequests(unittest.TestCase):
     def test_criteria_which_are_refused(self):
         """A regular expression which is not valid is said; what no page sends is ignored."""
         page = self.open("fra")
-        with mock.patch.object(swappTailorphonModel, "perform", side_effect=AssertionError):
+        with mock.patch.object(swappSearchModel, "perform", side_effect=AssertionError):
             self.assertEqual({"error": MSG_ERRORS["wrong_regexp"]},
                              self.search(page, (("token", "regexp", False, "("),), "extract"))
             self.assertEqual(dict(),
@@ -3073,7 +3487,7 @@ class TestTailorphonRequests(unittest.TestCase):
                                   ("suspicious_pronunciations", dict(), "Find the suspicious pronunciations"),
                                   ("syllabify", dict(), MSG_PROGRESS["syllabify"])):
             shown = page
-            if swappTailorphonRecord.has_form(task) is True:
+            if task in WITH_FORM:
                 shown = self.show_form(page, task + "_form")
             events = swappPageFields(shown).submitted("event_name", task)
             events.update(given)
@@ -3119,6 +3533,17 @@ class TestTailorphonRequests(unittest.TestCase):
             shown = self.press(page, "open")
             self.assertEqual({"error": MSG_ERRORS["not_performed"]},
                              self.send(swappPageFields(shown).submitted("event_name", "tailor")))
+
+    # -----------------------------------------------------------------------
+
+    def test_a_process_whose_file_cannot_be_read(self):
+        """The page is shown, and says that the action failed."""
+        page = self.open("fra")
+        answered = self.send(swappPageFields(page).submitted("event_name", "homophones"))
+        sent = self.ended(self.place(page, answered))
+        with mock.patch.object(swappProcess, "read", side_effect=OSError):
+            with mock.patch.object(swappProcess, "is_running", side_effect=OSError):
+                self.assertEqual(MSG_ERRORS["not_performed"], self.send(sent)["error"])
 
     # -----------------------------------------------------------------------
 
@@ -3315,14 +3740,14 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual(2, answered.count('<th scope="col">'))
         self.assertEqual(swappSyllables().serialize(), folder.read_syllables().serialize())
 
-        with mock.patch.object(swappFolderModel, "write_syllables", side_effect=OSError):
+        with mock.patch.object(swappFolderModel, "write_syllables", side_effect=sppasIOError("a file")):
             answered = self.syllabify(page, "fra")
         self.assertIn(html.escape(MSG_ERRORS["not_syllabified"]), TestTailorphonRequests.said(answered))
         self.assertEqual(2, answered.count('<th scope="col">'))
 
         # The former syllables are still shown when the ones of another language can't be written.
         syllabified = self.syllabify(page, "fra")
-        with mock.patch.object(swappFolderModel, "write_syllables", side_effect=OSError):
+        with mock.patch.object(swappFolderModel, "write_syllables", side_effect=sppasIOError("a file")):
             answered = self.syllabify(syllabified, "eng")
         self.assertIn(html.escape(MSG_ERRORS["not_syllabified"]), TestTailorphonRequests.said(answered))
         self.assertEqual(5, answered.count('<th scope="col">'))
@@ -3478,21 +3903,15 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_a_pronunciation_which_is_ignored(self):
-        """The token is added, and what was ignored is said in the dialog of the information, only then."""
+    def test_a_pronunciation_which_is_empty_or_given_again(self):
+        """The token is added without it."""
         page = self.open("fra")
-        empty = "An empty pronunciation was ignored."
-        twice = 'The pronunciation "p-i" was given more than once: it was added only once.'
-        for number, (written, said) in enumerate((
-                (["p-i"], ""),
-                (["p-i", ""], empty),
-                (["p-i", "p i"], twice),
-                (["", "p-i", "p-i", "p-i", ""], empty + " " + twice))):
+        for number, written in enumerate((["p-i"], ["p-i", ""], ["p-i", "p i"], ["", "p-i", "p-i", "p-i", ""])):
             given = {"tailorphon_token": "pot{}".format(number)}
             for rank, pronunciation in enumerate(written, 1):
                 given["tailorphon_pronunciations_" + str(rank)] = pronunciation
             answered = self.change(page, "add_token", given)
-            self.assertEqual(said, answered.get("info", ""))
+            self.assertEqual(1, answered["rows"][0]["rows"].count("<tr>"))
             page = self.assert_changed(page, answered)
 
         # An addition which is refused says only why it is.
@@ -3614,7 +4033,7 @@ class TestTailorphonRequests(unittest.TestCase):
                  '"petit" already has the pronunciation "p-t-i".')):
             self.assertEqual({"error": said}, self.change(page, task, given))
 
-        with mock.patch.object(swappFolderModel, "write_removal", side_effect=IOError):
+        with mock.patch.object(swappFolderModel, "write_removal", side_effect=sppasIOError("a file")):
             self.assertEqual({"error": MSG_ERRORS["not_changed"]},
                              self.change(page, "remove_token", {"tailorphon_token": "petit"}))
         written = self.recipe.bake(swappPageFields(page).fields_of("tailorphon_form"))
@@ -3669,7 +4088,7 @@ class TestTailorphonRequests(unittest.TestCase):
             with mock.patch.object(swappProcess, "start", side_effect=AssertionError):
                 self.assertEqual({"error": 'The dictionary does not contain "{}".'.format(token)}, self.send(events))
 
-        with mock.patch.object(swappFolderModel, "read_dictionary", side_effect=IOError):
+        with mock.patch.object(swappFolderModel, "read_dictionary", side_effect=sppasIOError("a file")):
             self.assertEqual({"error": MSG_ERRORS["not_read"]}, self.send(events))
 
         # The case of the token does not matter.
@@ -3874,7 +4293,7 @@ class TestTailorphonRequests(unittest.TestCase):
             events = swappPageFields(page).submitted("event_name", "tailor_file")
             events["tailorphon_import_language"] = "fra"
             self.assertEqual({"error": MSG_ERRORS["one_file_expected"]}, self.send(events))
-            with mock.patch.object(swappTailorphonModel, "get_given_files", return_value=[self.imported]):
+            with mock.patch.object(swappProvisionModel, "get_given_files", return_value=[self.imported]):
                 page = self.show(page, events)
             self.assertIn('<th scope="row">chat</th>', self.loaded(page))
         self.assertEqual(0, self.asked)
@@ -4347,7 +4766,7 @@ class TestTailorphonRequests(unittest.TestCase):
         asked = self.press(self.recipe.bake(dict()), "create")
         events = swappPageFields(asked).submitted("event_name", "create_dictionary")
         events["tailorphon_create_code"] = "gal"
-        with mock.patch.object(swappFolderModel, "write_dictionary", side_effect=OSError):
+        with mock.patch.object(swappFolderModel, "write_dictionary", side_effect=sppasIOError("a file")):
             fields = self.ended(self.show(asked, events))
         fields["tailorphon_create_code"] = "gal"
         page = self.recipe.bake(fields)
@@ -4500,7 +4919,7 @@ class TestTailorphonRequests(unittest.TestCase):
             page, folder = self.changed()
             events = swappPageFields(self.press(page, form)).submitted("event_name", task)
             events[field] = "eng"
-            with mock.patch.object(swappFolderModel, "read_state", side_effect=IOError):
+            with mock.patch.object(swappFolderModel, "read_state", side_effect=sppasIOError("a file")):
                 self.assertEqual({"error": MSG_ERRORS["not_read"]}, self.send(events))
             self.assertEqual(0, self.asked)
             self.assertEqual(3, len(folder.read_dictionary()))
@@ -4589,6 +5008,18 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_the_saved_result_is_read_once(self):
+        """Its file is read by the request which saves it, and a single time."""
+        page = self.open("fra")
+        shown = TestTailorphonRequests.place(page, self.ask(page, "homophones", dict()))
+        read_result = swappFolderModel.read_result
+        with mock.patch.object(swappFolderModel, "read_result", autospec=True, side_effect=read_result) as reading:
+            answered = self.save_result(shown, self.root, "once.csv")
+        self.assertEqual(["dialog"], list(answered))
+        self.assertEqual(1, reading.call_count)
+
+    # -----------------------------------------------------------------------
+
     def test_save_a_result(self):
         """It is written with what the dialog shows, in the file the user gives; nothing is searched again."""
         page = self.open("fra")
@@ -4603,7 +5034,7 @@ class TestTailorphonRequests(unittest.TestCase):
                  "petit;p-t-i;3 phonemes for 5 characters: fewer than 0.7 times as many\n"
                  "r&b;E-R;2 phonemes for 3 characters: fewer than 0.7 times as many\n")):
             shown = TestTailorphonRequests.place(page, self.ask(page, task, given))
-            with mock.patch.object(swappTailorphonModel, "perform", side_effect=AssertionError):
+            with mock.patch.object(swappSearchModel, "perform", side_effect=AssertionError):
                 answered = self.save_result(shown, self.root, task + ".csv")
             self.assertEqual(["dialog"], list(answered))
             self.assertIn(os.path.join(self.root, task + ".csv"), answered["dialog"])
@@ -4625,7 +5056,7 @@ class TestTailorphonRequests(unittest.TestCase):
     def test_open_without_any_language(self):
         """SPPAS provides no dictionary: the action to open one is disabled, it is said why, and no form is shown."""
         why = '<p id="{}"> {} </p>'.format("tailorphon_open_state", MSG_NO_DICTIONARY)
-        with mock.patch.object(swappTailorphonModel, "get_langlist", return_value=list()):
+        with mock.patch.object(swappLoadingModel, "get_langlist", return_value=list()):
             page = self.recipe.bake(dict())
             button = page.split('value="open"')[1].split(">")[0]
             self.assertIn(' disabled aria-describedby="tailorphon_open_state"', button)

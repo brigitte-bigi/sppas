@@ -47,6 +47,7 @@ import shutil
 import tempfile
 import unittest
 
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
@@ -119,6 +120,18 @@ class TestWhatWasDecided(unittest.TestCase):
         _record = swappAnnotateRecord()
         _record.parse({"annotate_ann_alignment": "True"})
         self.assertEqual(["alignment"], _record.selected)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_names_are_strings(self):
+        """The names of the reports and of the results are strings: anything else is refused, and not held."""
+        _record = swappAnnotateRecord()
+        for _name in ("report", "followed", "results"):
+            setattr(_record, _name, "a_name")
+            for _wrong in (True, 0.1234, None, ["a_name"]):
+                with self.assertRaises(sppasTypeError):
+                    setattr(_record, _name, _wrong)
+            self.assertEqual("a_name", getattr(_record, _name))
 
 
 if __name__ == "__main__":

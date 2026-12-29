@@ -43,11 +43,14 @@ from collections.abc import Iterable
 from collections.abc import Iterator
 import csv
 import io
+import logging
 import os
 import shutil
 import tempfile
 
 from sppas.core.config import sg
+from sppas.core.coreutils import sppasIOError
+from sppas.core.coreutils import sppasTypeError
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
@@ -76,9 +79,17 @@ class swappCSVModel:
         """Create the writing of a CSV file.
 
         :param columns: (tuple of str) The names of the columns, which are its first line
+        :raises: sppasTypeError: The columns are not a tuple of strings
 
         """
-        self.__columns = tuple(columns)
+        if isinstance(columns, tuple) is False:
+            raise sppasTypeError(columns, "tuple")
+
+        for _column in columns:
+            if isinstance(_column, str) is False:
+                raise sppasTypeError(_column, "str")
+
+        self.__columns = columns
 
     # -----------------------------------------------------------------------
 
@@ -89,7 +100,12 @@ class swappCSVModel:
         :return: (int) The size, in bytes
 
         """
-        return sum(len(_line.encode(sg.__encoding__)) for _line in self.__iter_lines(rows))
+        _size = 0
+        for _line in self.__iter_lines(rows):
+            _encoded = _line.encode(sg.__encoding__)
+            _size += len(_encoded)
+
+        return _size
 
     # -----------------------------------------------------------------------
 
@@ -104,7 +120,8 @@ class swappCSVModel:
         :param path: (str) The folder of the file, which is not used online
         :param name: (str) The name of the file, without its path
         :raises: swappExistingFile: Locally, this file already exists
-        :raises: OSError: The file cannot be written
+        :raises: swappTooLargeFile: Online, the file is larger than the server accepts
+        :raises: sppasIOError: The file cannot be written
         :return: (str) Name of the written file, with its path
 
         """
@@ -112,8 +129,17 @@ class swappCSVModel:
         # a part of a file.
         with tempfile.TemporaryDirectory() as _made:
             _made_file = os.path.join(_made, name)
-            with open(_made_file, "w", encoding=sg.__encoding__, newline="") as fd:
-                fd.writelines(self.__iter_lines(rows))
+
+            try:
+                with open(_made_file, "w", encoding=sg.__encoding__, newline="") as fd:
+                    fd.writelines(self.__iter_lines(rows))
+            # What the rows raise when they are read is already an exception of sppas.
+            except sppasIOError:
+                raise
+            except OSError as e:
+                logging.error("The file {} can't be written: {}".format(name, e))
+                raise sppasIOError(name)
+
             # Online, the server can't write on the computer of the user: the file is put in the folder of the
             # session, and it is downloaded.
             if swapp_settings.served_locally is False:
@@ -157,7 +183,7 @@ class swappCSVModel:
         :param source: (str) Name of the file to copy, with its path
         :param filename: (str) Name of the new file, with its path
         :raises: swappExistingFile: The new file already exists
-        :raises: OSError: The new file cannot be written
+        :raises: sppasIOError: The new file cannot be written
 
         """
         try:
@@ -166,11 +192,16 @@ class swappCSVModel:
             _target = open(filename, "xb")
         except FileExistsError:
             raise swappExistingFile(os.path.basename(filename))
+        except OSError as e:
+            logging.error("The file {} can't be created: {}".format(filename, e))
+            raise sppasIOError(filename)
+
         try:
             with _target, open(source, "rb") as fd:
                 shutil.copyfileobj(fd, _target)
-        except OSError:
+        except OSError as e:
             # The copy was interrupted, for example because the disk is full: the part which was written is
             # removed.
             os.remove(filename)
-            raise
+            logging.error("The file {} can't be written: {}".format(filename, e))
+            raise sppasIOError(filename)

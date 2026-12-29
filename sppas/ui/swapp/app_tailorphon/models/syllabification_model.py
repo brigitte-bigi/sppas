@@ -41,6 +41,7 @@
 from __future__ import annotations
 
 from sppas.core.config import separators
+from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.Syll import Syllabifier
@@ -71,14 +72,19 @@ class swappSyllabificationModel:
         """Create what syllabifies with the rules of a language.
 
         :param language: (str) The code of the language
+        :raises: sppasTypeError: The given language is not a string
         :raises: sppasValueError: SPPAS does not syllabify the language
 
         """
+        if isinstance(language, str) is False:
+            raise sppasTypeError(language, "str")
+
         if language not in swappSyllabificationModel.get_langlist():
             raise sppasValueError("language", language)
 
         _parameters = swappSyllabificationModel.__get_parameters()
         _parameters.set_lang(language, 0)
+
         self.__syllabifier = Syllabifier(_parameters.get_langresource(0)[0])
 
     # -----------------------------------------------------------------------
@@ -111,11 +117,17 @@ class swappSyllabificationModel:
 
         """
         _phonemes = pronunciation.split(separators.phonemes)
+
         # The phonemes of each syllable are required in all cases: the classes and the structure are
         # deduced from them.
-        _written = [Syllabifier.phonetize_syllables(_phonemes, [_boundary]) for _boundary in boundaries]
+        _written = list()
+        for _boundary in boundaries:
+            _syllable = Syllabifier.phonetize_syllables(_phonemes, [_boundary])
+            _written.append(_syllable)
+
         if unit == "syllable classes":
             return [self.__syllabifier.classes_phonetized(_syllable) for _syllable in _written]
+
         if unit == "syllable structures":
             return [self.__syllabifier.structures_phonetized(_syllable) for _syllable in _written]
 

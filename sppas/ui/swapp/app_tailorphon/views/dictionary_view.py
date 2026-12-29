@@ -43,6 +43,9 @@ import html
 
 from whakerpy.htmlmaker import HTMLNode
 
+from ..models.actions import tailorphon_actions
+from ..models.columns import tailorphon_columns
+from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_COLUMNS
 from ..tailorphon_msg import MSG_NOT_SAVED
 from ..tailorphon_msg import MSG_PRONUNCIATIONS
@@ -73,19 +76,22 @@ class swappDictionaryView(swappBasePartView):
     def create_table(self) -> swappTableNode:
         """Return the tokens and their pronunciations, with their syllables if they are shown (swappTableNode)."""
         _caption = MSG_PRONUNCIATIONS
-        _columns = (MSG_COLUMNS["token"], MSG_COLUMNS["pronunciation"])
-        if self._record.get_shown_task() == "syllabify":
+        _columns = (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation])
+
+        if self._record.shown_task == tailorphon_actions.syllabify.get_name():
             _caption = MSG_SYLLABIFIED
-            _columns += (MSG_COLUMNS["syllables"], MSG_SYLLABLE_CLASSES, MSG_SYLLABLE_STRUCTURES)
-        _table = swappTableNode(self._parent, _caption, _columns, self._extras["pronunciations"])
+            _columns += (MSG_COLUMNS[tailorphon_columns.syllables], MSG_SYLLABLE_CLASSES, MSG_SYLLABLE_STRUCTURES)
+
+        _table = swappTableNode(self._parent, _caption, _columns, self._extras[tailorphon_extras.pronunciations])
         _table.add_attribute("id", "tailorphon_dictionary_table")
+
         return _table
 
     # -----------------------------------------------------------------------
 
     def write_rows(self) -> str:
         """Return the rows of the token which changed, in HTML (str)."""
-        return swappTableNode.write_rows(self._extras["rows"]["rows"])
+        return swappTableNode.write_rows(self._extras[tailorphon_extras.rows]["rows"])
 
     # -----------------------------------------------------------------------
 
@@ -99,6 +105,7 @@ class swappDictionaryView(swappBasePartView):
         """
         _footer = HTMLNode(self._parent, None, "p", attributes={"id": "tailorphon_dictionary_footer"})
         _footer.set_value(self.write_state())
+
         return _footer
 
     # -----------------------------------------------------------------------
@@ -106,9 +113,12 @@ class swappDictionaryView(swappBasePartView):
     def write_state(self) -> str:
         """Return what the footer says, in HTML, empty while no dictionary is open (str)."""
         # No dictionary is open.
-        if "state" not in self._extras:
+        if tailorphon_extras.state not in self._extras:
             return ""
+
         _message = MSG_NOT_SAVED
-        if self._extras["state"]["saved"] is True:
+
+        if self._extras[tailorphon_extras.state]["saved"] is True:
             _message = MSG_SAVED
-        return _message.format(html.escape(self._extras["state"]["filename"]))
+
+        return _message.format(html.escape(self._extras[tailorphon_extras.state]["filename"]))

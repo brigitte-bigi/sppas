@@ -1,8 +1,8 @@
 """
-:filename: sppas.ui.swapp.app_convert.model.convert_remediation.py
+:filename: sppas.ui.swapp.app_tailorphon.models.columns.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: The transformations of the annotations of a file.
+:summary: The names of the columns of the Tailorphon application.
 
 .. _This file is part of SPPAS: https://sppas.org/
 ..
@@ -38,36 +38,51 @@
 
 """
 
+from __future__ import annotations
 
-class swappModelRemediation:
-    """Transform annotations in memory, as the answers of the options ask.
+from sppas.ui.swapp.swapp_base.swapp_names import swappBaseNames
 
-    It is given a content and gives back a content: no file, no path, no
-    batch. A remediation produces a new content, which is verified again
-    against what the destination holds, and a remediation is applied at most
-    once for one file.
+# ---------------------------------------------------------------------------
+
+
+class swappColumns(swappBaseNames):
+    """Representation of the non-modifiable names of the columns of Tailorphon.
+
+    A column is something known of a pronunciation: its token, its syllables, or
+    a phonetic feature of its phonemes, for example. A criterion bears on a
+    column, and the page transmits its name.
+
+    These names are not shown to the user: the text of each one is a message.
+
+    :example:
+    >>> columns = swappColumns()
+    >>> columns.token
+    "token"
 
     """
 
-    def remediate(self, content, properties: dict, answers: dict) -> tuple:
-        """Return a content the destination holds, or why it cannot.
+    def __init__(self):
+        """Create the names of the columns."""
+        super().__init__(
+            token="token",
+            pronunciation="pronunciation",
+            syllables="syllables",
+            frequency="frequency",
+            ipa="ipa",
+            praat="praat",
+            phoneme_class="class",    # "class" is a keyword of Python
+            height="height",
+            backness="backness",
+            roundness="roundness",
+            manner="manner",
+            place="place",
+            phonation="phonation",
+            location="location",
+            position="position",
+            airstream="airstream"
+        )
 
-        :param content: (sppasTranscription) The content of one file
-        :param properties: (dict) True or False for every property of the destination
-        :param answers: (dict) The answer standing for each option, by option
-        :raises: NotImplementedError
-        :return: (tuple) The contents to be written, and the cause of a refusal or None
+# ---------------------------------------------------------------------------
 
-        """
-        raise NotImplementedError
 
-    # -----------------------------------------------------------------------
-
-    def get_transformed(self) -> list:
-        """Return the remediations which changed the last content.
-
-        :raises: NotImplementedError
-        :return: (list of str) Empty when none did
-
-        """
-        raise NotImplementedError
+tailorphon_columns = swappColumns()

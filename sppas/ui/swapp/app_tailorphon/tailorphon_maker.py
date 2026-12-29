@@ -113,6 +113,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
 
         """
         super().create()
+
         self.__view = swappTailorphonView(self._htree)
 
         # Its container is placed in the section of the files.
@@ -151,6 +152,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         if "event_name" in events:
             self._data = self.__controller.get_changed()
             self.__controller = None
+
             return False
 
         return True
@@ -183,6 +185,7 @@ class swappTailorphonResponseRecipe(swappBaseResponse):
         else:
             msg = f"Unexpected status '{self._status.code}' while baking the page content."
             logging.error(msg)
+
             p = self._htree.element("p")
             p.set_value(msg)
 

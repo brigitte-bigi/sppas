@@ -42,23 +42,25 @@ from __future__ import annotations
 import logging
 import os
 
+from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasTypeError
+from sppas.core.coreutils import sppasValueError
 
 from sppas.ui.swapp.services.files import swappFilesManager
 from sppas.ui.swapp.services.process import PROCESS_FIELD
 from sppas.ui.swapp.services.process import swappProcess
 from sppas.ui.swapp.services.process import swappProcessManager
 from sppas.ui.swapp.services.process import swappProcessProgress
+from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from .controllers.base_controller import swappBaseController
-from .controllers.consultation_controller import swappConsultationController
-from .controllers.dictionary_controller import swappDictionaryController
-from .controllers.form_controller import swappFormController
-from .controllers.loading_controller import swappLoadingController
-from .controllers.modification_controller import swappModificationController
-from .controllers.saving_controller import swappSavingController
+from .controllers.record_controller import swappTailorphonRecordController
+from .models.action_names import action_names
+from .models.actions import tailorphon_actions
 from .tailorphon_exc import swappRefusal
 from .tailorphon_exc import swappRefusedAction
+from .tailorphon_exc import swappRefusedFile
+from .tailorphon_exc import swappUnknownToken
+from .tailorphon_extras import tailorphon_extras
 from .tailorphon_model import swappTailorphonModel
 from .tailorphon_record import swappTailorphonRecord
 from .tailorphon_view import swappTailorphonView
@@ -67,7 +69,7 @@ from .tailorphon_view import swappTailorphonView
 
 
 class swappTailorphonController:
-    """Answer a request: the main controller of Tailorphon.
+    """Answer a request: do its action, and have the view show what it gave.
 
     It is created for each request, with the view, and with the manager of the
     service of files. It builds the record from what the page sent, and the model from
@@ -79,14 +81,13 @@ class swappTailorphonController:
         - an action leaves the page the same: handle(), then get_changed(), which only
           returns what changed. The script of the page updates it.
 
-    The action itself is done by the controller of its kind, which only knows the
-    record and the model. This class is the only one which has both the model and the
-    view. When an action needs texts, for its long process or for a CSV file, they are
-    asked to the view here.
+    The model does the work, and verifies what the user gave: when it refuses or fails,
+    the reason is put in the record. What has to be shown is put in the record by
+    swappTailorphonRecordController.
 
-    It is also this class which starts the long processes and which follows them. The
-    page asks where a process stands by itself: it reads the progress directly, and
-    sends the task again once it has ended.
+    When an action is long, its process is started here. The page asks where it stands
+    by itself: it reads the progress directly, and sends the task again once the process
+    has ended.
 
     """
 
@@ -100,32 +101,30 @@ class swappTailorphonController:
         """
         if isinstance(manager, swappFilesManager) is False:
             raise sppasTypeError(manager, "swappFilesManager")
+
         if isinstance(view, swappTailorphonView) is False:
             raise sppasTypeError(view, "swappTailorphonView")
+
         self.__manager = manager
         self.__view = view
         self.__record = swappTailorphonRecord()
-        self.__model = swappTailorphonModel(manager, "")
+
+        # They depend on the folder of the session, which is known once a request is handled.
+        self.__model = None
+        self.__record_controller = None
 
     # -----------------------------------------------------------------------
 
     def handle(self, events: dict) -> None:
-        """Rebuild the record from what a page sent, and prepare the page its task requires.
-
-        The task itself is done by get_changed(). While a long process goes,
-        or when it has ended, nothing is prepared.
+        """Rebuild the record from what a page sent, and the model from the folder of the session.
 
         :param events: (dict) What a page sent
 
         """
-        self.__record = swappTailorphonRecord()
         self.__record.parse(events)
-        self.__model = swappTailorphonModel(self.__manager, self.__record.get_deposit_folder())
-        # If the page follows a process, the task is the one which started it: it must not be started
-        # twice.
-        if len(self.__record.get_process()) == 0:
-            self.__get_action_controller().prepare()
-            self.__start_process()
+
+        self.__model = swappTailorphonModel(self.__manager, self.__record.deposit_folder)
+        self.__record_controller = swappTailorphonRecordController(self.__record, self.__model)
 
     # -----------------------------------------------------------------------
 
@@ -133,38 +132,44 @@ class swappTailorphonController:
         """Have the view build its tree from the record.
 
         The dictionary of the session, the actions which are relevant, the
-        one the user asked for and what its form proposes, and what SPPAS
-        provides, are put in the record first. While a long process goes, its
-        progress is shown over the page. Once it has ended, the form to
-        import a dictionary, to open one or to create one stays when it could
-        not be loaded. An action which is not relevant shows nothing. When
+        one the user asked for, and what SPPAS provides, are put in the
+        record first. While a long process goes, its progress is shown over
+        the page. Once it has ended, the form to import a dictionary, to open
+        one or to create one stays when it could not be loaded. An action which is not relevant shows nothing. When
         the page is asked for to download a file which was just written, the
         link to this file is shown, over the result it was written with, if
         any.
 
         """
-        _asked = self.__record.get_task()
+        _asked = self.__record.task
+
         if self.is_loading() is True:
-            self.__get_action_controller().show_progress(self.__get_process_label())
+            self.__show_progress(self.__get_process_label())
+
             _asked = ""
-        elif len(self.__record.get_process()) > 0:
+
+        elif len(self.__record.process) > 0:
             # The process has ended. If it failed, the form of its action stays in the page.
             _asked = self.__end_loading()
-        if self.__record.is_open() is True:
-            swappDictionaryController(self.__record, self.__model).show_dictionary()
-        if self.__record.is_open() is True and len(self.__record.get_written_file()) > 0:
-            self.__get_action_controller().download()
+
+        elif _asked == tailorphon_actions.import_dictionary.get_name():
+            self.__do()
+
+        if self.__record.open is True:
+            self.__record_controller.show_dictionary()
+
+        if self.__record.open is True and len(self.__record.get_written_file()) > 0:
+            self.__show_download()
+
         # The available actions are known only now: they depend on the dictionary.
         _relevant = self.get_relevant_actions()
         if _asked not in _relevant:
             _asked = ""
-        self.__record.set_extra("relevant", _relevant)
-        self.__record.set_extra("asked", _asked)
-        self.__record.set_extra("resources", self.__model.get_resources())
-        if self.__record.has_form(_asked) is True:
-            _form = swappFormController(self.__record, self.__model)
-            self.__record.set_extra("proposed", _form.get_proposed(_asked))
-            self.__record.set_extra("form", _asked)
+
+        self.__record.set_extra(tailorphon_extras.relevant, _relevant)
+        self.__record.set_extra(tailorphon_extras.asked, _asked)
+        self.__record.set_extra(tailorphon_extras.resources, self.__model.get_resources())
+
         self.__view.populate_tree_content(self.__record)
 
     # -----------------------------------------------------------------------
@@ -193,22 +198,29 @@ class swappTailorphonController:
         :return: (dict) The form under "form", or the dialog under "dialog", with "footer" if the dictionary was
             saved, or the dialog of the progress under "progress", or the table under "table", both with what the
             page transmits from then on under "record", or what was changed under "rows", "relevant" and "footer",
-            with "form" and "info" if any, or what is sent to ask for the whole page under "page"; what was refused
+            with "form" if any, or what is sent to ask for the whole page under "page"; what was refused
             or failed under "error"
 
         """
-        _controller = self.__get_action_controller()
         if self.is_loading() is True:
-            _controller.show_progress(self.__get_process_label())
-        elif len(self.__record.get_process()) == 0:
-            self.__do(_controller)
+            self.__show_progress(self.__get_process_label())
+
+        elif len(self.__record.process) == 0:
+            self.__do()
+
         # The process has ended. If it failed, the reason is already in the record.
         elif self.__end_process() is True:
-            _controller.end()
+            self.__end()
+
         # The dictionary was changed: some actions may be available from now on, or no longer.
-        if "rows" in self.__record.get_extras():
-            _dictionary = swappDictionaryController(self.__record, self.__model)
-            self.__record.set_extra("relevant", _dictionary.get_relevant_buttons())
+        if tailorphon_extras.rows in self.__record.extras:
+            _buttons = list()
+            for _task in self.get_relevant_actions():
+                _action = tailorphon_actions.get(_task)
+                _buttons.append(_action.get_button_task())
+
+            self.__record.set_extra(tailorphon_extras.relevant, _buttons)
+
         return self.__serialize()
 
     # -----------------------------------------------------------------------
@@ -218,82 +230,654 @@ class swappTailorphonController:
 
         It is read in the file of the process the record names.
 
-        :raises: OSError: The file of the process exists, and it can't be read
-        :return: (bool) False when the record names none
+        :return: (bool) False when the record names none, or when this file can't be read
 
         """
-        return len(swappProcessManager.get_running_name({PROCESS_FIELD: self.__record.get_process()})) > 0
+        try:
+            return len(swappProcessManager.get_running_name({PROCESS_FIELD: self.__record.process})) > 0
+        except OSError as e:
+            logging.error("The progress of the process can't be read: {}".format(e))
+
+        return False
 
     # -----------------------------------------------------------------------
 
     def get_relevant_actions(self) -> list:
         """Return the tasks of the actions whose preconditions hold (list of str)."""
-        return swappDictionaryController(self.__record, self.__model).get_relevant_tasks()
+        return self.__model.get_relevant_tasks(self.__record.open)
 
     # -----------------------------------------------------------------------
     # Private: the action of the request
     # -----------------------------------------------------------------------
 
-    def __get_action_controller(self) -> swappBaseController:
-        """Return the controller of the action the request asks for.
-
-        :return: (swappBaseController) The one which does nothing when the action is unknown, or not written yet
-
-        """
-        _task = self.__record.get_task()
-        if len(self.__record.get_form()) > 0:
-            return swappFormController(self.__record, self.__model)
-        if _task in ("import", "tailor", "tailor_file", "create_dictionary"):
-            return swappLoadingController(self.__record, self.__model)
-        if _task == "syllabify" or _task in self.__model.get_searches():
-            return swappConsultationController(self.__record, self.__model)
-        if _task in ("add_token", "remove_token", "add_pronunciation", "change_pronunciation",
-                     "remove_pronunciation", "restore"):
-            return swappModificationController(self.__record, self.__model)
-        if _task in ("save", "save_as", "save_result"):
-            return swappSavingController(self.__record, self.__model)
-        return swappBaseController(self.__record, self.__model)
-
-    # -----------------------------------------------------------------------
-    # Private: what the view writes for an action
-    # -----------------------------------------------------------------------
-
-    def __do(self, controller: swappBaseController) -> None:
-        """Do the action of the request, with the texts of the view it requires.
-
-        :param controller: (swappBaseController) The controller of the action
-
-        """
-        # A search and the saving of its result need the names of the columns of its table.
-        _search = self.__record.get_task()
-        if _search == "save_result":
-            _search = self.__record.get_result_task()
-        if _search in self.__model.get_searches():
-            self.__record.set_extra("columns", self.__view.get_columns(_search))
-        controller.do()
-        # The action has put a result to save in the record: its table is written by the view.
-        if "saving" in self.__record.get_extras():
-            controller.write_table(self.__view.get_result_table(self.__record))
-        self.__start_process()
-
-    # -----------------------------------------------------------------------
-
-    def __start_process(self) -> None:
-        """Start the long process the action put in the record, if any, and put in the record its progress."""
-        if "process" not in self.__record.get_extras():
+    def __do(self) -> None:
+        """Do the action the request asks for, if its preconditions hold."""
+        if self.__is_relevant() is False:
             return
-        _asked = self.__record.get_extras()["process"]
-        _given = (_asked["operation"], _asked["given"], self.__view.get_header(self.__record), _asked["failure"],
-                  self.__view)
+
+        _task = self.__record.task
+        _kind = self.__get_kind()
+
+        # What is said when an operation fails, and what it raised does not say why.
+        _not_read = swappRefusedAction("not_read")
+        _not_performed = swappRefusedAction("not_performed")
+        _dictionary_not_saved = swappRefusedAction("dictionary_not_saved")
+        _result_not_saved = swappRefusedAction("result_not_saved")
+
+        if len(self.__record.get_form()) > 0:
+            self.__run(self.__show_form, _not_read)
+
+        elif _kind == action_names.search:
+            self.__run(self.__search, _not_read)
+
+        elif _kind == action_names.modification:
+            self.__run(self.__change, _not_read)
+
+        elif _task == tailorphon_actions.import_dictionary.get_name():
+            self.__run(self.__prepare_import, _not_performed)
+
+        elif _task == tailorphon_actions.import_dictionary.get_other_task():
+            self.__run(self.__import, _not_performed)
+
+        elif _task == tailorphon_actions.open.get_other_task():
+            self.__run(self.__open, _not_performed)
+
+        elif _task == tailorphon_actions.create.get_other_task():
+            self.__run(self.__create, _not_performed)
+
+        elif _task == tailorphon_actions.syllabify.get_name():
+            self.__run(self.__syllabify, _not_performed)
+
+        elif _task == tailorphon_actions.save.get_name():
+            self.__run(self.__save, _dictionary_not_saved)
+
+        elif _task == tailorphon_actions.save.get_other_task():
+            self.__run(self.__save_as, _dictionary_not_saved)
+
+        # The treatment of the action to export the dictionary is not written yet.
+        elif _task == tailorphon_actions.save_result.get_name():
+            self.__run(self.__save_result, _result_not_saved)
+
+    # -----------------------------------------------------------------------
+
+    def __end(self) -> None:
+        """Put in the record what the process of the action gave, once it has succeeded."""
+        _task = self.__record.task
+
+        if _task == tailorphon_actions.syllabify.get_name():
+            # The page has to transmit it from now on: the syllables are still shown after the next action.
+            self.__record.shown_task = _task
+            self.__record_controller.show_dictionary()
+
+        elif _task == tailorphon_actions.save_result.get_name():
+            self.__run(self.__end_saving, swappRefusedAction("result_not_saved"))
+
+        elif self.__get_kind() == action_names.search:
+            self.__run(self.__end_search, swappRefusedAction("not_performed"))
+
+    # -----------------------------------------------------------------------
+
+    def __run(self, operation, failure: swappRefusal) -> None:
+        """Run an operation, and put in the record why it is refused, or why it failed.
+
+        :param operation: (callable) The operation, which is given nothing
+        :param failure: (swappRefusal) What is said when it fails, and what it raised does not say why
+
+        """
         try:
-            _process = swappProcess.start(swappTailorphonController.__perform, _given)
+            operation()
+
+        except swappRefusal as e:
+            # No reason means that such a request can't come from the page: there is nothing to say to the
+            # user.
+            if len(e.get_reason()) > 0:
+                self.__record.set_extra(tailorphon_extras.error, e)
+
+        # This error was not expected: its text is for the log, and the user is given the general reason
+        # of the action.
+        except Exception as e:
+            logging.error("The task {} failed: {}".format(self.__record.task, e))
+            self.__record.set_extra(tailorphon_extras.error, failure)
+
+    # -----------------------------------------------------------------------
+
+    def __get_kind(self) -> str:
+        """Return the kind of the action of the request, empty if the task is not the one of an action (str)."""
+        if tailorphon_actions.has(self.__record.task) is False:
+            return ""
+
+        return tailorphon_actions.get(self.__record.task).get_kind()
+
+    # -----------------------------------------------------------------------
+
+    def __is_relevant(self) -> bool:
+        """Return True if the preconditions of the action hold, or of the one whose form is asked for (bool)."""
+        _task = self.__record.get_form()
+        if len(_task) == 0:
+            _task = self.__record.task
+
+        if tailorphon_actions.has(_task) is False:
+            return False
+
+        # The user is told that SPPAS has no dictionary to open, instead of nothing being done.
+        if _task == tailorphon_actions.open.get_other_task():
+            return True
+
+        return self.__model.is_available(tailorphon_actions.get(_task), self.__record.open)
+
+    # -----------------------------------------------------------------------
+    # Private: the actions which load a dictionary
+    # -----------------------------------------------------------------------
+
+    def __prepare_import(self) -> None:
+        """Ask for the folder of the session, and for the file when there is no window to choose it.
+
+        :raises: swappRefusedAction: There is no folder
+
+        """
+        self.__record.deposit_folder = self.__model.make_folder()
+
+        if self.__model.get_provision().has_file_chooser() is False:
+            self.__model.get_provision().ask_for_one_file()
+
+    # -----------------------------------------------------------------------
+
+    def __import(self) -> None:
+        """Ask the user for a file, and load it, written for the language they gave.
+
+        The window to choose the file is opened only when nothing is refused,
+        and nothing is done when it is closed without any file. Without this
+        window, the file is the one given in the section of the files.
+
+        :raises: swappRefusedAction: The phonemes, the language, the folder or the file is missing
+
+        """
+        _provision = self.__model.get_provision()
+
+        # Everything is verified before the window is opened: the user does not choose a file for nothing.
+        _phonemes = self.__model.get_loading().get_required_phonemes(self.__record.source)
+
+        if self.__can_replace() is False:
+            return
+
+        self.__model.get_loading().test_language(self.__record.language, self.__record.code)
+
+        self.__record.deposit_folder = self.__model.make_folder()
+
+        if _provision.has_file_chooser() is True:
+            _provision.ask_for_one_file()
+
+        _given = _provision.get_given_files()
+
+        if len(_given) == 1:
+            self.__tailor(_given[0], _phonemes, True)
+
+        # If there is a window and no file, the user closed it: there is nothing to say.
+        elif _provision.has_file_chooser() is False:
+            raise swappRefusedAction("one_file_expected")
+
+    # -----------------------------------------------------------------------
+
+    def __open(self) -> None:
+        """Load the reference dictionary of the language the user chose.
+
+        :raises: swappRefusedAction: SPPAS provides none, or there is no folder
+
+        """
+        if self.__can_replace() is False:
+            return
+
+        _loading = self.__model.get_loading()
+        _language = self.__record.language
+
+        _loading.test_source("language", _language)
+
+        self.__record.deposit_folder = self.__model.make_folder()
+
+        _reference = _loading.get_langresource(_language)
+        self.__tailor(_reference, list(), False)
+
+    # -----------------------------------------------------------------------
+
+    def __create(self) -> None:
+        """Create a dictionary, written for the new language the user gave.
+
+        It is created empty, with the fillers of SPPAS, or from the dictionary
+        of one of its languages, when its resources have them.
+
+        :raises: swappRefusedAction: What it is created from, the language or the folder is missing
+
+        """
+        _loading = self.__model.get_loading()
+        _source = self.__record.source
+        _language = self.__record.language
+        _code = self.__record.code
+
+        _loading.test_source(_source, _language)
+
+        if self.__can_replace() is False:
+            return
+
+        _loading.test_language(_language, _code)
+
+        self.__record.deposit_folder = self.__model.make_folder()
+
+        _filename = _loading.get_source_file(_source, _language)
+
+        # An empty dictionary is read from no file: it is named by the code of its language.
+        _loaded = _filename
+        if len(_filename) == 0:
+            _loaded = _code
+
+        self.__load(_loaded, _loading.create, (_filename, _code))
+
+    # -----------------------------------------------------------------------
+
+    def __tailor(self, filename: str, phonemes: list, imported: bool) -> None:
+        """Start the process which loads the dictionary of a file, for the language of the record.
+
+        :param filename: (str) Name of the file, with its path
+        :param phonemes: (list of dict) The phonemes SPPAS provides if the file is in IPA, empty if it is in X-SAMPA
+        :param imported: (bool) The file is one of the user, and not one of SPPAS
+
+        """
+        _given = (filename, self.__record.language, self.__record.code, phonemes, imported)
+        self.__load(filename, self.__model.get_loading().tailor, _given)
+
+    # -----------------------------------------------------------------------
+
+    def __load(self, loaded: str, operation, given: tuple) -> None:
+        """Start the process which loads a dictionary.
+
+        :param loaded: (str) What is loaded: the name of a file, with its path, or the code of a language
+        :param operation: (callable) The operation of the model which loads it
+        :param given: (tuple) What this operation is given, but the progress
+
+        """
+        _header = self.__view.get_header("load", loaded)
+        _failure = swappRefusedFile("not_loaded", os.path.basename(loaded))
+
+        self.__start(operation, given, _header, _header, _failure)
+
+    # -----------------------------------------------------------------------
+
+    def __can_replace(self) -> bool:
+        """Return True if another dictionary can take the place of the one that is open.
+
+        When this one has changes that are not saved, the user is asked first,
+        and nothing is replaced until they answer yes.
+
+        :raises: swappRefusedAction: The state of the dictionary cannot be read
+        :return: (bool)
+
+        """
+        if self.__record.open is False or self.__record.get_answer() is True:
+            return True
+
+        # The user answered no: the question must not be asked again.
+        if self.__record.get_answer() is False:
+            return False
+
+        if self.__model.get_loading().can_be_replaced() is True:
+            return True
+
+        self.__record.set_extra(tailorphon_extras.question, {"name": "replace", "filename": ""})
+
+        return False
+
+    # -----------------------------------------------------------------------
+    # Private: the actions on the open dictionary
+    # -----------------------------------------------------------------------
+
+    def __show_form(self) -> None:
+        """Put in the record the form the user asks for.
+
+        :raises: swappUnknownToken: The form is shown, and the dictionary does not contain the token
+        :raises: sppasIOError: The dictionary cannot be read
+
+        """
+        # The dictionary is read first: the form is not shown if this fails.
+        _form = self.__record.get_form()
+        _proposed = self.__record_controller.get_proposed(_form)
+
+        self.__record.set_extra(tailorphon_extras.resources, self.__model.get_resources())
+        self.__record_controller.show_form(_form, _proposed)
+
+        # The form is already in the record: it is shown with the message, so that the user can correct
+        # the token.
+        if "variants" in _proposed and len(_proposed["token"]) > 0 and len(_proposed["variants"]) == 0:
+            raise swappUnknownToken(_proposed["token"])
+
+    # -----------------------------------------------------------------------
+
+    def __search(self) -> None:
+        """Search in the dictionary: at once when it is short, or in a process.
+
+        :raises: swappRefusedAction: The reason says why nothing is searched
+        :raises: sppasIOError: The dictionary cannot be read
+
+        """
+        _search = self.__model.get_search()
+        _task = self.__record.task
+        _given = self.__record.get_given()
+
+        # What is given is verified before any process is started: the user immediately knows what is
+        # wrong.
+        _search.test(_task, _given)
+
+        if _search.is_long(_task) is False:
+            _result = _search.find(_task, _given)
+            self.__record_controller.show_result(_result)
+
+            return
+
+        _columns = self.__view.get_columns(_task)
+        _header = self.__view.get_header(_task)
+        _label = self.__view.get_label(_task, _given)
+
+        self.__start(_search.perform, (_task, _given, _columns), _header, _label, swappRefusedAction("not_read"))
+
+    # -----------------------------------------------------------------------
+
+    def __end_search(self) -> None:
+        """Put in the record what the search found.
+
+        :raises: sppasValueError: The last result is the one of another search
+        :raises: sppasIOError: The result cannot be read
+
+        """
+        _search = self.__model.get_search()
+        _given = self.__record.get_given()
+        _result = _search.read_result(self.__record.task, _given)
+
+        self.__record_controller.show_result(_result)
+
+    # -----------------------------------------------------------------------
+
+    def __syllabify(self) -> None:
+        """Start the process which syllabifies the dictionary, with the rules of the chosen language.
+
+        :raises: swappRefusedAction: SPPAS does not syllabify the language
+
+        """
+        _consultation = self.__model.get_consultation()
+        _language = self.__record.language
+        if _language not in _consultation.get_syll_langlist():
+            raise swappRefusedAction("no_syllabification")
+
+        _header = self.__view.get_header(self.__record.task)
+        self.__start(_consultation.syllabify, (_language,), _header, _header, swappRefusedAction("not_syllabified"))
+
+    # -----------------------------------------------------------------------
+
+    def __change(self) -> None:
+        """Change a token of the dictionary, and put in the record its new rows.
+
+        The form of the action stays in the page, for the user to do the same
+        action on another token. It is given again only if what it proposes
+        has changed.
+
+        :raises: swappRefusedAction: The reason says why nothing is changed
+        :raises: sppasIOError: The dictionary cannot be read
+
+        """
+        _task = self.__record.task
+        _former = self.__record_controller.get_proposed(_task)
+
+        _change = self.__modify()
+        self.__record_controller.show_token(_change["token"])
+        self.__record_controller.show_state()
+
+        # The form is still right if it proposes the same choices: what the user wrote in it is not disturbed.
+        _proposed = self.__record_controller.get_proposed(_task)
+        _has_changed = False
+        for _name in ("variants", "phonemes", "removed"):
+            if _proposed.get(_name) != _former.get(_name):
+                _has_changed = True
+
+        if _has_changed is False:
+            return
+
+        # The former pronunciation does not exist any more: the new one is selected instead.
+        if _task == tailorphon_actions.change_pronunciation.get_name():
+            _proposed["pronunciation"] = _change["pronunciation"]
+
+        self.__record_controller.show_form(_task, _proposed)
+
+    # -----------------------------------------------------------------------
+
+    def __modify(self) -> dict:
+        """Have the model change the dictionary, and return what was changed.
+
+        :raises: swappRefusedAction: The change is refused, or the dictionary could not be written
+        :raises: swappRefusedFile: The dictionary is too large
+        :return: (dict) The token, and its new pronunciation
+
+        """
+        _modification = self.__model.get_modification()
+        _action = tailorphon_actions.get(self.__record.task)
+        _token = self.__record.get_token()
+        _pronunciation = self.__record.get_pronunciation()
+        _pronunciations = self.__record.get_pronunciations()
+        _new_pronunciation = self.__record.get_new_pronunciation()
+        _rank = self.__record.get_rank()
+
+        # The operation of the model which does each action, and what it is given.
+        _operations = {
+            tailorphon_actions.add_token: (_modification.add_token, (_token, _pronunciations)),
+            tailorphon_actions.remove_token: (_modification.remove_token, (_token,)),
+            tailorphon_actions.add_pronunciation: (_modification.add_pronunciation, (_token, _pronunciation)),
+            tailorphon_actions.change_pronunciation: (_modification.change_pronunciation,
+                                                      (_token, _pronunciation, _new_pronunciation)),
+            tailorphon_actions.remove_pronunciation: (_modification.remove_pronunciation, (_token, _pronunciation)),
+            tailorphon_actions.restore: (_modification.restore, (_rank,))
+        }
+        _operation, _given = _operations[_action]
+
+        try:
+            return _operation(*_given)
+
+        # When the dictionary is too large, the exception already has its reason: it is not caught.
+        except sppasIOError as e:
+            logging.error("The dictionary could not be changed: {}".format(e))
+            raise swappRefusedAction("not_changed")
+
+    # -----------------------------------------------------------------------
+    # Private: the actions which write a file for the user
+    # -----------------------------------------------------------------------
+
+    def __save(self) -> None:
+        """Save the dictionary in its file.
+
+        The file it was imported from is never written: the form which asks for
+        another one is shown instead.
+
+        :raises: sppasIOError: The dictionary cannot be read, or cannot be written
+
+        """
+        _state = self.__model.get_folder().read_state()
+
+        if _state.is_imported() is True:
+            self.__record.set_extra(tailorphon_extras.form, tailorphon_actions.save.get_other_task())
+
+        elif self.__can_save(_state.get_filename()) is True:
+            _filename = self.__model.get_saving().save()
+            self.__give_back(_filename)
+            self.__record_controller.show_state()
+
+    # -----------------------------------------------------------------------
+
+    def __can_save(self, filename: str) -> bool:
+        """Return True if the dictionary can be saved in its file.
+
+        When it is the one of a dictionary of SPPAS, the user is asked first,
+        and nothing is saved without a yes. Online, no file is replaced.
+
+        :param filename: (str) Name of the file of the dictionary, with its path
+        :return: (bool)
+
+        """
+        if swapp_settings.served_locally is False or self.__record.get_answer() is True:
+            return True
+
+        # The user answered no: the question must not be asked again.
+        if self.__record.get_answer() is False:
+            return False
+
+        if self.__model.get_loading().is_reference(filename) is False:
+            return True
+
+        self.__record.set_extra(tailorphon_extras.question, {"name": "replace_reference", "filename": filename})
+
+        return False
+
+    # -----------------------------------------------------------------------
+
+    def __save_as(self) -> None:
+        """Save an imported dictionary in the file the user gives, which is then the one being edited.
+
+        Nothing is done when it already has a file of its own.
+
+        :raises: swappRefusedAction: The name or the path of the file is wrong
+        :raises: swappExistingFile: This file already exists
+        :raises: sppasIOError: The dictionary cannot be read, or cannot be written
+
+        """
+        _state = self.__model.get_folder().read_state()
+        if _state.is_imported() is False:
+            return
+
+        _path = self.__record.get_path()
+        _name = self.__record.get_name()
+        _filename = self.__model.get_saving().save_as(_path, _name)
+
+        self.__give_back(_filename)
+        self.__record_controller.show_state()
+
+    # -----------------------------------------------------------------------
+
+    def __save_result(self) -> None:
+        """Save the result the user sees in the file they give.
+
+        The result is the one of the search the dialog transmits, and no other.
+        The extracted tokens are written in a dictionary, and any other result
+        in a CSV file.
+        The minimal pairs which were only counted are found again, in a process.
+
+        :raises: swappRefusedAction: The name or the path of the file is wrong, or there are too many pairs
+        :raises: swappRefusedFile: The file already exists, or is too large
+        :raises: sppasValueError: The last result is the one of another search
+        :raises: sppasIOError: The result cannot be read, or the file cannot be written
+
+        """
+        _search = self.__model.get_search()
+        _task = self.__record.get_result_task()
+        _given = self.__record.get_result_given()
+        _path = self.__record.get_path()
+        _name = self.__record.get_name()
+
+        # The name of the file is verified first: there is no need to read the result if it is wrong.
+        self.__model.get_saving().test_file(_path, _name)
+
+        _result = _search.read_result(_task, _given)
+
+        if _task == tailorphon_actions.extract.get_name():
+            _filename = self.__model.get_consultation().export_tokens(_result.get_rows(), _path, _name)
+            self.__give_back(_filename)
+
+            return
+
+        if _result.is_counted() is False:
+            _table = self.__view.get_result_table(_task, _given, _result.get_rows())
+            _filename = _search.export_result(_table, _path, _name)
+            self.__give_back(_filename)
+
+            return
+
+        _size = _result.get_size()
+        if self.__model.get_folder().accepts_size(_size) is False:
+            raise swappRefusedAction("too_many_pairs")
+
+        _columns = self.__view.get_columns(_task)
+        _header = self.__view.get_header(self.__record.task)
+        _label = self.__view.get_label(self.__record.task, _given)
+
+        self.__start(_search.export_minimal_pairs, (_task, _given, _columns, _path, _name), _header, _label,
+                     swappRefusedFile("result_not_saved"))
+
+    # -----------------------------------------------------------------------
+
+    def __end_saving(self) -> None:
+        """Give back the file the process wrote.
+
+        :raises: OSError: The result or the file cannot be read
+
+        """
+        _result = self.__model.get_folder().read_result()
+        self.__give_back(_result.filename)
+
+    # -----------------------------------------------------------------------
+
+    def __give_back(self, filename: str) -> None:
+        """Give back to the provision of files a file which was written for the user, and put it in the record.
+
+        :param filename: (str) Name of the file, with its path
+        :raises: OSError: The file cannot be read
+
+        """
+        self.__model.get_provision().give_back(filename)
+        self.__record_controller.show_written(filename)
+
+    # -----------------------------------------------------------------------
+
+    def __show_download(self) -> None:
+        """Put in the record the file to download, and the result it was written with, if any.
+
+        The link to download a file has to be signed, which is only possible in
+        a whole page: this one is requested again once the file is written.
+        Locally, nothing is downloaded.
+
+        """
+        if self.__get_kind() != action_names.saving:
+            return
+
+        if swapp_settings.served_locally is False:
+            self.__record_controller.show_written(self.__record.get_written_file())
+
+        # The dialog of the result was open: it is shown again.
+        _task = self.__record.get_result_task()
+        if self.__record.task == tailorphon_actions.save_result.get_name() and len(_task) > 0:
+            try:
+                _given = self.__record.get_result_given()
+                _result = self.__model.get_search().read_result(_task, _given)
+                self.__record_controller.show_result(_result)
+            except (sppasIOError, sppasValueError) as e:
+                logging.error("The result of {} can't be shown: {}".format(_task, e))
+
+    # -----------------------------------------------------------------------
+    # Private: the long processes
+    # -----------------------------------------------------------------------
+
+    def __start(self, operation, given: tuple, header: str, label: str, failure: swappRefusal) -> None:
+        """Start the long process of the action, and put in the record its progress.
+
+        :param operation: (callable) The operation of the model which is performed
+        :param given: (tuple) What this operation is given, but the progress
+        :param header: (str) What the page says while the process goes
+        :param label: (str) What the progress measures
+        :param failure: (swappRefusal) What is said when the operation fails, and what it raised does not say why
+        :raises: swappRefusedAction: The process can't be started
+
+        """
+        try:
+            _performed = (operation, given, header, failure, self.__view)
+            _process = swappProcess.start(swappTailorphonController.__perform, _performed)
         except OSError as e:
             logging.error("The process could not be started: {}".format(e))
-            self.__record.set_extra("error", swappRefusedAction("not_performed"))
-            return
-        self.__record.set_process(_process.get_name())
-        # The controller of the action knows what the page has to ask for once the process has ended.
-        self.__get_action_controller().show_progress(self.__view.get_label(self.__record))
+            raise swappRefusedAction("not_performed")
+
+        self.__record.process = _process.get_name()
+        self.__show_progress(label)
 
     # -----------------------------------------------------------------------
 
@@ -313,25 +897,66 @@ class swappTailorphonController:
         # It is performed in the thread of the process: the request is answered without waiting for
         # it. The page only reads the progress: the reason of a failure is written there.
         progress.set_header(header)
+
         _error = None
+
         try:
             operation(*given, progress=progress)
         except swappRefusal as e:
             _error = e
         except Exception as e:
             logging.error("The process of the dictionary failed: {}".format(e))
+
             _error = failure
+
         if _error is not None:
             progress.update(message=view.write_error(_error))
 
     # -----------------------------------------------------------------------
-    # Private: the long process the page follows
+
+    def __show_progress(self, label: str) -> None:
+        """Put in the record the progress of the process of the action.
+
+        :param label: (str) What the progress measures
+
+        """
+        # The page sends the task again once the process has ended. With "event_name", it receives only what
+        # changed. When a dictionary is loaded, everything depends on it: with "event_bake", it receives
+        # the whole page.
+        _event = "event_name"
+
+        if self.__get_kind() == action_names.loading:
+            _event = "event_bake"
+
+        self.__record.set_extra(tailorphon_extras.progress, {"label": label, "event": _event})
+
     # -----------------------------------------------------------------------
 
     def __get_process_label(self) -> str:
         """Return what the progress of the process measures, as the process says it (str)."""
-        _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
+        _header, _text = self.__read_process()
         return _header
+
+    # -----------------------------------------------------------------------
+
+    def __read_process(self) -> tuple:
+        """Return what the process says, and why it failed.
+
+        :return: (tuple) Two texts, both empty when the record does not name a process, and the second one empty
+            when the process did not fail
+
+        """
+        try:
+            _percent, _header, _text, _finished = swappProcess(self.__record.process).read()
+        except ValueError as e:
+            logging.error(str(e))
+            return "", ""
+        # Nobody knows what the process did: the user is told that the action failed.
+        except OSError as e:
+            logging.error("The progress of the process can't be read: {}".format(e))
+            return "", self.__view.write_error(swappRefusedAction("not_performed"))
+
+        return _header, _text
 
     # -----------------------------------------------------------------------
 
@@ -343,18 +968,17 @@ class swappTailorphonController:
         :return: (bool) True if it succeeded
 
         """
-        try:
-            _percent, _header, _text, _finished = swappProcess(self.__record.get_process()).read()
-        except ValueError as e:
-            logging.error(str(e))
-            _text = ""
-        self.__record.set_process("")
+        _header, _text = self.__read_process()
+        self.__record.process = ""
+
         # The loading of a dictionary may have been the process: it is verified whether one is open.
-        self.__record.set_open(self.__model.has_dictionary())
+        self.__record.open = self.__model.get_folder().has_dictionary()
+
         # A text is only written in the progress when the process failed.
         if len(_text) > 0:
-            self.__record.set_extra("failure", _text)
+            self.__record.set_extra(tailorphon_extras.failure, _text)
             return False
+
         return True
 
     # -----------------------------------------------------------------------
@@ -370,10 +994,15 @@ class swappTailorphonController:
 
         """
         if self.__end_process() is False:
-            return self.__get_action_controller().get_menu_task()
-        self.__record.set_shown_task("")
-        if self.__model.is_syllabified() is True:
-            self.__record.set_shown_task("syllabify")
+            if self.__get_kind() == action_names.loading:
+                return tailorphon_actions.get(self.__record.task).get_name()
+
+            return ""
+
+        self.__record.shown_task = ""
+        if self.__model.get_consultation().is_syllabified() is True:
+            self.__record.shown_task = tailorphon_actions.syllabify.get_name()
+
         return ""
 
     # -----------------------------------------------------------------------
@@ -386,26 +1015,29 @@ class swappTailorphonController:
         :return: (dict) As get_changed() says it
 
         """
-        _shown = self.__record.get_extras()
+        _shown = self.__record.extras
         _answer = dict()
         _error = self.__view.get_error(self.__record)
+
         # A message replaces everything else, but the form: this one can be shown again with it.
         if len(_error) > 0:
             _answer["error"] = _error
-        elif "progress" in _shown:
+        elif tailorphon_extras.progress in _shown:
             _answer["progress"] = self.__view.get_progress(self.__record).serialize()
             _answer["record"] = self.__record.serialize_page()
-        elif "question" in _shown or "result" in _shown:
+        elif tailorphon_extras.question in _shown or tailorphon_extras.result in _shown:
             _answer["dialog"] = self.__view.get_dialog(self.__record).serialize()
-        elif "written" in _shown:
+        elif tailorphon_extras.written in _shown:
             _answer.update(self.__serialize_written())
-        elif "pronunciations" in _shown:
+        elif tailorphon_extras.pronunciations in _shown:
             _answer["table"] = self.__view.get_table(self.__record).serialize()
             _answer["record"] = self.__record.serialize_page()
-        elif "rows" in _shown:
+        elif tailorphon_extras.rows in _shown:
             _answer.update(self.__serialize_rows())
-        if "form" in _shown:
+
+        if tailorphon_extras.form in _shown:
             _answer["form"] = self.__view.get_form(self.__record).serialize()
+
         return _answer
 
     # -----------------------------------------------------------------------
@@ -416,33 +1048,34 @@ class swappTailorphonController:
         :return: (dict)
 
         """
-        _shown = self.__record.get_extras()
+        _shown = self.__record.extras
+
         # The file is to be downloaded: the page has to be requested entirely, because of the signed link.
-        if len(_shown["written"]["address"]) > 0:
-            _name = os.path.basename(_shown["written"]["filename"])
+        if len(_shown[tailorphon_extras.written]["address"]) > 0:
+            _name = os.path.basename(_shown[tailorphon_extras.written]["filename"])
             return {"page": self.__record.serialize_written_file(_name)}
+
         _answer = {"dialog": self.__view.get_dialog(self.__record).serialize()}
-        if "state" in _shown:
+
+        if tailorphon_extras.state in _shown:
             _answer["footer"] = self.__view.get_footer(self.__record).serialize()
+
         return _answer
 
     # -----------------------------------------------------------------------
 
     def __serialize_rows(self) -> dict:
-        """Return the rows of the token which changed, the relevant buttons, the footer, and what is said, if any.
+        """Return the rows of the token which changed, the relevant buttons and the footer.
 
         :return: (dict)
 
         """
-        _shown = self.__record.get_extras()
-        _rows = {"token": _shown["rows"]["token"], "after": _shown["rows"]["after"],
+        _shown = self.__record.extras
+        _rows = {"token": _shown[tailorphon_extras.rows]["token"], "after": _shown[tailorphon_extras.rows]["after"],
                  "rows": self.__view.get_rows(self.__record)}
-        _answer = {
+
+        return {
             "rows": [_rows],
-            "relevant": _shown["relevant"],
+            "relevant": _shown[tailorphon_extras.relevant],
             "footer": self.__view.get_footer(self.__record).serialize()
         }
-        _info = self.__view.get_info(self.__record)
-        if len(_info) > 0:
-            _answer["info"] = _info
-        return _answer

@@ -42,8 +42,11 @@ from __future__ import annotations
 
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
+from sppas.core.coreutils import sppasValueError
 from sppas.src.filters import sppasBaseFilters
 from sppas.src.filters import sppasStringComparator
+
+from .columns import tailorphon_columns
 
 # ---------------------------------------------------------------------------
 
@@ -78,8 +81,16 @@ class swappCriteria:
         """Create criteria, with none in them.
 
         :param logic_bool: (str) "and" or "or", as the filters of sppas expect it
+        :raises: sppasTypeError: The logic is not a string
+        :raises: sppasValueError: The logic is neither "and" nor "or"
 
         """
+        if isinstance(logic_bool, str) is False:
+            raise sppasTypeError(logic_bool, "str")
+
+        if logic_bool not in ("and", "or"):
+            raise sppasValueError("logic_bool", logic_bool)
+
         self.__logic_bool = logic_bool
         self.__criteria = list()
 
@@ -94,8 +105,9 @@ class swappCriteria:
 
         """
         if syllabified is True:
-            return ["token", "pronunciation", "syllables"]
-        return ["token", "pronunciation"]
+            return [tailorphon_columns.token, tailorphon_columns.pronunciation, tailorphon_columns.syllables]
+
+        return [tailorphon_columns.token, tailorphon_columns.pronunciation]
 
     # -----------------------------------------------------------------------
 
@@ -119,10 +131,13 @@ class swappCriteria:
         for _given in (column, function, value):
             if isinstance(_given, str) is False:
                 raise sppasTypeError(_given, "str")
+
         if isinstance(negated, bool) is False:
             raise sppasTypeError(negated, "bool")
+
         if negated is True:
             function = "not_" + function
+
         self.__criteria.append((column, function, value))
 
     # -----------------------------------------------------------------------
@@ -158,22 +173,25 @@ class swappCriteria:
         """Raise an exception if one of the criteria can't be compared.
 
         :raises: sppasKeyError: There is no criterion, one bears on something unknown, or a function is unknown
-        :raises: sppasValueError: A regular expression is not valid, or the logic is unknown
+        :raises: sppasValueError: A regular expression is not valid
 
         """
-        sppasBaseFilters.fix_logic_bool(logic_bool=self.__logic_bool)
         if len(self.__criteria) == 0:
             raise sppasKeyError("criteria", "")
+
         # The functions on the syllables have the same names as the ones on a string: a single comparator
         # is enough to verify all the criteria.
         _comparator = sppasStringComparator()
         for _column, _function, _value in self.__criteria:
             if _column not in swappCriteria.get_columns(syllabified=True):
                 raise sppasKeyError("column", _column)
+
             sppasBaseFilters.test_args(_comparator, **{_function: _value})
+
             # A regular expression is only compiled when it is applied: it is applied to an empty string, to
             # know whether it is valid before the dictionary is searched.
-            _comparator.match("", sppasBaseFilters.fix_functions(_comparator, **{_function: _value}))
+            _functions = sppasBaseFilters.fix_functions(_comparator, **{_function: _value})
+            _comparator.match("", _functions)
 
     # -----------------------------------------------------------------------
 
@@ -184,12 +202,15 @@ class swappCriteria:
 
         """
         _data = {"logic": self.__logic_bool}
+
         # The strings are given to the fields of a form, whose names have to be unique: the criteria are
         # numbered.
         for _i, (_column, _function, _value) in enumerate(self.__criteria, 1):
-            _data["column_{:d}".format(_i)] = _column
-            _data["function_{:d}".format(_i)] = _function
-            _data["value_{:d}".format(_i)] = _value
+            _number = str(_i)
+            _data["column_" + _number] = _column
+            _data["function_" + _number] = _function
+            _data["value_" + _number] = _value
+
         return _data
 
     # -----------------------------------------------------------------------
@@ -199,14 +220,21 @@ class swappCriteria:
         """Return the criteria of the given strings.
 
         :param data: (dict) As serialize() returns it
+        :raises: sppasValueError: The logic is missing, or is unknown
         :return: (swappCriteria)
 
         """
         _criteria = swappCriteria(data.get("logic", ""))
         _i = 1
+
         # The number of criteria is not transmitted: they are read until one is missing.
-        while "column_{:d}".format(_i) in data:
-            _criteria.append(data["column_{:d}".format(_i)], data.get("function_{:d}".format(_i), ""),
-                             data.get("value_{:d}".format(_i), ""))
+        while "column_" + str(_i) in data:
+            _number = str(_i)
+            _column = data["column_" + _number]
+            _function = data.get("function_" + _number, "")
+            _value = data.get("value_" + _number, "")
+
+            _criteria.append(_column, _function, _value)
             _i += 1
+
         return _criteria

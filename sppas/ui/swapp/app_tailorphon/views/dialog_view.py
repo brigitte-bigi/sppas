@@ -50,12 +50,15 @@ from sppas.ui.swapp.nodes import swappLink
 from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_NO
 from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_YES
 
+from ..models.actions import tailorphon_actions
+from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_ERRORS
 from ..tailorphon_msg import MSG_FILE_READY
 from ..tailorphon_msg import MSG_FILE_WRITTEN
 from ..tailorphon_msg import MSG_MENU_ACTIONS
 from ..tailorphon_msg import MSG_NAME
 from ..tailorphon_msg import MSG_PATH
+from ..tailorphon_msg import MSG_SAVE_RESULT
 from ..tailorphon_msg import MSG_TOO_MANY
 
 from .base_part_view import swappBasePartView
@@ -94,18 +97,26 @@ class swappDialogView(swappBasePartView):
         :return: (swappDialog)
 
         """
-        _question = swappMessageView().write_question(self._extras["question"])
+        _question = swappMessageView().write_question(self._extras[tailorphon_extras.question])
         _dialog = swappDialog(self._parent, "tailorphon_confirmation_dialog")
         _dialog.set_attribute("aria-labelledby", "tailorphon_confirmation_dialog_p")
-        _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_question),
-                                      attributes={"id": "tailorphon_confirmation_dialog_p"}))
+
+        _p = HTMLNode(_dialog.identifier, None, "p", value=html.escape(_question),
+                      attributes={"id": "tailorphon_confirmation_dialog_p"})
+        _dialog.append_child(_p)
+
         # The task is done again with the answer: it has to be sent with everything it was given.
         self.__append_hidden_fields(_dialog, self._record.serialize_question())
+
         for _answer, _text in (("yes", MSG_ACTION_YES), ("no", MSG_ACTION_NO)):
-            _dialog.append_child(HTMLNode(_dialog.identifier, None, "button", value=_text,
-                                          attributes={"type": "submit", "form": "tailorphon_form",
-                                                      "name": "tailorphon_answer", "value": _answer,
-                                                      "data-icon": _answer}))
+            _button = HTMLNode(_dialog.identifier, None, "button", value=_text)
+            _button.add_attribute("type", "submit")
+            _button.add_attribute("form", "tailorphon_form")
+            _button.add_attribute("name", "tailorphon_answer")
+            _button.add_attribute("value", _answer)
+            _button.add_attribute("data-icon", _answer)
+            _dialog.append_child(_button)
+
         return _dialog
 
     # -----------------------------------------------------------------------
@@ -123,27 +134,36 @@ class swappDialogView(swappBasePartView):
         :return: (TagNode)
 
         """
-        _result = self._extras["result"]
+        _result = self._extras[tailorphon_extras.result]
         _written = swappResultView(_result["task"], _result["given"], _result["rows"])
         _dialog = TagNode(self._parent, "tailorphon_result_dialog", "dialog",
                           attributes={"id": "tailorphon_result_dialog", "class": "hidden-alert",
                                       "aria-labelledby": "tailorphon_result_dialog_h"})
-        _dialog.append_child(HTMLNode(_dialog.identifier, None, "h2", value=html.escape(_written.get_text()),
-                                      attributes={"id": "tailorphon_result_dialog_h"}))
+
+        _text = html.escape(_written.get_text())
+        _title = HTMLNode(_dialog.identifier, None, "h2", value=_text, attributes={"id": "tailorphon_result_dialog_h"})
+        _dialog.append_child(_title)
+
         if len(_result["rows"]) > 0:
             _div = TagNode(_dialog.identifier, None, "div", attributes={"class": "scrolled-panel"})
             _dialog.append_child(_div)
-            _div.append_child(swappTableNode(_div.identifier, _written.get_title(), _written.get_columns(),
-                                             _written.get_rows()))
+
+            _table = swappTableNode(_div.identifier, _written.get_title(), _written.get_columns(), _written.get_rows())
+            _div.append_child(_table)
         else:
             # There is no row: either nothing was found, or there are too many of them and they were only
             # counted.
             _text = _written.get_nothing_found()
+
             if _result["counted"] is True:
                 _text = MSG_TOO_MANY.format(_result["nb_rows"])
-            _dialog.append_child(HTMLNode(_dialog.identifier, None, "p", value=html.escape(_text)))
+
+            _p = HTMLNode(_dialog.identifier, None, "p", value=html.escape(_text))
+            _dialog.append_child(_p)
+
         self.__append_hidden_fields(_dialog, self._record.serialize_result())
-        self.__append_file(_dialog, _written.get_saving())
+        self.__append_file(_dialog)
+
         return _dialog
 
     # -----------------------------------------------------------------------
@@ -157,19 +177,27 @@ class swappDialogView(swappBasePartView):
         :return: (TagNode)
 
         """
-        _written = self._extras["written"]
+        _written = self._extras[tailorphon_extras.written]
         _div = TagNode(self._parent, None, "div")
+
         # Without an address, the file is on the computer of the user: there is nothing to download.
         if len(_written["address"]) == 0:
             _text = MSG_FILE_WRITTEN.format(_written["filename"])
-            _div.append_child(HTMLNode(_div.identifier, None, "p", value=html.escape(_text)))
+            _p = HTMLNode(_div.identifier, None, "p", value=html.escape(_text))
+            _div.append_child(_p)
+
             return _div
+
         _name = html.escape(os.path.basename(_written["filename"]), quote=True)
-        _div.append_child(HTMLNode(_div.identifier, None, "p", value=MSG_FILE_READY))
+        _ready = HTMLNode(_div.identifier, None, "p", value=MSG_FILE_READY)
+        _div.append_child(_ready)
+
+        _address = html.escape(_written["address"], quote=True)
         _p = TagNode(_div.identifier, None, "p")
-        _p.append_child(swappLink(_p.identifier, None, html.escape(_written["address"], quote=True), _name,
-                                  role="download", attributes={"download": _name}))
+        _link = swappLink(_p.identifier, None, _address, _name, role="download", attributes={"download": _name})
+        _p.append_child(_link)
         _div.append_child(_p)
+
         return _div
 
     # -----------------------------------------------------------------------
@@ -185,29 +213,39 @@ class swappDialogView(swappBasePartView):
 
         """
         for _name in data:
-            dialog.append_child(swappTailorphonTags.create_hidden(dialog.identifier, _name, data[_name]))
+            _hidden = swappTailorphonTags.create_hidden(dialog.identifier, _name, data[_name])
+            dialog.append_child(_hidden)
 
     # -----------------------------------------------------------------------
 
-    def __append_file(self, dialog: TagNode, legend: str) -> None:
+    def __append_file(self, dialog: TagNode) -> None:
         """Append the path and the name of the file to save the result in, and the button which saves it.
 
         :param dialog: (TagNode) The dialog of the result
-        :param legend: (str) What the group of these fields is for
 
         """
-        _result = self._extras["result"]
-        _fieldset = swappTailorphonTags.create_fieldset(dialog.identifier, None, legend)
+        _result = self._extras[tailorphon_extras.result]
+        _fieldset = swappTailorphonTags.create_fieldset(dialog.identifier, None, MSG_SAVE_RESULT)
         dialog.append_child(_fieldset)
+
         if _result["accepted"] is False:
-            _fieldset.append_child(HTMLNode(_fieldset.identifier, None, "p",
-                                            value=html.escape(MSG_ERRORS["too_many_pairs"])))
+            _text = html.escape(MSG_ERRORS["too_many_pairs"])
+            _p = HTMLNode(_fieldset.identifier, None, "p", value=_text)
+            _fieldset.append_child(_p)
+
         # Online, the file is downloaded: the user only chooses its name.
         if _result["local"] is True:
             swappTailorphonTags.append_input(_fieldset, "tailorphon_path", MSG_PATH)
+
         swappTailorphonTags.append_input(_fieldset, "tailorphon_name", MSG_NAME)
-        _button = swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_MENU_ACTIONS["save"],
-                                                         "save_result")
+
+        # The button has the same text as the one of the menu which saves the dictionary.
+        _name = tailorphon_actions.save.get_name()
+        _text = MSG_MENU_ACTIONS[_name]
+        _task = tailorphon_actions.save_result.get_name()
+        _button = swappTailorphonTags.create_task_button(_fieldset.identifier, None, _text, _task)
+
         if _result["accepted"] is False:
             _button.add_attribute("disabled", None)
+
         _fieldset.append_child(_button)

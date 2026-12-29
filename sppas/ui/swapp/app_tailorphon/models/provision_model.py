@@ -73,6 +73,7 @@ class swappProvisionModel(swappBaseProvision):
 
         """
         super(swappProvisionModel, self).__init__(manager)
+
         self.__manager = manager
 
     # -----------------------------------------------------------------------
@@ -111,7 +112,9 @@ class swappProvisionModel(swappBaseProvision):
         :return: (list of str) Names of the files, with their path
 
         """
-        return [_file.get_id() for _file in swappWorkspaceFiles.known_files(self.files_for_app())]
+        _known = swappWorkspaceFiles.known_files(self.files_for_app())
+
+        return [_file.get_id() for _file in _known]
 
     # -----------------------------------------------------------------------
 

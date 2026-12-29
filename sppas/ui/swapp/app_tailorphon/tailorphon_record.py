@@ -40,11 +40,14 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
 
 from sppas.ui.swapp.services.process import PROCESS_FIELD
 
+from .models.actions import tailorphon_actions
 from .models.criteria import swappCriteria
+from .tailorphon_extras import tailorphon_extras
 
 # ---------------------------------------------------------------------------
 
@@ -59,20 +62,18 @@ class swappTailorphonRecord:
     the names of the fields of the page: the other ones only call its methods.
 
     The controllers then add what has to be shown, with set_extra(). The view and the main
-    controller read these extras, by their name:
+    controller read these extras, by their name, which is one of tailorphon_extras:
 
         - relevant, asked: the tasks which are available, and the current one;
         - resources: what SPPAS and the computer provide to load a dictionary;
         - form, proposed: the action whose form is shown, and what its fields have;
         - pronunciations, state: the rows of the dictionary, its file and if it is saved;
         - rows: the rows of the only token which was changed;
-        - ignored: the pronunciations of a new token which were ignored;
         - result: what a search found;
         - question: what is asked before something is replaced;
         - written: the file which was written for the user;
         - error, failure: the refusal of an action, and the text of a failed process;
-        - process, progress: the long process to start, and the one which is running;
-        - columns, saving: the names of the columns of a result, and the result to save.
+        - progress: the long process which is running.
 
     """
 
@@ -88,13 +89,14 @@ class swappTailorphonRecord:
         self.__source = ""
         self.__language = ""
         self.__code = None
+
         # The parts of the page which are always there need these two ones.
-        self.__extras = {"relevant": list(), "asked": ""}
+        self.__extras = {tailorphon_extras.relevant: list(), tailorphon_extras.asked: ""}
 
     # -----------------------------------------------------------------------
 
     def parse(self, data: dict) -> None:
-        """Fill in the record with what a page sent.
+        """Fill in a new record with what a page sent.
 
         The task is the value of event_bake, or the one of event_name when
         the action leaves the page the same; it is empty when there is none.
@@ -107,50 +109,40 @@ class swappTailorphonRecord:
         """
         if isinstance(data, dict) is False:
             raise sppasTypeError(data, "dict")
+
         self.__data = dict(data)
-        self.__logic_bool = "and"
-        self.__source = ""
-        self.__language = ""
-        self.__code = None
-        self.__open = self.__get("tailorphon_dictionary") == "open"
-        self.__deposit_folder = self.__get("tailorphon_deposit_folder")
-        self.__shown_task = self.__get("tailorphon_shown_task")
-        self.__process = self.__get(PROCESS_FIELD)
+        self.set_open(self.__get("tailorphon_dictionary") == "open")
+        self.set_deposit_folder(self.__get("tailorphon_deposit_folder"))
+        self.set_process(self.__get(PROCESS_FIELD))
+
+        # The page only transmits the task of an action: anything else is the same as none.
+        _shown_task = self.__get("tailorphon_shown_task")
+        if tailorphon_actions.has(_shown_task) is False:
+            _shown_task = ""
+
+        self.set_shown_task(_shown_task)
+
         # The user answered a question: the task is not the one of the clicked button, but the one which
         # asked the question.
         if self.get_answer() is not None:
             self.__task = self.__get("tailorphon_asking_task")
             self.__parse_carried()
+
             return
+
         self.__task = self.__get("event_bake")
         if len(self.__task) == 0:
             self.__task = self.__get("event_name")
+
         # Two buttons do the same search: they only differ in the way the criteria are combined.
-        if self.__task == "extract_any":
-            self.__task = "extract"
+        if self.__task == tailorphon_actions.extract.get_other_task():
+            self.__task = tailorphon_actions.extract.get_name()
             self.__logic_bool = "or"
+
         self.__parse_language()
 
     # -----------------------------------------------------------------------
     # What the page is to transmit
-    # -----------------------------------------------------------------------
-
-    def serialize(self) -> dict:
-        """Return what the page is to transmit at the next request.
-
-        When the page asks a question, the task which asks it and what this
-        task carried are given too.
-
-        :return: (dict) One entry per name of field, each of them a string
-
-        """
-        _data = self.serialize_page()
-        if len(self.__process) > 0:
-            _data[PROCESS_FIELD] = self.__process
-        if "question" in self.__extras:
-            _data.update(self.serialize_question())
-        return _data
-
     # -----------------------------------------------------------------------
 
     def serialize_page(self) -> dict:
@@ -160,12 +152,16 @@ class swappTailorphonRecord:
 
         """
         _data = dict()
+
         if self.__open is True:
             _data["tailorphon_dictionary"] = "open"
+
         if len(self.__deposit_folder) > 0:
             _data["tailorphon_deposit_folder"] = self.__deposit_folder
+
         if len(self.__shown_task) > 0:
             _data["tailorphon_shown_task"] = self.__shown_task
+
         return _data
 
     # -----------------------------------------------------------------------
@@ -177,10 +173,13 @@ class swappTailorphonRecord:
 
         """
         _data = {"tailorphon_asking_task": self.__task, "tailorphon_carried_language": self.__language}
+
         if self.__code is not None:
             _data["tailorphon_carried_code"] = self.__code
+
         if len(self.__source) > 0:
             _data["tailorphon_carried_source"] = self.__source
+
         return _data
 
     # -----------------------------------------------------------------------
@@ -191,10 +190,11 @@ class swappTailorphonRecord:
         :return: (dict) One entry per name of field, each of them a string
 
         """
-        _result = self.__extras["result"]
+        _result = self.__extras[tailorphon_extras.result]
         _data = {"tailorphon_result_task": _result["task"]}
         for _name in _result["given"]:
             _data["tailorphon_result_" + _name] = _result["given"][_name]
+
         return _data
 
     # -----------------------------------------------------------------------
@@ -215,10 +215,18 @@ class swappTailorphonRecord:
     def set_extra(self, key: str, value) -> None:
         """Put one thing to be shown in the record.
 
-        :param key: (str) What it is
+        :param key: (str) What it is, one of the names of tailorphon_extras
         :param value: What is to be shown
+        :raises: sppasTypeError: The given key is not a string
+        :raises: sppasKeyError: The key is not one of these names
 
         """
+        if isinstance(key, str) is False:
+            raise sppasTypeError(key, "str")
+
+        if key not in vars(tailorphon_extras).values():
+            raise sppasKeyError("extras", key)
+
         self.__extras[key] = value
 
     # -----------------------------------------------------------------------
@@ -246,57 +254,37 @@ class swappTailorphonRecord:
 
         """
         if self.__logic_bool == "or":
-            return self.__task + "_any"
+            return tailorphon_actions.extract.get_other_task()
+
         return self.__task
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def has_form(task: str) -> bool:
-        """Return True if an action on the dictionary is given something, which its form asks for.
-
-        :param task: (str) The task of the action
-        :return: (bool)
-
-        """
-        return task in ("look_up", "extract", "syllabify", "distribution", "orthographic_neighbors",
-                        "pronunciation_neighbors", "add_token", "remove_token", "add_pronunciation",
-                        "change_pronunciation", "remove_pronunciation", "restore", "suspicious_pronunciations")
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def get_button_task(task: str) -> str:
-        """Return what the button of an action sends: its form is asked for when the action is given something.
-
-        :param task: (str) The task of the action
-        :return: (str)
-
-        """
-        if swappTailorphonRecord.has_form(task) is True:
-            return task + "_form"
-        return task
 
     # -----------------------------------------------------------------------
 
     def get_form(self) -> str:
         """Return the action whose form the request asks for, empty if none (str)."""
-        # The buttons of the menu have no suffix: their task is to show the form.
-        if self.__task in ("open", "create"):
+        # The buttons of the menu to open and to create a dictionary have no task of their own to ask for a
+        # form: this is what they do.
+        if self.__task in (tailorphon_actions.open.get_name(), tailorphon_actions.create.get_name()):
             return self.__task
-        if self.is_one_more() is True:
-            return self.__task.removesuffix("_next_form")
-        _action = self.__task.removesuffix("_form")
-        if _action != self.__task and swappTailorphonRecord.has_form(_action) is True:
-            return _action
+
+        for _action in tailorphon_actions.get_all():
+            _form_tasks = (_action.get_form_task(), _action.get_next_form_task())
+            if _action.has_form() is True and self.__task in _form_tasks:
+                return _action.get_name()
+
         return ""
 
     # -----------------------------------------------------------------------
 
     def is_one_more(self) -> bool:
         """Return True if the request asks again for a form, once the user wrote in it (bool)."""
-        return self.__task in ("extract_next_form", "add_token_next_form", "change_pronunciation_next_form",
-                               "remove_pronunciation_next_form")
+        _form = self.get_form()
+        if len(_form) == 0:
+            return False
+
+        _action = tailorphon_actions.get(_form)
+
+        return self.__task == _action.get_next_form_task()
 
     # -----------------------------------------------------------------------
 
@@ -309,8 +297,10 @@ class swappTailorphonRecord:
         _answer = self.__get("tailorphon_answer")
         if _answer == "yes":
             return True
+
         if _answer == "no":
             return False
+
         return None
 
     # -----------------------------------------------------------------------
@@ -327,8 +317,12 @@ class swappTailorphonRecord:
         """Set whether a dictionary is open.
 
         :param is_open: (bool) True if a dictionary is open
+        :raises: sppasTypeError: The given value is not a boolean
 
         """
+        if isinstance(is_open, bool) is False:
+            raise sppasTypeError(is_open, "bool")
+
         self.__open = is_open
 
     # -----------------------------------------------------------------------
@@ -343,8 +337,12 @@ class swappTailorphonRecord:
         """Set the name of the folder of the session.
 
         :param folder: (str) The name of the folder, without its path
+        :raises: sppasTypeError: The given folder is not a string
 
         """
+        if isinstance(folder, str) is False:
+            raise sppasTypeError(folder, "str")
+
         self.__deposit_folder = folder
 
     # -----------------------------------------------------------------------
@@ -359,8 +357,12 @@ class swappTailorphonRecord:
         """Set the name of the long process the page follows.
 
         :param process: (str) The name of the process, empty if none
+        :raises: sppasTypeError: The given process is not a string
 
         """
+        if isinstance(process, str) is False:
+            raise sppasTypeError(process, "str")
+
         self.__process = process
 
     # -----------------------------------------------------------------------
@@ -375,8 +377,16 @@ class swappTailorphonRecord:
         """Set the task which gave what the table shows.
 
         :param task: (str) The task, empty if the table shows the dictionary alone
+        :raises: sppasTypeError: The given task is not a string
+        :raises: sppasKeyError: No action has this task
 
         """
+        if isinstance(task, str) is False:
+            raise sppasTypeError(task, "str")
+
+        if len(task) > 0 and tailorphon_actions.has(task) is False:
+            raise sppasKeyError("actions", task)
+
         self.__shown_task = task
 
     # -----------------------------------------------------------------------
@@ -429,8 +439,12 @@ class swappTailorphonRecord:
 
     def get_pronunciations(self) -> list:
         """Return the pronunciations of the new token the task carries (list of str)."""
-        return [self.__get("tailorphon_pronunciations_{:d}".format(_i))
-                for _i in self.__get_numbers("tailorphon_pronunciations")]
+        _pronunciations = list()
+        for _i in self.__get_numbers("tailorphon_pronunciations"):
+            _name = "tailorphon_pronunciations_" + str(_i)
+            _pronunciations.append(self.__get(_name))
+
+        return _pronunciations
 
     # -----------------------------------------------------------------------
 
@@ -440,36 +454,18 @@ class swappTailorphonRecord:
 
     # -----------------------------------------------------------------------
 
-    def get_n(self) -> int:
-        """Return the n of a distribution, 0 if the task carries no integer (int)."""
-        return self.__get_integer("tailorphon_n")
-
-    # -----------------------------------------------------------------------
-
-    def get_unit(self) -> str:
-        """Return the unit of a distribution, empty if none (str)."""
-        return self.__get("tailorphon_unit")
-
-    # -----------------------------------------------------------------------
-
-    def get_thresholds(self) -> dict:
-        """Return the thresholds of the suspicious pronunciations, as the user wrote them.
-
-        :return: (dict) key=threshold, value=what the user wrote
-
-        """
-        return self.__get_all("tailorphon_threshold_")
-
-    # -----------------------------------------------------------------------
-
     def get_criteria(self) -> swappCriteria:
         """Return the criteria the task carries (swappCriteria)."""
         _criteria = swappCriteria(self.__logic_bool)
         for _i in self.__get_numbers("tailorphon_criterion_column"):
-            _criteria.append(self.__get("tailorphon_criterion_column_{:d}".format(_i)),
-                             self.__get("tailorphon_criterion_function_{:d}".format(_i)),
-                             self.__get("tailorphon_criterion_value_{:d}".format(_i)),
-                             "tailorphon_criterion_negated_{:d}".format(_i) in self.__data)
+            _number = str(_i)
+            _column = self.__get("tailorphon_criterion_column_" + _number)
+            _function = self.__get("tailorphon_criterion_function_" + _number)
+            _value = self.__get("tailorphon_criterion_value_" + _number)
+            _is_negated = "tailorphon_criterion_negated_" + _number in self.__data
+
+            _criteria.append(_column, _function, _value, _is_negated)
+
         return _criteria
 
     # -----------------------------------------------------------------------
@@ -486,10 +482,19 @@ class swappTailorphonRecord:
 
     def get_given(self) -> dict:
         """Return what the forms give to a search, as strings (dict)."""
-        _given = {"token": self.get_token(), "n": str(self.get_n()), "unit": self.get_unit(),
-                  "kept": self.get_kept()}
-        _given.update(self.get_thresholds())
-        _given.update(self.get_criteria().serialize())
+        _n = self.__get_integer("tailorphon_n")
+        _thresholds = self.__get_all("tailorphon_threshold_")
+        _criteria = self.get_criteria()
+
+        _given = {
+            "token": self.get_token(),
+            "n": str(_n),
+            "unit": self.__get("tailorphon_unit"),
+            "kept": self.get_kept()
+        }
+        _given.update(_thresholds)
+        _given.update(_criteria.serialize())
+
         return _given
 
     # -----------------------------------------------------------------------
@@ -508,20 +513,24 @@ class swappTailorphonRecord:
 
     def get_path(self) -> str:
         """Return the path of the file the user gives, empty if none (str)."""
-        if self.__task == "save_as":
+        if self.__task == tailorphon_actions.save.get_other_task():
             return self.__get("tailorphon_dictionary_path").strip()
-        if self.__task == "save_result":
+
+        if self.__task == tailorphon_actions.save_result.get_name():
             return self.__get("tailorphon_path").strip()
+
         return ""
 
     # -----------------------------------------------------------------------
 
     def get_name(self) -> str:
         """Return the name of the file the user gives, empty if none (str)."""
-        if self.__task == "save_as":
+        if self.__task == tailorphon_actions.save.get_other_task():
             return self.__get("tailorphon_dictionary_name").strip()
-        if self.__task == "save_result":
+
+        if self.__task == tailorphon_actions.save_result.get_name():
             return self.__get("tailorphon_name").strip()
+
         return ""
 
     # -----------------------------------------------------------------------
@@ -553,18 +562,18 @@ class swappTailorphonRecord:
         """
         # Each form has its own fields: only the ones of the task are read, because the page sends all of
         # them.
-        if self.__task == "create_dictionary":
+        if self.__task == tailorphon_actions.create.get_other_task():
             self.__source = self.__get("tailorphon_create_choice")
             self.__code = self.__get("tailorphon_create_code").strip()
             if self.__source == "language":
                 self.__language = self.__get("tailorphon_create_language")
-        elif self.__task == "tailor_file":
+        elif self.__task == tailorphon_actions.import_dictionary.get_other_task():
             self.__source = self.__get("tailorphon_import_source")
             if self.__get("tailorphon_import_choice") == "new":
                 self.__code = self.__get("tailorphon_import_code").strip()
             else:
                 self.__language = self.__get("tailorphon_import_language")
-        elif self.__task == "syllabify":
+        elif self.__task == tailorphon_actions.syllabify.get_name():
             self.__language = self.__get("tailorphon_rules_language")
         else:
             self.__language = self.__get("tailorphon_open_language")
@@ -579,9 +588,11 @@ class swappTailorphonRecord:
 
         """
         _value = self.__data.get(name, "")
+
         # A request may not come from the page: its values are not reliable.
         if isinstance(_value, str) is False:
             return ""
+
         return _value
 
     # -----------------------------------------------------------------------
@@ -593,7 +604,13 @@ class swappTailorphonRecord:
         :return: (dict) key=the end of the name, value=str
 
         """
-        return {_name.removeprefix(start): self.__get(_name) for _name in self.__data if _name.startswith(start)}
+        _found = dict()
+        for _name in self.__data:
+            if _name.startswith(start) is True:
+                _end = _name.removeprefix(start)
+                _found[_end] = self.__get(_name)
+
+        return _found
 
     # -----------------------------------------------------------------------
 
@@ -621,4 +638,19 @@ class swappTailorphonRecord:
         _i = 1
         while "{:s}_{:d}".format(name, _i) in self.__data:
             _i += 1
+
         return range(1, _i)
+
+    # -----------------------------------------------------------------------
+    # Properties
+    # -----------------------------------------------------------------------
+
+    extras = property(get_extras, None)
+    task = property(get_task, None)
+    open = property(is_open, set_open)
+    deposit_folder = property(get_deposit_folder, set_deposit_folder)
+    process = property(get_process, set_process)
+    shown_task = property(get_shown_task, set_shown_task)
+    source = property(get_source, None)
+    language = property(get_language, None)
+    code = property(get_code, None)

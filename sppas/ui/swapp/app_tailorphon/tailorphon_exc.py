@@ -40,6 +40,8 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
+
 # ---------------------------------------------------------------------------
 
 
@@ -67,9 +69,14 @@ class swappRefusal(Exception):
 
         :param reason: (str) The name of the reason, empty when there is nothing to say to the user
         :param values: (tuple) What the reason bears on: a token, the name of a file, ...
+        :raises: sppasTypeError: The name of the reason is not a string
 
         """
+        if isinstance(reason, str) is False:
+            raise sppasTypeError(reason, "str")
+
         super(swappRefusal, self).__init__(reason)
+
         self.__reason = reason
         self.__values = values
 
@@ -77,7 +84,11 @@ class swappRefusal(Exception):
 
     def __str__(self) -> str:
         """Return the reason and its values, as the log has them (str)."""
-        return " ".join([self.__reason] + [str(_value) for _value in self.__values])
+        _written = self.__reason
+        for _value in self.__values:
+            _written += " " + str(_value)
+
+        return _written
 
     # -----------------------------------------------------------------------
 

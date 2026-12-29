@@ -33,7 +33,8 @@ package.
   `services/process/`, and `swapp_redirect.py`, the page which leads to a
   secret name of an app online, and
   `swapp_provision.py`, the base of the only class of an app which calls the
-  provision of files;
+  provision of files, and `swapp_names.py`, the base of the names an app writes
+  only once, which can't be modified;
 - `panels/` is a leftover and holds no composite panel: `links_panel.py`
   defines `swappBaseLinksNode`, the base node of the link cards, still used by the
   Dashboard and the About page, and `annot_param.py` defines

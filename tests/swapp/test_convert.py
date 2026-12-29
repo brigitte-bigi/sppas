@@ -65,17 +65,19 @@ from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 from sppas.core.config import annots
 from sppas.core.config import paths
+from sppas.core.coreutils import sppasTypeError
 
 from whakerpy.htmlmaker import HTMLTree
 
 from sppas.ui.swapp.app_convert.convert_model import swappConvertModel
-from sppas.ui.swapp.app_convert.model.convert_formats import swappModelFormats
-from sppas.ui.swapp.app_convert.model.convert_remediation import swappModelRemediation
-from sppas.ui.swapp.app_convert.model.convert_conversion import swappConversionReport
-from sppas.ui.swapp.app_convert.model.convert_conversion import swappFileResult
-from sppas.ui.swapp.app_convert.model.convert_conversion import swappModelConversion
-from sppas.ui.swapp.app_convert.model.convert_provision import swappModelProvision
+from sppas.ui.swapp.app_convert.models.convert_formats import swappModelFormats
+from sppas.ui.swapp.app_convert.models.convert_remediation import swappModelRemediation
+from sppas.ui.swapp.app_convert.models.convert_conversion import swappConversionReport
+from sppas.ui.swapp.app_convert.models.convert_conversion import swappFileResult
+from sppas.ui.swapp.app_convert.models.convert_conversion import swappModelConversion
+from sppas.ui.swapp.app_convert.models.convert_provision import swappModelProvision
 from sppas.ui.swapp.app_convert.convert_record import swappConversion
+from sppas.ui.swapp.app_convert.convert_record import swappConvertRecord
 from sppas.ui.swapp.app_convert.nodes.convert_options import GENERAL_OPTIONS
 from sppas.ui.swapp.app_convert.nodes.convert_compare import get_support_icon
 from sppas.ui.swapp.app_convert.nodes.convert_destination import get_holds_id
@@ -733,6 +735,17 @@ class TestConversion(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+
+    def test_the_name_of_the_report_is_a_string(self):
+        """Anything else is refused, and not held."""
+        _record = swappConvertRecord()
+        _record.report = "a_name"
+        for _wrong in (True, 0.1234, None, ["a_name"]):
+            with self.assertRaises(sppasTypeError):
+                _record.report = _wrong
+        self.assertEqual("a_name", _record.report)
 
     # -----------------------------------------------------------------------
 

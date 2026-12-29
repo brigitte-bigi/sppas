@@ -47,12 +47,12 @@ from sppas.src.wkps import States
 from ..services.files import swappFilesManager
 from ..services.process import swappProcess
 
-from .model.convert_formats import swappModelFormats
-from .model.convert_conversion import swappModelConversion
-from .model.convert_conversion import swappConversionReport
-from .model.convert_conversion import REPORT_PATTERN
-from .model.convert_conversion import REPORT_EXTENSION
-from .model.convert_provision import swappModelProvision
+from .models.convert_formats import swappModelFormats
+from .models.convert_conversion import swappModelConversion
+from .models.convert_conversion import swappConversionReport
+from .models.convert_conversion import REPORT_PATTERN
+from .models.convert_conversion import REPORT_EXTENSION
+from .models.convert_provision import swappModelProvision
 from .convert_record import swappConversion
 
 # ---------------------------------------------------------------------------

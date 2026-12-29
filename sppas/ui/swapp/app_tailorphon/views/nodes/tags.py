@@ -45,6 +45,9 @@ from whakerpy.htmlmaker import EmptyNode
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
+from sppas.core.coreutils import sppasTypeError
+from sppas.core.coreutils import sppasValueError
+
 # ---------------------------------------------------------------------------
 
 
@@ -64,6 +67,24 @@ class swappTailorphonTags:
     """
 
     @staticmethod
+    def test_identifier(identifier: str) -> None:
+        """Raise an exception if a node can't have this identifier.
+
+        :param identifier: (str) The identifier of a node
+        :raises: sppasTypeError: It is not a string
+        :raises: sppasValueError: It is empty, or it has a whitespace
+
+        """
+        if isinstance(identifier, str) is False:
+            raise sppasTypeError(identifier, "str")
+
+        # An identifier is a single word: it is the same once it is split at its whitespaces.
+        if identifier.split() != [identifier]:
+            raise sppasValueError("identifier", identifier)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def create_fieldset(parent: str, identifier: str | None, legend: str) -> TagNode:
         """Return a group of fields, with no field.
 
@@ -74,9 +95,13 @@ class swappTailorphonTags:
 
         """
         _fieldset = TagNode(parent, identifier, "fieldset")
+
         if identifier is not None:
             _fieldset.set_attribute("id", identifier)
-        _fieldset.append_child(HTMLNode(_fieldset.identifier, None, "legend", value=legend))
+
+        _legend = HTMLNode(_fieldset.identifier, None, "legend", value=legend)
+        _fieldset.append_child(_legend)
+
         return _fieldset
 
     # -----------------------------------------------------------------------
@@ -94,8 +119,10 @@ class swappTailorphonTags:
 
         """
         swappTailorphonTags.__append_label(fieldset, name, label)
+
         _input = swappTailorphonTags.create_input(fieldset.identifier, name, value, input_type)
         fieldset.append_child(_input)
+
         return _input
 
     # -----------------------------------------------------------------------
@@ -111,8 +138,10 @@ class swappTailorphonTags:
 
         """
         swappTailorphonTags.__append_label(fieldset, name, label)
+
         _select = swappTailorphonTags.create_select(fieldset.identifier, name)
         fieldset.append_child(_select)
+
         return _select
 
     # -----------------------------------------------------------------------
@@ -131,9 +160,11 @@ class swappTailorphonTags:
         _input = EmptyNode(parent, name, "input",
                            attributes={"id": name, "type": input_type, "name": name, "form": "tailorphon_form",
                                        "value": html.escape(value, quote=True)})
+
         # By default, a browser only accepts integers in a number field.
         if input_type == "number":
             _input.add_attribute("step", "any")
+
         return _input
 
     # -----------------------------------------------------------------------
@@ -164,10 +195,13 @@ class swappTailorphonTags:
         """
         _option = HTMLNode(select.identifier, None, "option", value=html.escape(text),
                            attributes={"value": html.escape(value, quote=True)})
+
         if chosen is True:
             _option.add_attribute("selected", None)
+
         if relevant is False:
             _option.add_attribute("disabled", None)
+
         select.append_child(_option)
 
     # -----------------------------------------------------------------------
@@ -200,12 +234,15 @@ class swappTailorphonTags:
 
         """
         _button = HTMLNode(parent, identifier, "button", value=text)
+
         if identifier is not None:
             _button.add_attribute("id", identifier)
+
         _button.add_attribute("type", "submit")
         _button.add_attribute("form", "tailorphon_form")
         _button.add_attribute("name", "event_name")
         _button.add_attribute("value", task)
+
         return _button
 
     # -----------------------------------------------------------------------
@@ -221,4 +258,5 @@ class swappTailorphonTags:
         :param label: (str) What the label says
 
         """
-        fieldset.append_child(HTMLNode(fieldset.identifier, None, "label", value=label, attributes={"for": name}))
+        _label = HTMLNode(fieldset.identifier, None, "label", value=label, attributes={"for": name})
+        fieldset.append_child(_label)

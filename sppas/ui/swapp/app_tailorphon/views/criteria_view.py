@@ -46,6 +46,8 @@ from whakerpy.htmlmaker import TagNode
 from sppas.ui.swapp.nodes import swappSwitchLabel
 from sppas.ui.swapp.nodes import swappToggleSection
 
+from ..models.actions import tailorphon_actions
+from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_APPLY_ALL
 from ..tailorphon_msg import MSG_APPLY_ANY
@@ -83,24 +85,38 @@ class swappCriteriaView(swappBasePartView):
     def create(self) -> TagNode:
         """Return the section, hidden, with nothing in it, when no action asks for criteria (TagNode)."""
         _section = TagNode(self._parent, "tailorphon_criteria", "section", attributes={"id": "tailorphon_criteria"})
-        if self._extras.get("form", "") != "extract":
+        _action = tailorphon_actions.extract
+        _name = _action.get_name()
+        _form = self._extras.get(tailorphon_extras.form, "")
+
+        if _form != _name:
             _section.add_attribute("hidden", None)
             return _section
-        _fieldset = swappTailorphonTags.create_fieldset(_section.identifier, None, MSG_ACTIONS["extract"])
+
+        _fieldset = swappTailorphonTags.create_fieldset(_section.identifier, None, MSG_ACTIONS[_name])
         _section.append_child(_fieldset)
-        for _i, _criterion in enumerate(self._extras["proposed"]["criteria"], 1):
+
+        for _i, _criterion in enumerate(self._extras[tailorphon_extras.proposed]["criteria"], 1):
             self.__append_criterion(_fieldset, _i, _criterion)
+
         # This button does not send the form by itself: the script of the page asks for the form with one
         # more line, as the attribute data-asks says it.
-        _fieldset.append_child(HTMLNode(_fieldset.identifier, "tailorphon_one_more_criterion", "button",
-                                        value=MSG_ONE_MORE_CRITERION,
-                                        attributes={"id": "tailorphon_one_more_criterion", "type": "button",
-                                                    "data-asks": "extract_next_form"}))
+        _one_more = HTMLNode(_fieldset.identifier, "tailorphon_one_more_criterion", "button",
+                             value=MSG_ONE_MORE_CRITERION)
+        _one_more.add_attribute("id", "tailorphon_one_more_criterion")
+        _one_more.add_attribute("type", "button")
+        _one_more.add_attribute("data-asks", _action.get_next_form_task())
+        _fieldset.append_child(_one_more)
+
         self.__append_kept(_fieldset)
-        _fieldset.append_child(swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_APPLY_ALL,
-                                                                      "extract"))
-        _fieldset.append_child(swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_APPLY_ANY,
-                                                                      "extract_any"))
+
+        _all = swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_APPLY_ALL, _action.get_name())
+        _fieldset.append_child(_all)
+
+        _any = swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_APPLY_ANY,
+                                                      _action.get_other_task())
+        _fieldset.append_child(_any)
+
         return _section
 
     # -----------------------------------------------------------------------
@@ -119,8 +135,9 @@ class swappCriteriaView(swappBasePartView):
         :param criterion: (tuple) What is compared, the function, with its prefix if it is negated, and the value
 
         """
-        _proposed = self._extras["proposed"]
+        _proposed = self._extras[tailorphon_extras.proposed]
         _column, _function, _value = criterion
+
         # The negation is the prefix of the function in the criterion, and a switch in the form.
         _name = _function.removeprefix("not_")
         _line = TagNode(fieldset.identifier, None, "div",
@@ -130,11 +147,13 @@ class swappCriteriaView(swappBasePartView):
                              MSG_COLUMNS, _proposed["columns"], _column)
         self.__append_choice(_line, "tailorphon_criterion_function_{:d}".format(rank), MSG_CRITERION_FUNCTION,
                              MSG_FUNCTIONS, _proposed["functions"], _name)
+
         _item = self.__append_item(_line, "width_10")
         _switch = swappSwitchLabel(_item.identifier, "tailorphon_criterion_negated_{:d}".format(rank),
                                    _name != _function, {"form": "tailorphon_form"})
         _item.append_child(_switch)
         _item.append_child(_switch.get_text_label(MSG_CRITERION_NOT))
+
         _item = self.__append_item(_line, "width_30")
         _input = swappTailorphonTags.create_input(_item.identifier, "tailorphon_criterion_value_{:d}".format(rank),
                                                   _value)
@@ -151,9 +170,11 @@ class swappCriteriaView(swappBasePartView):
         """
         _group = swappToggleSection(fieldset.identifier, None, "tailorphon_kept", MSG_KEPT)
         fieldset.append_child(_group)
+
+        _kept = self._extras[tailorphon_extras.proposed]["kept"]
         for _choice in MSG_KEPT_CHOICES:
             _group.append_choice("tailorphon_kept_" + _choice, _choice, MSG_KEPT_CHOICES[_choice],
-                                 _choice == self._extras["proposed"]["kept"], {"form": "tailorphon_form"})
+                                 _choice == _kept, {"form": "tailorphon_form"})
 
     # -----------------------------------------------------------------------
 
@@ -168,6 +189,7 @@ class swappCriteriaView(swappBasePartView):
         """
         _item = TagNode(line.identifier, None, "div", attributes={"class": "flex-item " + width})
         line.append_child(_item)
+
         return _item
 
     # -----------------------------------------------------------------------
@@ -188,5 +210,6 @@ class swappCriteriaView(swappBasePartView):
         _select = swappTailorphonTags.create_select(_item.identifier, name)
         _select.add_attribute("aria-label", label)
         _item.append_child(_select)
+
         for _value in texts:
             swappTailorphonTags.append_option(_select, _value, texts[_value], _value == chosen, _value in relevant)

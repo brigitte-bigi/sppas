@@ -48,6 +48,9 @@ from sppas.core.config import sg
 from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.resources import sppasDictPron
+from sppas.src.resources.resourcesexc import FileFormatError
+from sppas.src.resources.resourcesexc import FileIOError
+from sppas.src.resources.resourcesexc import FileUnicodeError
 
 from sppas.ui.swapp.services.deposit import swappDepositSpace
 from sppas.ui.swapp.services.deposit import swappSpaceAcceptance
@@ -133,13 +136,19 @@ class swappFolderModel:
     def read_dictionary(self) -> sppasDictPron:
         """Return the dictionary of the page, which is read once.
 
-        :raises: IOError: The dictionary cannot be read
+        :raises: sppasIOError: The dictionary cannot be read
         :return: (sppasDictPron)
 
         """
         if self.__dictionary is None:
-            # No binary copy of the dictionary is saved beside it: this one changes too often.
-            self.__dictionary = sppasDictPron(self.__get_filename("dictionary.dict"), nodump=True)
+            _filename = self.__get_filename("dictionary.dict")
+
+            try:
+                # No binary copy of the dictionary is saved beside it: this one changes too often.
+                self.__dictionary = sppasDictPron(_filename, nodump=True)
+            except (FileFormatError, FileIOError, FileUnicodeError) as e:
+                logging.error("The dictionary of the session can't be read: {}".format(e))
+                raise sppasIOError(_filename)
 
         return self.__dictionary
 
@@ -148,11 +157,11 @@ class swappFolderModel:
     def read_state(self) -> swappDictionaryState:
         """Read what is written with the dictionary.
 
-        :raises: IOError: It cannot be read
+        :raises: sppasIOError: It cannot be read
         :return: (swappDictionaryState)
 
         """
-        return swappDictionaryState.parse(self.__read("dictionary.json"))
+        return self.__read("dictionary.json", swappDictionaryState.parse)
 
     # -----------------------------------------------------------------------
 
@@ -164,25 +173,30 @@ class swappFolderModel:
 
         :param dictionary: (sppasDictPron) The dictionary
         :param state: (swappDictionaryState) What is known of it, beside its entries
-        :raises: IOError: One of them cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: One of them cannot be written
 
         """
         # The dictionary in memory is forgotten first: if writing fails, the next one to be read is the
         # one of the file.
         self.__dictionary = None
+
         # The former content is kept, to put it back if the state can't be written.
         _former = None
+
         if self.has_dictionary() is True:
-            with open(self.__get_filename("dictionary.dict"), "rb") as fd:
-                _former = fd.read()
+            _former = swappFolderModel.__read_content(self.__get_filename("dictionary.dict"))
 
         self.__put("dictionary.dict", swappFolderModel.__get_content(dictionary))
+
         try:
             self.__write("dictionary.json", state.serialize())
-        except OSError:
+        except (sppasIOError, swappTooLargeFile):
             if _former is not None:
                 self.__put("dictionary.dict", _former)
+
             raise
+
         # Both files are written: this dictionary has not to be read again.
         self.__dictionary = dictionary
 
@@ -193,11 +207,12 @@ class swappFolderModel:
 
         They are its syllables, its history and the last result.
 
-        :raises: IOError: They cannot be taken out
+        :raises: sppasIOError: They cannot be taken out
 
         """
         for _name in ("syllables.json", "history.json", "result.json"):
             self.__space.remove(self.__folder, _name)
+
             # The deposit API does not say whether the file was removed: a result of the former dictionary
             # must not be shown with the new one.
             if self.__has(_name) is True:
@@ -209,18 +224,19 @@ class swappFolderModel:
         """Put a file made for the user in the folder of the session, under its name.
 
         :param filename: (str) Name of the file, with its path
-        :raises: IOError: It cannot be read or put, or its name is the one of a file of the session
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: It cannot be read or put, or its name is the one of a file of the session
         :return: (str) Name of the file in the folder of the session, with its path
 
         """
         _name = os.path.basename(filename)
+
         # The user chooses the name of the file: it must not replace one of the files of the session.
         if _name in ("dictionary.dict", "dictionary.json", "syllables.json",
                      "history.json", "result.json"):
             raise sppasIOError(_name)
 
-        with open(filename, "rb") as fd:
-            self.__put(_name, fd.read())
+        self.__put(_name, swappFolderModel.__read_content(filename))
 
         return self.__get_filename(_name)
 
@@ -229,14 +245,14 @@ class swappFolderModel:
     def read_syllables(self) -> swappSyllables:
         """Read the syllables of the pronunciations.
 
-        :raises: IOError: They cannot be read
+        :raises: sppasIOError: They cannot be read
         :return: (swappSyllables) With none in it when the dictionary is not syllabified
 
         """
         if self.__has("syllables.json") is False:
             return swappSyllables()
 
-        return swappSyllables.parse(self.__read("syllables.json"))
+        return self.__read("syllables.json", swappSyllables.parse)
 
     # -----------------------------------------------------------------------
 
@@ -244,7 +260,8 @@ class swappFolderModel:
         """Write the syllables, for the whole dictionary, or not at all.
 
         :param syllables: (swappSyllables) The syllables
-        :raises: IOError: They cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: They cannot be written
 
         """
         self.__write("syllables.json", syllables.serialize())
@@ -254,14 +271,14 @@ class swappFolderModel:
     def read_history(self) -> swappHistory:
         """Read the history of the removals.
 
-        :raises: IOError: It cannot be read
+        :raises: sppasIOError: It cannot be read
         :return: (swappHistory) With no removed token in it when there is none
 
         """
         if self.__has("history.json") is False:
             return swappHistory()
 
-        return swappHistory.parse(self.__read("history.json"))
+        return self.__read("history.json", swappHistory.parse)
 
     # -----------------------------------------------------------------------
 
@@ -269,12 +286,15 @@ class swappFolderModel:
         """Write the dictionary, which is no more the one of its file.
 
         :param dictionary: (sppasDictPron) The dictionary
-        :raises: IOError: It cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: It cannot be written
 
         """
         # The given dictionary was already changed in memory: it must not be used if it can't be written.
         self.__dictionary = None
-        self.write_dictionary(dictionary, self.read_state().get_changed())
+
+        _state = self.read_state()
+        self.write_dictionary(dictionary, _state.get_changed())
 
     # -----------------------------------------------------------------------
 
@@ -285,16 +305,18 @@ class swappFolderModel:
 
         :param dictionary: (sppasDictPron) The dictionary
         :param history: (swappHistory) The history
-        :raises: IOError: One of them cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: One of them cannot be written
 
         """
         # The given dictionary was already changed in memory: it must not be used if it can't be written.
         self.__dictionary = None
         _former = self.read_history()
         self.__write("history.json", history.serialize())
+
         try:
             self.write_change(dictionary)
-        except OSError:
+        except (sppasIOError, swappTooLargeFile):
             # The dictionary still has what was removed: the history has to say so.
             self.__write("history.json", _former.serialize())
             raise
@@ -304,14 +326,14 @@ class swappFolderModel:
     def read_result(self) -> swappResult:
         """Read the last result.
 
-        :raises: IOError: It cannot be read
+        :raises: sppasIOError: It cannot be read
         :return: (swappResult) An empty one when there is none
 
         """
         if self.__has("result.json") is False:
             return swappResult()
 
-        return swappResult.parse(self.__read("result.json"))
+        return self.__read("result.json", swappResult.parse)
 
     # -----------------------------------------------------------------------
 
@@ -319,7 +341,8 @@ class swappFolderModel:
         """Write what a search found, whole, or not at all, in place of the last result.
 
         :param result: (swappResult) What the search found
-        :raises: IOError: The result cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The result cannot be written
 
         """
         self.__write("result.json", result.serialize())
@@ -378,7 +401,7 @@ class swappFolderModel:
         """Return the name of a file of the folder of the session, with its path.
 
         :param name: (str) Name of the file
-        :raises: IOError: The file is not there, or the folder is out of date
+        :raises: sppasIOError: The file is not there, or the folder is out of date
         :return: (str)
 
         """
@@ -394,30 +417,61 @@ class swappFolderModel:
         """Return what the file of a dictionary holds.
 
         :param dictionary: (sppasDictPron) The dictionary
-        :raises: IOError: The dictionary cannot be written
+        :raises: sppasIOError: The dictionary cannot be written
         :return: (bytes)
 
         """
         # A sppasDictPron can only be written in a file, and the deposit API expects the content.
-        with tempfile.TemporaryDirectory() as _made:
-            _written = os.path.join(_made, "dictionary.dict")
-            if dictionary.save_as_ascii(_written) is False:
-                raise sppasIOError("dictionary.dict")
-            with open(_written, "rb") as fd:
-                return fd.read()
+        try:
+            with tempfile.TemporaryDirectory() as _made:
+                _written = os.path.join(_made, "dictionary.dict")
+                if dictionary.save_as_ascii(_written) is False:
+                    raise sppasIOError("dictionary.dict")
+
+                return swappFolderModel.__read_content(_written)
+        except OSError as e:
+            logging.error("The content of the dictionary can't be written: {}".format(e))
+            raise sppasIOError("dictionary.dict")
 
     # -----------------------------------------------------------------------
 
-    def __read(self, name: str) -> dict | list:
-        """Return the data of a JSON file of the folder of the session.
+    @staticmethod
+    def __read_content(filename: str) -> bytes:
+        """Return what a file holds.
 
-        :param name: (str) Name of the file
-        :raises: IOError: It cannot be read
-        :return: (dict|list)
+        :param filename: (str) Name of the file, with its path
+        :raises: sppasIOError: It cannot be read
+        :return: (bytes)
 
         """
-        with open(self.__get_filename(name), "r", encoding=sg.__encoding__) as fd:
-            return json.load(fd)
+        try:
+            with open(filename, "rb") as fd:
+                return fd.read()
+        except OSError as e:
+            logging.error("The file {} can't be read: {}".format(filename, e))
+            raise sppasIOError(filename)
+
+    # -----------------------------------------------------------------------
+
+    def __read(self, name: str, parse):
+        """Return the object which is written in a JSON file of the folder of the session.
+
+        :param name: (str) Name of the file
+        :param parse: (callable) The function which creates the object, from the data of the file
+        :raises: sppasIOError: The file cannot be read, or its data are not the ones of such an object
+        :return: What parse() returns
+
+        """
+        _filename = self.__get_filename(name)
+
+        try:
+            with open(_filename, "r", encoding=sg.__encoding__) as fd:
+                return parse(json.load(fd))
+        # The last three ones are raised when the content is not the expected one: it is not JSON, an entry
+        # is missing, or a value is of a wrong type.
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            logging.error("The file {} can't be read: {!r}".format(name, e))
+            raise sppasIOError(_filename)
 
     # -----------------------------------------------------------------------
 
@@ -426,7 +480,8 @@ class swappFolderModel:
 
         :param name: (str) Name of the file
         :param data: (dict|list) What the file holds
-        :raises: IOError: It cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: It cannot be written
 
         """
         # No space is written between the data: the size of a file is limited online.
@@ -441,14 +496,21 @@ class swappFolderModel:
         :param name: (str) Name of the file
         :param content: (bytes) What the file holds
         :raises: swappTooLargeFile: The file is larger than the deposit API accepts
-        :raises: IOError: The deposit API refuses it, or it cannot be written
+        :raises: sppasIOError: The deposit API refuses it, or it cannot be written
 
         """
-        _stands, _why = self.__space.put(self.__folder, name, content, overwrite=True)
+        try:
+            _stands, _why = self.__space.put(self.__folder, name, content, overwrite=True)
+        except OSError as e:
+            logging.error("The file {} can't be written: {}".format(name, e))
+            raise sppasIOError(name)
+
         if _stands is False:
             logging.error("The file {} is refused by the deposit: {}".format(name, _why))
+
             # The size is the only refusal the user can understand and do something about: it has its own
             # exception.
             if swappFolderModel.accepts_size(len(content)) is False:
                 raise swappTooLargeFile()
+
             raise sppasIOError(name)

@@ -40,6 +40,8 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
+
 # ---------------------------------------------------------------------------
 
 
@@ -72,8 +74,12 @@ class swappSyllables:
         """Create the syllables of a dictionary, with none in it.
 
         :param language: (str) The language whose rules are applied, empty when the dictionary is not syllabified
+        :raises: sppasTypeError: The given language is not a string
 
         """
+        if isinstance(language, str) is False:
+            raise sppasTypeError(language, "str")
+
         self.__language = language
         self.__boundaries = dict()
 
@@ -91,10 +97,19 @@ class swappSyllables:
         :param token: (str) A token of the dictionary
         :param pronunciation: (str) One of its pronunciations
         :param boundaries: (list) The indexes of the first and of the last phoneme of each syllable
+        :raises: sppasTypeError: One of them is of a wrong type
 
         """
+        for _value in (token, pronunciation):
+            if isinstance(_value, str) is False:
+                raise sppasTypeError(_value, "str")
+
+        if isinstance(boundaries, list) is False:
+            raise sppasTypeError(boundaries, "list")
+
         if token not in self.__boundaries:
             self.__boundaries[token] = dict()
+
         self.__boundaries[token][pronunciation] = boundaries
 
     # -----------------------------------------------------------------------

@@ -46,7 +46,7 @@ from sppas.src.annotations import sppasParam
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
 
-from .model.annotate_annotations import LANG_NONE
+from .models.annotate_annotations import LANG_NONE
 
 # ---------------------------------------------------------------------------
 
@@ -204,9 +204,12 @@ class swappAnnotateRecord:
         """Set the name of the checked report.
 
         :param name: (str) The name of the report, empty if none is checked
+        :raises: sppasTypeError: The given name is not a string
 
         """
-        self.__report = str(name)
+        if isinstance(name, str) is False:
+            raise sppasTypeError(name, "str")
+        self.__report = name
 
     # -----------------------------------------------------------------------
 
@@ -220,9 +223,12 @@ class swappAnnotateRecord:
         """Set the name of the report of the run the page follows.
 
         :param name: (str) The name of the report, empty when the page follows none
+        :raises: sppasTypeError: The given name is not a string
 
         """
-        self.__followed = str(name)
+        if isinstance(name, str) is False:
+            raise sppasTypeError(name, "str")
+        self.__followed = name
 
     # -----------------------------------------------------------------------
 
@@ -236,9 +242,12 @@ class swappAnnotateRecord:
         """Set the name of the results of the run the page follows.
 
         :param name: (str) The name of the results, empty when the page follows none
+        :raises: sppasTypeError: The given name is not a string
 
         """
-        self.__results = str(name)
+        if isinstance(name, str) is False:
+            raise sppasTypeError(name, "str")
+        self.__results = name
 
     # -----------------------------------------------------------------------
 

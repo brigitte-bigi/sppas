@@ -43,11 +43,13 @@ import os
 import tempfile
 
 from sppas.core.coreutils import sppasIOError
+from sppas.core.coreutils import sppasTypeError
 from sppas.src.resources import sppasDictPron
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from ..tailorphon_exc import swappExistingFile
+from ..tailorphon_exc import swappRefusedAction
 
 from .folder_model import swappFolderModel
 
@@ -72,9 +74,71 @@ class swappSavingModel:
         """Create the domain Saving and exporting.
 
         :param folder: (swappFolderModel) The access to the folder of the session
+        :raises: sppasTypeError: The given folder is not a swappFolderModel
 
         """
+        if isinstance(folder, swappFolderModel) is False:
+            raise sppasTypeError(folder, "swappFolderModel")
+
         self.__folder = folder
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def test_file(path: str, name: str) -> None:
+        """Raise an exception if nothing can be written in the file the user gives.
+
+        Online, the file is downloaded: only its name is given, and no file of
+        the user is replaced.
+
+        :param path: (str) The folder of the file, which is not used online
+        :param name: (str) The name of the file, without its path
+        :raises: swappRefusedAction: The name or the path is wrong
+        :raises: swappExistingFile: Locally, this file already exists
+
+        """
+        # The name must not have a path in it: the file would be written in another folder.
+        if name in ("", os.curdir, os.pardir) or os.path.basename(name) != name:
+            raise swappRefusedAction("wrong_file_name")
+
+        if swapp_settings.served_locally is False:
+            return
+
+        if os.path.isdir(path) is False:
+            raise swappRefusedAction("no_path")
+
+        if os.path.exists(os.path.join(path, name)) is True:
+            raise swappExistingFile(name)
+
+    # -----------------------------------------------------------------------
+
+    def write_file(self, dictionary: sppasDictPron, filename: str) -> str:
+        """Write a dictionary for the user, in the HTK-ASCII format.
+
+        Locally, it is written in the given file. Online, it is put in the folder
+        of the session under the name of this file, to be downloaded.
+
+        :param dictionary: (sppasDictPron) The dictionary
+        :param filename: (str) Name of the file, with its path, which is not used online
+        :raises: sppasTypeError: The given dictionary is not a sppasDictPron
+        :raises: swappTooLargeFile: Online, the file is larger than the server accepts
+        :raises: sppasIOError: The dictionary cannot be written
+        :return: (str) Name of the written file, with its path
+
+        """
+        if isinstance(dictionary, sppasDictPron) is False:
+            raise sppasTypeError(dictionary, "sppasDictPron")
+
+        if swapp_settings.served_locally is True:
+            swappSavingModel.__write(dictionary, filename)
+            return filename
+
+        # The file is made under its own name, then it is put in the folder of the session.
+        with tempfile.TemporaryDirectory() as _made:
+            _made_file = os.path.join(_made, os.path.basename(filename))
+            swappSavingModel.__write(dictionary, _made_file)
+
+            return self.__folder.put_file(_made_file)
 
     # -----------------------------------------------------------------------
 
@@ -84,7 +148,8 @@ class swappSavingModel:
         It is then the one of its file. The file it was imported from is never
         written: save_as() gives the dictionary another one.
 
-        :raises: IOError: The dictionary cannot be read, or cannot be written, or its file is the imported one
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary cannot be read, or cannot be written, or its file is the imported one
         :return: (str) Name of the written file, with its path
 
         """
@@ -93,17 +158,11 @@ class swappSavingModel:
             raise sppasIOError(_state.get_filename())
 
         _dictionary = self.__folder.read_dictionary()
-        _written = _state.get_filename()
-        if swapp_settings.served_locally is True:
-            swappSavingModel.__write(_dictionary, _written)
-        else:
-            # The file is made under its own name, then it is put in the folder of the session.
-            with tempfile.TemporaryDirectory() as _made:
-                _made_file = os.path.join(_made, os.path.basename(_written))
-                swappSavingModel.__write(_dictionary, _made_file)
-                _written = self.__folder.put_file(_made_file)
+        _written = self.write_file(_dictionary, _state.get_filename())
+
         # The state is written again: the dictionary has no longer unsaved changes.
-        self.__folder.write_dictionary(_dictionary, _state.get_saved_in(_state.get_filename()))
+        _saved = _state.get_saved_in(_state.get_filename())
+        self.__folder.write_dictionary(_dictionary, _saved)
 
         return _written
 
@@ -114,18 +173,20 @@ class swappSavingModel:
 
         :param path: (str) The folder of the file
         :param name: (str) The name of the file, without its path
+        :raises: swappRefusedAction: The name or the path is wrong
         :raises: swappExistingFile: This file already exists
-        :raises: IOError: The dictionary cannot be read, or cannot be written
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary cannot be read, or cannot be written
         :return: (str) Name of the written file, with its path
 
         """
-        _filename = os.path.abspath(os.path.join(path, name))
-        if os.path.exists(_filename) is True:
-            raise swappExistingFile(name)
+        swappSavingModel.test_file(path, name)
 
+        _filename = os.path.abspath(os.path.join(path, name))
         _state = self.__folder.read_state()
         _dictionary = self.__folder.read_dictionary()
-        swappSavingModel.__write(_dictionary, _filename)
+        self.write_file(_dictionary, _filename)
+
         # From now on, the dictionary is the one of the new file, and save() writes in it.
         self.__folder.write_dictionary(_dictionary, _state.get_saved_in(_filename))
 
@@ -151,7 +212,7 @@ class swappSavingModel:
 
         :param dictionary: (sppasDictPron) The dictionary
         :param filename: (str) Name of the file, with its path
-        :raises: IOError: The dictionary cannot be written
+        :raises: sppasIOError: The dictionary cannot be written
 
         """
         if dictionary.save_as_ascii(filename) is False:

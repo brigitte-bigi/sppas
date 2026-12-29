@@ -45,6 +45,7 @@ from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.core.config import separators
+from sppas.core.coreutils import sppasTypeError
 
 from ...tailorphon_msg import MSG_CLEAR_PRONUNCIATION
 from ...tailorphon_msg import MSG_DELETE_PHONEME
@@ -74,11 +75,29 @@ class swappPronunciationNode(TagNode):
         :param label: (str) What is written in the field
         :param pronunciation: (str) What the field shows at first
         :param phonemes: (list of str) The phonemes of the dictionary
+        :raises: sppasTypeError: One of them is of a wrong type
+        :raises: sppasValueError: An identifier is empty, or it has a whitespace
 
         """
+        # The name of the field is also its identifier.
+        swappTailorphonTags.test_identifier(parent)
+        swappTailorphonTags.test_identifier(name)
+
+        for _value in (label, pronunciation):
+            if isinstance(_value, str) is False:
+                raise sppasTypeError(_value, "str")
+
+        if isinstance(phonemes, list) is False:
+            raise sppasTypeError(phonemes, "list")
+
         super(swappPronunciationNode, self).__init__(parent, None, "div")
-        self.append_child(HTMLNode(self.identifier, None, "label", value=label, attributes={"for": name}))
-        self.append_child(swappTailorphonTags.create_input(self.identifier, name, pronunciation))
+
+        _label = HTMLNode(self.identifier, None, "label", value=label, attributes={"for": name})
+        self.append_child(_label)
+
+        _input = swappTailorphonTags.create_input(self.identifier, name, pronunciation)
+        self.append_child(_input)
+
         if len(phonemes) > 0:
             self.__append_piano(name, phonemes)
 
@@ -99,12 +118,16 @@ class swappPronunciationNode(TagNode):
                                      "data-backspace-label": MSG_DELETE_PHONEME,
                                      "data-clear-label": MSG_CLEAR_PRONUNCIATION})
         self.append_child(_piano)
+
         _keys = TagNode(_piano.identifier, None, "div",
                         attributes={"class": "wexa-key-piano-group", "data-mode": "free",
                                     "role": "group", "aria-label": MSG_PHONEMES})
         _piano.append_child(_keys)
+
         # Some X-SAMPA symbols, like "<" or "&", have to be escaped in HTML.
         for _phoneme in phonemes:
-            _keys.append_child(HTMLNode(_keys.identifier, None, "button", value=html.escape(_phoneme),
-                                        attributes={"type": "button", "class": "wexa-key-piano-key",
-                                                    "value": html.escape(_phoneme, quote=True)}))
+            _key = HTMLNode(_keys.identifier, None, "button", value=html.escape(_phoneme))
+            _key.add_attribute("type", "button")
+            _key.add_attribute("class", "wexa-key-piano-key")
+            _key.add_attribute("value", html.escape(_phoneme, quote=True))
+            _keys.append_child(_key)

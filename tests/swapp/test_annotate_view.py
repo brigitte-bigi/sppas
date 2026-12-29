@@ -70,8 +70,8 @@ from sppas.ui.swapp.swapp_base.swapp_process import PROCESS_FIELD
 from sppas.ui.swapp.services.deposit.deposit_settings import swappDepositSettings
 from sppas.ui.swapp.services.deposit.deposit_space import swappDepositSpace
 from sppas.ui.swapp.app_annotate import annotate_model
-from sppas.ui.swapp.app_annotate.model import annotate_reports
-from sppas.ui.swapp.app_annotate.model import annotate_run
+from sppas.ui.swapp.app_annotate.models import annotate_reports
+from sppas.ui.swapp.app_annotate.models import annotate_run
 from sppas.ui.swapp.app_annotate.annotate_maker import swappAnnotateResponseRecipe
 from sppas.ui.swapp.app_annotate.annotate_record import swappAnnotateRecord
 from sppas.ui.swapp.app_annotate.annotate_view import MSG_GOING

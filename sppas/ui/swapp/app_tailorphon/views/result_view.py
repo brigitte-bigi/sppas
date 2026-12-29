@@ -40,8 +40,12 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
+from sppas.core.coreutils import sppasValueError
 from sppas.src.analysis.dictpronstats import FEWER
 
+from ..models.action_names import action_names
+from ..models.actions import tailorphon_actions
 from ..models.criteria import swappCriteria
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_ALL_CRITERIA
@@ -63,7 +67,6 @@ from ..tailorphon_msg import MSG_NOTHING_FOUND
 from ..tailorphon_msg import MSG_ONE_CHARACTER
 from ..tailorphon_msg import MSG_ONE_PHONEME
 from ..tailorphon_msg import MSG_RESULT_COLUMNS
-from ..tailorphon_msg import MSG_SAVE_RESULT
 from ..tailorphon_msg import MSG_THRESHOLDS
 from ..tailorphon_msg import MSG_UNITS
 
@@ -96,8 +99,22 @@ class swappResultView:
         :param task: (str) The task of the search
         :param given: (dict) What the search was given, as strings, by their name
         :param rows: (list of tuple) What it found, as the model gives it
+        :raises: sppasTypeError: One of them is of a wrong type
+        :raises: sppasValueError: The task is not the one of an action
 
         """
+        if isinstance(task, str) is False:
+            raise sppasTypeError(task, "str")
+
+        if isinstance(given, dict) is False:
+            raise sppasTypeError(given, "dict")
+
+        if isinstance(rows, list) is False:
+            raise sppasTypeError(rows, "list")
+
+        if tailorphon_actions.has(task) is False:
+            raise sppasValueError("task", task)
+
         self.__task = task
         self.__given = given
         self.__rows = rows
@@ -106,20 +123,17 @@ class swappResultView:
 
     def get_text(self) -> str:
         """Return the summary of the search: the action, and what it was given, if anything (str)."""
-        # These searches are given nothing: their name is enough.
-        if self.__task in ("homophones", "minimal_pairs"):
-            return MSG_ACTIONS[self.__task]
-        if self.__task == "extract":
-            _text = MSG_KEPT_TEXT[self.__given["kept"]].format(self.__write_criteria())
-        elif self.__task == "distribution":
-            _text = "{:s} = {:d}, {:s}".format(MSG_N, int(self.__given["n"]), MSG_UNITS[self.__given["unit"]])
-        elif self.__task == "suspicious_pronunciations":
-            _text = ", ".join("{:s} {!s}".format(MSG_THRESHOLDS[_name], float(self.__given[_name]))
-                              for _name in MSG_THRESHOLDS)
-        else:
-            # All the other searches are the ones of a token.
-            _text = self.__given["token"]
-        return MSG_GIVEN.format(MSG_ACTIONS[self.__task], _text)
+        _writers = {
+            action_names.token: self.__write_token,
+            action_names.criteria: self.__write_criteria,
+            action_names.ngrams: self.__write_ngrams,
+            action_names.thresholds: self.__write_thresholds
+        }
+        _text = MSG_ACTIONS[self.__task]
+        for _name in tailorphon_actions.get(self.__task).get_given():
+            _text = MSG_GIVEN.format(_text, _writers[_name]())
+
+        return _text
 
     # -----------------------------------------------------------------------
 
@@ -137,47 +151,76 @@ class swappResultView:
 
     def get_rows(self) -> list:
         """Return the rows of the table of the result (list of tuple), one string per column each."""
-        if self.__task == "suspicious_pronunciations":
+        if self.__task == tailorphon_actions.suspicious_pronunciations.get_name():
             # The reason is given by the model as four values: they become a single column, with a sentence.
-            return [_row[:2] + (self.__write_suspicion(*_row[2:]),) for _row in self.__rows]
+            _rows = list()
+            for _row in self.__rows:
+                _suspicion = self.__write_suspicion(*_row[2:])
+                _rows.append((_row[0], _row[1], _suspicion))
+
+            return _rows
+
         return self.__rows
-
-    # -----------------------------------------------------------------------
-
-    def get_saving(self) -> str:
-        """Return what the user does when the result is saved (str)."""
-        return MSG_SAVE_RESULT
 
     # -----------------------------------------------------------------------
 
     def get_nothing_found(self) -> str:
         """Return what is said when the search found nothing (str)."""
-        if self.__task == "look_up":
+        if self.__task == tailorphon_actions.look_up.get_name():
             return MSG_ERRORS["unknown_token"].format(self.__given["token"])
+
         return MSG_NOTHING_FOUND
 
     # -----------------------------------------------------------------------
     # Private
     # -----------------------------------------------------------------------
 
+    def __write_token(self) -> str:
+        """Return the token the search was given (str)."""
+        return self.__given["token"]
+
+    # -----------------------------------------------------------------------
+
+    def __write_ngrams(self) -> str:
+        """Return the n of the n-grams, and their unit (str)."""
+        return "{:s} = {:d}, {:s}".format(MSG_N, int(self.__given["n"]), MSG_UNITS[self.__given["unit"]])
+
+    # -----------------------------------------------------------------------
+
+    def __write_thresholds(self) -> str:
+        """Return the thresholds the search was given (str)."""
+        _thresholds = list()
+        for _name in MSG_THRESHOLDS:
+            _value = float(self.__given[_name])
+            _thresholds.append("{:s} {!s}".format(MSG_THRESHOLDS[_name], _value))
+
+        return ", ".join(_thresholds)
+
+    # -----------------------------------------------------------------------
+
     def __write_criteria(self) -> str:
-        """Return the criteria the search was given (str)."""
+        """Return the criteria the search was given, and which pronunciations are kept (str)."""
         _criteria = swappCriteria.parse(self.__given)
         _joined = MSG_ALL_CRITERIA
+
         if _criteria.get_logic_bool() == "or":
             _joined = MSG_ANY_CRITERION
+
         _text = ""
         for _column, _function, _value in _criteria.get_all():
             _name = _function.removeprefix("not_")
             _criterion = MSG_CRITERION_TEXT.format(MSG_COLUMNS[_column], MSG_FUNCTIONS[_name], _value)
+
             if _name != _function:
                 _criterion = MSG_NEGATED_CRITERION.format(_criterion)
+
             if len(_text) == 0:
                 _text = _criterion
             else:
                 # The criteria are added one after the other to the text of the previous ones.
                 _text = _joined.format(_text, _criterion)
-        return _text
+
+        return MSG_KEPT_TEXT[self.__given["kept"]].format(_text)
 
     # -----------------------------------------------------------------------
 
@@ -193,12 +236,18 @@ class swappResultView:
 
         """
         _counted = MSG_NB_PHONEMES.format(int(phonemes))
+
         if int(phonemes) == 1:
             _counted = MSG_ONE_PHONEME
+
         _length = MSG_NB_CHARACTERS.format(int(characters))
+
         if int(characters) == 1:
             _length = MSG_ONE_CHARACTER
+
         _reason = MSG_MORE
+
         if threshold == FEWER:
             _reason = MSG_FEWER
+
         return _reason.format(_counted, _length, value)

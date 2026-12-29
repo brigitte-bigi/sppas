@@ -1,3 +1,174 @@
+<!-- ====================== USER MANUAL ============================ -->
+
+
+<section class="chapter">
+<h1>User manual</h1>
+
+<!-- =============================================================== -->
+
+	<!-- ----------------------------------------------------------- -->
+	<!-- 1.1 -->
+	<!-- ----------------------------------------------------------- -->
+
+	<section class="ssection">
+	<h2>Extract the tokens that meet criteria</h2>
+
+		<p>
+			You are looking for the tokens which are pronounced in a certain way. When a
+			dictionary is open, click <b>Consultation</b>, then <b>Extract the tokens that meet
+			criteria</b>, and describe the pronunciations you are looking for with one or more
+			criteria.
+		</p>
+
+		<p>
+			The examples below are searches in these tokens:
+		</p>
+
+			<table>
+				<caption>The tokens of the examples</caption>
+				<thead>
+					<tr><th scope="col">Token</th><th scope="col">Pronunciation</th></tr>
+				</thead>
+				<tbody>
+					<tr><th scope="row">petit</th><td>p-@-t-i</td></tr>
+					<tr><th scope="row">petit</th><td>p-t-i</td></tr>
+					<tr><th scope="row">plume</th><td>p-l-y-m-@</td></tr>
+					<tr><th scope="row">plume</th><td>p-l-y-m</td></tr>
+					<tr><th scope="row">tape</th><td>t-a-p-@</td></tr>
+					<tr><th scope="row">tape</th><td>t-a-p</td></tr>
+					<tr><th scope="row">tapis</th><td>t-a-p-i</td></tr>
+				</tbody>
+			</table>
+
+		<section class="subssection">
+		<h3>Write a criterion</h3>
+
+			<p>
+				You are looking for the pronunciations in which <b>@</b> follows <b>p</b>. One
+				criterion is enough: choose <b>Pronunciation</b>, then <b>contains</b>, and write
+				<b>p-@</b>. The phonemes are separated by a hyphen, as in the dictionary. Then
+				click <b>Apply all</b>.
+			</p>
+
+			<table>
+				<caption>Pronunciation contains p-@</caption>
+				<thead>
+					<tr><th scope="col">Token</th><th scope="col">Pronunciation</th></tr>
+				</thead>
+				<tbody>
+					<tr><th scope="row">petit</th><td>p-@-t-i</td></tr>
+					<tr><th scope="row">tape</th><td>t-a-p-@</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+		<section class="subssection">
+		<h3>Choose the pronunciations to keep</h3>
+
+			<p>
+				A token is found as soon as one of its pronunciations meets the criteria. Under
+				<b>The pronunciations to keep</b>, you choose what you get of it:
+			</p>
+
+			<ul>
+				<li><b>Keep only the pronunciations that meet the criteria</b> is chosen when the
+					form opens. It gives the result above.</li>
+				<li><b>Keep all the pronunciations of the tokens</b> gives the same tokens, as they
+					are in the dictionary.</li>
+			</ul>
+
+			<p>
+				With the second choice, the same search gives:
+			</p>
+
+			<table>
+				<caption>Pronunciation contains p-@, with all the pronunciations of the tokens</caption>
+				<thead>
+					<tr><th scope="col">Token</th><th scope="col">Pronunciation</th></tr>
+				</thead>
+				<tbody>
+					<tr><th scope="row">petit</th><td>p-@-t-i</td></tr>
+					<tr><th scope="row">petit</th><td>p-t-i</td></tr>
+					<tr><th scope="row">tape</th><td>t-a-p-@</td></tr>
+					<tr><th scope="row">tape</th><td>t-a-p</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+		<section class="subssection">
+		<h3>Say what you do not want</h3>
+
+			<p>
+				You are looking for the pronunciations which start with <b>p</b> and do not contain
+				<b>@</b>. Two criteria are needed; <b>Add a criterion</b> adds the second one:
+			</p>
+
+			<ol>
+				<li><b>Pronunciation</b>, <b>starts with</b>, <b>p</b>;</li>
+				<li><b>Pronunciation</b>, <b>contains</b>, <b>@</b>, with <b>not</b> turned on.</li>
+			</ol>
+
+			<p>
+				Click <b>Apply all</b>: a pronunciation is found if it meets the two criteria.
+			</p>
+
+			<table>
+				<caption>Pronunciation starts with p and not (Pronunciation contains @)</caption>
+				<thead>
+					<tr><th scope="col">Token</th><th scope="col">Pronunciation</th></tr>
+				</thead>
+				<tbody>
+					<tr><th scope="row">petit</th><td>p-t-i</td></tr>
+					<tr><th scope="row">plume</th><td>p-l-y-m</td></tr>
+				</tbody>
+			</table>
+
+			<p>
+				With <b>Apply any</b>, meeting one of the criteria is enough: the pronunciations
+				which start with <b>p</b> are found, and the ones without <b>@</b> too.
+			</p>
+
+		</section>
+
+		<section class="subssection">
+		<h3>Combine the criteria</h3>
+
+			<p>
+				You are looking for the pronunciations which start with <b>p</b> and contain
+				<b>@</b>, but not just after this <b>p</b>. Write three criteria:
+			</p>
+
+			<ol>
+				<li><b>Pronunciation</b>, <b>starts with</b>, <b>p</b>;</li>
+				<li><b>Pronunciation</b>, <b>contains</b>, <b>@</b>;</li>
+				<li><b>Pronunciation</b>, <b>starts with</b>, <b>p-@</b>, with <b>not</b> turned
+					on.</li>
+			</ol>
+
+			<p>
+				Click <b>Apply all</b>. The first two criteria find "petit" and "plume"; the third
+				one leaves "petit" out, because its <b>@</b> is just after the <b>p</b>.
+			</p>
+
+			<table>
+				<caption>Pronunciation starts with p and Pronunciation contains @ and not (Pronunciation starts with p-@)</caption>
+				<thead>
+					<tr><th scope="col">Token</th><th scope="col">Pronunciation</th></tr>
+				</thead>
+				<tbody>
+					<tr><th scope="row">plume</th><td>p-l-y-m-@</td></tr>
+				</tbody>
+			</table>
+
+		</section>
+
+	</section>
+
+</section>
+
+
 <!-- ====================== MODELING ============================== -->
 
 
@@ -2827,15 +2998,16 @@
 
 		<p>
 		The code follows the pattern of 3.15: the model, the view and the controller stand at the root
-		of the app, with the record, the messages of the page and the exceptions. Each of the three
+		of the app, with the record, the messages of the page and the exceptions. Every constructor
+		verifies the type of what it is given, and its value when some of them are wrong: it raises
+		<code>sppasTypeError</code> or <code>sppasValueError</code>. Each of the three
 		delegates to the classes of a package of its own:
 		</p>
 
 		<ul>
 			<li><code>models/</code>: one class per functional domain, those which several domains use, and
 			the data the files of the folder of the session hold;</li>
-			<li><code>controllers/</code>: one class per kind of actions a request can ask for, and what
-			they share;</li>
+			<li><code>controllers/</code>: the controller of the record, which the one of the app calls;</li>
 			<li><code>views/</code>: one class per part of the page; its package <code>nodes/</code> holds
 			the HTML nodes which several parts use.</li>
 		</ul>
@@ -2848,7 +3020,8 @@
 			<tr><td>app_tailorphon</td><td>Declares the <code>WebData</code> of Tailorphon, and its response</td><td>Every request</td></tr>
 			<tr><td>tailorphon_maker</td><td>Builds the fixed part of the page, its view and its controller</td><td>Every request</td></tr>
 			<tr><td>tailorphon_record</td><td>Rebuilds what the page transmits: the action asked for, what it carries, and the folder of the session; holds what is to be shown</td><td>The beginning of every procedure</td></tr>
-			<tr><td>tailorphon_controller</td><td>Gives the action a request asks for to the controller of this action, has the view build the page, and writes what is sent back when the page stays the same</td><td>Every procedure</td></tr>
+			<tr><td>tailorphon_extras</td><td>The names of the things to be shown, which the record holds</td><td>Every procedure</td></tr>
+			<tr><td>tailorphon_controller</td><td>Does the action a request asks for, with the classes of the model; starts and follows the long processes; has the view build the page, and writes what is sent back when the page stays the same</td><td>Every procedure</td></tr>
 			<tr><td>tailorphon_model</td><td>The model the controllers call</td><td>Every procedure</td></tr>
 			<tr><td>tailorphon_view</td><td>Renders the state, collects the decisions, triggers the events, with the classes of <code>views/</code></td><td>The view of every procedure</td></tr>
 			<tr><td>tailorphon_msg</td><td>The messages the user reads, which the view is the only one to use, with the title of the page in the recipe</td><td>Every procedure</td></tr>
@@ -2869,13 +3042,9 @@
 			<tr><td>models/corpus_model</td><td>The domain Corpus</td><td>PF27 to PF29</td></tr>
 			<tr><td>models/saving_model</td><td>The domain Saving and exporting</td><td>PF30 to PF32</td></tr>
 			<tr><td>models/criteria, _dictionary_state, _syllables, _history, _result, _phonological_rule</td><td>The data: the criteria, what is known of the dictionary, its syllables, the removed entries, the last result, and a phonological rule</td><td>The procedures which read or write them</td></tr>
-			<tr><td>controllers/base_controller</td><td>What the controllers share: an action is done, or its process is started, and why it is refused or why it failed is put in the record</td><td>Every procedure</td></tr>
-			<tr><td>controllers/dictionary_controller</td><td>The dictionary the page shows, its state, the rows of a token, and the actions that are relevant</td><td>Every procedure</td></tr>
-			<tr><td>controllers/loading_controller</td><td>The actions which load a dictionary</td><td>PF1, PF2</td></tr>
-			<tr><td>controllers/form_controller</td><td>The form of an action, and what it proposes</td><td>The procedures which are given something</td></tr>
-			<tr><td>controllers/consultation_controller</td><td>The actions which search in the dictionary, and the one which syllabifies it</td><td>PF3, PF4, PF6, PF7, PF9 to PF12, PF21</td></tr>
-			<tr><td>controllers/modification_controller</td><td>The actions which change a token</td><td>PF13, PF14, PF16 to PF18, PF20</td></tr>
-			<tr><td>controllers/saving_controller</td><td>The actions which write a file for the user</td><td>PF8, PF30</td></tr>
+			<tr><td>models/columns</td><td>The names of the columns, which are what is known of a pronunciation</td><td>The procedures which name one of them</td></tr>
+			<tr><td>models/action, _actions, _action_names</td><td>The actions: what each one is, which is written there only</td><td>Every procedure</td></tr>
+			<tr><td>controllers/record_controller</td><td>Puts in the record what is to be shown: the dictionary, its state, the rows of a token, the form of an action with what it proposes, a result, and a file written for the user</td><td>Every procedure</td></tr>
 			<tr><td>views/base_part_view</td><td>What the parts of the page share</td><td>The view of every procedure</td></tr>
 			<tr><td>views/menu_view</td><td>The menu</td><td>The view of every procedure</td></tr>
 			<tr><td>views/loading_view</td><td>The actions to import, to open and to create a dictionary</td><td>The view of PF1 and PF2</td></tr>
@@ -2902,8 +3071,9 @@
 			which calls the deposit API.</li>
 			<li>models/provision_model is the only module which calls the provision of files.</li>
 			<li>tailorphon_record is the only module which reads what the page transmits.</li>
-			<li>A module of <code>controllers/</code> calls the façade of the model and writes in the
-			record: it calls neither a sub-model nor the view, and has no message.</li>
+			<li>A module of <code>controllers/</code> calls the classes of the model,
+			which <code>TailorphonModel</code> gives it, and writes in the record: it does not call the view,
+			and has no message.</li>
 			<li>tailorphon_controller is the only module which has both the model and the view: what the
 			view writes goes through it, for the page, for the progress of a long process, and for a CSV
 			file.</li>
@@ -2944,9 +3114,9 @@
 	</p>
 
 	<p>
-	<b>Controller</b>: checks the preconditions of the action requested, calls the model, says
-	which actions are relevant (RO6), and hands to the view the data to be shown. The one of the app
-		delegates each action to the controller of this kind of actions.
+	<b>Controller</b>: does the action requested, when its preconditions hold: it calls the model, which
+	says which actions are relevant (RO6) and why a treatment is refused, and hands to the view the data to be
+	shown. The controller of the app does every action; the one of the record puts in it what is to be shown.
 		</p>
 
 		<p>
@@ -3018,13 +3188,14 @@
 			<h5>Model</h5>
 
 		<p>
-		The façade <code>TailorphonModel</code> exposes the single interface the controller
-		expects, and delegates to the sub-models: those of the functional domains,
-		<code>FolderModel</code>, <code>ProvisionModel</code> and <code>SearchModel</code>.
+		<code>TailorphonModel</code> makes the classes of the model, which share one access to the folder of
+		the session, and gives each one to the controllers: those of the functional domains,
+		<code>FolderModel</code>, <code>ProvisionModel</code> and <code>SearchModel</code>. The controllers
+		call the operation of the class which does the work: <code>TailorphonModel</code> repeats none of them.
 		</p>
 
 		<p>
-		The façade is made by the controller at each request, once the record is rebuilt: it is
+		<code>TailorphonModel</code> is made by the controller at each request, once the record is rebuilt: it is
 		given the manager of the provision of files, which the response builds and hands to the
 		controller (RO2), and the name of the folder of the session, which the record carries
 		(RO1). It gives the manager to <code>ProvisionModel</code>, and the folder to
@@ -3097,17 +3268,16 @@
 		name of a folder, the user comes in or comes back: the controller asks for the folder they
 		left, and puts in the record what the page would have transmitted (PF35).
 		Neither the page nor the controller holds the dictionary between two requests: it stands
-		in the folder of the session (RO1). <code>TailorphonController</code> gives the task the
-		record names to the controller of this kind of actions, whose class derives from
-		<code>BaseController</code>: it checks its
-		preconditions, calls the model, and puts in the record what is to be shown (3.18).
-		<code>DictionaryController</code>
-		says which actions are relevant, and prepares the dictionary for display, with the name of its
-		file [1002] and whether what the user sees is saved [1003].
+		in the folder of the session (RO1). <code>TailorphonController</code> does the action whose task the
+		record names: it asks the model whether its preconditions hold, calls the operations which do
+		it, and has <code>TailorphonRecordController</code> put in the record what is to be shown (3.18):
+		the dictionary, with the name of its
+		file [1002] and whether what the user sees is saved [1003], the form of an action, a result, or the
+		file which was written.
 		</p>
 
 		<p>
-		An action whose preconditions do not hold is not relevant: the controller says so, and
+		An action whose preconditions do not hold is not relevant: the model says so, and
 		the action is disabled. While no dictionary is open, the controller says so, and the
 		action bar is hidden (3.11).
 		</p>
@@ -3167,13 +3337,13 @@
 			<tr><th scope="col">Class</th><th scope="col">From</th><th scope="col">Attributes</th><th scope="col">Operations</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>TailorphonModel</td><td>the façade</td><td>—</td><td>One operation per treatment, which it delegates to its sub-model, and which bears the name the sub-model gives it, but two: <code>add_token(token, pronunciations)</code> is T13, delegated to <code>ModificationModel</code>, and T24 is <code>add_token_with_kept_pronunciations(token, pronunciations)</code>, delegated to <code>SuggestionModel</code>; T35 is <code>find_folder()</code>, delegated to <code>find()</code> of <code>FolderModel</code>. T28 has two: <code>get_faked_spellings(corpus)</code> gives the faked spellings with their number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user chooses; the user chooses between the two, and nothing stands between two requests but the files of the folder of the session (RO1). The frequency of the pronunciations has none (D34). Those the controllers need besides the treatments are listed under this table, with <code>perform(task, given, columns, progress)</code>, which does a search in a long process, and <code>find(task, given)</code>, which does one at once</td></tr>
+			<tr><td>TailorphonModel</td><td>module tailorphon_model</td><td>the classes of the model</td><td>get_folder(), get_provision(), get_loading(), get_consultation(), get_search(), get_modification(), get_verification(), get_suggestion(), get_rules(), get_corpus(), get_saving(), which give each class of the model; and the operations which require several of them: make_folder(), get_resources(), is_available(action, is_open), get_relevant_tasks(is_open)</td></tr>
 			<tr><td>FolderModel</td><td>module folder_model</td><td>the name of the folder of the session</td><td>make(), find(), has_dictionary(), read_dictionary(), read_state(), write_dictionary(dictionary, state), write_change(dictionary), clear(), put_file(filename), read_syllables(), write_syllables(syllables), read_history(), write_removal(dictionary, history), read_rules(), write_rules(rules), read_result(), write_result(result), read_process(), write_process(process), accepts_size(size)</td></tr>
 			<tr><td>ProvisionModel</td><td>module provision_model; <code>swappBaseProvision</code></td><td>the manager of the provision of files</td><td>set_deposit_folder(folder), has_file_chooser(), ask_for_one_file(), files_for_app(), get_given_files(), produced(workspace), give_back(filename), get_address(filename)</td></tr>
-			<tr><td>LoadingModel</td><td>module loading_model</td><td>&mdash;</td><td>get_langlist(), get_langresource(language), tailor(source, language, code, phonemes, imported, progress), get_source_file(source, language), create(source, language, code, progress)</td></tr>
+			<tr><td>LoadingModel</td><td>module loading_model</td><td>&mdash;</td><td>get_langlist(), get_langresource(language), is_reference(filename), can_be_replaced(), test_language(language, code), test_source(source, language), get_required_phonemes(source), tailor(source, language, code, phonemes, imported, progress), get_source_file(source, language), create(filename, code, progress)</td></tr>
 			<tr><td>IPAModel</td><td>module ipa_model</td><td>the phonemes SPPAS provides</td><td>read(source), get_in_xsampa(dictionary)</td></tr>
 			<tr><td>ConsultationModel</td><td>module consultation_model</td><td>—</td><td>look_up(token), extract(criteria, all_pronunciations, frequencies), export_tokens(tokens, path, name), syllabify(language, progress), get_syllabified(tokens), get_distribution(n, unit), get_homophones(), get_nb_minimal_pairs(), get_minimal_pairs(), iter_minimal_pairs(), get_orthographic_neighbors(token), get_pronunciation_neighbors(token), rewrite(features), export_table(table, path, name), can_syllabify(), is_syllabified(), get_syll_langlist(), get_units(), get_phonemes(), get_dictionary_phonemes()</td></tr>
-			<tr><td>SearchModel</td><td>module search_model</td><td>the models of the domains Consultation and Verification</td><td>get_tasks(), is_long(task), test(task, given), find(task, given), perform(task, given, columns, progress), has_found(task, given, result), export_result(task, given, table, path, name), export_minimal_pairs(task, given, columns, path, name, progress)</td></tr>
+			<tr><td>SearchModel</td><td>module search_model</td><td>the models of the domains Consultation and Verification</td><td>is_long(task), test(task, given), find(task, given), perform(task, given, columns, progress), read_result(task, given), export_result(table, path, name), export_minimal_pairs(task, given, columns, path, name, progress)</td></tr>
 			<tr><td>SyllabificationModel</td><td>module syllabification_model</td><td>the rules of the language</td><td>get_langlist(), syllabify(pronunciation), write(pronunciation, boundaries, unit)</td></tr>
 			<tr><td>CSVModel</td><td>module csv_model</td><td>the names of the columns</td><td>get_size(rows), write(rows, folder, path, name)</td></tr>
 			<tr><td>ModificationModel</td><td>module modification_model</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria, frequencies), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria, frequencies), restore(rank)</td></tr>
@@ -3181,10 +3351,14 @@
 			<tr><td>SuggestionModel</td><td>module suggestion_model</td><td>—</td><td>suggest(token), add_token(token, pronunciations)</td></tr>
 			<tr><td>RulesModel</td><td>module rules_model</td><td>—</td><td>write_rule(rule), apply_rules()</td></tr>
 			<tr><td>CorpusModel</td><td>module corpus_model</td><td>—</td><td>get_missing_tokens(corpus), get_faked_spellings(corpus), add_faked_spellings(corpus, chosen), get_chosen_variants(corpus), get_frequencies(corpus)</td></tr>
-			<tr><td>SavingModel</td><td>module saving_model</td><td>—</td><td>save(), save_as(path, name), export(path, name, encoding), has_lexicon(), create_lexicon()</td></tr>
+			<tr><td>SavingModel</td><td>module saving_model</td><td>—</td><td>test_file(path, name), write_file(dictionary, filename), save(), save_as(path, name), export(path, name, encoding), has_lexicon(), create_lexicon()</td></tr>
 			<tr><td>PronunciationFilters</td><td>module pronunciation_filters; <code>sppasBaseFilters</code></td><td>the dictionary whose pronunciations are filtered; its syllables, the frequencies and the phonemes, when a criterion bears on them</td><td>match(criteria, all_pronunciations)</td></tr>
 			<tr><td>SyllablesComparator</td><td>module syllables_comparator; <code>sppasBaseComparator</code></td><td>&mdash;</td><td>the functions of <code>sppasStringComparator</code>, each one true when at least one syllable of the pronunciation matches the value</td></tr>
 			<tr><td>Criteria</td><td>module criteria</td><td>what a pronunciation is compared with: a column, a function, which can be negated, and a value, each; and whether all of them have to be met, or one at least</td><td>append(column, function, value, negated), get_all(), get_columns(syllabified), get_functions(), get_logic_bool(), bears_on(column), test(), serialize(), parse(data)</td></tr>
+			<tr><td>Columns</td><td>module columns; derives from <code>swappBaseNames</code></td><td>the names of what is known of a pronunciation, which cannot be modified: the token, the pronunciation, its syllables, its frequency, its representations and the phonetic features of its phonemes</td><td>&mdash;</td></tr>
+			<tr><td>Action</td><td>module action</td><td>its name; another task which does it, if any; its group: the menu, or a functional domain; its kind, which is empty while its treatment is not written; what the user gives it; what it requires; whether it is a long process</td><td>get_name(), get_other_task(), get_group(), get_kind(), get_given(), get_requirements(), is_long(), does(task), has_form(), get_button_task(), get_form_task(), get_next_form_task()</td></tr>
+			<tr><td>Actions</td><td>module actions; derives from <code>swappBaseNames</code></td><td>every action, which cannot be modified</td><td>has(task), get(task), get_all(), get_group(group)</td></tr>
+			<tr><td>ActionNames</td><td>module action_names; derives from <code>swappBaseNames</code></td><td>the names of the kinds, of what the user gives, and of what an action requires</td><td>&mdash;</td></tr>
 			<tr><td>DictionaryState</td><td>module dictionary_state; DICTIONARY</td><td>the name of its file, its language, whether it is saved, and whether its file is the one it was imported from (3.12)</td><td>get_filename(), get_language(), is_saved(), is_imported(), get_changed(), get_saved_in(filename), serialize(), parse(data)</td></tr>
 			<tr><td>Syllables</td><td>module syllables; SYLLABLE</td><td>the syllables of the pronunciations, each one as the indexes of its first and of its last phoneme, and the language whose rules were applied</td><td>get_language(), add(token, pronunciation, boundaries), has(token, pronunciation), get(token, pronunciation), serialize(), parse(data)</td></tr>
 			<tr><td>History</td><td>module history; REMOVED ENTRY, REMOVED PRONUNCIATION, PHONEME OF A REMOVED PRONUNCIATION</td><td>the removed entries, in their rank, each one with its pronunciations as they were before the removal; at most 500 (D15)</td><td>put(token, pronunciations), take(rank), get_removed(), serialize(), parse(data)</td></tr>
@@ -3195,6 +3369,35 @@
 			<tr><td>none</td><td>PHONEME</td><td colspan="2"><code>resources/phonemes.csv</code>, which may be missing (F26): <code>get_phonemes()</code> gives, for each one, its representations and its phonetic features, by the name of their column</td></tr>
 		</tbody>
 		</table>
+
+		<h4>The actions</h4>
+
+		<p>
+		An action of the menu or of the action bar is an object, <code>Action</code>, and
+		<code>Actions</code> holds them all, in the order the page shows them. What is known of an
+		action is written there, and nowhere else: whoever has to know something of an action asks
+		it, and never compares its name.
+		</p>
+
+		<table>
+		<thead>
+			<tr><th scope="col">What is known of an action</th><th scope="col">What it says</th><th scope="col">Who asks it</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Its group</td><td>The menu, or one of the functional domains (3.4)</td><td>MenuView, ActionBarView</td></tr>
+			<tr><td>Its kind</td><td>A loading, a search, a syllabification, a modification or a saving; nothing while its treatment is not written</td><td>TailorphonController, for the operation which does it; SearchModel, for the searches</td></tr>
+			<tr><td>What the user gives it</td><td>A token; the pronunciations of a new token; a pronunciation; one of the pronunciations of the token; a new pronunciation; the criteria, with the pronunciations to keep; the language whose rules are applied; n and the unit; the thresholds; the rank of a removed token</td><td>TailorphonRecordController, for what its form proposes; FormView, for its fields; SearchModel, for what a search takes; ResultView, for the summary of a search</td></tr>
+			<tr><td>What it requires</td><td>The local server (RO4); a dictionary of SPPAS; an open dictionary (C8); a language SPPAS syllabifies (C12); a removed token (C18)</td><td>TailorphonModel, for the actions that are relevant (RO6)</td></tr>
+			<tr><td>Whether it is long</td><td>It is done in a process (RO5)</td><td>SearchModel</td></tr>
+			<tr><td>Another task which does it</td><td>The one the form of the action sends, when it is not its name: the button of the menu shows the form to open a dictionary, and this form opens it</td><td>TailorphonRecord, TailorphonController, and the views</td></tr>
+		</tbody>
+		</table>
+
+		<p>
+		The result of a search is saved by an action which has no group: its button is in the dialog of
+		the result (PF8). The operation which does an action is tied to it once, in the class which does
+		the actions of its kind.
+		</p>
 
 		<h4>The searches</h4>
 
@@ -3221,22 +3424,36 @@
 
 		<p>
 		<code>test()</code> refuses a search whose preconditions do not hold (3.15).
-		<code>is_long()</code> says whether the search is done in a process: all of them are, but
-		the one of a token (PF3). <code>find()</code> gives a <code>Result</code>, and
-		<code>has_found()</code> says whether a result is the one of this search, given the same things, and
-		no other (C16). What is said of a result is written by <code>ResultView</code> (3.17): the summary
+		<code>is_long()</code> says whether the search is done in a process, as its action says it: all of
+		them are, but the one of a token (PF3). <code>find()</code> gives a <code>Result</code>, and
+		<code>read_result()</code> gives the last one when it is the one of this search, given the same
+		things, and no other (C16). What is said of a result is written by <code>ResultView</code> (3.17): the summary
 	which names the dialog (C37), its title, the names of its columns, its rows in words, and what
 	is said when there is none.
 		</p>
 
 		<p>
-		Besides the treatments, the façade has the operations the controller needs to answer an
-		action, or to say whether it is relevant (3.15):
+		T28 has two operations: <code>get_faked_spellings(corpus)</code> gives the faked spellings with their
+		number of occurrences, and <code>add_faked_spellings(corpus, chosen)</code> adds those the user
+		chooses; the user chooses between the two, and nothing stands between two requests but the files of
+		the folder of the session (RO1). The frequency of the pronunciations has none (D34).
+		</p>
+
+		<p>
+		Besides the treatments, the classes of the model have the operations the controllers need to answer
+		an action, or to say whether it is relevant (3.15):
 		</p>
 
 		<ul>
-			<li>delegated to <code>FolderModel</code>: <code>make_folder()</code>, which also gives
-			the folder to <code>ProvisionModel</code>; <code>read_process()</code> and
+			<li><code>TailorphonModel</code>: <code>make_folder()</code>, which has <code>FolderModel</code> make the
+			folder of the session, and gives it to <code>ProvisionModel</code>, and which refuses the action when
+			there is none; <code>is_available(action, is_open)</code>, which says whether the treatment of an action is
+			written and everything it requires is available, and <code>get_relevant_tasks(is_open)</code>, which gives the
+			actions with a button which are so (RO6); and
+			<code>get_resources()</code>, which gives what SPPAS and the machine provide to open,
+			to import or to create a dictionary: the languages, whether the fillers and the phonemes are
+			provided, and whether the machine has a window to choose a file;</li>
+			<li><code>FolderModel</code>: <code>read_process()</code> and
 			<code>write_process(process)</code>, for the name of the last long process (3.12);
 			<code>has_dictionary()</code>;
 			<code>read_dictionary()</code>, which gives the dictionary of the page (C8);
@@ -3248,37 +3465,44 @@
 			<code>read_result()</code>, which gives the last <code>Result</code>, with the task which
 			found it and what it was given (3.12); and <code>accepts_size(size)</code>, which says whether the
 			deposit API accepts a file of this size (C36);</li>
-			<li>delegated to <code>ProvisionModel</code>: <code>has_file_chooser()</code>,
+			<li><code>ProvisionModel</code>: <code>has_file_chooser()</code>,
 			which says whether the machine has a window to choose a file;
 			<code>ask_for_one_file()</code>, when an action needs one file only (PF1, for [102]
 			and [103]), which opens this window, or has the section of the files take one file only when
 			there is none; <code>files_for_app()</code>,
 			which says whether a corpus has been given, and gives it;
 			<code>get_given_files()</code>, which gives the names of the files the user gave;
-			<code>give_back(filename)</code>, which gives back the file a long process wrote (PF31,
-			PF34, and PF8 for minimal pairs that were only counted); and
+			<code>give_back(filename)</code>, which gives back a file which was written for the user; and
 			<code>get_address(filename)</code>, which gives the address a file given back is
 			downloaded at, online, and nothing locally (C27);</li>
-			<li>delegated to <code>LoadingModel</code>: <code>get_langlist()</code>, which gives
+			<li><code>LoadingModel</code>: <code>get_langlist()</code>, which gives
 			the languages SPPAS provides a dictionary for, which the actions to import, to open and
 			to create a dictionary list; <code>get_langresource(language)</code>, which gives the file of the
-			reference dictionary of a language, and nothing when SPPAS provides none; and <code>get_source_file(source, language)</code>, which gives
+			reference dictionary of a language, and nothing when SPPAS provides none; <code>is_reference(filename)</code>, which says
+			whether a file is the one of a dictionary of SPPAS (C35); <code>can_be_replaced()</code>, which says whether
+			the open dictionary has no change that is not saved (C35); <code>test_language(language, code)</code>, which
+			refuses a missing language, and a code which is wrong or already used (C10);
+			<code>test_source(source, language)</code>, which refuses to create a dictionary from what SPPAS does not
+			provide; <code>get_required_phonemes(source)</code>, which gives the phonemes what is imported requires, and
+			refuses it when they are missing (C11); and <code>get_source_file(source, language)</code>, which gives
 			the file of the resources a dictionary is created from, and nothing when they have
 			none;</li>
-			<li>delegated to <code>SearchModel</code>: <code>get_searches()</code>, which gives the tasks of the
-			searches; <code>is_long_search(task)</code>; <code>test_search(task, given)</code>, which refuses a search
-			before its process is started; and <code>has_found(task, given, result)</code>;</li>
-			<li>its own: <code>get_resources()</code>, which gives what SPPAS and the machine provide to open,
-			to import or to create a dictionary: the languages, whether the fillers and the phonemes are
-			provided, and whether the machine has a window to choose a file;</li>
-			<li>delegated to <code>ConsultationModel</code>: <code>can_syllabify()</code>,
+			<li><code>SearchModel</code>: <code>is_long(task)</code>;
+			<code>test(task, given)</code>, which refuses a search before its process is started; and
+			<code>read_result(task, given)</code>, which gives the last result when it is the one of this search, and
+			refuses any other one (C16);</li>
+			
+			<li><code>ConsultationModel</code>: <code>can_syllabify()</code>,
 			
 			<code>is_syllabified()</code>, <code>get_syll_langlist()</code>,
 			<code>get_units()</code>, <code>get_phonemes()</code> and
 			<code>get_dictionary_phonemes()</code>;</li>
-			<li>delegated to <code>VerificationModel</code>: <code>get_default_thresholds()</code>,
+			<li><code>VerificationModel</code>: <code>get_default_thresholds()</code>,
 			which gives the thresholds the form shows at first (C21);</li>
-			<li>delegated to <code>SavingModel</code>: <code>has_lexicon()</code>, which says whether
+			<li><code>SavingModel</code>: <code>test_file(path, name)</code>, which refuses a wrong name, a path which does
+			not exist and, locally, a file which exists (C27); <code>write_file(dictionary, filename)</code>,
+			which writes a dictionary in the HTK-ASCII format, in this file locally, and in one to be downloaded
+			online (C27); <code>has_lexicon()</code>, which says whether
 			SPPAS has a lexicon under the code of the language of the dictionary: the one PF22
 			reads, and the one PF32 replaces (C35).</li>
 		</ul>
@@ -3291,7 +3515,7 @@
 	it failed, are not said by the model: <code>TailorphonController</code>, which starts the process, asks the view
 	for them (3.18). <code>find(task, given)</code>
 		does the same at once, for PF3. The other long processes are run without <code>perform()</code>,
-		by the operation of the façade itself, which is given the progress, and writes what it
+		by the operation of the domain itself, which is given the progress, and writes what it
 		produces: <code>tailor()</code> and <code>create()</code>, the dictionary;
 		<code>syllabify()</code>, its syllables; <code>export_minimal_pairs()</code>, for PF8 when the
 		minimal pairs were only counted, the CSV file, whose name it adds to the result; and those of
@@ -3300,8 +3524,9 @@
 		</p>
 
 		<p>
-		A file which a long process wrote is given back to the provision of files by the request
-		which shows its name, with <code>give_back()</code>, and not by the process: the copy of
+		The controller gives back to the provision of files each file which was written for the user, with
+		<code>give_back()</code>. When a long process wrote it, the request which shows its name does so, and
+		not the process: the copy of
 		the files the provision works on is the one that request carries (PF31, PF34, and PF8 for
 		minimal pairs that were only counted).
 		</p>
@@ -3340,13 +3565,14 @@
 
 		<p>
 		<code>export_result()</code> writes as CSV the result the dialog shows (T08), with a semicolon
-	between two columns, as <code>export_minimal_pairs()</code> does: <code>SearchModel</code> verifies
-	that the last result (3.12) is the one of the search it is given, and has <code>CSVModel</code>
-	write the table the dialog shows. This table, the names of the columns, then the rows, is
+	between two columns, as <code>export_minimal_pairs()</code> does: <code>SearchModel</code> has
+	<code>CSVModel</code> write the table the dialog shows. <code>read_result()</code>, which is called
+	before, verified that the last result (3.12) is the one of the search it is given. This table, the names of the columns, then the rows, is
 		written by the view, and <code>TailorphonController</code> hands it (3.18). For the minimal pairs
 		which were only counted, and for the size of their file (C36), it hands the names of the
 		columns.
-		The façade gives the extracted entries to <code>export_tokens()</code> (T05),
+		The controller gives the extracted entries to <code>export_tokens()</code> (T05), which
+		makes a dictionary of them [303], and has <code>SavingModel</code> write it;
 		and the result a dictionary is created with to <code>create()</code>, as
 		what the dictionary is created from [210].
 		The controller gives, for <code>export_table()</code>, the representations and the
@@ -3404,14 +3630,15 @@
 		treatments of the domain Modification write (T14, T15, T18, T19) and read (T20),
 		<code>Syllables</code>, <code>DictionaryState</code>, <code>Result</code>, and <code>Criteria</code>.
 		<code>PhonologicalRule</code> stands there too: the domain Phonological rules writes it
-		(T25). <code>FolderModel</code> reads and writes their files: each class gives what its file
+		(T25). Each class verifies the type of what it is given, and raises an exception when it is
+		another one: a file which was damaged is not read as if it was right. <code>FolderModel</code> reads and writes their files: each class gives what its file
 		holds, <code>serialize()</code>, and reads it, <code>parse()</code>.
 		</p>
 
 		<p>
 		The frequency of the pronunciations is computed when it is wanted (3.10), by
 		<code>get_frequencies(corpus)</code> of <code>CorpusModel</code>, from the corpus
-		<code>ProvisionModel</code> hands. When a criterion bears on it (C14), the façade asks
+		<code>ProvisionModel</code> hands. When a criterion bears on it (C14), the controller asks
 		<code>CorpusModel</code> for it, and gives it to the operation of the treatment that
 		reads it (F29): <code>extract()</code> for T04,
 		<code>remove_tokens()</code> for T15, <code>remove_pronunciations()</code> for T19.
@@ -3424,20 +3651,25 @@
 			<tr><th scope="col">Tie</th><th scope="col">Legs</th><th scope="col">What it is</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>holds</td><td>TailorphonModel 1 — 1 each sub-model</td><td>A composition: the façade makes them, and nothing outside the model reaches them</td></tr>
+			<tr><td>holds</td><td>TailorphonModel 1 — 1 each sub-model</td><td>A composition: it makes them, and gives them to the controllers, which call them</td></tr>
 			<tr><td>uses</td><td>FolderModel → <code>sppasDictPron</code>, DictionaryState, Syllables, History, Result, PhonologicalRule</td><td>A dependency, and the only tie of this application to the files of the folder of the session</td></tr>
 			<tr><td>uses</td><td>ProvisionModel → the provision of files</td><td>A dependency, and the only tie of this application to that service</td></tr>
 			<tr><td>uses</td><td>FolderModel → <code>swappDepositSpace</code></td><td>A dependency, and the only tie of this application to the deposit API: the folder of the session is a deposit folder (RO1), which is found again there when the user comes back, locally (RO7), and the size a file can have there is the one this API accepts (C36): a larger one is refused with <code>TooLargeFile</code>, whose cause is said to the user (C39)</td></tr>
 			<tr><td>uses</td><td>LoadingModel, SearchModel, ConsultationModel, ModificationModel, VerificationModel, SuggestionModel, RulesModel, CorpusModel, SavingModel → FolderModel</td><td>A dependency: each one reads the dictionary in the folder of the session, and writes there what it changed (3.13)</td></tr>
-			<tr><td>uses</td><td>LoadingModel, SearchModel, ConsultationModel, CorpusModel, SavingModel → ProvisionModel</td><td>A dependency: the files the user gives, and those given back (RO2)</td></tr>
+			<tr><td>uses</td><td>the controllers → ProvisionModel</td><td>A dependency: the files the user gives, and those given back (RO2). No other class of the model calls it: a file is given to an operation by its name</td></tr>
 			<tr><td>uses</td><td>ConsultationModel, ModificationModel → PronunciationFilters</td><td>A dependency: the criteria of T04, T15 and T19</td></tr>
 			<tr><td>derives from</td><td>PronunciationFilters → <code>sppasBaseFilters</code></td><td>An inheritance: the criteria are written as the filters of sppas</td></tr>
 			<tr><td>uses</td><td>PronunciationFilters → SyllablesComparator, <code>sppasStringComparator</code></td><td>A dependency: the functions of the criteria, on the syllables and on the texts</td></tr>
+			<tr><td>uses</td><td>Criteria, PronunciationFilters, ConsultationModel, SearchModel, TailorphonRecordController, the messages and the views → Columns</td><td>A dependency: each name of a column is written in this class only</td></tr>
+			<tr><td>holds</td><td>Actions 1 — * Action</td><td>A composition: the actions are made once, and none is added, changed or removed</td></tr>
+			<tr><td>derives from</td><td>Columns, Actions, ActionNames → <code>swappBaseNames</code></td><td>An inheritance: what cannot be modified</td></tr>
+			<tr><td>uses</td><td>SearchModel, TailorphonRecord, the controllers and the views → Actions, ActionNames</td><td>A dependency: what is known of an action is written there only</td></tr>
 			<tr><td>derives from</td><td>SyllablesComparator → <code>sppasBaseComparator</code></td><td>An inheritance: its functions are the ones of <code>sppasStringComparator</code></td></tr>
 			<tr><td>derives from</td><td>ProvisionModel → <code>swappBaseProvision</code></td><td>An inheritance: the access of an app to the provision of files</td></tr>
 			<tr><td>uses</td><td>SearchModel → ConsultationModel, VerificationModel</td><td>A dependency: a search calls the operation of its domain</td></tr>
+			<tr><td>uses</td><td>ConsultationModel → SavingModel</td><td>A dependency: the file of the dictionary of the extracted entries, for PF5</td></tr>
 			<tr><td>uses</td><td>SearchModel → Criteria, Result, CSVModel</td><td>A dependency: the criteria of PF4, what a search gives, and the CSV files of PF8</td></tr>
-			<tr><td>uses</td><td>TailorphonModel, LoadingModel, SearchModel, ConsultationModel → <code>swappProcessProgress</code></td><td>A dependency: the long processes are those of swapp, and each one sets its progress (RO5)</td></tr>
+			<tr><td>uses</td><td>LoadingModel, SearchModel, ConsultationModel → <code>swappProcessProgress</code></td><td>A dependency: the long processes are those of swapp, and each one sets its progress (RO5)</td></tr>
 			<tr><td>uses</td><td>LoadingModel, SyllabificationModel → <code>sppasParam</code></td><td>A dependency: the languages SPPAS provides a dictionary for, and those it syllabifies</td></tr>
 			<tr><td>uses</td><td>ConsultationModel → SyllabificationModel</td><td>A dependency: the languages SPPAS syllabifies, and the syllables of PF6</td></tr>
 			<tr><td>uses</td><td>SyllabificationModel → <code>Syllabifier</code></td><td>A dependency: the syllables of a pronunciation, with the rules of a language</td></tr>
@@ -3464,16 +3696,16 @@
 <pre>
 [TailorphonModel]++1-1&gt;[FolderModel|make();find();has_dictionary();read_dictionary();read_state();write_dictionary();write_change();clear();put_file();read_syllables();write_syllables();read_history();write_removal();read_rules();write_rules();read_result();write_result();read_process();write_process();accepts_size()]
 [TailorphonModel]++1-1&gt;[ProvisionModel|set_deposit_folder();has_file_chooser();ask_for_one_file();files_for_app();get_given_files();produced();give_back();get_address()]
-[TailorphonModel]++1-1&gt;[LoadingModel|get_langlist();get_langresource();tailor();get_source_file();create()]
+[TailorphonModel]++1-1&gt;[LoadingModel|get_langlist();get_langresource();is_reference();can_be_replaced();test_language();test_source();get_required_phonemes();tailor();get_source_file();create()]
 [swappBaseProvision]^-[ProvisionModel]
 [TailorphonModel]++1-1&gt;[ConsultationModel|look_up();extract();export_tokens();syllabify();get_syllabified();get_distribution();get_homophones();get_nb_minimal_pairs();get_minimal_pairs();iter_minimal_pairs();get_orthographic_neighbors();get_pronunciation_neighbors();rewrite();export_table();can_syllabify();is_syllabified();get_syll_langlist();get_units();get_phonemes();get_dictionary_phonemes()]
-[TailorphonModel]++1-1&gt;[SearchModel|get_tasks();is_long();test();find();perform();has_found();export_result();export_minimal_pairs()]
+[TailorphonModel]++1-1&gt;[SearchModel|is_long();test();find();perform();read_result();export_result();export_minimal_pairs()]
 [TailorphonModel]++1-1&gt;[ModificationModel|add_token();remove_token();remove_tokens();add_pronunciation();change_pronunciation();remove_pronunciation();remove_pronunciations();restore()]
 [TailorphonModel]++1-1&gt;[VerificationModel|get_default_thresholds();get_suspicious_pronunciations();get_words_without_pronunciation()]
 [TailorphonModel]++1-1&gt;[SuggestionModel|suggest();add_token()]
 [TailorphonModel]++1-1&gt;[RulesModel|write_rule();apply_rules()]
 [TailorphonModel]++1-1&gt;[CorpusModel|get_missing_tokens();get_faked_spellings();add_faked_spellings();get_chosen_variants();get_frequencies()]
-[TailorphonModel]++1-1&gt;[SavingModel|save();save_as();export();has_lexicon();create_lexicon()]
+[TailorphonModel]++1-1&gt;[SavingModel|test_file();write_file();save();save_as();export();has_lexicon();create_lexicon()]
 [FolderModel]-.-&gt;[sppasDictPron]
 [FolderModel]-.-&gt;[History|removed entries;size|put();take();get_removed();serialize();parse()]
 [FolderModel]-.-&gt;[DictionaryState]
@@ -3490,29 +3722,33 @@
 [RulesModel]-.-&gt;[FolderModel]
 [CorpusModel]-.-&gt;[FolderModel]
 [SavingModel]-.-&gt;[FolderModel]
-[LoadingModel]-.-&gt;[ProvisionModel]
-[SearchModel]-.-&gt;[ProvisionModel]
-[ConsultationModel]-.-&gt;[ProvisionModel]
-[CorpusModel]-.-&gt;[ProvisionModel]
-[SavingModel]-.-&gt;[ProvisionModel]
 [ConsultationModel]-.-&gt;[PronunciationFilters|dictionary|match()]
 [ModificationModel]-.-&gt;[PronunciationFilters]
 [sppasBaseFilters]^-[PronunciationFilters]
 [PronunciationFilters]-.-&gt;[SyllablesComparator]
 [sppasBaseComparator]^-[SyllablesComparator]
 [PronunciationFilters]-.-&gt;[Criteria]
+[PronunciationFilters]-.-&gt;[Columns]
+[Criteria]-.-&gt;[Columns]
+[ConsultationModel]-.-&gt;[Columns]
+[SearchModel]-.-&gt;[Columns]
+[swappBaseNames]^-[Columns]
+[swappBaseNames]^-[ActionNames]
+[swappBaseNames]^-[Actions]
+[Actions]++1-*&gt;[Action|has_form();does();get_given();get_requirements();is_long()]
+[SearchModel]-.-&gt;[Actions]
 [SearchModel]-.-&gt;[Criteria|append();get_all();get_columns();get_functions();get_logic_bool();bears_on();test();serialize();parse()]
 [SearchModel]-.-&gt;[Result]
 [SearchModel]-.-&gt;[ConsultationModel]
 [SearchModel]-.-&gt;[VerificationModel]
 [SearchModel]-.-&gt;[CSVModel|get_size();write()]
-[TailorphonModel]-.-&gt;[swappProcessProgress]
 [LoadingModel]-.-&gt;[swappProcessProgress]
 [SearchModel]-.-&gt;[swappProcessProgress]
 [ConsultationModel]-.-&gt;[swappProcessProgress]
 [LoadingModel]-.-&gt;[sppasParam]
 [SyllabificationModel]-.-&gt;[sppasParam]
 [LoadingModel]-.-&gt;[IPAModel|read();get_in_xsampa()]
+[ConsultationModel]-.-&gt;[SavingModel]
 [ConsultationModel]-.-&gt;[SyllabificationModel|get_langlist();syllabify();write()]
 [SyllabificationModel]-.-&gt;[Syllabifier]
 [ConsultationModel]-.-&gt;[sppasDictPronStats]
@@ -3550,18 +3786,18 @@
 		</thead>
 		<tbody>
 			<tr><td>BasePartView</td><td>&mdash;</td><td>The record</td><td>What the parts of the page share: the record, and the identifier of the node a part is appended to</td></tr>
-			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container), get_dialog(record), get_form(record), get_table(record), get_rows(record), get_footer(record), get_progress(record), get_header(record), get_label(record), get_columns(task), get_result_table(record), get_error(record), write_error(error), get_info(record)</td><td>The record</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
+			<tr><td>TailorphonView</td><td>populate_tree_content(record), populate_files(container), get_dialog(record), get_form(record), get_table(record), get_rows(record), get_footer(record), get_progress(record), get_header(name, filename), get_label(name, given), get_columns(task), get_result_table(task, given, rows), get_error(record), write_error(error)</td><td>The record</td><td>The page, and the sections it holds; the container of the provision of files goes into the section of the files</td></tr>
 			<tr><td>MenuView</td><td>create()</td><td>The actions that are relevant, and the one the user asked for</td><td>The menu: Import, Open, Create, Save and Export. The action to import a dictionary, which shows the form to know the language it is written for and to choose its file (RO2), and which is disabled online (RO4); the action to open a dictionary, which shows the form to know which one; the action to create a dictionary, which shows the form to know what it is created from; the action to save the dictionary; and the action to export it, which shows the form to know what to export, the dictionary or the lexicon, and how. An action that is not relevant is disabled (3.11)</td></tr>
-			<tr><td>ActionBarView</td><td>create()</td><td>The actions that are relevant, and the domain of the one the user asked for</td><td>The action bar, just above the table: one button for each of its functional domains, and the actions of the domain the user clicked, which are hidden until then. The action bar is hidden until a dictionary is open. An action that is not relevant is disabled (3.11)</td></tr>
+			<tr><td>ActionBarView</td><td>create()</td><td>The actions that are relevant</td><td>The action bar, just above the table: one button for each of its functional domains, and the actions of the domain the user clicked, which are hidden until then. The action bar is hidden until a dictionary is open. An action that is not relevant is disabled (3.11)</td></tr>
 			<tr><td>LoadingView</td><td>create_import(), create_open(), create_creation()</td><td>What SPPAS and the machine provide: the languages, whether the fillers and the phonemes are provided [103], and whether the machine has a window to choose a file; which action the user asked for, and what they gave</td><td><code>create_import()</code> gives the action to import a dictionary: what is imported, a dictionary, a dictionary in IPA or a phonetized corpus; the language the dictionary is written for, one of those SPPAS provides, none being chosen beforehand, or the code of a new one (C10); and the button "Browse", which opens the window of the machine where the user chooses the file of the dictionary, loaded as soon as it is chosen (RO2) (PF1). The button is disabled until the language is given, and the text before it says so. When the machine has no such window, the user gives the file in the section of the service of the files, over this action, and the button is "Import", which loads it; so does the user for a phonetized corpus, whatever the machine. It is hidden until the user asks for it with the menu. <code>create_open()</code> gives the action to open a dictionary: the language whose reference dictionary is opened, and the button "Open" (PF1). It is hidden until the user asks for it with the menu. <code>create_creation()</code> gives the action to create a dictionary: the code of the new language it is written for (C10); what it is created from, a choice the legend names and in which what can't be done is disabled (3.11); what that choice requires; and the button "Create" (PF2). It is hidden until the user asks for it with the menu</td></tr>
 			<tr><td>CriteriaView</td><td>create()</td><td>The action the criteria serve, what a criterion can bear on, the criteria the user gave, the pronunciations to keep, and whether the user asked for it</td><td>The section of the criteria, hidden until the user asks for it: the name of the action they serve, to extract the entries, to remove the tokens or to remove the pronunciations; the criteria, one line each; the action to add a criterion; to extract the entries, the choice of the pronunciations to keep, only the ones that meet the criteria by default, or all of them [321]; and the two buttons that apply them, "Apply all" and "Apply any", which give <code>logic_bool</code>. The line of a criterion holds what it bears on, named as the column of a table, a column that is not relevant being disabled (C11, C13, C14); the function, in words, "is exactly" by default; its negation, by a switch; and the value</td></tr>
 			<tr><td>FormView</td><td>create()</td><td>The action asked for, and what it proposes: the languages SPPAS syllabifies, the one of the dictionary first; the units; the thresholds; the removed entries; the suggested pronunciations, with their token; the faked spellings, with their number of occurrences; the phoneme encodings; whether the user gives a path, which they do locally; the phonemes of the dictionary</td><td>The form of the action asked for in the menu or in the action bar, when the action is given something: a token, a pronunciation, the token to restore, among those of the history, the thresholds, n and the unit, the language whose rules syllabify the dictionary, the pronunciations or the faked spellings the user chooses, what is exported, the dictionary or the lexicon, and, for the dictionary, the path, the name and the phoneme encoding, the path and the name of the file of the table (PF34), or those of the file of an imported dictionary, the first time it is saved (PF30); then its button (F3 to F9)</td></tr>
 			<tr><td>DictionaryView</td><td>create_table(), create_footer(), write_rows(), write_state()</td><td>The rows of the dictionary, or the ones of a token, whether they have the syllables, the name of the file, and whether what the user sees is saved</td><td>The table of the dictionary, with one row per pronunciation: all its rows are in the table (C8); and the footer of the page: the name of the file of the dictionary, once it has one, and whether what the user sees is saved [1002], [1003]</td></tr>
 			<tr><td><code>swappProgressDialog</code>, given by swapp</td><td>&mdash;</td><td>What the page says while the process goes, and the name of the process</td><td>The progress of a long process, in a modal dialog over the page (C28): what is done, which names the dialog; the progress bar, named for a screen reader by what it measures, the loading of the file it names, the syllabification of the dictionary, or what the user asked for; the name of the process, which the page follows [1001]</td></tr>
 			<tr><td>DialogView</td><td>create_question(), create_result(), create_written()</td><td>The question, the task which asks it, and what this task carried, which is sent again with the answer (RO1); or the result of a search: its task, and what it was given, which PF8, PF5 and PF2 send again; the rows, or how many minimal pairs were found, and whether they can be saved; whether the user gives a path, which they do locally; and whether a dictionary can be created with the result; or the file which was written, and the address it is downloaded at</td><td><code>create_question()</code>: the question asked before something is replaced, with two buttons, "yes" and "no": the open dictionary, which has changes that are not saved (PF1, PF2); a dictionary of SPPAS (PF30); a lexicon of SPPAS (PF32) (C35). <code>create_result()</code>: what an action found, when it is not a dictionary (C37): a modal dialog of Whakerexa, named by the summary of what the user asked for, the action and what it was given; the table of the result, or, when there are too many minimal pairs to be shown, how many were found (C36); the path and the name of the file to save it in; the button "Save" (PF8, or PF5 for the extracted entries), disabled when the file of the minimal pairs would be too large, and then the dialog says why (C36); and, for PF3, PF4, PF11, PF12 and PF21, the code of the new language the created dictionary is written for (C10), and the button "Create a new dictionary" (PF2), disabled when nothing was found [210]. Whakerexa gives it its button to close it. <code>create_written()</code>: what the dialog of the information says of a file which was written: locally, its name with its path; online, the link which downloads it (C27)</td></tr>
-			<tr><td>MessageView</td><td>write_error(error), write_question(question), write_ignored(pronunciations), write_progress(doing, filename)</td><td>Why an action is refused or failed, as an exception names it, with the values it bears on; what is asked before something is replaced; the pronunciations which were ignored; or what a long process does, with the file it bears on</td><td>These, in words: the dialogs of the errors, of the question and of the information say them, and so does the progress of a long process</td></tr>
-			<tr><td>ResultView</td><td>get_text(), get_title(), get_columns(), get_rows(), get_nothing_found(), get_saving()</td><td>The task of a search, what it was given, and the rows it found</td><td>A search in words: its summary, which is the action and what it was given (C37); the title of its table; the names of its columns; its rows, with, for PF21, why each pronunciation is suspicious; what is said when nothing was found; and what is said when it is saved</td></tr>
-			<tr><td>TailorphonTags</td><td>create_fieldset(parent, identifier, legend), append_input(fieldset, name, label, value, input_type), append_select(fieldset, name, label), create_input(parent, name, value, input_type), create_select(parent, name), append_option(select, value, text, chosen, relevant), create_hidden(parent, name, value), create_task_button(parent, identifier, text, task)</td><td>The name of the field, its label and its value</td><td>The fields the user writes in, those they choose a value in, those they do not see, each one after its label when it has one; and the button which sends a task, the page staying the same. Each one belongs to the form which carries the record</td></tr>
+			<tr><td>MessageView</td><td>write_error(error), write_question(question), write_progress(doing, filename)</td><td>Why an action is refused or failed, as an exception names it, with the values it bears on; what is asked before something is replaced; or what a long process does, with the file it bears on</td><td>These, in words: the dialogs of the errors, of the question and of the information say them, and so does the progress of a long process</td></tr>
+			<tr><td>ResultView</td><td>get_text(), get_title(), get_columns(), get_rows(), get_nothing_found()</td><td>The task of a search, what it was given, and the rows it found</td><td>A search in words: its summary, which is the action and what it was given (C37); the title of its table; the names of its columns; its rows, with, for PF21, why each pronunciation is suspicious; and what is said when nothing was found</td></tr>
+			<tr><td>TailorphonTags</td><td>test_identifier(identifier), create_fieldset(parent, identifier, legend), append_input(fieldset, name, label, value, input_type), append_select(fieldset, name, label), create_input(parent, name, value, input_type), create_select(parent, name), append_option(select, value, text, chosen, relevant), create_hidden(parent, name, value), create_task_button(parent, identifier, text, task)</td><td>The name of the field, its label and its value</td><td>The fields the user writes in, those they choose a value in, those they do not see, each one after its label when it has one; and the button which sends a task, the page staying the same. Each one belongs to the form which carries the record</td></tr>
 			<tr><td>TableNode</td><td>write_rows(rows)</td><td>What the table shows, which names it; the names of its columns, and its rows</td><td>A table, with the rows and the columns the action gives. In the page, the dictionary, with one row per pronunciation: all its rows are in the table (C8). In the dialog, a result that is not a dictionary (C37).</td></tr>
 			<tr><td>PronunciationNode</td><td>&mdash;</td><td>The phonemes of the dictionary, one per key, and the pronunciation the field holds at first, if any</td><td>A field where the user writes a pronunciation, and under it the KeyPiano of Whakerexa: one key per phoneme of the language, written in X-SAMPA; a key appends its phoneme, with <code>-</code> between two phonemes (C1)</td></tr>
 			<tr><td>ColumnChooserNode</td><td>&mdash;</td><td>The representations and the phonetic features the phonemes provide, and those the table shows</td><td>The visible columns of the table of the pronunciations written in the representations and by the phonetic features (PF33): one box per column the phonemes provide, and the button that applies them. The table is then a SortaTable of Whakerexa</td></tr>
@@ -3607,8 +3843,8 @@
 		<code>get_table()</code>, the table, when its columns are new;
 		<code>get_rows()</code>, the rows of the tokens which changed;
 		<code>get_footer()</code>, the footer; <code>get_progress()</code>, the dialog of the
-	progress of a long process; and <code>get_error()</code> and <code>get_info()</code>, what the
-	dialogs of the errors and of the information say: each one alone (3.15).
+	progress of a long process; and <code>get_error()</code>, what the
+	dialog of the errors says: each one alone (3.15).
 	<code>get_header()</code> gives what the page says while a process goes, <code>get_label()</code>
 	what its percent measures, <code>get_columns()</code> the names of the columns of a search,
 	<code>get_result_table()</code> the table of the result to save, and <code>write_error()</code> why a
@@ -3677,18 +3913,18 @@
 		<h4>In yUML</h4>
 
 <pre>
-[TailorphonView|populate_tree_content();populate_files();get_dialog();get_form();get_table();get_rows();get_footer();get_progress();get_header();get_label();get_columns();get_result_table();get_error();write_error();get_info()]-.-&gt;[MenuView|create()]
+[TailorphonView|populate_tree_content();populate_files();get_dialog();get_form();get_table();get_rows();get_footer();get_progress();get_header();get_label();get_columns();get_result_table();get_error();write_error()]-.-&gt;[MenuView|create()]
 [TailorphonView]-.-&gt;[ActionBarView|create()]
 [TailorphonView]-.-&gt;[LoadingView|create_import();create_open();create_creation()]
 [TailorphonView]-.-&gt;[CriteriaView|create()]
 [TailorphonView]-.-&gt;[FormView|create()]
 [TailorphonView]-.-&gt;[DictionaryView|create_table();create_footer();write_rows();write_state()]
 [TailorphonView]-.-&gt;[DialogView|create_question();create_result();create_written()]
-[TailorphonView]-.-&gt;[MessageView|write_error();write_question();write_ignored();write_progress()]
+[TailorphonView]-.-&gt;[MessageView|write_error();write_question();write_progress()]
 [DialogView]-.-&gt;[MessageView]
 [TailorphonView]-.-&gt;[ResultView]
 [ResultView]-.-&gt;[Criteria]
-[DialogView]-.-&gt;[ResultView|get_text();get_title();get_columns();get_rows();get_nothing_found();get_saving()]
+[DialogView]-.-&gt;[ResultView|get_text();get_title();get_columns();get_rows();get_nothing_found()]
 [TailorphonView]-.-&gt;[swappProgressDialog]
 [TailorphonView]-.-&gt;[TailorphonRecord]
 [BasePartView]^-[MenuView]
@@ -3727,53 +3963,49 @@
 		<tbody>
 			<tr><td>TailorphonController</td><td>module controller</td><td>the record, the model, the view, and the manager of the provision of files, which the response hands it</td><td>handle(events), populate_view(), get_changed(), is_loading(), get_relevant_actions()</td></tr>
 			<tr><td>TailorphonResponseRecipe</td><td>module maker</td><td>&mdash;</td><td>create(), form_id(), _process_events(events), _bake()</td></tr>
-			<tr><td>TailorphonRecord</td><td>module record</td><td>the task, what it carries, whether a dictionary is open, the name of the folder of the session, the name of the process, the task which gave what the table shows, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize(), serialize_page(), serialize_question(), serialize_result(), serialize_written_file(name), get_task(), get_sent_task(), is_open(), set_open(is_open), get_deposit_folder(), set_deposit_folder(folder), get_process(), set_process(process), get_shown_task(), set_shown_task(task), set_extra(key, value), get_extras(); has_form(task), get_button_task(task); and what the task carries: get_form(), is_one_more(), get_answer(), get_language(), get_code(), get_source(), get_given(), get_criteria(), get_kept(), get_token(), get_pronunciation(), get_new_pronunciation(), get_pronunciations(), get_n(), get_unit(), get_result_task(), get_result_given(), get_rank(), get_thresholds(), get_rule(), get_spellings(), get_features(), get_exported(), get_path(), get_name(), get_encoding(), get_written_file()</td></tr>
+			<tr><td>TailorphonRecord</td><td>module record</td><td>the task, what it carries, whether a dictionary is open, the name of the folder of the session, the name of the process, the task which gave what the table shows, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize_page(), serialize_question(), serialize_result(), serialize_written_file(name), get_task(), get_sent_task(), is_open(), set_open(is_open), get_deposit_folder(), set_deposit_folder(folder), get_process(), set_process(process), get_shown_task(), set_shown_task(task), set_extra(key, value), get_extras(); and what the task carries: get_form(), is_one_more(), get_answer(), get_language(), get_code(), get_source(), get_given(), get_criteria(), get_kept(), get_token(), get_pronunciation(), get_new_pronunciation(), get_pronunciations(), get_result_task(), get_result_given(), get_rank(), get_rule(), get_spellings(), get_features(), get_exported(), get_path(), get_name(), get_encoding(), get_written_file()</td></tr>
+			<tr><td>Extras</td><td>module tailorphon_extras; derives from <code>swappBaseNames</code></td><td>the names of the things to be shown, which cannot be modified: the relevant actions, the one which is asked for, the resources, the form and what it proposes, the pronunciations, the state of the dictionary, the rows which changed, the result, the question, the written file, the error, the failure of a process, and the progress of a process</td><td>&mdash;</td></tr>
 		</tbody>
 		</table>
 
-		<h4>The controllers of the actions</h4>
+		<h4>The two controllers</h4>
 
 		<p>
-		Each kind of actions has its controller, in <code>controllers/</code>. It is given the record and
-		the model, and puts in the record what is to be shown. Those which do an action derive from
-		<code>BaseController</code>, and have its operations: <code>prepare()</code>, before a page is
-		shown; <code>do()</code>, which does the action, or puts in the record the process to start;
-		<code>end()</code>, which puts in the record what the process gave; <code>download()</code>, for the
-		file the page is asked for to download; and <code>show_progress(label)</code>.
-	</p>
+		<b><code>TailorphonController</code> does the actions.</b> It has one operation of its own for each
+		action, or for the actions of a kind when they are done the same way: the searches, and the
+		changes of a token. Each one reads in the record what the action carries, and calls the model.
+		An action is done only when the model says that everything it requires is available (3.15); only
+		the opening of a dictionary is always tried, for the user to be told that SPPAS has none.
+		</p>
 
-	<p>
-	When an action is refused, or fails, <code>BaseController</code> puts in the record the exception,
-	which names why: the view says it.
-	</p>
-
-	<p>
-	<b><code>TailorphonController</code> is the only one which asks the view for a text.</b> When an
-	action is a long process, its controller puts in the record the operation of the façade, what it
-	is given, what the process does, and why it fails when nothing else says it.
-	<code>TailorphonController</code> asks the view what the page says while the process goes, writes
-	it in the progress, and starts the process; when the operation raises an exception, it asks the
-	view to say it in words, and writes it in the text of the progress (3.21): the page shows what
-	stands in the progress without asking the app. When an action writes a result as CSV,
-	<code>SavingController</code> puts this result in the record, <code>TailorphonController</code> asks
-	the view for its table, and gives it to <code>write_table()</code>. The names of the columns a
-	search requires are in the record before the action is done.
-	</p>
+		<p>
+		<b><code>TailorphonRecordController</code> puts in the record what is to be shown</b>, whatever the
+		action which requires it. It does no action, and does not call the view.
+		</p>
 
 		<table>
 		<thead>
-			<tr><th scope="col">Class</th><th scope="col">Derives from</th><th scope="col">What it does</th><th scope="col">Operations</th></tr>
+			<tr><th scope="col">Class</th><th scope="col">What it does</th><th scope="col">Operations</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>BaseController</td><td>&mdash;</td><td>What the controllers share: an action is done only when its preconditions hold, and why it is refused or why it failed is put in the record (3.21)</td><td>prepare(), do(), end(), download(), show_progress(label), get_menu_task()</td></tr>
-			<tr><td>LoadingController</td><td>BaseController</td><td>PF1 and PF2: loads a dictionary, in place of the one that is open. It asks the question first (C35), verifies the language (C10), and asks for the folder of the session (RO1). The action Import of the menu asks for this folder before the user gives a file</td><td>those of BaseController</td></tr>
-			<tr><td>FormController</td><td>BaseController</td><td>The form of an action, with what it proposes: empty when it is asked for, with what the user wrote otherwise</td><td>those of BaseController, and get_proposed(task)</td></tr>
-			<tr><td>ConsultationController</td><td>BaseController</td><td>PF3, PF4, PF6, PF7, PF9 to PF12, PF21: does a search, and shows the last result only when it is the one of this search (C16)</td><td>those of BaseController, and show_last_result(task, given)</td></tr>
-			<tr><td>ModificationController</td><td>BaseController</td><td>PF13, PF14, PF16 to PF18, PF20: changes one token. The rows of this token are sent back, with the form when what it proposes has changed (C34)</td><td>those of BaseController</td></tr>
-			<tr><td>SavingController</td><td>BaseController</td><td>PF8 and PF30: writes a file for the user, and says where it is (C27). The first time an imported dictionary is saved, it asks for its file</td><td>those of BaseController, and write_table(table)</td></tr>
-			<tr><td>DictionaryController</td><td>&mdash;</td><td>The dictionary the page shows: puts in the record all its rows, its state, or the rows of a token; and says which actions have their preconditions which hold (3.15)</td><td>show_dictionary(), show_state(), show_token(token), get_relevant_tasks(), get_relevant_buttons()</td></tr>
+			<tr><td>TailorphonRecordController</td><td>The dictionary: all its rows, its state, or the rows of a token. The form of an action, with what it proposes: empty when it is asked for, with what the user wrote otherwise. What a search found, and whether it can be saved (C36). The file which was written for the user, and the address it is downloaded at (C27)</td><td>show_dictionary(), show_state(), show_token(token), get_proposed(task), show_form(task, proposed), show_result(result), show_written(filename)</td></tr>
 		</tbody>
 		</table>
+
+		<p>
+		When an action is refused, or fails, <code>TailorphonController</code> puts in the record the exception,
+		which names why: the view says it. When what was raised does not name why, it is the reason
+		given with the operation which does the action.
+		</p>
+
+		<p>
+		<b><code>TailorphonController</code> is the only one which asks the view for a text.</b> When an
+		action is a long process, it asks the view what the page says while the process goes, writes
+		it in the progress, and starts the process; when the operation raises an exception, it asks the
+		view to say it in words, and writes it in the text of the progress (3.21): the page shows what
+		stands in the progress without asking the app. It asks the view for the table of the
+		result it saves as CSV, and for the names of the columns a search requires.
+		</p>
 
 		<p>
 		<code>get_language()</code> gives the language of the dictionary to open, to import or to create
@@ -3781,27 +4013,25 @@
 		(C10), and nothing when the language is one of SPPAS. <code>get_source()</code> gives what is
 		imported, or what a dictionary is created from.
 		<code>handle()</code> is what the response calls, once per request: it rebuilds the record,
-		makes the model, and has <code>prepare()</code> of the controller of the action called when the page
-		follows no process. <code>populate_view()</code>
-		has the view build its tree. <code>is_loading()</code>
+		and makes the model. <code>populate_view()</code>
+		has the view build its tree; the action Import of the menu is done first, for its form to be ready. <code>is_loading()</code>
 		says whether a long process goes, which it reads in the file of the
 		process the record names (RO5).
 		<code>get_relevant_actions()</code> gives the actions whose preconditions hold, which
-		<code>DictionaryController</code> says (3.15).
-		For PF35, <code>handle()</code> puts in the record the folder <code>find_folder()</code>
+		<code>TailorphonModel</code> says (3.15).
+		For PF35, <code>handle()</code> puts in the record the folder <code>find()</code>
 		gives, whether a dictionary is open in it, the name of the last long process, when it still goes,
 		and PF6 as the task which gave what the table shows, when the dictionary has syllables: the
 		page is then built as any other one, and transmits all of it from then on.
 		Before the view builds its tree, <code>populate_view()</code> puts in the record the
 		actions that are relevant, whether a dictionary is open, what SPPAS and the machine
-		provide, and whether the user asked to import, to open or to create a dictionary, and the domain
-		of the action the user asked for, whose actions stay shown in the action bar (3.11).
+		provide, and whether the user asked to import, to open or to create a dictionary (3.11).
 		</p>
 
 		<p>
 		<code>get_changed()</code> does the task of an action which leaves the page the same:
-		<code>do()</code> when the page follows no process, <code>end()</code> when the process it
-		follows has ended, and <code>show_progress()</code> while it goes. It gives what this action
+		it does the action when the page follows no process, puts in the record what the process gave when the
+		one it follows has ended, and its progress while it goes. It gives what this action
 		changed, which it writes from the record, and which the response
 		sends back alone (3.15): the dialog of the progress, when the action is a long
 		process, which <code>get_progress()</code> of the view gives; the dialog of the result, of
@@ -3825,15 +4055,22 @@
 		and <code>get_result_given()</code>, what the dialog of a result says its search was given:
 		<code>SearchModel</code> is given them. <code>get_form()</code> gives the action whose form is asked
 		for, and <code>is_one_more()</code> says whether the user asks for one more field in it.
-		<code>has_form()</code> says whether an action is given something, and
-		<code>get_button_task()</code>, what its button sends: the task which asks for this form, or the
+		<code>has_form()</code> of <code>Action</code> says whether an action is given something, and
+		its <code>get_button_task()</code>, what its button sends: the task which asks for this form, or the
 		action itself when it has none.
+		What the record holds is read and changed with its properties: <code>open</code>,
+		<code>deposit_folder</code>, <code>process</code> and <code>shown_task</code> can be changed, and
+		<code>task</code>, <code>source</code>, <code>language</code>, <code>code</code> and
+		<code>extras</code> can only be read. What it is given is verified, whether a controller or a page
+		gives it: <code>open</code> is a boolean, <code>deposit_folder</code> and <code>process</code> are
+		strings, <code>shown_task</code> is the task of an action, or an empty string, and
+		<code>set_extra()</code> is given a name of <code>Extras</code>. An exception is raised for anything
+		else; a page which transmits another shown task is read as if it transmitted none.
 		<code>set_extra()</code> puts in the record one thing to be shown, by its name, and
 		<code>get_extras()</code> gives them all. <code>is_open()</code> says whether a dictionary is open, or is
 		loading. <code>serialize_page()</code> gives what the page transmits, whatever its dialogs. When the page
 		asks a question, <code>serialize_question()</code> gives the task which asks it, with what this
-		task carried, for it to be sent again with the answer (RO1), and <code>serialize()</code> gives
-		them too. Online, <code>serialize_written_file()</code> gives what the page sends to be asked
+		task carried, for it to be sent again with the answer (RO1). Online, <code>serialize_written_file()</code> gives what the page sends to be asked
 		for again, once a file was written, with the link which downloads it (C27), and
 		<code>get_written_file()</code> gives the name of this file.
 		</p>
@@ -3841,7 +4078,7 @@
 		<h4>The path of each action, from the controller to the page</h4>
 
 		<p>
-		For each procedure: what its task reads in the record, the operations of the façade it calls, in
+		For each procedure: what its task reads in the record, the operations of the model it calls, in
 		order, and the class of the view which shows what they give. « Before » is
 		what is needed to show the form of the action, which is sent back alone: CriteriaView, or
 		FormView (3.17). « Alone » is what is sent back without the page (3.15). The operation of a
@@ -3858,19 +4095,19 @@
 
 		<table>
 		<thead>
-			<tr><th scope="col">Procedure</th><th scope="col">What the record gives</th><th scope="col">What the façade is asked</th><th scope="col">What shows it</th></tr>
+			<tr><th scope="col">Procedure</th><th scope="col">What the record gives</th><th scope="col">What the model is asked</th><th scope="col">What shows it</th></tr>
 		</thead>
 		<tbody>
 			<tr><td>Every page</td><td>get_task(), is_open(), get_process(), get_shown_task(), get_source(), get_language(), get_code()</td><td>get_resources(), get_langlist(), has_dictionary(), read_dictionary(), read_state(); and, for the actions that are relevant, is_syllabified(), can_syllabify(), has_lexicon(), read_rules(), read_history(), files_for_app(), get_phonemes()</td><td>The actions that are relevant: MenuView, ActionBarView. The languages: the panels of the menu. The dictionary: DictionaryView. The name of the file, and whether what the user sees is saved: DictionaryView</td></tr>
 			<tr><td>The action Import of the menu</td><td>&mdash;</td><td>make_folder(); has_file_chooser(); when there is no window, ask_for_one_file()</td><td>LoadingView; and, when there is no window, the section of the files</td></tr>
-			<tr><td>PF1</td><td>get_source(): for [102] to [104], what is imported; get_language(), or get_code() for a new one; get_answer()</td><td>read_state() (C35); for [101], get_langresource(language); for [102] to [104], get_langlist() (C10); for [103], get_phonemes() (C11); make_folder(); for [102] and [103], has_file_chooser(), ask_for_one_file() when there is a window; for [102] to [104], get_given_files(); tailor(source, language, code, phonemes, imported, progress), in a process</td><td>DialogView, when there is a question; alone, <code>swappProgressDialog</code>; then the page, with the dictionary in DictionaryView</td></tr>
-			<tr><td>PF2</td><td>get_source(): what it is created from; get_language(), get_code(); get_answer(); and, for [210], get_result_task(), get_result_given()</td><td>get_source_file(source, language); read_state() (C35); get_langlist() (C10); for [210], read_result(); make_folder(); create(source, language, code, progress), in a process</td><td>As PF1</td></tr>
+			<tr><td>PF1</td><td>get_source(): for [102] to [104], what is imported; get_language(), or get_code() for a new one; get_answer()</td><td>can_be_replaced() (C35); for [101], test_source(source, language), get_langresource(language); for [102] to [104], test_language(language, code) (C10); for [103], get_required_phonemes(source) (C11); make_folder(); for [102] and [103], has_file_chooser(), ask_for_one_file() when there is a window; for [102] to [104], get_given_files(); tailor(source, language, code, phonemes, imported, progress), in a process</td><td>DialogView, when there is a question; alone, <code>swappProgressDialog</code>; then the page, with the dictionary in DictionaryView</td></tr>
+			<tr><td>PF2</td><td>get_source(): what it is created from; get_language(), get_code(); get_answer(); and, for [210], get_result_task(), get_result_given()</td><td>test_source(source, language); can_be_replaced() (C35); test_language(language, code) (C10); get_source_file(source, language); for [210], read_result(); make_folder(); create(filename, code, progress), in a process</td><td>As PF1</td></tr>
 			<tr><td>PF3</td><td>get_given(): the token</td><td>find(task, given): look_up(token)</td><td>FormView; then, alone, DialogView, which says so when the token is not there</td></tr>
-			<tr><td>PF4</td><td>get_given(): the criteria, and the pronunciations to keep</td><td>Before: is_syllabified(), files_for_app(), get_phonemes(), which say what a criterion can bear on. Then: is_syllabified() (C13), test_search(task, given), extract(criteria, all_pronunciations)</td><td>CriteriaView; then, alone, DialogView, which says so when nothing was found</td></tr>
-			<tr><td>PF5</td><td>get_result_task(), which is PF4 (C16); get_result_given(), get_path(), get_name()</td><td>read_result(); export_tokens(tokens, path, name), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
+			<tr><td>PF4</td><td>get_given(): the criteria, and the pronunciations to keep</td><td>Before: is_syllabified(), files_for_app(), get_phonemes(), which say what a criterion can bear on. Then: is_syllabified() (C13), test(task, given), extract(criteria, all_pronunciations)</td><td>CriteriaView; then, alone, DialogView, which says so when nothing was found</td></tr>
+			<tr><td>PF5</td><td>get_result_task(), which is PF4 (C16); get_result_given(), get_path(), get_name()</td><td>test_file(path, name); read_result(task, given); export_tokens(tokens, path, name); give_back(filename), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
 			<tr><td>PF6</td><td>get_language()</td><td>Before: get_syll_langlist(), read_state(). Then: get_syll_langlist() (C12); syllabify(language, progress), in a process; get_syllabified(tokens)</td><td>FormView; then, alone, <code>swappProgressDialog</code>, and the dictionary with its syllables, in DictionaryView</td></tr>
 			<tr><td>PF7</td><td>get_given(): n and the unit</td><td>Before: is_syllabified(). Then: is_syllabified() (C13), get_distribution(n, unit)</td><td>FormView; then, alone, DialogView</td></tr>
-			<tr><td>PF8</td><td>get_result_task(), get_result_given(), get_path(), get_name()</td><td>read_result(); export_result(task, given, table, path, name), get_address(filename). For minimal pairs that were only counted: read_result(), accepts_size(size) (C36); export_minimal_pairs(task, given, columns, path, name, progress), in a process; read_result(); give_back(filename), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
+			<tr><td>PF8</td><td>get_result_task(), get_result_given(), get_path(), get_name()</td><td>test_file(path, name); read_result(task, given); export_result(table, path, name); give_back(filename), get_address(filename). For minimal pairs that were only counted: accepts_size(size) (C36); export_minimal_pairs(task, given, columns, path, name, progress), in a process; read_result(); give_back(filename), get_address(filename)</td><td>Alone: the dialog of the information</td></tr>
 			<tr><td>PF9</td><td>&mdash;</td><td>get_homophones()</td><td>Alone: DialogView</td></tr>
 			<tr><td>PF10</td><td>&mdash;</td><td>get_nb_minimal_pairs(); then get_minimal_pairs(), or iter_minimal_pairs() when there are more of them than the limit, for the size of their file; accepts_size(size) (C36)</td><td>Alone: DialogView, with the minimal pairs, or how many were found, and whether they can be saved (C36)</td></tr>
 			<tr><td>PF11, PF12</td><td>get_given(): the token</td><td>get_orthographic_neighbors(token); or read_dictionary() (C17), get_pronunciation_neighbors(token)</td><td>FormView; then, alone, DialogView</td></tr>
@@ -3884,18 +4121,18 @@
 			<tr><td>PF21</td><td>get_given(): the thresholds</td><td>Before: get_default_thresholds(). Then: get_suspicious_pronunciations(thresholds)</td><td>FormView; then, alone, DialogView, with why each one is suspicious</td></tr>
 			<tr><td>PF22</td><td>&mdash;</td><td>get_words_without_pronunciation()</td><td>Alone: DialogView</td></tr>
 			<tr><td>PF23</td><td>get_token()</td><td>suggest(token), get_dictionary_phonemes()</td><td>FormView, with the token, the suggested pronunciations and PronunciationNode</td></tr>
-			<tr><td>PF24</td><td>get_token(), get_pronunciations()</td><td>add_token_with_kept_pronunciations(token, pronunciations); read_dictionary(), for the rows</td><td>Alone: the rows of the token</td></tr>
+			<tr><td>PF24</td><td>get_token(), get_pronunciations()</td><td>add_token(token, pronunciations), of SuggestionModel; read_dictionary(), for the rows</td><td>Alone: the rows of the token</td></tr>
 			<tr><td>PF25</td><td>get_rule()</td><td>write_rule(rule)</td><td>FormView; then, alone, the actions that are relevant: PF26 is now one of them</td></tr>
 			<tr><td>PF26</td><td>&mdash;</td><td>apply_rules(); read_dictionary(), for the rows</td><td>Alone: the rows of these tokens</td></tr>
 			<tr><td>PF27</td><td>&mdash;</td><td>files_for_app(), get_missing_tokens(corpus)</td><td>Alone: DialogView</td></tr>
 			<tr><td>PF28</td><td>get_spellings()</td><td>Before: files_for_app(), get_faked_spellings(corpus). Then: files_for_app(), add_faked_spellings(corpus, chosen); read_dictionary(), for the rows</td><td>FormView, with the faked spellings and their number of occurrences; then, alone, the rows of these tokens</td></tr>
 			<tr><td>PF29</td><td>&mdash;</td><td>files_for_app(), get_chosen_variants(corpus)</td><td>Alone: DialogView</td></tr>
-			<tr><td>PF30</td><td>get_answer(); the first time an imported dictionary is saved, get_path(), get_name()</td><td>read_state(), and get_langlist() with get_langresource(language), which say whether the file is the one of a dictionary of SPPAS (C35); save(), or, the first time an imported dictionary is saved, save_as(path, name); get_address(filename)</td><td>Alone: FormView, the first time an imported dictionary is saved; DialogView; or the dialog of the information, and that what the user sees is saved</td></tr>
+			<tr><td>PF30</td><td>get_answer(); the first time an imported dictionary is saved, get_path(), get_name()</td><td>read_state(); is_reference(filename), which says whether the file is the one of a dictionary of SPPAS (C35); save(), or, the first time an imported dictionary is saved, save_as(path, name); give_back(filename), get_address(filename)</td><td>Alone: FormView, the first time an imported dictionary is saved; DialogView; or the dialog of the information, and that what the user sees is saved</td></tr>
 			<tr><td>PF31</td><td>get_exported(), get_path(), get_name(), get_encoding()</td><td>Before: get_phonemes() (C11). Then: export(path, name, encoding); give_back(filename), get_address(filename)</td><td>FormView; then, alone, the dialog of the information</td></tr>
-			<tr><td>PF32</td><td>get_exported(), get_answer()</td><td>has_lexicon() (C35); create_lexicon(), get_address(filename)</td><td>FormView; then, alone, DialogView, or the dialog of the information</td></tr>
+			<tr><td>PF32</td><td>get_exported(), get_answer()</td><td>has_lexicon() (C35); create_lexicon(); give_back(filename), get_address(filename)</td><td>FormView; then, alone, DialogView, or the dialog of the information</td></tr>
 			<tr><td>PF33</td><td>get_features()</td><td>Before: get_phonemes(). Then: rewrite(features)</td><td>FormView; then, alone, TableNode, with ColumnChooserNode</td></tr>
 			<tr><td>PF34</td><td>get_shown_task(), which is PF33 (C16); get_features(), get_path(), get_name()</td><td>export_table(); give_back(filename), get_address(filename)</td><td>FormView; then, alone, the dialog of the information</td></tr>
-			<tr><td>PF35</td><td>get_deposit_folder(), which is empty; get_task(), which gives nothing</td><td>find_folder(), read_process(); then what every page asks</td><td>As every page; and, when the process goes, <code>swappProgressDialog</code> over it</td></tr>
+			<tr><td>PF35</td><td>get_deposit_folder(), which is empty; get_task(), which gives nothing</td><td>find(), read_process(); then what every page asks</td><td>As every page; and, when the process goes, <code>swappProgressDialog</code> over it</td></tr>
 		</tbody>
 		</table>
 
@@ -3909,14 +4146,10 @@
 			<tr><td>holds</td><td>TailorphonResponseRecipe 1 — 1 TailorphonView, 1 TailorphonController</td><td>A composition: it builds them, and they go when it goes</td></tr>
 			<tr><td>holds</td><td>TailorphonController 1 — 1 TailorphonRecord</td><td>A composition: the record is rebuilt at each request, and held by nobody between two</td></tr>
 			<tr><td>holds</td><td>TailorphonController 1 — 1 TailorphonModel</td><td>A composition, and the only tie of the controller to the model: the controller makes it at each request, with the manager of the provision of files and the name of the folder of the session, and it is held by nobody between two (RO1)</td></tr>
-			<tr><td>uses</td><td>TailorphonController → LoadingController, FormController, ConsultationController, ModificationController, SavingController</td><td>A dependency: the action a request asks for is done by the controller of its kind</td></tr>
-			<tr><td>uses</td><td>TailorphonController → DictionaryController</td><td>A dependency: what every page shows</td></tr>
-			<tr><td>derives from</td><td>LoadingController, FormController, ConsultationController, ModificationController, SavingController → BaseController</td><td>An inheritance: an action is done, refused or fails the same way, whatever its kind</td></tr>
-			<tr><td>uses</td><td>each controller → TailorphonRecord, TailorphonModel</td><td>A dependency: a controller reads in the record what the action carries, calls the façade, and puts in the record what is to be shown</td></tr>
+			<tr><td>holds</td><td>TailorphonController 1 — 1 TailorphonRecordController</td><td>A composition: the controller makes it at each request, with the record and the model</td></tr>
+			<tr><td>uses</td><td>TailorphonRecordController → TailorphonRecord, TailorphonModel</td><td>A dependency: it asks the model for the data, and puts in the record what is to be shown</td></tr>
+			<tr><td>uses</td><td>TailorphonRecord, the two controllers, and the views → Extras</td><td>A dependency: each name of a thing to be shown is written in this class only</td></tr>
 			<tr><td>uses</td><td>TailorphonController → <code>swappProcess</code></td><td>A dependency: it starts the long process an action requires, and reads where it stands</td></tr>
-			<tr><td>uses</td><td>ConsultationController, ModificationController, SavingController → DictionaryController</td><td>A dependency: the rows and the state of the dictionary, once it has changed, was syllabified or was saved</td></tr>
-			<tr><td>uses</td><td>ModificationController → FormController</td><td>A dependency: what the form proposes, before the change and after it</td></tr>
-			<tr><td>uses</td><td>SavingController → ConsultationController</td><td>A dependency: online, the result a file was written with is shown again with its link</td></tr>
 			<tr><td>uses</td><td>TailorphonController → the view</td><td>A dependency, and the only tie of the controllers to the view: it has the view build its tree, and asks it for the texts of a long process and of a CSV file</td></tr>
 			<tr><td>uses</td><td>TailorphonResponseRecipe → the provision of files</td><td>A dependency: it builds the manager of that service, gives it to the controller, which gives it to the model, and places its container in the page (RO2)</td></tr>
 		</tbody>
@@ -3927,31 +4160,21 @@
 <pre>
 [TailorphonResponseRecipe|create();_process_events();_bake()]++1-1&gt;[TailorphonController]
 [TailorphonResponseRecipe]++1-1&gt;[TailorphonView]
-[TailorphonController|handle();populate_view();get_changed();is_loading();get_relevant_actions()]++1-1&gt;[TailorphonRecord|task;open;deposit_folder;process;shown_task;extras|parse();serialize();serialize_page();serialize_question();serialize_result();serialize_written_file();get_task();get_sent_task();is_open();set_open();get_deposit_folder();set_deposit_folder();get_process();set_process();get_shown_task();set_shown_task();set_extra();get_extras();get_form();is_one_more();get_answer();get_language();get_code();get_source();get_given();get_criteria();get_kept();get_token();get_pronunciation();get_new_pronunciation();get_pronunciations();get_n();get_unit();get_result_task();get_result_given();get_rank();get_thresholds();get_rule();get_spellings();get_features();get_exported();get_path();get_name();get_encoding();get_written_file()]
+[TailorphonController|handle();populate_view();get_changed();is_loading();get_relevant_actions()]++1-1&gt;[TailorphonRecord|task;source;language;code;open;deposit_folder;process;shown_task;extras|parse();serialize_page();serialize_question();serialize_result();serialize_written_file();get_task();get_sent_task();is_open();set_open();get_deposit_folder();set_deposit_folder();get_process();set_process();get_shown_task();set_shown_task();set_extra();get_extras();get_form();is_one_more();get_answer();get_language();get_code();get_source();get_given();get_criteria();get_kept();get_token();get_pronunciation();get_new_pronunciation();get_pronunciations();get_result_task();get_result_given();get_rank();get_rule();get_spellings();get_features();get_exported();get_path();get_name();get_encoding();get_written_file()]
 
 [TailorphonController]++1-1&gt;[TailorphonModel]
 [TailorphonController]-.-&gt;[TailorphonView]
 [TailorphonController]-.-&gt;[swappProcess]
-[TailorphonController]-.-&gt;[DictionaryController|show_dictionary();show_state();show_token();get_relevant_tasks();get_relevant_buttons()]
-[TailorphonController]-.-&gt;[LoadingController]
-[TailorphonController]-.-&gt;[FormController|get_proposed()]
-[TailorphonController]-.-&gt;[ConsultationController|show_last_result()]
-[TailorphonController]-.-&gt;[ModificationController]
-[TailorphonController]-.-&gt;[SavingController|write_table()]
-[BaseController|prepare();do();end();download();show_progress();get_menu_task()]^-[LoadingController]
-[BaseController]^-[FormController]
-[BaseController]^-[ConsultationController]
-[BaseController]^-[ModificationController]
-[BaseController]^-[SavingController]
-[BaseController]-.-&gt;[TailorphonRecord]
-[BaseController]-.-&gt;[TailorphonModel]
-[DictionaryController]-.-&gt;[TailorphonRecord]
-[DictionaryController]-.-&gt;[TailorphonModel]
-[ConsultationController]-.-&gt;[DictionaryController]
-[ModificationController]-.-&gt;[DictionaryController]
-[SavingController]-.-&gt;[DictionaryController]
-[ModificationController]-.-&gt;[FormController]
-[SavingController]-.-&gt;[ConsultationController]
+[TailorphonController]++1-1&gt;[TailorphonRecordController|show_dictionary();show_state();show_token();get_proposed();show_form();show_result();show_written()]
+[TailorphonRecordController]-.-&gt;[TailorphonRecord]
+[TailorphonRecordController]-.-&gt;[TailorphonModel]
+[swappBaseNames]^-[Extras]
+[TailorphonRecord]-.-&gt;[Extras]
+[TailorphonRecord]-.-&gt;[Actions]
+[TailorphonController]-.-&gt;[Actions]
+[TailorphonRecordController]-.-&gt;[Actions]
+[TailorphonController]-.-&gt;[Extras]
+[TailorphonRecordController]-.-&gt;[Extras]
 [TailorphonResponseRecipe]-.-&gt;[swappFilesManager]
 </pre>
 

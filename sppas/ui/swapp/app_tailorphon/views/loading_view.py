@@ -46,6 +46,8 @@ from whakerpy.htmlmaker import TagNode
 from sppas.ui.swapp.nodes import swappToggleSection
 from sppas.ui.swapp.services.files.files_view import MSG_BROWSE
 
+from ..models.actions import tailorphon_actions
+from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_CHOOSE_LANGUAGE
 from ..tailorphon_msg import MSG_CREATE_CHOICE
 from ..tailorphon_msg import MSG_CREATE_CODE
@@ -104,12 +106,15 @@ class swappLoadingView(swappBasePartView):
 
         """
         _source, _language, _code = self.__get_given(MSG_IMPORTED_SOURCES)
-        _panel = self.__create_panel("import", "tailorphon_import_panel", MSG_IMPORT_DICTIONARY)
+        _panel = self.__create_panel(tailorphon_actions.import_dictionary.get_name(), "tailorphon_import_panel",
+                                     MSG_IMPORT_DICTIONARY)
         self.__append_imported_sources(_panel, _source)
         self.__append_language_choice(_panel, _code is not None)
+
         _select = swappTailorphonTags.append_select(_panel, "tailorphon_import_language", MSG_LANGUAGE)
         swappTailorphonTags.append_option(_select, "", MSG_CHOOSE_LANGUAGE)
         self.__append_languages(_select, _language)
+
         # Only one of the two fields is used: a language of SPPAS, or the code of a new one.
         if _code is None:
             _input = swappTailorphonTags.append_input(_panel, "tailorphon_import_code", MSG_LANGUAGE_CODE)
@@ -117,7 +122,9 @@ class swappLoadingView(swappBasePartView):
         else:
             _select.add_attribute("disabled", None)
             swappTailorphonTags.append_input(_panel, "tailorphon_import_code", MSG_LANGUAGE_CODE, _code)
+
         self.__append_import_button(_panel, len(_language) > 0 or _code not in (None, ""))
+
         return _panel
 
     # -----------------------------------------------------------------------
@@ -131,11 +138,16 @@ class swappLoadingView(swappBasePartView):
         :return: (TagNode)
 
         """
-        _panel = self.__create_panel("open", "tailorphon_open_panel", MSG_OPEN_DICTIONARY)
+        _panel = self.__create_panel(tailorphon_actions.open.get_name(), "tailorphon_open_panel", MSG_OPEN_DICTIONARY)
         _select = swappTailorphonTags.append_select(_panel, "tailorphon_open_language", MSG_LANGUAGE)
         self.__append_languages(_select, "")
-        _panel.append_child(swappTailorphonTags.create_task_button(_panel.identifier, None, MSG_MENU_ACTIONS["open"],
-                                                                   "tailor"))
+
+        _action = tailorphon_actions.open
+        _name = _action.get_name()
+        _text = MSG_MENU_ACTIONS[_name]
+        _button = swappTailorphonTags.create_task_button(_panel.identifier, None, _text, _action.get_other_task())
+        _panel.append_child(_button)
+
         return _panel
 
     # -----------------------------------------------------------------------
@@ -156,22 +168,36 @@ class swappLoadingView(swappBasePartView):
         _source, _language, _code = self.__get_given(MSG_CREATED_SOURCES)
         if _code is None:
             _code = ""
-        _panel = self.__create_panel("create", "tailorphon_create_panel", MSG_CREATE_DICTIONARY)
+
+        _panel = self.__create_panel(tailorphon_actions.create.get_name(), "tailorphon_create_panel",
+                                     MSG_CREATE_DICTIONARY)
         self.__append_created_sources(_panel, _source)
+
         _field = TagNode(_panel.identifier, "tailorphon_create_language_field", "div",
                          attributes={"id": "tailorphon_create_language_field"})
+
         # The language is only required to copy the dictionary of this language.
         if _source != "language":
             _field.add_attribute("hidden", None)
+
         _panel.append_child(_field)
+
         _select = swappTailorphonTags.append_select(_field, "tailorphon_create_language", MSG_CREATE_LANGUAGE)
         self.__append_languages(_select, _language)
+
         _input = swappTailorphonTags.append_input(_panel, "tailorphon_create_code", MSG_CREATE_CODE, _code)
         _input.add_attribute("aria-describedby", "tailorphon_create_code_help")
-        _panel.append_child(HTMLNode(_panel.identifier, None, "p", value=MSG_CREATE_CODE_HELP,
-                                     attributes={"id": "tailorphon_create_code_help"}))
-        _panel.append_child(swappTailorphonTags.create_task_button(_panel.identifier, None, MSG_MENU_ACTIONS["create"],
-                                                                   "create_dictionary"))
+
+        _help = HTMLNode(_panel.identifier, None, "p", value=MSG_CREATE_CODE_HELP,
+                         attributes={"id": "tailorphon_create_code_help"})
+        _panel.append_child(_help)
+
+        _action = tailorphon_actions.create
+        _name = _action.get_name()
+        _text = MSG_MENU_ACTIONS[_name]
+        _button = swappTailorphonTags.create_task_button(_panel.identifier, None, _text, _action.get_other_task())
+        _panel.append_child(_button)
+
         return _panel
 
     # -----------------------------------------------------------------------
@@ -186,8 +212,9 @@ class swappLoadingView(swappBasePartView):
 
         """
         # The record has the values of a single form: the other ones have to be empty.
-        if self._record.get_source() in sources:
-            return self._record.get_source(), self._record.get_language(), self._record.get_code()
+        if self._record.source in sources:
+            return self._record.source, self._record.language, self._record.code
+
         return "", "", None
 
     # -----------------------------------------------------------------------
@@ -202,8 +229,10 @@ class swappLoadingView(swappBasePartView):
 
         """
         _panel = swappTailorphonTags.create_fieldset(self._parent, identifier, legend)
-        if task not in (self._extras["asked"], self._extras.get("form", "")):
+
+        if task not in (self._extras[tailorphon_extras.asked], self._extras.get(tailorphon_extras.form, "")):
             _panel.add_attribute("hidden", None)
+
         return _panel
 
     # -----------------------------------------------------------------------
@@ -215,7 +244,7 @@ class swappLoadingView(swappBasePartView):
         :param chosen: (str) The language the user chose, empty if none
 
         """
-        for _language in self._extras["resources"]["languages"]:
+        for _language in self._extras[tailorphon_extras.resources]["languages"]:
             swappTailorphonTags.append_option(select, _language, _language, _language == chosen)
 
     # -----------------------------------------------------------------------
@@ -229,15 +258,18 @@ class swappLoadingView(swappBasePartView):
         :param chosen: (str) What the user chose, empty if nothing
 
         """
-        _phonemes = self._extras["resources"]["phonemes"]
+        _phonemes = self._extras[tailorphon_extras.resources]["phonemes"]
         _select = swappTailorphonTags.append_select(panel, "tailorphon_import_source", MSG_IMPORT_SOURCE)
         for _source in MSG_IMPORTED_SOURCES:
             swappTailorphonTags.append_option(_select, _source, MSG_IMPORTED_SOURCES[_source], _source == chosen,
                                               _source != "ipa" or _phonemes is True)
+
         if _phonemes is False:
             _select.add_attribute("aria-describedby", "tailorphon_import_source_state")
-            panel.append_child(HTMLNode(panel.identifier, None, "p", value=MSG_ERRORS["no_phonemes"],
-                                        attributes={"id": "tailorphon_import_source_state"}))
+
+            _state = HTMLNode(panel.identifier, None, "p", value=MSG_ERRORS["no_phonemes"],
+                              attributes={"id": "tailorphon_import_source_state"})
+            panel.append_child(_state)
 
     # -----------------------------------------------------------------------
 
@@ -250,10 +282,13 @@ class swappLoadingView(swappBasePartView):
 
         """
         _chosen = "sppas"
+
         if new_language is True:
             _chosen = "new"
+
         _group = swappToggleSection(panel.identifier, None, "tailorphon_import_choice", MSG_LANGUAGE_OF_DICTIONARY)
         panel.append_child(_group)
+
         for _choice in MSG_LANGUAGE_CHOICES:
             _group.append_choice("tailorphon_import_choice_" + _choice, _choice, MSG_LANGUAGE_CHOICES[_choice],
                                  _choice == _chosen, {"form": "tailorphon_form"})
@@ -270,14 +305,20 @@ class swappLoadingView(swappBasePartView):
         _state = HTMLNode(panel.identifier, None, "p", value=MSG_ERRORS["no_language"],
                           attributes={"id": "tailorphon_import_state"})
         panel.append_child(_state)
+
         # The button opens the window to choose the file, if there is one, or it loads the file which was
         # already given.
-        _text = MSG_MENU_ACTIONS["import"]
-        if self._extras["resources"]["file_chooser"] is True:
+        _action = tailorphon_actions.import_dictionary
+        _name = _action.get_name()
+        _text = MSG_MENU_ACTIONS[_name]
+
+        if self._extras[tailorphon_extras.resources]["file_chooser"] is True:
             _text = MSG_BROWSE
+
         _button = swappTailorphonTags.create_task_button(panel.identifier, "tailorphon_import_button", _text,
-                                                         "tailor_file")
+                                                         _action.get_other_task())
         panel.append_child(_button)
+
         # The text is always in the page: the script shows it or hides it when the user chooses a
         # language.
         if has_language is True:
@@ -297,7 +338,7 @@ class swappLoadingView(swappBasePartView):
         :param chosen: (str) What the user chose, empty if nothing
 
         """
-        _resources = self._extras["resources"]
+        _resources = self._extras[tailorphon_extras.resources]
         _relevant = {
             "empty": True,
             "fillers": _resources["fillers"],

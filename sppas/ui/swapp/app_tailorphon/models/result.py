@@ -40,6 +40,9 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
+from sppas.core.coreutils import sppasValueError
+
 # ---------------------------------------------------------------------------
 
 
@@ -74,10 +77,21 @@ class swappResult:
         :param task: (str) The task of the search, empty when there is no result
         :param given: (dict) What the search was given
         :param rows: (list of tuple) What was found, as strings
+        :raises: sppasTypeError: One of them is of a wrong type
 
         """
+        if isinstance(task, str) is False:
+            raise sppasTypeError(task, "str")
+
+        if isinstance(given, dict) is False:
+            raise sppasTypeError(given, "dict")
+
+        if isinstance(rows, list) is False:
+            raise sppasTypeError(rows, "list")
+
         self.__task = task
         self.__given = dict(given)
+
         # The rows are read from a JSON file as lists: they are tuples in both cases.
         self.__rows = [tuple(_row) for _row in rows]
         self.__counted = 0
@@ -91,8 +105,21 @@ class swappResult:
 
         :param counted: (int) The number of rows
         :param size: (int) The size of the file which would have them all, in bytes, 0 when it is not known yet
+        :raises: sppasTypeError: One of them is not an integer
+        :raises: sppasValueError: There is no row, or the size is negative
 
         """
+        for _value in (counted, size):
+            # A boolean is an integer for Python.
+            if isinstance(_value, int) is False or isinstance(_value, bool) is True:
+                raise sppasTypeError(_value, "int")
+
+        if counted < 1:
+            raise sppasValueError("counted", counted)
+
+        if size < 0:
+            raise sppasValueError("size", size)
+
         self.__rows = list()
         self.__counted = counted
         self.__size = size
@@ -148,8 +175,12 @@ class swappResult:
         """Set the file the counted rows were written in.
 
         :param filename: (str) Name of the file, with its path
+        :raises: sppasTypeError: The given name is not a string
 
         """
+        if isinstance(filename, str) is False:
+            raise sppasTypeError(filename, "str")
+
         self.__filename = filename
 
     # -----------------------------------------------------------------------
@@ -171,8 +202,16 @@ class swappResult:
 
         """
         _result = swappResult(data["task"], data["given"], data["rows"])
+
         if data["counted"] > 0:
             _result.set_counted(data["counted"], data["size"])
-            _result.set_filename(data["filename"])
+
+            _result.filename = data["filename"]
 
         return _result
+
+    # -----------------------------------------------------------------------
+    # Properties
+    # -----------------------------------------------------------------------
+
+    filename = property(get_filename, set_filename)

@@ -40,6 +40,7 @@
 
 from __future__ import annotations
 
+from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import IndexRangeException
 
 # ---------------------------------------------------------------------------
@@ -80,11 +81,19 @@ class swappHistory:
 
         :param token: (str) The removed token
         :param pronunciations: (list of str) Its pronunciations, as they were before the removal
+        :raises: sppasTypeError: The token is not a string, or the pronunciations are not a list
 
         """
+        if isinstance(token, str) is False:
+            raise sppasTypeError(token, "str")
+
+        if isinstance(pronunciations, list) is False:
+            raise sppasTypeError(pronunciations, "list")
+
         # The list is copied: the pronunciations have to stay as they were, whatever is done afterward
         # with the given list.
         self.__removed.append((token, list(pronunciations)))
+
         # The history is written at each removal: its length is limited.
         if len(self.__removed) > 500:
             self.__removed.pop(0)
@@ -127,6 +136,7 @@ class swappHistory:
         """Return the history a file holds.
 
         :param data: (list) As serialize() returns it
+        :raises: ValueError: An entry is not a token and its pronunciations
         :return: (swappHistory)
 
         """

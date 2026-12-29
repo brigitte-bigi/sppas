@@ -1,5 +1,5 @@
 """
-:filename: sppas.ui.swapp.app_annotate.model.annotate_run.py
+:filename: sppas.ui.swapp.app_annotate.models.annotate_run.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
 :summary: The run of the selected annotations, in a thread.
