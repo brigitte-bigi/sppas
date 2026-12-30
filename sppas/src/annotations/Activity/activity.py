@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,7 +46,6 @@ from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasLabel, sppasTag
 from sppas.src.anndata.aio.aioutils import fill_gaps
 from sppas.src.anndata.aio.aioutils import unfill_gaps
-from sppas.src.anndata.aio.aioutils import serialize_labels
 
 # ---------------------------------------------------------------------------
 
@@ -98,17 +97,32 @@ class Activity(object):
     # -----------------------------------------------------------------------
 
     def fix_activity(self, annotation):
-        """Return the activity name of an annotation."""
-        if annotation.is_labelled() is False:
-            text_content = symbols.unk
-        else:
-            text_content = serialize_labels(annotation.get_labels())
-        return self._activities.get(text_content, "speech")
+        """Return the activity name of an annotation.
+
+        The activity is the one of the best tag of the labels, whatever its
+        score. An empty tag is ignored: an annotation with only empty tags
+        has no activity, like an annotation without label.
+
+        :param annotation: (sppasAnnotation)
+        :return: (str) Name of the activity or an empty string
+
+        """
+        contents = list()
+        for tag in annotation.get_labels_best_tag():
+            if tag.is_empty() is False:
+                contents.append(tag.get_content())
+
+        if len(contents) == 0:
+            return ""
+
+        return self._activities.get("\n".join(contents), "speech")
 
     # -----------------------------------------------------------------------
 
     def get_tier(self, tokens_tier, tmin, tmax):
         """Create and return the activity tier.
+
+        There is no activity where there is no token.
 
         :param tokens_tier: (sppasTier) a tier with time-aligned tokens
         :returns: sppasTier
@@ -125,9 +139,11 @@ class Activity(object):
             return new_tier
 
         if len(tokens) == 1:
-            new_tier.create_annotation(
-                tokens[0].get_location().copy(),
-                sppasLabel(sppasTag(self.fix_activity(tokens[0]))))
+            activity = self.fix_activity(tokens[0])
+            if len(activity) > 0:
+                new_tier.create_annotation(
+                    tokens[0].get_location().copy(),
+                    sppasLabel(sppasTag(activity)))
             return new_tier
 
         for ann in tokens:
