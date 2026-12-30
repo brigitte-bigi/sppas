@@ -71,17 +71,14 @@ class swappAppExchange:
     def for_app(self) -> sppasWorkspace:
         """Return a workspace with the files to be treated in it.
 
-        The files are the checked ones, and no other. They are added to a new
-        workspace, so no object of the given one is shared.
+        The files are the checked ones, and no other. The references are the
+        ones of the workspace. All of them are copies, so no object of the
+        given workspace is shared.
 
         :return: (sppasWorkspace) Can hold no file at all
 
         """
-        _filenames = list()
-        for _one in self.__files.checked_files():
-            _filenames.append(_one.get_id())
-
-        return swappWorkspaceFiles.make_workspace(_filenames)
+        return self.__files.checked_workspace()
 
     # -----------------------------------------------------------------------
 

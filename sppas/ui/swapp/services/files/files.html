@@ -620,7 +620,7 @@
 			<li><b>F3. domain &rarr; A1</b> — what is accepted, before anything is sent, and that nothing is kept (B6, B7, B8, B11).</li>
 			<li><b>F4. domain &rarr; A3</b> — the files to be known, their checking, and the states this domain sets on them (B2).</li>
 			<li><b>F5. A3 &rarr; domain</b> — the workspace and the states of its files (B1).</li>
-			<li><b>F6. domain &rarr; A2</b> — a workspace holding the files to be treated, and them only (B1).</li>
+			<li><b>F6. domain &rarr; A2</b> — a workspace holding the files to be treated, and no other file, with the references of the workspace (B1).</li>
 			<li><b>F7. A2 &rarr; domain</b> — what it has produced, in the workspace it was given, as often as it has something to give back (B12).</li>
 			<li><b>F8. A2 &rarr; domain</b> — the treatment is over.</li>
 			<li><b>F9. domain &rarr; A3</b> — the files produced, added and checked (B9).</li>
@@ -1703,7 +1703,7 @@
 			<li><b>RO7</b> — An interface of the domain requires no place of its own, and does not require the person to leave what she is doing. Where it is shown belongs to whoever assembles the software, and changes nothing of whose it is.</li>
 			<li><b>RO8</b> — Remotely, the contents travel at the moment the person sends, and not before: nothing of what she composed is kept on the server until then. What travels while she feeds is a name and a size, which is what it takes to accept or refuse a file. In how many goes the contents travel, and under what wrapping, is not of this level.</li>
 			<li><b>RO10</b> — A file which is locked and which no app holds is released when an app asks for the files to treat. An app which dies says nothing, and a lock which waited for it to speak would never be lifted.</li>
-			<li><b>RO9</b> — No app which treats files receives the workspace of the person: what it receives is made for it, and holds the files it is to treat and nothing else. What manages the workspaces is not one of them — it belongs to that domain, and holds what is its own.</li>
+			<li><b>RO9</b> — No app which treats files receives the workspace of the person: what it receives is made for it, and holds the files it is to treat and no other file, with the references of the workspace. What manages the workspaces is not one of them — it belongs to that domain, and holds what is its own.</li>
 		</ul>
 
 	</section>
@@ -2528,7 +2528,7 @@
 				<tr><td><code>FileProvision</code></td><td>the fa&ccedil;ade</td><td>&mdash;</td><td>what_is_accepted(), accepts_deposit_folder(), time_left(), container(), give_up(), feed(), take_back(), send(), ask_for_files(), ask_for_one_file(), why_no_file(), make_known(), works_on(), files_for_app(), lock(), release(), produced(), finished()</td></tr>
 				<tr><td><code>DepositAcceptance</code></td><td>module <i>acceptance</i></td><td>&mdash;</td><td>what_is_accepted(), accepts(), accepts_volume(), accepts_one_more_deposit(), accepts_content()</td></tr>
 				<tr><td><code>FilesDeposit</code></td><td>module <i>deposit</i></td><td>&mdash;</td><td>what_is_accepted(), ask_for_deposit_folder(), time_left(), is_in_duration(), container(), when_there_will_be_room(), put(), why_not(), address_of(), path_of(), serve()</td></tr>
-				<tr><td><code>WorkspaceAccess</code></td><td>module <i>workspace</i></td><td>&mdash;</td><td>make_workspace(), make_known(), check(), checked_files(), locked_files(), exists(), is_known(), known_files(), workspace(), works_on(), give_back(), lock(), release(), remove(), write_produced(), validate_filenames()</td></tr>
+				<tr><td><code>WorkspaceAccess</code></td><td>module <i>workspace</i></td><td>&mdash;</td><td>make_workspace(), make_known(), check(), checked_files(), checked_workspace(), locked_files(), exists(), is_known(), known_files(), workspace(), works_on(), give_back(), lock(), release(), remove(), write_produced(), validate_filenames()</td></tr>
 				<tr><td><code>FilesForApp</code></td><td>module <i>handing</i></td><td>&mdash;</td><td>for_app(), back_from_app()</td></tr>
 				<tr><td><code>ResultDelivery</code></td><td>module <i>delivery</i></td><td>&mdash;</td><td>address_of(), serve()</td></tr>
 				<tr><td><code>Deposit</code></td><td>DEPOSIT</td><td>deposit_folder, files, /volume</td><td>feed(), take_back(), volume()</td></tr>
@@ -2591,8 +2591,9 @@
 		<p>
 			<code>FilesForApp</code> does not speak to the domain of the workspaces, and
 			that is deliberate: the promise that one class alone speaks to it would be
-			false the moment two did. It asks <code>WorkspaceAccess</code> for the files
-			which are checked and for a workspace holding them, and it holds the rule that
+			false the moment two did. It asks <code>WorkspaceAccess</code> for a
+			copy of the workspace, <code>checked_workspace()</code>, which holds the checked files and no other,
+			and the references with their associations to the roots; and it holds the rule that
 			the one of the person never leaves.
 		</p>
 
@@ -2612,7 +2613,7 @@
 				<tr><td>holds</td><td><code>FileProvision</code> 1 &mdash; 0..1 <code>DepositAcceptance</code>, <code>FilesDeposit</code>, <code>ResultDelivery</code></td><td>A composition, made only where the files have to be brought. C15</td></tr>
 				<tr><td>holds</td><td><code>Deposit</code> 1 &mdash; 1..n <code>DepositedFile</code></td><td>A composition: a file of a deposit exists only inside it</td></tr>
 				<tr><td>uses</td><td><code>FilesDeposit</code> &rarr; <code>Deposit</code></td><td>A dependency: it writes them and forgets them, and keeps none</td></tr>
-				<tr><td>uses</td><td><code>FilesForApp</code> &rarr; <code>WorkspaceAccess</code></td><td>A dependency: it asks for what is checked, and for the workspace it will hand over</td></tr>
+				<tr><td>uses</td><td><code>FilesForApp</code> &rarr; <code>WorkspaceAccess</code></td><td>A dependency: it asks for the workspace it will hand over</td></tr>
 				<tr><td>uses</td><td><code>WorkspaceAccess</code> &rarr; <code>sppasWorkspace</code></td><td>A dependency, and the only tie of this domain to the neighbouring one</td></tr>
 				<tr><td>uses</td><td><code>ResultDelivery</code> &rarr; <code>FilesDeposit</code></td><td>A dependency: what an app produced is a sibling of what it read, so it stands in the folder of the deposit</td></tr>
 				<tr><td>none</td><td><code>DepositAcceptance</code></td><td>Tied to nothing at all: it answers on names and numbers handed to it</td></tr>
@@ -2628,7 +2629,7 @@
 
 		<pre class="dark"><code>[FileProvision|what_is_accepted();accepts_deposit_folder();time_left();container();give_up();feed();take_back();send();ask_for_files();ask_for_one_file();why_no_file();make_known();works_on();files_for_app();lock();release();produced();finished()]++1-0..1&gt;[DepositAcceptance|what_is_accepted();accepts();accepts_volume();accepts_one_more_deposit();accepts_content()]
 [FileProvision]++1-0..1&gt;[FilesDeposit|what_is_accepted();ask_for_deposit_folder();time_left();is_in_duration();container();when_there_will_be_room();put();why_not();address_of();path_of();serve()]
-[FileProvision]++1-1&gt;[WorkspaceAccess|make_workspace();make_known();check();checked_files();locked_files();exists();is_known();known_files();workspace();works_on();give_back();lock();release();remove();write_produced()]
+[FileProvision]++1-1&gt;[WorkspaceAccess|make_workspace();make_known();check();checked_files();checked_workspace();locked_files();exists();is_known();known_files();workspace();works_on();give_back();lock();release();remove();write_produced()]
 [FileProvision]++1-1&gt;[FilesForApp|for_app();back_from_app()]
 [FileProvision]++1-0..1&gt;[ResultDelivery|address_of();serve()]
 
@@ -3155,6 +3156,7 @@
 				<tr><td>TE12</td><td>A state handed to a view gives a tree which holds what that state said and nothing more: no refusal it invented, no total it counted</td><td>D1</td></tr>
 				<tr><td>TE13</td><td>A state which says nothing gives a tree which says nothing</td><td>D1</td></tr>
 				<tr><td>TE14</td><td>What is handed to an app holds the checked files and them only</td><td>B1, RO9</td></tr>
+				<tr><td>TE73</td><td>What is handed to an app holds the references of the workspace, with their attributes and their states, associated to the same roots; they are copies, and the ones of the person have not moved</td><td>B1, RO9</td></tr>
 				<tr><td>TE15</td><td>Everything in what was handed is changed, emptied and added to &mdash; and the workspace of the person has not moved</td><td>RO9</td></tr>
 				<tr><td>TE23</td><td>The same state gives the same tree, twice: no clock is read, and no order shifts</td><td>D1</td></tr>
 				<tr><td>TE24</td><td>A refusal is marked on the file it refuses and on no other, with the reason it came with; a refused file stays in the list</td><td>C12</td></tr>

@@ -39,6 +39,8 @@
 """
 
 from __future__ import annotations
+import copy
+
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
@@ -324,6 +326,28 @@ class swappWorkspaceFiles:
 
         """
         return self.__wkp.get_filename_from_state(States().CHECKED)
+
+    # -----------------------------------------------------------------------
+
+    def checked_workspace(self) -> sppasWorkspace:
+        """Return a copy of the workspace, with the files to be treated only.
+
+        The references are in the copy, and they are associated to the same
+        roots. No object is shared with the workspace.
+
+        :return: (sppasWorkspace) Can hold no file at all
+
+        """
+        _copied = copy.deepcopy(self.__wkp)
+
+        for _state in (States().UNUSED, States().LOCKED, States().MISSING):
+            _copied.remove_files(_state)
+        _copied.remove_empties()
+
+        # A checked file can have been deleted from the disk since it was checked.
+        _copied.update()
+
+        return _copied
 
     # -----------------------------------------------------------------------
 

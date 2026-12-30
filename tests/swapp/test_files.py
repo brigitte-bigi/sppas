@@ -59,6 +59,8 @@ from whakerpy.htmlmaker import HTMLTree
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.wkps import sppasWorkspace
 from sppas.src.wkps import States
+from sppas.src.wkps import FileRoot
+from sppas.src.wkps import sppasCatReference
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 from sppas.ui.swapp.services.deposit.deposit_folder import swappSpaceFolder
@@ -712,6 +714,41 @@ class TestAppExchange(unittest.TestCase):
 
         given = sorted(f.get_id() for f in files_of(handed))
         self.assertEqual(sorted(self.names[:2]), given)
+
+    # -----------------------------------------------------------------------
+
+    def test_te73_what_is_handed_holds_the_references(self):
+        """TE73. They are the ones of the workspace, on the same roots, and they are copies. B1, RO9"""
+        speaker = sppasCatReference("speaker1")
+        speaker.set_type("SPEAKER")
+        speaker.add("age", "42", "int")
+        speaker.set_state(States().CHECKED)
+        self.wkp.add_ref(speaker)
+        self.wkp.add_ref(sppasCatReference("not_associated"))
+        self.wkp.get_parent(self.wkp.get_object(self.names[0])).add_ref(speaker)
+
+        # What an app is given, once the page has transmitted the workspace.
+        manager = swappFilesManager("test", self.workspace, reachable=True)
+        manager.populate_view()
+        manager.consumes(files_request(manager.container().serialize(), "ready", dict()))
+
+        for handed in (self.exchange.for_app(), manager.files_for_app()):
+            self.assertEqual(sorted(self.names[:2]), sorted(f.get_id() for f in files_of(handed)))
+            self.assertEqual(["speaker1", "not_associated"], [r.get_id() for r in handed.get_refs()])
+
+            given = handed.get_refs()[0]
+            self.assertIsNot(speaker, given)
+            self.assertEqual("SPEAKER", given.get_type())
+            self.assertEqual(42, given.att("age").get_typed_value())
+            self.assertEqual(States().CHECKED, given.get_state())
+
+            self.assertEqual([FileRoot.root(self.names[0])],
+                             [r.get_id() for r in handed.get_fileroot_with_ref(given)])
+            self.assertIs(given, handed.get_fileroot_with_ref(given)[0].get_references()[0])
+
+            handed.remove_refs(States().CHECKED)
+            self.assertEqual(2, len(self.wkp.get_refs()))
+            self.assertEqual(1, len(self.wkp.get_fileroot_with_ref(speaker)))
 
     # -----------------------------------------------------------------------
 
