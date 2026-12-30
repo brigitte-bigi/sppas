@@ -161,7 +161,7 @@ msgid ":INFO 1222: "
 msgstr "L'intervalle est vide."
 
 msgid ":INFO 1224: "
-msgstr "Intervalle ignoré car non valide: {:s!s}."
+msgstr "Intervalle ignoré car non valide: {!s:s}."
 
 msgid ":INFO 1230: "
 msgstr "L'aligneur '{name}' a échoué dans la tâche de segmentation."

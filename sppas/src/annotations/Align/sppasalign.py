@@ -494,14 +494,7 @@ class sppasAlign(sppasBaseAnnotation):
             trs_output = sppasTranscription(self.name)
             trs_output.set_meta('annotation_result_of', input_files[0])
             trs_output.set_meta('aligner_name', self._segmenter.get_aligner_name())
-            trs_output.set_meta('language_iso', "iso639-3")
-            trs_output.set_meta('language_name_0', "Undetermined")
-            if len(self.__lang) == 3:
-                trs_output.set_meta('language_code_0', self.__lang)
-                trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/" + self.__lang)
-            else:
-                trs_output.set_meta('language_code_0', "und")
-                trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/und")
+            trs_output.add_language_metadata(self.__lang)
 
             if framerate is not None:
                 trs_output.set_meta("media_sample_rate", str(framerate))

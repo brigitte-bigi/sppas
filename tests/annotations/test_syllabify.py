@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,8 +41,12 @@
 
 import unittest
 import os.path
+import shutil
+from unittest import mock
 
+from sppas.core.config import annots
 from sppas.core.config import paths
+from sppas.core.coreutils import info
 from sppas.src.anndata.anndataexc import AioEncodingError
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasLocation
@@ -50,15 +54,31 @@ from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTrsRW
 
+from sppas.src.annotations.Syll.rules import SyllRules
 from sppas.src.annotations.Syll.syllabify import Syllabifier
 from sppas.src.annotations.Syll.sppassyll import sppasSyll
+from sppas.src.utils.fileutils import sppasFileUtils
 
 # -------------------------------------------------------------------------
 
 POL_SYLL = os.path.join(paths.resources, "syll", "syllConfig-pol.txt")
 FRA_SYLL = os.path.join(paths.resources, "syll", "syllConfig-fra.txt")
+TEMP = sppasFileUtils().set_random()
+
+# -------------------------------------------------------------------------
+
+
+class TestSyllRules(unittest.TestCase):
+    """Rules of the syllabification."""
+
+    def test_default_general_rules(self):
+        """The default boundary is the expected one, whatever the number of consonants."""
+        rules = SyllRules()
+        expected = {"VV": 0, "VXV": 0, "VXXV": 1, "VXXXV": 1, "VXXXXV": 1, "VXXXXXV": 2, "VXXXXXXV": 3}
+        self.assertEqual(expected, rules.general)
 
 # -------------------------------------------------------------------------
 
@@ -411,6 +431,41 @@ class TestsppasSyll(unittest.TestCase):
         """... [TO DO] Syllabify labels of a time-aligned phones tier."""
 
         s = self.syll.convert(self.tier)
+
+    # -----------------------------------------------------------------------
+
+    def test_batch_processing_invalid_interval(self):
+        """An interval without phoneme is ignored and the user is informed."""
+        os.mkdir(TEMP)
+        self.addCleanup(shutil.rmtree, TEMP)
+
+        # The first interval is valid, the second one ends after the phonemes
+        intervals = sppasTier("Chunks")
+        intervals.create_annotation(sppasLocation(sppasInterval(sppasPoint(1), sppasPoint(3))),
+                                    sppasLabel(sppasTag("valid")))
+        intervals.create_annotation(sppasLocation(sppasInterval(sppasPoint(30), sppasPoint(40))),
+                                    sppasLabel(sppasTag("invalid")))
+        trs = sppasTranscription("Phonemes")
+        trs.append(self.tier)
+        trs.append(intervals)
+        input_file = os.path.join(TEMP, "sample-palign.xra")
+        sppasTrsRW(input_file).write(trs)
+
+        self.syll.set_usesintervals(True)
+        self.syll.set_tiername("Chunks")
+        with mock.patch.object(self.syll.logfile, "print_message") as print_message:
+            created = self.syll.batch_processing([input_file])
+
+        # The syllables are saved: only the invalid interval is ignored
+        self.assertEqual([os.path.join(TEMP, "sample-syll.xra")], created)
+        result = sppasTrsRW(created[0]).read()
+        self.assertEqual(8, len(result.find("SyllAlign")))
+        syllables = result.find("SyllAlign-Intervals")
+        self.assertEqual(["l-@"], [ann.get_best_tag().get_typed_content() for ann in syllables])
+
+        # The message shows the ignored interval
+        ignored = sppasTrsRW(input_file).read().find("Chunks")[1]
+        print_message.assert_any_call(info(1224, "annotations").format(ignored), indent=2, status=annots.warning)
 
     # -----------------------------------------------------------------------
 

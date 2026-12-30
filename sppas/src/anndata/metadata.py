@@ -43,6 +43,8 @@ from collections import OrderedDict
 import uuid
 
 from sppas.core.config import sg
+from sppas.core.coreutils import ISO639
+from sppas.core.coreutils import LanguageNotFoundError
 from sppas.core.coreutils import sppasUnicode
 
 # ---------------------------------------------------------------------------
@@ -169,17 +171,30 @@ class sppasMetaData(object):
 
     # -----------------------------------------------------------------------
 
-    def add_language_metadata(self):
-        """Add metadata about the language (und).
+    def add_language_metadata(self, lang="und"):
+        """Add metadata about the language.
+
+        The language is "und" if the given code is None or if it has not 3
+        characters. The name is "Undetermined" if it is not a known one.
 
         TODO: CHECK IF KEYS NOT ALREADY EXISTING.
 
+        :param lang: (str) Iso639-3 code of the language or "und" if unknown.
+
         """
+        if lang is None or len(lang) != 3:
+            lang = "und"
+
+        try:
+            name = ISO639.get_language_info(lang).language_name
+        except LanguageNotFoundError:
+            name = "Undetermined"
+
         # Elan
         self.set_meta('language_iso', "iso639-3")
-        self.set_meta('language_code_0', "und")
-        self.set_meta('language_name_0', "Undetermined")
-        self.set_meta('language_url_0', "https://iso639-3.sil.org/code/und")
+        self.set_meta('language_code_0', lang)
+        self.set_meta('language_name_0', name)
+        self.set_meta('language_url_0', "https://iso639-3.sil.org/code/" + lang)
 
     # -----------------------------------------------------------------------
 

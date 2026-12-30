@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -97,7 +97,6 @@ class SyllRules(object):
         self.general["VXXXV"] = 1
         self.general["VXXXXV"] = 1
         self.general["VXXXXXV"] = 2
-        self.general["VXXXXXV"] = 3
         self.general["VXXXXXXV"] = 3
 
         self.exception = dict()  # list of exception rules

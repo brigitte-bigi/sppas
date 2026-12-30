@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -90,6 +90,7 @@ class sppasSpeechToText(sppasBaseAnnotation):
         """
         super(sppasSpeechToText, self).__init__("speechtotext.json", log)
         self.__stt = None
+        self.__lang = "und"
 
     # -----------------------------------------------------------------------
 
@@ -106,6 +107,7 @@ class sppasSpeechToText(sppasBaseAnnotation):
         if lang == "und":
             lang = None
 
+        self.__lang = "und"
         try:
             self.__stt = WhisperSTT(model=self._options["modelname"], language=lang)
         except Exception as e:
@@ -115,6 +117,10 @@ class sppasSpeechToText(sppasBaseAnnotation):
             self.logfile.print_message(MSG_WHISPER_FAILED.format(error=e),
                                        indent=2, status=annots.warning)
             raise
+
+        # The language is undetermined if Whisper has to detect it
+        if self.__stt.language != "und":
+            self.__lang = lang
 
         logging.info(f"The STT system {self.__stt.name} is "
                      f"enabled={self.__stt.enabled} for lang={lang}.")
@@ -323,14 +329,7 @@ class sppasSpeechToText(sppasBaseAnnotation):
         trs_output.append(tier_ortho)
 
         trs_output.set_meta('speechtotext_result_of', input_files[0])
-        trs_output.set_meta('language_iso', "iso639-3")
-        trs_output.set_meta('language_name_0', "Undetermined")
-        if self.__stt.language is not None:
-            trs_output.set_meta('language_code_0', self.__stt.language)
-            trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/"+self.__stt.language)
-        else:
-            trs_output.set_meta('language_code_0', "und")
-            trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/und")
+        trs_output.add_language_metadata(self.__lang)
 
         # Save in a file
         if output is not None:

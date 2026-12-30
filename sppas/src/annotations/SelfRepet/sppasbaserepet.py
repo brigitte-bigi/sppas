@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -86,6 +86,7 @@ class sppasBaseRepet(sppasBaseAnnotation):
         self.max_span = 8
         self._word_strain = sppasWordStrain()
         self._stop_words = StopWords()
+        self._lang = "und"
 
     # -----------------------------------------------------------------------
 
@@ -122,9 +123,10 @@ class sppasBaseRepet(sppasBaseAnnotation):
         Override the existing loaded lists...
 
         :param lang_resources: (str) File with extension '.stp' or '.lem' or nothing
-        :param lang: (str)
+        :param lang: (str) Iso639-3 of the language or None if unknown.
 
         """
+        self._lang = lang
         self._word_strain = sppasWordStrain()
         fn, fe = os.path.splitext(lang_resources)
 

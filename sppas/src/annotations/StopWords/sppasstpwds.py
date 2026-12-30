@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -73,6 +73,7 @@ class sppasStopWords(sppasBaseAnnotation):
         """
         super(sppasStopWords, self).__init__("stopwords.json", log)
         self._stops = StopWords()
+        self.__lang = "und"
 
     # -----------------------------------------------------------------------
 
@@ -130,9 +131,10 @@ class sppasStopWords(sppasBaseAnnotation):
         Override the existing loaded lists...
 
         :param lang_resources: (str) File with extension '.stp' or nothing
-        :param lang: (str)
+        :param lang: (str) Iso639-3 of the language or None if unknown.
 
         """
+        self.__lang = lang
         fn, fe = os.path.splitext(lang_resources)
 
         try:
@@ -231,6 +233,7 @@ class sppasStopWords(sppasBaseAnnotation):
         # Create the transcription result
         trs_output = sppasTranscription(self.name)
         trs_output.set_meta('annotation_result_of', input_files[0])
+        trs_output.add_language_metadata(self.__lang)
         trs_output.append(stp_tier)
 
         # Save in a file

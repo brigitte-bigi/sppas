@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -377,10 +377,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
         trs_output = sppasTranscription("SpeechSeg")
         trs_output.set_meta('annotation_result_of', filename)
         trs_output.set_meta("media_sample_rate", str(framerate))
-        trs_output.set_meta('language_iso', "iso639-3")
-        trs_output.set_meta('language_code_0', self.__lang)
-        trs_output.set_meta('language_name_0', "Undetermined")
-        trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/"+self.__lang)
+        trs_output.add_language_metadata(self.__lang)
         return trs_output
 
     # -----------------------------------------------------------------------

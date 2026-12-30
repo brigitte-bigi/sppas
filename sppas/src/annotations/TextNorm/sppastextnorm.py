@@ -44,8 +44,6 @@ import logging
 
 from sppas.core.config import paths
 from sppas.core.coreutils import info
-from sppas.core.coreutils import ISO639
-from sppas.core.coreutils import LanguageNotFoundError
 
 from sppas.src.resources import sppasDictRepl
 from sppas.src.resources import sppasVocabulary
@@ -375,14 +373,7 @@ class sppasTextNorm(sppasBaseAnnotation):
                 # trs_output.add_hierarchy_link("TimeAssociation", trs_output[0], tier_dur)
 
         trs_output.set_meta('text_normalization_result_of', input_files[0])
-        trs_output.set_meta('language_iso', "iso639-3")
-        trs_output.set_meta('language_name_0', self.__get_language_name())
-        if len(self.__normalizer.lang) == 3:
-            trs_output.set_meta('language_code_0', self.__normalizer.lang)
-            trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/"+self.__normalizer.lang)
-        else:
-            trs_output.set_meta('language_code_0', "und")
-            trs_output.set_meta('language_url_0', "https://iso639-3.sil.org/code/und")
+        trs_output.add_language_metadata(self.__normalizer.lang)
 
         # Save in a file
         if output is not None:
@@ -404,19 +395,6 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
     # Private: some workers...
-    # -----------------------------------------------------------------------
-
-    def __get_language_name(self):
-        """Return the name of the language of the normalizer.
-
-        :return: (str) "Undetermined" if the language has no known name
-
-        """
-        try:
-            return ISO639.get_language_info(self.__normalizer.lang).language_name
-        except LanguageNotFoundError:
-            return "Undetermined"
-
     # -----------------------------------------------------------------------
 
     def __force_align_tiers(self, std_tier, faked_tier):

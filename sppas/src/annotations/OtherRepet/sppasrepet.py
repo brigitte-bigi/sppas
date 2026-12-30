@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -417,6 +417,7 @@ class sppasOtherRepet(sppasBaseRepet):
         # Repetition Automatic Detection
         trs_output = self.other_detection(tier_input1, tier_input2)
         trs_output.set_meta('annotation_result_of', input_files[0][0])
+        trs_output.add_language_metadata(self._lang)
         if len(self._word_strain) > 0:
             trs_output.append(tier_input1)
         if self._options['stopwords'] is True:

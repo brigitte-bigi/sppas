@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -502,6 +502,7 @@ class sppasLexRep(sppasBaseRepet):
         # Create the transcription result
         trs_output = sppasTranscription(self.name)
         trs_output.set_meta('annotation_result_of', input_files[0][0])
+        trs_output.add_language_metadata(self._lang)
 
         if len(self._word_strain) > 0:
             tier_tokens_src.set_name(tier_tokens_src.get_name() + "-1")

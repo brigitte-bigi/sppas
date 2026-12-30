@@ -163,7 +163,7 @@ msgid ":INFO 1222: "
 msgstr "Empty interval."
 
 msgid ":INFO 1224: "
-msgstr "Ignored invalid interval: {:s!s}."
+msgstr "Ignored invalid interval: {!s:s}."
 
 msgid ":INFO 1230: "
 msgstr "The automatic aligner '{name}' failed to perform segmentation."
