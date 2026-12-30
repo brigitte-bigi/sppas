@@ -97,6 +97,9 @@ class LPCFormantEstimator(BaseFormantEstimator):
     # vocal tract is narrow: a wider pole is modeling the spectral slope.
     MAX_BANDWIDTH = 400.
 
+    # Minimum number of samples of the signal to be analyzed.
+    MIN_SAMPLES = 128
+
     # -----------------------------------------------------------------------
 
     def __init__(self, signal: np.array, sample_rate: int, *args, **kwargs):
@@ -115,7 +118,7 @@ class LPCFormantEstimator(BaseFormantEstimator):
         :raises: ValueError: Invalid given LPC-order argument.
 
         """
-        if len(signal) < 128:
+        if len(signal) < LPCFormantEstimator.MIN_SAMPLES:
             raise ValueError("Signal too short for autocorrelation LPC.")
         if len(signal) > 10000:
             raise ValueError(f"Signal too long ({len(signal)} samples) for safe LPC autocorrelation.")

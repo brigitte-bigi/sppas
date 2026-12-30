@@ -107,6 +107,10 @@ class TestBurgLPC(unittest.TestCase):
         self.assertEqual(len(coeffs), 13)
         self.assertAlmostEqual(coeffs[0], 1.0, places=5)
 
+    def test_compute_burg_too_short_signal(self):
+        with self.assertRaises(ValueError):
+            self.estimator._compute_burg_coefficients(self.signal[:12], 12)
+
     def test_compute_formants_default(self):
         result = self.estimator.compute()
         self.assertIsInstance(result, list)

@@ -198,7 +198,7 @@ class BurgLPCFormantEstimator(LPCFormantEstimator):
         a = np.zeros(order + 1)
         n = len(signal)
         if n <= order:
-            return a, 0.
+            raise ValueError(f"Signal too short ({n} samples) for a Burg LPC of order {order}.")
 
         # Initialize LPC coefficient array with leading 1
         a[0] = 1.0

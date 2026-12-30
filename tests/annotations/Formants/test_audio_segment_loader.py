@@ -63,6 +63,9 @@ class DummyAudioReader:
     def get_sampwidth(self):
         return self._sampwidth
 
+    def get_nframes(self):
+        return len(self._signal)
+
     def seek(self, frame_index: int):
         self._pos = frame_index
 
@@ -118,6 +121,20 @@ class TestSegmentLoader(unittest.TestCase):
         self.assertIsInstance(frames, bytes)
         self.assertEqual(rate, 8000)
         self.assertGreater(len(frames), 0)
+
+    def test_segment_at_the_edges(self):
+        # Only the part inside the audio (400 frames) is extracted
+        self.assertFalse(self.loader.is_truncated(0.0, 0.05))
+        self.assertTrue(self.loader.is_truncated(-0.01, 0.02))
+        frames, rate = self.loader.extract_segment(-0.01, 0.02)
+        self.assertEqual(160 * 2, len(frames))
+        self.assertTrue(self.loader.is_truncated(0.04, 0.07))
+        frames, rate = self.loader.extract_segment(0.04, 0.07)
+        self.assertEqual(80 * 2, len(frames))
+
+        # Nothing to extract after the end of the audio
+        self.assertIsNone(self.loader.load(0.05, 0.08))
+        self.assertIsNone(self.loader.load(0.10, 0.13))
 
     def test_invalid_audio_reader_raises(self):
         class BadReader:

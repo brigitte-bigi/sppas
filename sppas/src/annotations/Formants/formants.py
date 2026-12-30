@@ -40,7 +40,9 @@
 
 from __future__ import annotations
 import logging
+import math
 import audioopy
+import numpy as np
 
 from sppas.core.config import symbols
 from sppas.src.anndata import sppasTier
@@ -50,7 +52,6 @@ from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
-from sppas.src.anndata import serialize_labels
 
 from .lpc_formants import LPCFormantEstimator
 from .lpc_formants import AutocorrelationLPCFormantEstimator
@@ -280,7 +281,11 @@ class FormantsEstimator:
         # For a window, the half window duration:
         self.__half_win_dur = 0.015
 
-        # Ignore segments with a local RMS lower than this threshold (0=auto):
+        # RMS threshold fixed by the user (0=auto):
+        self.__rms_threshold = 0
+
+        # Ignore segments with a local RMS lower than this threshold. It is
+        # either the fixed one or the one estimated on the analyzed audio.
         self.__min_rms_threshold = 0
 
         # Do not return a formant value lower than this frequency:
@@ -501,9 +506,11 @@ class FormantsEstimator:
             raise ValueError("At least one of the estimator methods has to be enabled.")
         audio_pcm = audioopy.aio.open(audio_filename)
 
-        # Estimate RMS threshold -- if auto mode
-        if self.__min_rms_threshold == 0:
+        # Estimate RMS threshold of this audio -- if auto mode
+        if self.__rms_threshold == 0:
             self.__auto_min_threshold(audio_pcm)
+        else:
+            self.__min_rms_threshold = self.__rms_threshold
 
         # Prepare data -- the threshold is a metadata of the tiers
         tiers = self.__create_formant_tiers()
@@ -534,7 +541,8 @@ class FormantsEstimator:
         for ann in palign_tier:
 
             # Check if annotation is a phoneme
-            phon = serialize_labels(ann.get_labels(), separator="_", empty="", alt=False)
+            contents = [tag.get_content() for tag in ann.get_labels_best_tag()]
+            phon = "_".join([content for content in contents if len(content) > 0])
             if len(phon) == 0 or ann.get_best_tag().get_content() in symbols.phone:
                 continue
 
@@ -565,71 +573,84 @@ class FormantsEstimator:
 
         # Estimate or get formants in all windows of the phoneme
         values = self.__estimate_windows(ann, phon, estimators, audio_pcm, tiers, method_tiers)
-        if self.__out_type == "mean" and values is not None:
+        if self.__out_type == "mean":
             self.__append_annotations(tiers, method_tiers, phon, ann.get_location(), values)
 
     # ----------------------------------------------------------------------------
 
     def __estimate_windows(self, ann: sppasAnnotation, phon: str, estimators: dict,
-                           audio_pcm: audioopy.AudioPCM, tiers: dict, method_tiers: dict):
+                           audio_pcm: audioopy.AudioPCM, tiers: dict, method_tiers: dict) -> dict:
         """Estimate the formants of each window of a phoneme.
 
         Each window is stored if the output type is "all", or the mean values
-        of all the windows are returned if it is "mean".
+        of the windows are returned if it is "mean". The mean value of a
+        formant is None if it was not estimated in any window.
 
-        :return: (dict|None) Mean value of each formant rank, or None
+        :return: (dict) Mean value of each formant rank
 
         """
+        end_phon = ann.get_highest_localization().get_midpoint()
         start_time = self.__get_first_window_time(ann)
         end_time = start_time + (2 * self.__half_win_dur)
-        sums = self.__create_sums()
-        nb_windows = 0
+        estimated = self.__create_estimated()
 
-        while end_time < ann.get_highest_localization():
+        while end_time < end_phon:
             values = self.__apply_methods(estimators, audio_pcm, start_time, end_time)
             if self.__out_type == "all":
                 loc = sppasLocation(sppasInterval(sppasPoint(start_time), sppasPoint(end_time)))
                 self.__append_annotations(tiers, method_tiers, phon, loc, values)
             else:
-                FormantsEstimator.__add_values(sums, values)
-                nb_windows += 1
+                FormantsEstimator.__add_values(estimated, values)
 
             # prepare next loop
             start_time += 2 * self.__half_win_dur
             end_time = start_time + (2 * self.__half_win_dur)
 
-        if nb_windows == 0:
-            return None
-
-        return FormantsEstimator.__mean_values(sums, nb_windows)
+        return FormantsEstimator.__mean_values(estimated)
 
     # ----------------------------------------------------------------------------
 
-    def __create_sums(self) -> dict:
-        """Return the summed value of each formant rank, initialized to zero."""
-        sums = dict()
+    def __create_estimated(self) -> dict:
+        """Return an empty list for each method of each formant rank."""
+        estimated = dict()
         for rank in self.__get_ranks():
-            sums[rank] = [0.] * len(self.__get_methods(rank))
+            estimated[rank] = [list() for _ in self.__get_methods(rank)]
 
-        return sums
+        return estimated
 
     # ----------------------------------------------------------------------------
 
     @staticmethod
-    def __add_values(sums: dict, values: dict) -> None:
-        """Add the values of a window to the summed ones."""
+    def __add_values(estimated: dict, values: dict) -> None:
+        """Add the values of a window to the ones already estimated.
+
+        :param estimated: (dict) Values each method estimated for each rank
+        :param values: (dict) Values of each formant rank in the window
+
+        """
         for rank in values:
-            for i in range(len(values[rank])):
-                sums[rank][i] += values[rank][i]
+            for i, value in enumerate(values[rank]):
+                if value is not None:
+                    estimated[rank][i].append(value)
 
     # ----------------------------------------------------------------------------
 
     @staticmethod
-    def __mean_values(sums: dict, nb_windows: int) -> dict:
-        """Return the mean value of each formant rank of all the windows."""
+    def __mean_values(estimated: dict) -> dict:
+        """Return the mean value of each formant rank.
+
+        :param estimated: (dict) Values each method estimated for each rank
+        :return: (dict) Mean values, or None if there is no estimated value
+
+        """
         means = dict()
-        for rank in sums:
-            means[rank] = [v/nb_windows for v in sums[rank]]
+        for rank in estimated:
+            means[rank] = list()
+            for values in estimated[rank]:
+                if len(values) > 0:
+                    means[rank].append(sum(values) / len(values))
+                else:
+                    means[rank].append(None)
 
         return means
 
@@ -638,8 +659,9 @@ class FormantsEstimator:
     def __get_first_window_time(self, ann: sppasAnnotation) -> float:
         """Return the start time of the first window of a phoneme."""
         start_time, _ = self.__get_segment_times(ann)
+        start_phon = ann.get_lowest_localization().get_midpoint()
         too_far = False
-        while start_time > ann.get_lowest_localization():
+        while start_time > start_phon:
             start_time -= 2 * self.__half_win_dur
             too_far = True
         if too_far is True:
@@ -806,14 +828,16 @@ class FormantsEstimator:
         The estimated values are the alternative tags of the label. Each of
         them is scored by the proportion of the methods proposing it: the
         scores of two methods sharing a value are summed, so that the score
-        of an alternative is how much the methods agree on it.
+        of an alternative is how much the methods agree on it. A method which
+        didn't estimate the formant has no value: None is not a tag.
 
         """
         if len(values) > 0:
             tags = list()
             for f in values:
-                tags.append(sppasTag(int(f), "int"))
-            scores = [1./float(len(values))] * len(values)
+                if f is not None:
+                    tags.append(sppasTag(int(f), "int"))
+            scores = [1./float(len(values))] * len(tags)
             label = sppasLabel(tags, scores)
             label.set_key(phon)
             tier.create_annotation(location, [label])
@@ -836,12 +860,12 @@ class FormantsEstimator:
         for rank in values:
             # Create annotations and add to the tiers only if at least
             # one method returned a valid value.
-            if sum(values[rank]) > 0:
+            if values[rank].count(None) < len(values[rank]):
                 self.__append_annotation(tiers[rank], phon, loc.copy(), values[rank])
 
             # Add the value of a method to its own tier, if it estimated one.
             for i, name in enumerate(self.__get_methods(rank)):
-                if (rank, name) in method_tiers and values[rank][i] > 0:
+                if (rank, name) in method_tiers and values[rank][i] is not None:
                     self.__append_annotation(
                         method_tiers[(rank, name)], phon, loc.copy(), [values[rank][i]])
 
@@ -855,6 +879,12 @@ class FormantsEstimator:
         """
         audio_pcm.extract_channel(0)
         channel = audio_pcm.get_channel(0)
+        if channel.get_sampwidth() == 1:
+            # The samples of 8 bits are unsigned: a silence is 128 and not 0.
+            # The volume requires the signed values, which are stored in 16 bits.
+            samples = audioopy.AudioConverter.unpack_data(channel.get_frames(), 1)
+            frames = np.asarray(samples, dtype="<i2").tobytes()
+            channel = audioopy.Channel(channel.get_framerate(), 2, frames)
         cs = audioopy.ipus.ChannelSilences(channel)
         self.__min_rms_threshold = cs.fix_threshold_vol()
         logging.info(f"Fixed RMS threshold of {self.__min_rms_threshold}.")
@@ -883,7 +913,7 @@ class FormantsEstimator:
         """Apply all active methods and return the value of each formant.
 
         The value of a formant is a list with the value of each of the
-        methods estimating it, in their enabling order. It is zero for a
+        methods estimating it, in their enabling order. It is None for a
         method which didn't estimate any value.
 
         :param estimators: (dict) The instantiated estimators
@@ -899,7 +929,7 @@ class FormantsEstimator:
 
         values = dict()
         for rank in self.__get_ranks():
-            values[rank] = [by_method[name].get(rank, 0) for name in self.__get_methods(rank)]
+            values[rank] = [by_method[name][rank] for name in self.__get_methods(rank)]
 
         return values
 
@@ -916,7 +946,8 @@ class FormantsEstimator:
         :param audio_pcm: (AudioPCM) Audio object
         :param start_time: (float)
         :param end_time: (float)
-        :return: (dict) Estimated value of each formant rank of the method
+        :return: (dict) Estimated value of each formant rank of the method,
+            or None if the method didn't estimate it
 
         """
         values = dict()
@@ -929,10 +960,11 @@ class FormantsEstimator:
                     a_pass.get_pipeline(), a_pass.get_formants())
 
             for i, rank in enumerate(a_pass.get_formants()):
+                values[rank] = None
                 if result is not None and i < len(result):
-                    values[rank] = result[i]
-                else:
-                    values[rank] = 0
+                    # Praat returns "nan" for a formant it didn't estimate
+                    if math.isnan(result[i]) is False:
+                        values[rank] = result[i]
 
         return values
 
@@ -961,6 +993,12 @@ class FormantsEstimator:
             return None
 
         signal, sr = result
+
+        # Only a part of the window is available at the edges of the audio
+        # file. No formant can be estimated if this part is too short.
+        if loader.is_truncated(segment[0], segment[1]) is True:
+            if len(signal) < LPCFormantEstimator.MIN_SAMPLES:
+                return None
 
         # Instantiate the estimator and compute formants
         estimator = estimator_class(signal, sr, segment[0], segment[1])

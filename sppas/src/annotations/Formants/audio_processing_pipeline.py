@@ -44,7 +44,6 @@ from scipy.signal import resample_poly
 from scipy.signal.windows import hamming
 
 from audioopy import AudioConverter
-from audioopy import AudioFrames
 
 # ---------------------------------------------------------------------------
 # Processing steps (each as a class with `apply()` method)
@@ -127,17 +126,24 @@ class RmsComputer:
 
     """
 
-    def apply(self, frames: bytes) -> float:
+    def apply(self, frames: bytes, sampwidth: int = 2) -> float:
         """Return root mean square energy.
 
         :param frames: (bytes) Audio segment.
+        :param sampwidth: (int) Sample width in bytes.
+        :raises: TypeError: The given frames are not bytes.
+        :raises: ValueError: There is no frame.
         :return: (float) RMS value.
 
         """
-        if type(frames) is bytes:
-            a = AudioFrames(frames, sampwidth=2, nchannels=1)
-            return a.rms()
-        return 0.
+        if type(frames) is not bytes:
+            raise TypeError("frames must be bytes. Got {} instead.".format(str(type(frames))))
+        if len(frames) == 0:
+            raise ValueError("The RMS value of an empty segment can't be computed.")
+
+        samples = AudioConverter.unpack_data(frames, sampwidth)
+        signal = np.asarray(samples, dtype=np.float64)
+        return round(float(np.sqrt(np.mean(np.square(signal)))), 2)
 
 # ---------------------------------------------------------------------------
 # Orchestrator: AudioPipeline
@@ -208,7 +214,7 @@ class AudioProcessingPipeline:
         rms = 0.
         for step in self._steps:
             if isinstance(step, RmsComputer) is True:
-                rms = RmsComputer().apply(frames)
+                rms = RmsComputer().apply(frames, sampwidth)
                 break
 
         signal = self.frames_2_array(frames, sampwidth)

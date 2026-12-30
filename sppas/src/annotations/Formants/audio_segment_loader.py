@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -82,14 +82,18 @@ class SegmentLoader:
     def load(self, start_time: float, end_time: float, rms_threshold: float = 0.):
         """Load and preprocess the segment, or return None if too silent.
 
+        None is also returned if the segment is out of the audio file.
+
         :param start_time: (float) Start of the segment in seconds.
         :param end_time: (float) End of the segment in seconds.
         :param rms_threshold: (float) Minimum RMS to consider the segment usable.
-        :return: (signal, sr, rms) or None if segment is silent.
+        :return: (signal, sr) or None if segment is silent.
 
         """
         # Extract segment from channel
         _frames, framerate = self.extract_segment(start_time, end_time)
+        if len(_frames) == 0:
+            return None
 
         # Run pipeline
         signal, sr, rms = self._pipeline.run(_frames, self._reader.get_sampwidth(), framerate)
@@ -98,8 +102,27 @@ class SegmentLoader:
 
     # -----------------------------------------------------------------------
 
+    def is_truncated(self, start_time: float, end_time: float) -> bool:
+        """Return True if a part of the segment is out of the audio file.
+
+        :param start_time: (float) Start of the segment in seconds.
+        :param end_time: (float) End of the segment in seconds.
+        :return: (bool)
+
+        """
+        framerate = self._reader.get_framerate()
+        if int(start_time * framerate) < 0:
+            return True
+
+        return int(end_time * framerate) > self._reader.get_nframes()
+
+    # -----------------------------------------------------------------------
+
     def extract_segment(self, start_time: float, end_time: float):
         """Extract a signal segment from an AudioPCM-compatible object.
+
+        Only the part of the segment which is inside the audio file is
+        extracted, so there's no frame if it is entirely out of the file.
 
         :param start_time: Start time in seconds.
         :param end_time: End time in seconds.
@@ -108,8 +131,10 @@ class SegmentLoader:
         """
         # Compute sample indices
         framerate = self._reader.get_framerate()
-        start_frame = int(start_time * framerate)
-        end_frame = int(end_time * framerate)
+        start_frame = max(0, int(start_time * framerate))
+        end_frame = min(self._reader.get_nframes(), int(end_time * framerate))
+        if start_frame >= end_frame:
+            return b"", framerate
 
         # Read raw frames
         self._reader.seek(start_frame)

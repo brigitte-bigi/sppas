@@ -132,7 +132,7 @@ class sppasFormants(sppasBaseAnnotation):
         return self._options['win_length']
 
     def get_lpc_order(self) -> int:
-        return self._options['lpc_order']
+        return self._options['order']
 
     def get_floor_freq(self) -> float:
         return self._options['floor_freq']
@@ -184,7 +184,7 @@ class sppasFormants(sppasBaseAnnotation):
 
         """
         self.__estimator.set_order(value)
-        self._options['lpc_order'] = value
+        self._options['order'] = value
 
     # -----------------------------------------------------------------------
 
@@ -222,6 +222,7 @@ class sppasFormants(sppasBaseAnnotation):
 
         """
         self.__estimator.set_output_type(value)
+        self._options['output_type'] = value
 
     # -----------------------------------------------------------------------
     # Annotate
@@ -232,6 +233,7 @@ class sppasFormants(sppasBaseAnnotation):
 
         :param input_files: (list)
         :raise: NoTierInputError
+        :raise: NoChannelInputError
         :return: (str, sppasTier)
 
         """
@@ -269,6 +271,12 @@ class sppasFormants(sppasBaseAnnotation):
             raise AnnDataTypeError(tier.get_name(), 'IntervalTier')
         if tier.is_empty() is True:
             raise EmptyInputError(tier.get_name())
+
+        # Check input audio
+        if audio_filename is None:
+            logging.error("An audio file was not found in "
+                          "the given files: {:s}.".format(str(input_files)))
+            raise NoChannelInputError()
 
         # Set the media to the input tier
         extm = os.path.splitext(audio_filename)[1].lower()[1:]

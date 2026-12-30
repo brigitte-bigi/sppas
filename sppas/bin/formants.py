@@ -181,7 +181,9 @@ def print_formants(trs):
     """Print the estimated values of each formant on stdout.
 
     The tier of a formant is storing one value for each of the methods which
-    estimated it, so the values are separated by a pipe.
+    estimated it, so the values are separated by a pipe. The tiers don't have
+    the same number of annotations: a formant which was not estimated in an
+    interval is not printed.
 
     :param trs: (sppasTranscription) The result of the annotation
 
@@ -190,19 +192,24 @@ def print_formants(trs):
     for tier in trs:
         if tier.get_name().startswith("F") is True and "-" not in tier.get_name():
             tiers.append(tier)
-    if len(tiers) == 0:
-        return
 
-    for i, ann in enumerate(tiers[0]):
-        values = list()
-        for tier in tiers:
-            values.append("{:s}={:s}".format(
-                tier.get_name(), "|".join([tag.get_content() for tag, score in tier[i].get_labels()[0]])))
+    # Gather the values of all the formants of an interval
+    phonemes = dict()
+    formants_values = dict()
+    for tier in tiers:
+        for ann in tier:
+            interval = (ann.get_lowest_localization().get_midpoint(),
+                        ann.get_highest_localization().get_midpoint())
+            label = ann.get_labels()[0]
+            if interval not in phonemes:
+                phonemes[interval] = str(label.get_key())
+                formants_values[interval] = list()
+            formants_values[interval].append("{:s}={:s}".format(
+                tier.get_name(), "|".join([tag.get_content() for tag, score in label])))
 
+    for interval in sorted(phonemes):
         print("{:.3f} {:.3f} {:s} {:s}".format(
-            ann.get_lowest_localization().get_midpoint(),
-            ann.get_highest_localization().get_midpoint(),
-            str(ann.get_labels()[0].get_key()), " ".join(values)))
+            interval[0], interval[1], phonemes[interval], " ".join(formants_values[interval])))
 
 # ---------------------------------------------------------------------------
 

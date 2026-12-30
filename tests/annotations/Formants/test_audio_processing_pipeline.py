@@ -90,6 +90,20 @@ class TestAudioProcessingPipeline(unittest.TestCase):
         with self.assertRaises(ValueError):
             pipeline.run(self.frames, self.sampwidth, -16000)
 
+    def test_rms_of_each_sample_width(self):
+        rms = RmsComputer()
+        self.assertEqual(100., rms.apply(np.array([100, -100] * 50, dtype="<i2").tobytes(), 2))
+        self.assertEqual(10000000., rms.apply(np.array([10000000, -10000000] * 50, dtype="<i4").tobytes(), 4))
+        # The samples of 8 bits are unsigned: 128 is the silence
+        self.assertEqual(10., rms.apply(bytes([138, 118] * 50), 1))
+        self.assertEqual(0., rms.apply(bytes([128] * 100), 1))
+
+    def test_rms_of_invalid_frames(self):
+        with self.assertRaises(TypeError):
+            RmsComputer().apply(None)
+        with self.assertRaises(ValueError):
+            RmsComputer().apply(b"")
+
     def test_preemphasis_behavior(self):
         signal = np.array([0.5, 0.4, 0.3, 0.2], dtype=np.float32)
         emphasized = PreEmphasizer(0.97).apply(signal)
