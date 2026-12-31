@@ -81,7 +81,7 @@ class swappTailorphonModel:
         - swappSuggestionModel: not available yet;
         - swappRulesModel: not available yet;
         - swappCorpusModel: not available yet;
-        - swappSavingModel: the dictionary is saved.
+        - swappSavingModel: the dictionary is saved or exported, and its lexicon created.
 
     It repeats none of their operations: its own ones require several classes. It says,
     for example, which actions are available: a dictionary has to be open to be saved,
@@ -200,6 +200,25 @@ class swappTailorphonModel:
             raise swappRefusedAction("every_folder_taken")
 
         # The files the user sends have to be stored in the same folder.
+        self.__provision.set_deposit_folder(_folder)
+
+        return _folder
+
+    # -----------------------------------------------------------------------
+
+    def find_folder(self) -> str:
+        """Find the folder of the session the user left, and give it to the provision of files.
+
+        :return: (str) The name of the folder, without its path, empty when there is none
+
+        """
+        # The user asked for nothing: if it can't be read, the page is shown as it is at first.
+        try:
+            _folder = self.__folder.find()
+        except OSError as e:
+            logging.error("The folder of the last session could not be found: {}".format(e))
+            return ""
+
         self.__provision.set_deposit_folder(_folder)
 
         return _folder

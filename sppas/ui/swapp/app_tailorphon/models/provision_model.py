@@ -96,7 +96,7 @@ class swappProvisionModel(swappBaseProvision):
     def has_file_chooser() -> bool:
         """Return True if the user can choose a file in a window of this machine.
 
-        Without this window, the user sends the file with the section of the
+        Without this window, the user gives the file with the section of the
         files.
 
         :return: (bool)

@@ -59,7 +59,8 @@ class swappMessageView:
     message, in the language of the user:
 
         - why an action was refused, or why it failed;
-        - the question which is asked before something is replaced;
+        - the question which is asked before something is replaced, or before tokens
+          are removed;
         - what a long process is doing.
 
     :example:
@@ -88,15 +89,19 @@ class swappMessageView:
     # -----------------------------------------------------------------------
 
     def write_question(self, question: dict) -> str:
-        """Return what is asked before something is replaced.
+        """Return what is asked before something is replaced, or before tokens are removed.
 
-        :param question: (dict) The name of the question, and the file it bears on, empty if none
+        :param question: (dict) The name of the question, and the file or the language it bears on, empty if none, or
+            the number of tokens to remove
         :raises: sppasKeyError: The question is unknown
         :return: (str)
 
         """
         if question["name"] not in MSG_QUESTIONS:
             raise sppasKeyError("questions", question["name"])
+
+        if "nb_tokens" in question:
+            return MSG_QUESTIONS[question["name"]].format(question["nb_tokens"])
 
         # Only the name of the file is shown, without its path.
         return MSG_QUESTIONS[question["name"]].format(os.path.basename(question["filename"]))
@@ -106,7 +111,7 @@ class swappMessageView:
     def write_progress(self, doing: str, filename: str = "") -> str:
         """Return what a long process does.
 
-        :param doing: (str) What it does: the task of a search, "load", "syllabify" or "save_result"
+        :param doing: (str) What it does: the task of an action, "load" or "load_corpus"
         :param filename: (str) The file which is loaded, or the code of the language of a dictionary with no entry
         :raises: sppasKeyError: What it does is unknown
         :return: (str)

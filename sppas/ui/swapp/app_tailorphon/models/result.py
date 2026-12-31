@@ -58,6 +58,9 @@ class swappResult:
     has their number and the size of the file they would be saved in, instead of
     the rows. If the user saves them, the name of this file is added.
 
+    The export of the dictionary finds nothing: its result only has the name of the
+    file it wrote.
+
     :example:
     >>> result = swappResult("look_up", {"token": "petit"}, [("petit", "p-t-i")])
     >>> result.get_nb_rows()
@@ -166,13 +169,13 @@ class swappResult:
     # -----------------------------------------------------------------------
 
     def get_filename(self) -> str:
-        """Return the file the counted rows were written in, with its path, empty if none (str)."""
+        """Return the file which was written for the user, with its path, empty if none (str)."""
         return self.__filename
 
     # -----------------------------------------------------------------------
 
     def set_filename(self, filename: str) -> None:
-        """Set the file the counted rows were written in.
+        """Set the file which was written for the user: the counted rows, or the dictionary.
 
         :param filename: (str) Name of the file, with its path
         :raises: sppasTypeError: The given name is not a string
@@ -206,7 +209,7 @@ class swappResult:
         if data["counted"] > 0:
             _result.set_counted(data["counted"], data["size"])
 
-            _result.filename = data["filename"]
+        _result.filename = data["filename"]
 
         return _result
 

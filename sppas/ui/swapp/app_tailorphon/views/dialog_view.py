@@ -52,6 +52,10 @@ from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_YES
 
 from ..models.actions import tailorphon_actions
 from ..tailorphon_extras import tailorphon_extras
+from ..tailorphon_msg import MSG_CREATE_CODE
+from ..tailorphon_msg import MSG_CREATE_CODE_HELP
+from ..tailorphon_msg import MSG_CREATE_DICTIONARY
+from ..tailorphon_msg import MSG_CREATE_NEW_DICTIONARY
 from ..tailorphon_msg import MSG_ERRORS
 from ..tailorphon_msg import MSG_FILE_READY
 from ..tailorphon_msg import MSG_FILE_WRITTEN
@@ -75,9 +79,10 @@ class swappDialogView(swappBasePartView):
 
     There are three of them:
 
-        - the question which is asked before something is replaced, with the
-          buttons "yes" and "no";
-        - the result of a search, with its table, and the fields to save it;
+        - the question which is asked before something is replaced, or before tokens
+          are removed, with the buttons "yes" and "no";
+        - the result of a search, with its table, the fields to save it, and the ones
+          to create a dictionary with it, if it is made of pronunciations;
         - the file which was written for the user: its name locally, or the link to
           download it online.
 
@@ -88,11 +93,11 @@ class swappDialogView(swappBasePartView):
     """
 
     def create_question(self) -> swappDialog:
-        """Return the question asked before something is replaced.
+        """Return the question asked before something is replaced, or before tokens are removed.
 
         The question, which names the dialog for a screen reader, and two
-        buttons, "yes" and "no". The task which asks it, and what this task
-        carried, are sent again with the answer.
+        buttons, "yes" and "no". The task the answer is for, and what it
+        carries, are sent with the answer.
 
         :return: (swappDialog)
 
@@ -105,7 +110,7 @@ class swappDialogView(swappBasePartView):
                       attributes={"id": "tailorphon_confirmation_dialog_p"})
         _dialog.append_child(_p)
 
-        # The task is done again with the answer: it has to be sent with everything it was given.
+        # The task is done with the answer: it has to be sent with everything it is given.
         self.__append_hidden_fields(_dialog, self._record.serialize_question())
 
         for _answer, _text in (("yes", MSG_ACTION_YES), ("no", MSG_ACTION_NO)):
@@ -129,7 +134,10 @@ class swappDialogView(swappBasePartView):
         result, or says that nothing was found, or how many minimal pairs were
         found when there are too many of them to be shown. It then has the path
         and the name of the file to save the result in, and the button which
-        saves it, with what found it. Whakerexa gives it its button to close it.
+        saves it, with what found it. When the result is made of tokens with
+        their pronunciation, the code of a new language follows, and the button
+        which creates a dictionary with them. Whakerexa gives it its button to
+        close it.
 
         :return: (TagNode)
 
@@ -163,6 +171,9 @@ class swappDialogView(swappBasePartView):
 
         self.__append_hidden_fields(_dialog, self._record.serialize_result())
         self.__append_file(_dialog)
+
+        if _result["has_pronunciations"] is True:
+            self.__append_creation(_dialog)
 
         return _dialog
 
@@ -246,6 +257,33 @@ class swappDialogView(swappBasePartView):
         _button = swappTailorphonTags.create_task_button(_fieldset.identifier, None, _text, _task)
 
         if _result["accepted"] is False:
+            _button.add_attribute("disabled", None)
+
+        _fieldset.append_child(_button)
+
+    # -----------------------------------------------------------------------
+
+    def __append_creation(self, dialog: TagNode) -> None:
+        """Append the code of the dictionary to create with the result, and the button which creates it.
+
+        :param dialog: (TagNode) The dialog of the result
+
+        """
+        _fieldset = swappTailorphonTags.create_fieldset(dialog.identifier, None, MSG_CREATE_DICTIONARY)
+        dialog.append_child(_fieldset)
+
+        _input = swappTailorphonTags.append_input(_fieldset, "tailorphon_new_code", MSG_CREATE_CODE)
+        _input.add_attribute("aria-describedby", "tailorphon_new_code_help")
+
+        _help = HTMLNode(_fieldset.identifier, None, "p", value=MSG_CREATE_CODE_HELP,
+                         attributes={"id": "tailorphon_new_code_help"})
+        _fieldset.append_child(_help)
+
+        _task = tailorphon_actions.create_from_result.get_name()
+        _button = swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_CREATE_NEW_DICTIONARY, _task)
+
+        # Nothing was found: there is nothing to create a dictionary with.
+        if len(self._extras[tailorphon_extras.result]["rows"]) == 0:
             _button.add_attribute("disabled", None)
 
         _fieldset.append_child(_button)

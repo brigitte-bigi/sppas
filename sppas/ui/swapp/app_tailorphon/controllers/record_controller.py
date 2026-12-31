@@ -165,6 +165,16 @@ class swappTailorphonRecordController:
         self.__record.set_extra(tailorphon_extras.rows, _rows)
 
     # -----------------------------------------------------------------------
+
+    def show_removed(self, tokens: list) -> None:
+        """Put in the record the tokens which were removed together: they have no more rows.
+
+        :param tokens: (list of str) The removed tokens
+
+        """
+        self.__record.set_extra(tailorphon_extras.removed, tokens)
+
+    # -----------------------------------------------------------------------
     # The form of an action
     # -----------------------------------------------------------------------
 
@@ -230,6 +240,11 @@ class swappTailorphonRecordController:
         if action_names.thresholds in _given:
             _proposed["thresholds"] = self.__model.get_verification().get_default_thresholds()
 
+        if action_names.exported in _given:
+            _proposed["exported"] = _written.get_exported()
+            _proposed["phonemes"] = len(self.__model.get_consultation().get_phonemes()) > 0
+            _proposed["local"] = swapp_settings.served_locally
+
         return _proposed
 
     # -----------------------------------------------------------------------
@@ -249,7 +264,7 @@ class swappTailorphonRecordController:
     # -----------------------------------------------------------------------
 
     def show_result(self, result: swappResult) -> None:
-        """Put in the record what a search found, and how it can be saved.
+        """Put in the record what a search found, how it can be saved, and if it can become a dictionary.
 
         :param result: (swappResult) What it found
 
@@ -268,6 +283,7 @@ class swappTailorphonRecordController:
             "nb_rows": result.get_nb_rows(),
             "counted": result.is_counted(),
             "accepted": _accepted,
+            "has_pronunciations": self.__model.get_search().has_pronunciations(result.get_task()),
             "local": swapp_settings.served_locally
         })
 

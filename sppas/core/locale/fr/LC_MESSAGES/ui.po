@@ -1775,6 +1775,60 @@ msgstr "les entrées du dictionnaire d'une langue"
 msgid "Copy the entries of the dictionary of this language"
 msgstr "Copier les entrées du dictionnaire de cette langue"
 
+msgid "Add the entries of the dictionary of this language"
+msgstr "Ajouter les entrées du dictionnaire de cette langue"
+
+msgid "Create a new dictionary"
+msgstr "Créer un nouveau dictionnaire"
+
+msgid "Export the dictionary"
+msgstr "Exporter le dictionnaire"
+
+msgid "What is exported"
+msgstr "Ce qui est exporté"
+
+msgid "Phoneme encoding"
+msgstr "Codage des phonèmes"
+
+msgid "the dictionary"
+msgstr "le dictionnaire"
+
+msgid "the lexicon"
+msgstr "le lexique"
+
+msgid "X-SAMPA"
+msgstr "X-SAMPA"
+
+msgid "Exporting the dictionary"
+msgstr "Export du dictionnaire"
+
+msgid "SPPAS already has a lexicon for the language {:s}. Do you want to replace it?"
+msgstr "SPPAS a déjà un lexique pour la langue {:s}. Voulez-vous le remplacer ?"
+
+msgid "SPPAS does not provide the phonemes: the dictionary cannot be exported in IPA."
+msgstr "SPPAS ne fournit pas les phonèmes : le dictionnaire ne peut pas être exporté en API."
+
+msgid "The dictionary could not be exported."
+msgstr "Le dictionnaire n'a pas pu être exporté."
+
+msgid "The lexicon could not be created."
+msgstr "Le lexique n'a pas pu être créé."
+
+msgid "Loading the corpus"
+msgstr "Chargement du corpus"
+
+msgid "Give the files of the corpus first."
+msgstr "Donnez d'abord les fichiers du corpus."
+
+msgid "These files have no token with its phonetization. For each recording, give the result of Text Normalization and the one of Phonetization."
+msgstr "Ces fichiers n'ont aucun token avec sa phonétisation. Pour chaque enregistrement, donnez le résultat de la normalisation du texte et celui de la phonétisation."
+
+msgid "The file {:s} of the corpus could not be read."
+msgstr "Le fichier {:s} du corpus n'a pas pu être lu."
+
+msgid "The corpus could not be loaded."
+msgstr "Le corpus n'a pas pu être chargé."
+
 msgid "Code of the new dictionary"
 msgstr "Code du nouveau dictionnaire"
 
@@ -1906,6 +1960,21 @@ msgstr "Une durée est un nombre entier de secondes, au moins égal à 1. Les du
 
 msgid "Computing the distribution"
 msgstr "Calcul de la distribution"
+
+msgid "Finding the tokens to remove"
+msgstr "Recherche des tokens à retirer"
+
+msgid "Removing the tokens"
+msgstr "Retrait des tokens"
+
+msgid "The tokens to remove"
+msgstr "Les tokens à retirer"
+
+msgid "{:d} tokens will be removed from the displayed dictionary. Do you confirm?"
+msgstr "{:d} tokens vont être supprimés du dictionnaire affiché. Confirmer ?"
+
+msgid "No token of the dictionary meets the criteria."
+msgstr "Aucun token du dictionnaire ne remplit les critères."
 
 msgid "Extracting the tokens"
 msgstr "Extraction des tokens"

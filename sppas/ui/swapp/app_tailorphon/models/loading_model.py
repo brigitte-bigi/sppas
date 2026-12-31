@@ -44,6 +44,7 @@ import os
 import re
 
 from sppas.core.config import paths
+from sppas.core.config import separators
 from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.annotations import sppasParam
@@ -59,6 +60,7 @@ from ..tailorphon_exc import swappRefusedFile
 from ..tailorphon_exc import swappTooLargeFile
 
 from .consultation_model import swappConsultationModel
+from .corpus_model import swappCorpusModel
 from .dictionary_state import swappDictionaryState
 from .folder_model import swappFolderModel
 from .ipa_model import swappIPAModel
@@ -74,9 +76,13 @@ class swappLoadingModel:
     original file is never written by the loading. The former dictionary is
     replaced, and its syllables, its history and its last result are deleted.
 
+    The user can also import a phonetized corpus: the dictionary then has the tokens
+    of the corpus, with their pronunciations. It is not the one of a file.
+
     A new dictionary is created empty, or from the fillers of SPPAS, or from the
-    dictionary of another language. It has no file yet: its state has the name of
-    the one it will be saved in, among the dictionaries of SPPAS.
+    dictionary of another language, or by merging the ones of two languages, or
+    with what a search found. It has no file yet: its state has the name of the one
+    it will be saved in, among the dictionaries of SPPAS.
 
     A dictionary can be long to read: it is loaded in a process of swapp, which
     gives its progress. If it fails, the former dictionary is still open.
@@ -209,8 +215,10 @@ class swappLoadingModel:
     def test_source(source: str, language: str) -> None:
         """Raise an exception if SPPAS does not provide what a dictionary is created from.
 
+        When two languages are merged, it is called for each of them.
+
         :param source: (str) What the dictionary is created from
-        :param language: (str) The language of SPPAS whose dictionary is copied, empty if none
+        :param language: (str) The language of SPPAS whose dictionary is read, empty if none
         :raises: swappRefusedAction: SPPAS does not provide it, or it is unknown
 
         """
@@ -218,7 +226,7 @@ class swappLoadingModel:
         if source == "empty" or len(swappLoadingModel.get_source_file(source, language)) > 0:
             return
 
-        if source == "language":
+        if source in ("language", "two_languages"):
             raise swappRefusedAction("no_reference")
 
         raise swappRefusedAction("not_performed")
@@ -229,12 +237,12 @@ class swappLoadingModel:
     def get_required_phonemes(source: str) -> list:
         """Return the phonemes which are required to read what is imported.
 
-        :param source: (str) What is imported: "dictionary" if it is in X-SAMPA, "ipa" if it is in IPA
+        :param source: (str) What is imported: "dictionary" if it is in X-SAMPA, "ipa" if it is in IPA, or "corpus"
         :raises: swappRefusedAction: It is unknown, or SPPAS does not provide the phonemes
-        :return: (list of dict) Empty for a dictionary in X-SAMPA
+        :return: (list of dict) Empty for a dictionary in X-SAMPA, and for a phonetized corpus
 
         """
-        if source == "dictionary":
+        if source in ("dictionary", "corpus"):
             return list()
 
         if source != "ipa":
@@ -269,7 +277,51 @@ class swappLoadingModel:
         # from its file as soon as it is loaded: it is not saved.
         _in_xsampa = len(phonemes) == 0
         _state = swappDictionaryState(source, _in_xsampa, language, swappLoadingModel.__get_code(code), imported)
-        self.__load(source, phonemes, _state, progress)
+        _dictionary = swappLoadingModel.__read(source, phonemes, progress)
+
+        self.__write(_dictionary, os.path.basename(source), _state, progress)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def get_corpus_name(corpus: list) -> str:
+        """Return what a corpus is known by: its file, or the folder which has all its files.
+
+        :param corpus: (list of str) Names of its files, with their path
+        :return: (str) The file or the folder, with its path
+
+        """
+        try:
+            return os.path.commonpath(corpus)
+        # With Windows, the files can be on different drives.
+        except ValueError:
+            return corpus[0]
+
+    # -----------------------------------------------------------------------
+
+    def tailor_corpus(self, corpus: list, language: str, code: str | None, progress: swappProcessProgress) -> None:
+        """Tailor the dictionary of the tokens of a phonetized corpus.
+
+        The files of the corpus are read, and never written. The dictionary is
+        not saved: like any imported one, it has no file of its own yet.
+
+        :param corpus: (list of str) Names of the annotated files, with their path
+        :param language: (str) The language of SPPAS it is written for, empty if it is a new one
+        :param code: (str|None) The code of the new language it is written for, None if it is one of SPPAS
+        :param progress: (swappProcessProgress) The progress of the process of the loading
+        :raises: swappRefusedFile: A file cannot be read, or the dictionary is too large
+        :raises: swappRefusedAction: The corpus has no token with its phonetization
+        :raises: sppasIOError: The dictionary cannot be written
+
+        """
+        _name = swappLoadingModel.get_corpus_name(corpus)
+        _state = swappDictionaryState(_name, False, language, swappLoadingModel.__get_code(code), True)
+
+        _dictionary = sppasDictPron()
+        for _token, _pronunciation in swappCorpusModel.get_phonetizations(corpus, progress):
+            _dictionary.add_pron(_token, _pronunciation)
+
+        self.__write(_dictionary, os.path.basename(_name), _state, progress)
 
     # -----------------------------------------------------------------------
 
@@ -277,12 +329,14 @@ class swappLoadingModel:
     def get_source_file(source: str, language: str = "") -> str:
         """Return the file of the resources of SPPAS a dictionary is created from.
 
+        When two languages are merged, it is called for each of them.
+
         :param source: (str) What the dictionary is created from
-        :param language: (str) The language of SPPAS whose dictionary is copied, empty if none
+        :param language: (str) The language of SPPAS whose dictionary is read, empty if none
         :return: (str) Name of the file, with its path, empty if the resources have none
 
         """
-        if source == "language":
+        if source in ("language", "two_languages"):
             return swappLoadingModel.get_langresource(language)
 
         _filename = os.path.join(paths.resources, "fillers.dict")
@@ -293,17 +347,23 @@ class swappLoadingModel:
 
     # -----------------------------------------------------------------------
 
-    def create(self, filename: str, code: str, progress: swappProcessProgress) -> None:
+    def create(self, filenames: list, found: list, code: str, progress: swappProcessProgress) -> None:
         """Create a dictionary.
+
+        It has the entries of all the files it is created from, and what a
+        search found. A spelling which is several times among them is a single
+        entry, with all its pronunciations. Without any file, nor anything
+        found, the dictionary has no entry.
 
         It is not saved: its file does not exist yet. This file will stand
         among the dictionaries of SPPAS.
 
-        :param filename: (str) Name of the file it is created from, with its path, empty for a dictionary with no entry
+        :param filenames: (list of str) Names of the files it is created from, with their path, can be empty
+        :param found: (list of tuple) A token and one of its pronunciations each, can be empty
         :param code: (str) The code of the new language the dictionary is written for
         :param progress: (swappProcessProgress) The progress of the process of the loading
         :raises: swappRefusedFile: The dictionary is too large
-        :raises: sppasIOError: The file cannot be read, or the dictionary cannot be written
+        :raises: sppasIOError: A file cannot be read, or the dictionary cannot be written
 
         """
         # The new file will be in the folder of the dictionaries of SPPAS: it is the folder the parameters
@@ -312,7 +372,25 @@ class swappLoadingModel:
         _new_file = os.path.join(_folder, code + ".dict")
         _state = swappDictionaryState(_new_file, False, code=code)
 
-        self.__load(filename, list(), _state, progress)
+        _dictionary = sppasDictPron()
+        for _filename in filenames:
+            _entries = swappLoadingModel.__read(_filename, list(), progress)
+
+            # The entries of the first file are not added one by one: they already are a dictionary.
+            if len(_dictionary) == 0:
+                _dictionary = _entries
+            else:
+                swappLoadingModel.__merge(_dictionary, _entries)
+
+        for _token, _pronunciation in found:
+            _dictionary.add_pron(_token, _pronunciation)
+
+        # A dictionary which is not the copy of a single file is named by the code of its language.
+        _name = code
+        if len(filenames) == 1:
+            _name = os.path.basename(filenames[0])
+
+        self.__write(_dictionary, _name, _state, progress)
 
     # -----------------------------------------------------------------------
     # Private
@@ -340,28 +418,26 @@ class swappLoadingModel:
 
     # -----------------------------------------------------------------------
 
-    def __load(self, filename: str, phonemes: list, state: swappDictionaryState,
-               progress: swappProcessProgress) -> None:
-        """Load a dictionary.
+    def __write(self, dictionary: sppasDictPron, name: str, state: swappDictionaryState,
+                progress: swappProcessProgress) -> None:
+        """Write a dictionary in the folder of the session, in place of the former one.
 
-        :param filename: (str) Name of the file which is read, with its path, empty for a dictionary with no entry
-        :param phonemes: (list of dict) The phonemes SPPAS provides if the file is in IPA, empty if it is in X-SAMPA
+        :param dictionary: (sppasDictPron) The dictionary
+        :param name: (str) What the user knows it by: the name of its file, or the code of its language
         :param state: (swappDictionaryState) What is known of the dictionary, beside its entries
         :param progress: (swappProcessProgress) The progress of the process
         :raises: swappRefusedFile: The dictionary is too large
-        :raises: sppasIOError: The file cannot be read, or the dictionary cannot be written
+        :raises: sppasIOError: The dictionary cannot be written
 
         """
-        _dictionary = swappLoadingModel.__read(filename, phonemes, progress)
-
         # Writing the dictionary is far shorter than reading it.
         progress.update(90)
 
         try:
-            self.__folder.write_dictionary(_dictionary, state)
+            self.__folder.write_dictionary(dictionary, state)
         # The deposit API only knows that a file is too large: the user has to know which one.
         except swappTooLargeFile:
-            raise swappRefusedFile("too_large_dictionary", os.path.basename(filename))
+            raise swappRefusedFile("too_large_dictionary", name)
 
         # What was related to the former dictionary is deleted only once the new one is written.
         self.__folder.clear()
@@ -372,16 +448,13 @@ class swappLoadingModel:
     def __read(filename: str, phonemes: list, progress: swappProcessProgress) -> sppasDictPron:
         """Return the dictionary of a file, in X-SAMPA.
 
-        :param filename: (str) Name of the file, with its path, empty for a dictionary with no entry
+        :param filename: (str) Name of the file, with its path
         :param phonemes: (list of dict) The phonemes SPPAS provides if the file is in IPA, empty if it is in X-SAMPA
         :param progress: (swappProcessProgress) The progress of the process
         :raises: sppasIOError: The file cannot be read
         :return: (sppasDictPron)
 
         """
-        if len(filename) == 0:
-            return sppasDictPron()
-
         try:
             if len(phonemes) == 0:
                 return sppasDictPron(filename)
@@ -396,3 +469,20 @@ class swappLoadingModel:
         progress.update(20)
 
         return _ipa.get_in_xsampa(_dictionary)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __merge(dictionary: sppasDictPron, added: sppasDictPron) -> None:
+        """Add the entries of a dictionary to another one.
+
+        A spelling they both have is a single entry, with the pronunciations
+        of both.
+
+        :param dictionary: (sppasDictPron) The dictionary which is changed
+        :param added: (sppasDictPron) The dictionary whose entries are added
+
+        """
+        for _token in added:
+            for _pronunciation in added.get_pron(_token).split(separators.variants):
+                dictionary.add_pron(_token, _pronunciation)

@@ -56,8 +56,9 @@ class swappExtras(swappBaseNames):
         - form, proposed: the action whose form is shown, and what its fields have;
         - pronunciations, state: the rows of the dictionary, its file and if it is saved;
         - rows: the rows of the only token which was changed;
+        - removed: the tokens which were removed together;
         - result: what a search found;
-        - question: what is asked before something is replaced;
+        - question: what is asked before something is replaced, or before tokens are removed;
         - written: the file which was written for the user;
         - error, failure: the refusal of an action, and the text of a failed process;
         - progress: the long process which is running.
@@ -80,6 +81,7 @@ class swappExtras(swappBaseNames):
             pronunciations="pronunciations",
             state="state",
             rows="rows",
+            removed="removed",
             result="result",
             question="question",
             written="written",

@@ -50,6 +50,11 @@ from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_BUTTONS
 from ..tailorphon_msg import MSG_COLUMNS
+from ..tailorphon_msg import MSG_ENCODING
+from ..tailorphon_msg import MSG_ENCODINGS
+from ..tailorphon_msg import MSG_ERRORS
+from ..tailorphon_msg import MSG_EXPORTED
+from ..tailorphon_msg import MSG_EXPORTED_CHOICES
 from ..tailorphon_msg import MSG_MENU_ACTIONS
 from ..tailorphon_msg import MSG_N
 from ..tailorphon_msg import MSG_NAME
@@ -82,7 +87,8 @@ class swappFormView(swappBasePartView):
     time: the one of the last action the user asked for.
 
     Some forms have to be updated while the user is filling them: to write one more
-    pronunciation, or to choose a pronunciation of the token which was just written.
+    pronunciation, to choose a pronunciation of the token which was just written, or
+    to export the lexicon, which requires no file, instead of the dictionary.
     These fields and buttons have the attribute data-asks: the script of the page
     asks again for the form, with the task this attribute gives.
 
@@ -109,7 +115,8 @@ class swappFormView(swappBasePartView):
             action_names.rank: self.__append_removed_tokens,
             action_names.rules_language: self.__append_rules_language,
             action_names.ngrams: self.__append_ngrams,
-            action_names.thresholds: self.__append_thresholds
+            action_names.thresholds: self.__append_thresholds,
+            action_names.exported: self.__append_exported
         }
         _action = tailorphon_actions.get(_task)
         for _name in _action.get_given():
@@ -145,6 +152,56 @@ class swappFormView(swappBasePartView):
         _form.append_child(_button)
 
         return _form
+
+    # -----------------------------------------------------------------------
+
+    def __append_exported(self, form: TagNode) -> None:
+        """Append the choice of what is exported and, for the dictionary, its file and its encoding.
+
+        :param form: (TagNode) The form
+
+        """
+        _proposed = self._extras[tailorphon_extras.proposed]
+        _action = tailorphon_actions.get(self._extras[tailorphon_extras.form])
+
+        _select = swappTailorphonTags.append_select(form, "tailorphon_exported", MSG_EXPORTED)
+        _select.add_attribute("data-asks", _action.get_next_form_task())
+        for _choice in MSG_EXPORTED_CHOICES:
+            swappTailorphonTags.append_option(_select, _choice, MSG_EXPORTED_CHOICES[_choice],
+                                              _choice == _proposed["exported"])
+
+        # The place and the name of the lexicon are the ones of its language: the user has nothing to give.
+        if _proposed["exported"] == "lexicon":
+            return
+
+        # Online, the file is downloaded: the user only chooses its name.
+        if _proposed["local"] is True:
+            swappTailorphonTags.append_input(form, "tailorphon_export_path", MSG_PATH)
+
+        swappTailorphonTags.append_input(form, "tailorphon_export_name", MSG_NAME)
+
+        self.__append_encodings(form)
+
+    # -----------------------------------------------------------------------
+
+    def __append_encodings(self, form: TagNode) -> None:
+        """Append the choice of the phoneme encoding, and why IPA can't be chosen, if so.
+
+        :param form: (TagNode) The form
+
+        """
+        _phonemes = self._extras[tailorphon_extras.proposed]["phonemes"]
+        _select = swappTailorphonTags.append_select(form, "tailorphon_export_encoding", MSG_ENCODING)
+        for _encoding in MSG_ENCODINGS:
+            swappTailorphonTags.append_option(_select, _encoding, MSG_ENCODINGS[_encoding],
+                                              relevant=_encoding != "ipa" or _phonemes is True)
+
+        if _phonemes is False:
+            _select.add_attribute("aria-describedby", "tailorphon_export_encoding_state")
+
+            _state = HTMLNode(form.identifier, None, "p", value=MSG_ERRORS["no_ipa"],
+                              attributes={"id": "tailorphon_export_encoding_state"})
+            form.append_child(_state)
 
     # -----------------------------------------------------------------------
 

@@ -126,6 +126,26 @@ class swappSearchModel:
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def has_pronunciations(task: str) -> bool:
+        """Return True if a search finds tokens with their pronunciation: a dictionary can be created with them.
+
+        The first two columns of its rows are a token and its pronunciation.
+
+        :param task: (str) The task of a search
+        :return: (bool)
+
+        """
+        return tailorphon_actions.get(task) in (
+            tailorphon_actions.look_up,
+            tailorphon_actions.extract,
+            tailorphon_actions.orthographic_neighbors,
+            tailorphon_actions.pronunciation_neighbors,
+            tailorphon_actions.suspicious_pronunciations
+        )
+
+    # -----------------------------------------------------------------------
+
     def test(self, task: str, given: dict) -> None:
         """Raise an exception if a search can't be done with what it is given.
 
@@ -140,6 +160,7 @@ class swappSearchModel:
         _tests = {
             tailorphon_actions.distribution: self.__test_distribution,
             tailorphon_actions.extract: self.__test_criteria,
+            tailorphon_actions.remove_tokens: self.__test_criteria,
             tailorphon_actions.suspicious_pronunciations: self.__test_thresholds,
             tailorphon_actions.pronunciation_neighbors: self.__test_token
         }
@@ -310,6 +331,10 @@ class swappSearchModel:
         for _name in _action.get_given():
             _taken.update(_readers[_name](given))
 
+        # A removed token is removed with all its pronunciations: only the extraction has this choice.
+        if _action is tailorphon_actions.extract:
+            _taken["kept"] = given.get("kept", "")
+
         return _taken
 
     # -----------------------------------------------------------------------
@@ -328,19 +353,14 @@ class swappSearchModel:
 
     @staticmethod
     def __read_criteria(given: dict) -> dict:
-        """Return the criteria the user gave, and which pronunciations are kept.
+        """Return the criteria the user gave.
 
         :param given: (dict) What the user gave
         :return: (dict)
 
         """
         # The criteria are parsed then serialized again, to remove everything else.
-        _criteria = swappCriteria.parse(given)
-
-        _kept = {"kept": given.get("kept", "")}
-        _kept.update(_criteria.serialize())
-
-        return _kept
+        return swappCriteria.parse(given).serialize()
 
     # -----------------------------------------------------------------------
 
@@ -421,7 +441,7 @@ class swappSearchModel:
     def __test_criteria(self, given: dict) -> None:
         """Raise an exception if one of the criteria can't be compared.
 
-        :param given: (dict) The criteria, and which pronunciations are kept
+        :param given: (dict) The criteria, and which pronunciations are kept by an extraction
         :raises: swappRefusedAction: Its reason says why, and is empty when the page can't ask for it
 
         """
@@ -447,7 +467,7 @@ class swappSearchModel:
             raise swappRefusedAction("")
 
         # The page only proposes these two choices, too.
-        if given["kept"] not in ("matching", "all"):
+        if "kept" in given and given["kept"] not in ("matching", "all"):
             raise swappRefusedAction("")
 
     # -----------------------------------------------------------------------
@@ -500,6 +520,7 @@ class swappSearchModel:
         _searches = {
             tailorphon_actions.look_up: (self.__consultation.look_up, _token),
             tailorphon_actions.extract: (self.__extract, (_given,)),
+            tailorphon_actions.remove_tokens: (self.__find_tokens, (_given,)),
             tailorphon_actions.distribution: (self.__count, (_given,)),
             tailorphon_actions.homophones: (self.__consultation.get_homophones, tuple()),
             tailorphon_actions.orthographic_neighbors: (self.__consultation.get_orthographic_neighbors, _token),
@@ -525,6 +546,20 @@ class swappSearchModel:
         _extracted = self.__consultation.extract(_criteria, _all_kept)
 
         return sppasDictPronStats(_extracted).get_tokens()
+
+    # -----------------------------------------------------------------------
+
+    def __find_tokens(self, given: dict) -> list:
+        """Return the tokens which meet the criteria, without their pronunciations.
+
+        :param given: (dict) The criteria
+        :return: (list of tuple) One token each
+
+        """
+        _criteria = swappCriteria.parse(given)
+        _found = self.__consultation.extract(_criteria)
+
+        return [(_token,) for _token in _found]
 
     # -----------------------------------------------------------------------
 

@@ -45,6 +45,7 @@ from sppas.core.coreutils import sppasTypeError
 
 from sppas.ui.swapp.services.process import PROCESS_FIELD
 
+from .models.action_names import action_names
 from .models.actions import tailorphon_actions
 from .models.criteria import swappCriteria
 from .tailorphon_extras import tailorphon_extras
@@ -69,8 +70,9 @@ class swappTailorphonRecord:
         - form, proposed: the action whose form is shown, and what its fields have;
         - pronunciations, state: the rows of the dictionary, its file and if it is saved;
         - rows: the rows of the only token which was changed;
+        - removed: the tokens which were removed together;
         - result: what a search found;
-        - question: what is asked before something is replaced;
+        - question: what is asked before something is replaced, or before tokens are removed;
         - written: the file which was written for the user;
         - error, failure: the refusal of an action, and the text of a failed process;
         - progress: the long process which is running.
@@ -88,6 +90,7 @@ class swappTailorphonRecord:
         self.__logic_bool = "and"
         self.__source = ""
         self.__language = ""
+        self.__second_language = ""
         self.__code = None
 
         # The parts of the page which are always there need these two ones.
@@ -135,9 +138,11 @@ class swappTailorphonRecord:
             self.__task = self.__get("event_name")
 
         # Two buttons do the same search: they only differ in the way the criteria are combined.
-        if self.__task == tailorphon_actions.extract.get_other_task():
-            self.__task = tailorphon_actions.extract.get_name()
-            self.__logic_bool = "or"
+        if tailorphon_actions.has(self.__task) is True:
+            _action = tailorphon_actions.get(self.__task)
+            if action_names.criteria in _action.get_given() and self.__task == _action.get_other_task():
+                self.__task = _action.get_name()
+                self.__logic_bool = "or"
 
         self.__parse_language()
 
@@ -167,7 +172,10 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def serialize_question(self) -> dict:
-        """Return what the dialog of a question transmits: the task which asks it, and what this task carried.
+        """Return what the dialog of a question transmits: the task the answer is for, and what it carries.
+
+        It is the task which asks the question, except for the removal of the
+        tokens which were found.
 
         :return: (dict) One entry per name of field, each of them a string
 
@@ -179,6 +187,26 @@ class swappTailorphonRecord:
 
         if len(self.__source) > 0:
             _data["tailorphon_carried_source"] = self.__source
+
+        if len(self.__second_language) > 0:
+            _data["tailorphon_carried_second_language"] = self.__second_language
+
+        # What is exported is the lexicon: a question is only asked for this one.
+        if self.__task == tailorphon_actions.export.get_name():
+            _data["tailorphon_exported"] = self.get_exported()
+
+        # The dictionary is created with what a search found: the answer has to say which one.
+        if self.__task == tailorphon_actions.create_from_result.get_name():
+            _given = self.get_result_given()
+            for _name in _given:
+                _data["tailorphon_result_" + _name] = _given[_name]
+
+        # The tokens are found by an action and removed by another one, which the answer asks for.
+        if self.__task == tailorphon_actions.remove_tokens.get_name():
+            _data["tailorphon_asking_task"] = tailorphon_actions.remove_found_tokens.get_name()
+            _given = self.get_criteria().serialize()
+            for _name in _given:
+                _data["tailorphon_result_" + _name] = _given[_name]
 
         return _data
 
@@ -254,7 +282,7 @@ class swappTailorphonRecord:
 
         """
         if self.__logic_bool == "or":
-            return tailorphon_actions.extract.get_other_task()
+            return tailorphon_actions.get(self.__task).get_other_task()
 
         return self.__task
 
@@ -409,6 +437,12 @@ class swappTailorphonRecord:
 
     # -----------------------------------------------------------------------
 
+    def get_second_language(self) -> str:
+        """Return the language whose dictionary is merged with the one of get_language(), empty if none (str)."""
+        return self.__second_language
+
+    # -----------------------------------------------------------------------
+
     def get_code(self) -> str | None:
         """Return the code of the new language the task carries.
 
@@ -500,13 +534,13 @@ class swappTailorphonRecord:
     # -----------------------------------------------------------------------
 
     def get_result_task(self) -> str:
-        """Return the task which found the result to save, empty if none (str)."""
+        """Return the task which found the result to save, or to create a dictionary with, empty if none (str)."""
         return self.__get("tailorphon_result_task")
 
     # -----------------------------------------------------------------------
 
     def get_result_given(self) -> dict:
-        """Return what was given to the search whose result is to save, as strings (dict)."""
+        """Return what was given to the search of get_result_task(), as strings (dict)."""
         return self.__get_all("tailorphon_result_")
 
     # -----------------------------------------------------------------------
@@ -518,6 +552,9 @@ class swappTailorphonRecord:
 
         if self.__task == tailorphon_actions.save_result.get_name():
             return self.__get("tailorphon_path").strip()
+
+        if self.__task == tailorphon_actions.export.get_name():
+            return self.__get("tailorphon_export_path").strip()
 
         return ""
 
@@ -531,7 +568,22 @@ class swappTailorphonRecord:
         if self.__task == tailorphon_actions.save_result.get_name():
             return self.__get("tailorphon_name").strip()
 
+        if self.__task == tailorphon_actions.export.get_name():
+            return self.__get("tailorphon_export_name").strip()
+
         return ""
+
+    # -----------------------------------------------------------------------
+
+    def get_exported(self) -> str:
+        """Return what is exported: "dictionary", "lexicon", or empty if nothing is chosen (str)."""
+        return self.__get("tailorphon_exported")
+
+    # -----------------------------------------------------------------------
+
+    def get_encoding(self) -> str:
+        """Return how the phonemes are exported: "xsampa", "ipa", or empty if nothing is chosen (str)."""
+        return self.__get("tailorphon_export_encoding")
 
     # -----------------------------------------------------------------------
 
@@ -547,6 +599,7 @@ class swappTailorphonRecord:
         """Set the source and the language with what the task which asked a question carried."""
         self.__source = self.__get("tailorphon_carried_source")
         self.__language = self.__get("tailorphon_carried_language")
+        self.__second_language = self.__get("tailorphon_carried_second_language")
         if "tailorphon_carried_code" in self.__data:
             self.__code = self.__get("tailorphon_carried_code")
 
@@ -565,8 +618,12 @@ class swappTailorphonRecord:
         if self.__task == tailorphon_actions.create.get_other_task():
             self.__source = self.__get("tailorphon_create_choice")
             self.__code = self.__get("tailorphon_create_code").strip()
-            if self.__source == "language":
+            if self.__source in ("language", "two_languages"):
                 self.__language = self.__get("tailorphon_create_language")
+            if self.__source == "two_languages":
+                self.__second_language = self.__get("tailorphon_create_second_language")
+        elif self.__task == tailorphon_actions.create_from_result.get_name():
+            self.__code = self.__get("tailorphon_new_code").strip()
         elif self.__task == tailorphon_actions.import_dictionary.get_other_task():
             self.__source = self.__get("tailorphon_import_source")
             if self.__get("tailorphon_import_choice") == "new":
@@ -653,4 +710,5 @@ class swappTailorphonRecord:
     shown_task = property(get_shown_task, set_shown_task)
     source = property(get_source, None)
     language = property(get_language, None)
+    second_language = property(get_second_language, None)
     code = property(get_code, None)

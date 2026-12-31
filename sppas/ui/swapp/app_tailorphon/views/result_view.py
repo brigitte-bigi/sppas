@@ -199,7 +199,7 @@ class swappResultView:
     # -----------------------------------------------------------------------
 
     def __write_criteria(self) -> str:
-        """Return the criteria the search was given, and which pronunciations are kept (str)."""
+        """Return the criteria the search was given, and which pronunciations an extraction keeps (str)."""
         _criteria = swappCriteria.parse(self.__given)
         _joined = MSG_ALL_CRITERIA
 
@@ -219,6 +219,10 @@ class swappResultView:
             else:
                 # The criteria are added one after the other to the text of the previous ones.
                 _text = _joined.format(_text, _criterion)
+
+        # Only the extraction has the choice of the pronunciations.
+        if self.__task != tailorphon_actions.extract.get_name():
+            return _text
 
         return MSG_KEPT_TEXT[self.__given["kept"]].format(_text)
 

@@ -86,7 +86,8 @@ class swappActions(swappBaseNames):
                                other_task="create_dictionary"),
             save=swappAction("save", action_names.menu, action_names.saving, requirements=_open,
                              other_task="save_as"),
-            export=swappAction("export", action_names.menu, action_names.saving, requirements=_open),
+            export=swappAction("export", action_names.menu, action_names.saving, (action_names.exported,), _open,
+                               is_long=True),
             # The domains of the action bar.
             look_up=swappAction("look_up", action_names.consultation, action_names.search, (action_names.token,),
                                 _open),
@@ -110,7 +111,9 @@ class swappActions(swappBaseNames):
                                   (action_names.token, action_names.pronunciations), _open),
             remove_token=swappAction("remove_token", action_names.modification, action_names.modification,
                                      (action_names.token,), _open),
-            remove_tokens=swappAction("remove_tokens", action_names.modification),
+            remove_tokens=swappAction("remove_tokens", action_names.modification, action_names.search,
+                                      (action_names.criteria,), _open, is_long=True,
+                                      other_task="remove_tokens_any"),
             add_pronunciation=swappAction("add_pronunciation", action_names.modification, action_names.modification,
                                           (action_names.token, action_names.pronunciation), _open),
             change_pronunciation=swappAction("change_pronunciation", action_names.modification,
@@ -134,7 +137,12 @@ class swappActions(swappBaseNames):
             faked_spellings=swappAction("faked_spellings", action_names.corpus),
             chosen_variants=swappAction("chosen_variants", action_names.corpus),
             # The dialog of a result.
-            save_result=swappAction("save_result", kind=action_names.saving, requirements=_open)
+            save_result=swappAction("save_result", kind=action_names.saving, requirements=_open),
+            create_from_result=swappAction("create_from_result", kind=action_names.loading, requirements=_open,
+                                           is_long=True),
+            # The dialog which asks to confirm a removal.
+            remove_found_tokens=swappAction("remove_found_tokens", kind=action_names.modification,
+                                            requirements=_open, is_long=True)
         )
 
     # -----------------------------------------------------------------------

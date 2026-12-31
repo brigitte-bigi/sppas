@@ -62,6 +62,7 @@ from whakerpy.webapp import WebSiteData
 
 from sppas.core.config import cfg
 from sppas.core.config import paths
+from sppas.core.config import symbols
 from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasBaseProgress
 from sppas.core.coreutils import sppasIOError
@@ -72,6 +73,13 @@ from sppas.src.analysis import sppasDictPronStats
 from sppas.src.analysis.dictpronstats import FAR_MORE
 from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
+from sppas.src.anndata import sppasInterval
+from sppas.src.anndata import sppasLabel
+from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTrsRW
 from sppas.src.annotations.Syll import Syllabifier
 from sppas.src.filters import sppasStringComparator
 from sppas.src.resources import sppasDictPron
@@ -582,11 +590,9 @@ class TestTailorphonModel(unittest.TestCase):
         suggestion = swappSuggestionModel()
         rules = swappRulesModel()
         corpus = swappCorpusModel()
-        saving = swappSavingModel(swappFolderModel(""))
         operations = (
             (consultation.rewrite, (None,)),
             (consultation.export_table, (None,)),
-            (modification.remove_tokens, (None,)),
             (modification.remove_pronunciations, (None,)),
             (verification.get_words_without_pronunciation, ()),
             (suggestion.suggest, ("token",)),
@@ -597,8 +603,7 @@ class TestTailorphonModel(unittest.TestCase):
             (corpus.get_faked_spellings, (None,)),
             (corpus.add_faked_spellings, (None, None)),
             (corpus.get_chosen_variants, (None,)),
-            (corpus.get_frequencies, (None,)),
-            (saving.create_lexicon, ())
+            (corpus.get_frequencies, (None,))
         )
         for operation, arguments in operations:
             with self.assertRaises(NotImplementedError):
@@ -671,7 +676,6 @@ class TestTailorphonModel(unittest.TestCase):
         operations = (
             (model.get_consultation().rewrite, (None,)),
             (model.get_consultation().export_table, (None,)),
-            (model.get_modification().remove_tokens, (None,)),
             (model.get_modification().remove_pronunciations, (None,)),
             (model.get_verification().get_words_without_pronunciation, ()),
             (model.get_suggestion().suggest, ("token",)),
@@ -682,8 +686,7 @@ class TestTailorphonModel(unittest.TestCase):
             (model.get_corpus().get_faked_spellings, (None,)),
             (model.get_corpus().add_faked_spellings, (None, None)),
             (model.get_corpus().get_chosen_variants, (None,)),
-            (model.get_corpus().get_frequencies, (None,)),
-            (model.get_saving().create_lexicon, ())
+            (model.get_corpus().get_frequencies, (None,))
         )
         for operation, arguments in operations:
             with self.assertRaises(NotImplementedError):
@@ -859,8 +862,9 @@ class TestTailorphonConsultation(unittest.TestCase):
         in_bar = list()
         for domain in MSG_DOMAINS:
             in_bar.extend(action.get_name() for action in tailorphon_actions.get_group(domain))
-        self.assertEqual(list(MSG_ACTIONS), in_bar)
-        self.assertEqual(set(WITH_FORM), set(MSG_BUTTONS) | {"extract"})
+        # The export has a button in the menu, and the title of its form is among the ones of the other actions.
+        self.assertEqual(["export"] + in_bar, list(MSG_ACTIONS))
+        self.assertEqual(set(WITH_FORM), set(MSG_BUTTONS) | {"extract", "remove_tokens"})
         searches = [action.get_name() for action in actions if action.get_kind() == "search"]
         self.assertEqual(set(searches), set(MSG_FOUND))
         self.assertEqual(set(searches), set(MSG_RESULT_COLUMNS))
@@ -1311,6 +1315,9 @@ class TestTailorphonSearches(unittest.TestCase):
                         'Extract the tokens that meet criteria: '
                         'not (Token is exactly "a") or Pronunciation contains "b"; '
                         'only the pronunciations that meet the criteria'),
+            "remove_tokens": (criteria.serialize(),
+                              'Remove the tokens that meet criteria: '
+                              'not (Token is exactly "a") or Pronunciation contains "b"'),
             "distribution": ({"n": "3", "unit": "phonemes"}, "Compute a distribution: n = 3, phonemes"),
             "homophones": (dict(), "Find the homophones"),
             "minimal_pairs": (dict(), "Find the minimal pairs"),
@@ -1865,6 +1872,13 @@ class TestTailorphonRecord(unittest.TestCase):
             self.assertEqual(sent, record.get_sent_task())
             self.assertEqual(criteria_of(logic_bool, expected).serialize(), record.get_criteria().serialize())
             self.assertEqual("", record.get_kept())
+        for sent, logic_bool in (("remove_tokens", "and"), ("remove_tokens_any", "or")):
+            data["event_name"] = sent
+            record = swappTailorphonRecord()
+            record.parse(data)
+            self.assertEqual("remove_tokens", record.task)
+            self.assertEqual(sent, record.get_sent_task())
+            self.assertEqual(criteria_of(logic_bool, expected).serialize(), record.get_criteria().serialize())
         for kept in ("matching", "all"):
             data["tailorphon_kept"] = kept
             record.parse(data)
@@ -2052,7 +2066,8 @@ class TestTailorphonViewController(unittest.TestCase):
 
         """
         shown = {"task": result.get_task(), "given": result.get_given(), "rows": result.get_rows(),
-                 "nb_rows": result.get_nb_rows(), "counted": result.is_counted(), "accepted": accepted, "local": local}
+                 "nb_rows": result.get_nb_rows(), "counted": result.is_counted(), "accepted": accepted, "local": local,
+                 "has_pronunciations": swappSearchModel.has_pronunciations(result.get_task())}
         return self.view.get_dialog(self.record_of(dict(), result=shown)).serialize()
 
     # -----------------------------------------------------------------------
@@ -2071,7 +2086,8 @@ class TestTailorphonViewController(unittest.TestCase):
         """The parts of the actions which are not written yet are not built."""
         with self.assertRaises(NotImplementedError):
             swappColumnChooserNode(self.tree.body_main.identifier)
-        for action in (tailorphon_actions.remove_tokens, tailorphon_actions.rewrite, tailorphon_actions.suggest):
+        for action in (tailorphon_actions.remove_pronunciations, tailorphon_actions.rewrite,
+                       tailorphon_actions.suggest):
             self.assertFalse(action.has_form())
 
     # -----------------------------------------------------------------------
@@ -2084,7 +2100,8 @@ class TestTailorphonViewController(unittest.TestCase):
         self.assertTrue(bar.strip().startswith(
             '<section id="tailorphon_action_bar" aria-label="Actions on the dictionary" hidden>'))
         self.assertEqual(6, len(MSG_DOMAINS))
-        actions = len(MSG_ACTIONS)
+        # The export is in the menu.
+        actions = len(MSG_ACTIONS) - 1
         for domain in MSG_DOMAINS:
             identifier = "tailorphon_action_bar_" + domain
             self.assertIn('<button type="button" aria-expanded="false" aria-controls="{}">'.format(identifier), bar)
@@ -2250,6 +2267,8 @@ class TestTailorphonViewController(unittest.TestCase):
             transmitted = swappPageFields(self.result_of(result)).submitted("event_name", "save_result")
             expected.update({"tailorphon_result_task": task, "tailorphon_path": "", "tailorphon_name": "",
                              "event_name": "save_result"})
+            if swappSearchModel.has_pronunciations(task) is True:
+                expected["tailorphon_new_code"] = ""
             self.assertEqual(expected, transmitted)
             record = self.record_of(transmitted)
             self.assertEqual(task, record.get_result_task())
@@ -2308,7 +2327,8 @@ class TestTailorphonViewController(unittest.TestCase):
             menu.find(alone.format("create", "add",
                                    disclosure.format("tailorphon_create_panel", "false"))),
             menu.find(alone.format("save", "save", " disabled")),
-            menu.find(button.format("export", "export", " disabled"))
+            menu.find(alone.format("export_form", "export",
+                                   disclosure.format("tailorphon_action_form", "false") + " disabled"))
         )
         for position in positions:
             self.assertGreaterEqual(position, 0)
@@ -2326,7 +2346,8 @@ class TestTailorphonViewController(unittest.TestCase):
 
         menu = self.menu_of(["save", "export"], "")
         self.assertIn(alone.format("save", "save", ""), menu)
-        self.assertIn(button.format("export", "export", ""), menu)
+        self.assertIn(alone.format("export_form", "export", disclosure.format("tailorphon_action_form", "false")),
+                      menu)
 
     # -----------------------------------------------------------------------
 
@@ -2381,7 +2402,10 @@ class TestTailorphonViewController(unittest.TestCase):
         button = '<button id="{}" type="submit" form="{}" name="event_name" value="{}"'.format(
             "tailorphon_import_button", "tailorphon_form", "tailor_file")
         disabled = button + ' disabled aria-describedby="tailorphon_import_state">'
-        self.assertEqual(MSG_BROWSE, panel.split(disabled)[1].split("</button>")[0].strip())
+        disabled_in_window = disabled.replace(
+            '"tailor_file"', '"tailor_file" data-window="{}" data-section="{}"'.format(MSG_BROWSE,
+                                                                                       MSG_MENU_ACTIONS["import"]))
+        self.assertEqual(MSG_BROWSE, panel.split(disabled_in_window)[1].split("</button>")[0].strip())
 
         # Without a window to choose the file, it is given in the section of the files.
         resources = resources_of(["eng", "fra"], True, True, False)
@@ -2424,7 +2448,7 @@ class TestTailorphonViewController(unittest.TestCase):
         panel = self.loading_of(sent, resources_of(["eng", "fra"]), "import").create_import().serialize()
         self.assertIn('<option value="fra" selected>', panel)
         self.assertEqual(2, panel.count("selected"))
-        self.assertIn('value="tailor_file">', panel)
+        self.assertNotIn(" disabled", panel.split('value="tailor_file"')[1].split(">")[0])
         self.assertIn('<p id="tailorphon_import_state" hidden>', panel)
 
         sent = {"event_name": "tailor_file", "tailorphon_import_source": "dictionary",
@@ -2436,7 +2460,7 @@ class TestTailorphonViewController(unittest.TestCase):
                           "tailorphon_import_choice": "new",
                           "tailorphon_import_code": 'G"<al'},
                          swappPageFields(panel).fields_of("tailorphon_form"))
-        self.assertIn('value="tailor_file">', panel)
+        self.assertNotIn(" disabled", panel.split('value="tailor_file"')[1].split(">")[0])
 
         sent["tailorphon_import_source"] = "ipa"
         panel = self.loading_of(sent, resources_of(["eng", "fra"]), "import").create_import().serialize()
@@ -2446,7 +2470,7 @@ class TestTailorphonViewController(unittest.TestCase):
         # A new language has a code.
         sent["tailorphon_import_code"] = ""
         panel = self.loading_of(sent, resources_of(["eng", "fra"]), "import").create_import().serialize()
-        self.assertIn('value="tailor_file" disabled', panel)
+        self.assertIn(" disabled", panel.split('value="tailor_file"')[1].split(">")[0])
 
     # -----------------------------------------------------------------------
 
@@ -2481,13 +2505,19 @@ class TestTailorphonViewController(unittest.TestCase):
         self.assertEqual([('for="tailorphon_create_choice"', "Initial content of the dictionary"),
                           ('for="tailorphon_create_language"',
                            "Copy the entries of the dictionary of this language"),
+                          ('for="tailorphon_create_second_language"',
+                           "Add the entries of the dictionary of this language"),
                           ('for="tailorphon_create_code"', "Code of the new dictionary")],
                          [(attribute, text.strip()) for attribute, text in labels])
         self.assertIn('<select id="tailorphon_create_choice" name="tailorphon_create_choice" '
                       'form="tailorphon_form">', panel)
-        self.assertEqual(6, panel.count("<option value="))
+        self.assertEqual(8, panel.count("<option value="))
         self.assertIn('<option value="empty">', panel)
-        self.assertNotIn(" selected", panel)
+
+        # The two languages which are merged are different ones at first.
+        self.assertEqual(1, panel.count(" selected"))
+        second = panel.split('<div id="tailorphon_create_second_language_field" hidden>')[1]
+        self.assertIn('<option value="fra" selected>', second.split("</div>")[0])
         for source in ("ipa", "corpus"):
             self.assertNotIn('value="{}"'.format(source), panel)
 
@@ -2521,7 +2551,19 @@ class TestTailorphonViewController(unittest.TestCase):
         self.assertIn('<div id="tailorphon_create_language_field">', panel)
         self.assertIn('<option value="language" selected>', panel)
         self.assertIn('<option value="fra" selected>', panel)
-        self.assertEqual(2, panel.count(" selected"))
+        self.assertEqual(3, panel.count(" selected"))
+        self.assertIn('<div id="tailorphon_create_second_language_field" hidden>', panel)
+
+        # Both languages are shown when they are merged.
+        sent = {"event_name": "create_dictionary", "tailorphon_create_choice": "two_languages",
+                "tailorphon_create_language": "fra", "tailorphon_create_second_language": "eng",
+                "tailorphon_create_code": "gal"}
+        panel = self.loading_of(sent, resources_of(["eng", "fra"]), "create").create_creation().serialize()
+        self.assertIn('<div id="tailorphon_create_language_field">', panel)
+        self.assertIn('<div id="tailorphon_create_second_language_field">', panel)
+        fields = swappPageFields(panel).fields_of("tailorphon_form")
+        self.assertEqual(("fra", "eng"),
+                         (fields["tailorphon_create_language"], fields["tailorphon_create_second_language"]))
 
         # With what the user gave, when the dictionary could not be created.
         sent = {"event_name": "create_dictionary", "tailorphon_create_choice": "fillers",
@@ -2548,7 +2590,7 @@ class TestTailorphonViewController(unittest.TestCase):
             panel = self.loading_of(dict(), resources, "create").create_creation().serialize()
             disabled = [option.split("</option>")[0].strip() for option in panel.split(" disabled>")[1:]]
             self.assertEqual(expected, disabled)
-            self.assertEqual(4 + len(languages), panel.count("</option>"))
+            self.assertEqual(4 + 2 * len(languages), panel.count("</option>"))
 
     # -----------------------------------------------------------------------
 
@@ -2598,6 +2640,14 @@ class TestTailorphonViewController(unittest.TestCase):
         for sent in ("extract", "extract_any"):
             self.assertIn(' name="event_name" value="{}">'.format(sent), section)
         self.assertIn(' data-asks="extract_next_form"', section)
+
+        # A removed token is removed with all its pronunciations: none is kept.
+        removal = self.form_of("remove_tokens", proposed)
+        self.assertIn("Remove the tokens that meet criteria", removal.split("<legend>")[1].split("</legend>")[0])
+        self.assertNotIn("tailorphon_kept", removal)
+        self.assertIn(' data-asks="remove_tokens_next_form"', removal)
+        for sent in ("remove_tokens", "remove_tokens_any"):
+            self.assertIn(' name="event_name" value="{}">'.format(sent), removal)
 
         # The two choices are there, and only the one which is proposed is checked.
         for kept in ("matching", "all"):
@@ -2849,11 +2899,13 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual(reason, self.get_reason(model.test_language, language, code), (language, code))
 
         for source, language, reason in (("empty", "", ""), ("fillers", "", ""), ("language", "fra", ""),
-                                         ("language", "xyz", "no_reference"), ("anything", "", "not_performed")):
+                                         ("language", "xyz", "no_reference"), ("anything", "", "not_performed"),
+                                         ("two_languages", "eng", ""), ("two_languages", "", "no_reference")):
             self.assertEqual(reason, self.get_reason(model.test_source, source, language), (source, language))
 
         # The phonemes are only required for a dictionary in IPA, and the resources of the tests have none.
         self.assertEqual(list(), model.get_required_phonemes("dictionary"))
+        self.assertEqual(list(), model.get_required_phonemes("corpus"))
         self.assertEqual("no_phonemes", self.get_reason(model.get_required_phonemes, "ipa"))
         self.assertEqual("not_performed", self.get_reason(model.get_required_phonemes, "anything"))
 
@@ -3240,7 +3292,7 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn(shown, page)
         self.assertNotIn('<fieldset id="tailorphon_action_form">', page)
 
-        button = page[page.index('value="remove_tokens"'):]
+        button = page[page.index('value="remove_pronunciations"'):]
         self.assertTrue(button[:button.index(">")].endswith(" disabled"))
 
     # -----------------------------------------------------------------------
@@ -3281,7 +3333,7 @@ class TestTailorphonRequests(unittest.TestCase):
                                                                      task + "_form"))
                 self.assertEqual(["form"], list(answered))
                 start = '<fieldset id="tailorphon_action_form">'
-                if task == "extract":
+                if task in ("extract", "remove_tokens"):
                     start = '<section id="tailorphon_criteria">'
                 self.assertTrue(answered["form"].strip().startswith(start))
                 self.assertIn(' value="{}"'.format(task), answered["form"])
@@ -3833,6 +3885,117 @@ class TestTailorphonRequests(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def ask_removal(self, page: str, sent: str, *criteria) -> dict:
+        """Write criteria, press one of the buttons which remove the tokens, and return what is asked then.
+
+        :param page: (str) The page which shows the dictionary
+        :param sent: (str) What the button sends
+        :param criteria: (tuple) What each one bears on, its function, and its value
+
+        """
+        page = self.show_form(page, "remove_tokens_form")
+        events = swappPageFields(page).submitted("event_name", sent)
+        for rank, given in enumerate(criteria, 1):
+            for name, value in zip(("column", "function", "value"), given):
+                events["tailorphon_criterion_{}_{:d}".format(name, rank)] = value
+
+        answered = self.send(events)
+        self.assertEqual(["progress", "record"], sorted(answered))
+        ended = self.ended(TestTailorphonRequests.place(page, answered))
+        self.assertEqual(sent, ended["event_name"])
+        ended.update(events)
+
+        return self.send(ended)
+
+    # -----------------------------------------------------------------------
+
+    def confirm_removal(self, page: str, asked: dict, answer: str) -> dict:
+        """Answer the question asked before tokens are removed, and return what the page receives at the end.
+
+        :param page: (str) The page which shows the dictionary
+        :param asked: (dict) The dialog of the question, as the server answers it
+        :param answer: (str) Yes or no
+
+        """
+        events = swappPageFields(TestTailorphonRequests.place(page, asked)).submitted("tailorphon_answer", answer)
+        events["event_name"] = events["tailorphon_asking_task"]
+        answered = self.send(events)
+        if ("progress" in answered) is False:
+            return answered
+
+        # The question is no longer in the page: nothing of it is sent at the end.
+        return self.send(self.ended(TestTailorphonRequests.place(page, answered)))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_the_tokens_which_meet_criteria(self):
+        """They are counted, then removed after a yes only, with all their pronunciations, and can be restored."""
+        page = self.open("fra")
+        folder = swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"]
+
+        # "petit" has a pronunciation which does not meet the criterion: it is removed too.
+        criterion = ("pronunciation", "contains", "@")
+        asked = self.ask_removal(page, "remove_tokens", criterion)
+        self.assertEqual(["dialog"], list(asked))
+        self.assertIn("1 tokens will be removed from the displayed dictionary. Do you confirm?", asked["dialog"])
+        self.assertEqual(dict(), self.confirm_removal(page, asked, "no"))
+        self.assertEqual(["petit", "r&b"], list(swappFolderModel(folder).read_dictionary()))
+        self.assertTrue(swappFolderModel(folder).read_state().is_saved())
+        self.assertEqual(0, len(swappFolderModel(folder).read_history()))
+
+        answered = self.confirm_removal(page, self.ask_removal(page, "remove_tokens", criterion), "yes")
+        self.assertEqual(["footer", "relevant", "rows"], sorted(answered))
+        self.assertEqual([{"token": "petit", "after": "", "rows": ""}], answered["rows"])
+        self.assertIn("restore_form", answered["relevant"])
+        page = self.assert_changed(page, answered)
+        self.assertEqual([("petit", ["p-@-t-i", "p-t-i"])], swappFolderModel(folder).read_history().get_removed())
+
+        answered = self.change(page, "restore", {"tailorphon_rank": "1"})
+        page = self.assert_changed(page, answered)
+
+        # Several criteria, one of them being enough.
+        given = (("token", "exact", "petit"), ("token", "contains", "&"))
+        page = self.show_form(page, "remove_tokens_form")
+        events = swappPageFields(page).submitted("event_name", "remove_tokens")
+        events["event_name"] = "remove_tokens_next_form"
+        self.assertIn("tailorphon_criterion_column_2", self.send(events)["form"])
+        asked = self.ask_removal(page, "remove_tokens_any", *given)
+        self.assertIn("2 tokens will be removed from the displayed dictionary. Do you confirm?", asked["dialog"])
+        answered = self.confirm_removal(page, asked, "yes")
+        self.assertEqual(["petit", "r&b"], [changed["token"] for changed in answered["rows"]])
+        self.assertEqual(0, len(swappFolderModel(folder).read_dictionary()))
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_tokens_which_is_refused(self):
+        """No token is found, a criterion is wrong, another search was done, or the dictionary is not written."""
+        page = self.open("fra")
+        folder = swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"]
+        self.assertEqual({"error": MSG_ERRORS["no_token_found"]},
+                         self.ask_removal(page, "remove_tokens", ("token", "exact", "chat")))
+
+        events = swappPageFields(self.show_form(page, "remove_tokens_form")).submitted("event_name", "remove_tokens")
+        events.update({"tailorphon_criterion_function_1": "regexp", "tailorphon_criterion_value_1": "("})
+        self.assertEqual({"error": MSG_ERRORS["wrong_regexp"]}, self.send(events))
+
+        # What was counted is no longer the last result.
+        criterion = ("token", "contains", "t")
+        asked = self.ask_removal(page, "remove_tokens", criterion)
+        self.ask(page, "homophones", dict())
+        self.assertEqual({"error": MSG_ERRORS["not_performed"]}, self.confirm_removal(page, asked, "yes"))
+
+        # The removal is never done without an answer.
+        events = swappPageFields(page).fields_of("tailorphon_form")
+        events["event_name"] = "remove_found_tokens"
+        self.assertEqual(dict(), self.send(events))
+
+        asked = self.ask_removal(page, "remove_tokens", criterion)
+        with mock.patch.object(swappFolderModel, "write_removal", side_effect=sppasIOError("a file")):
+            self.assertEqual({"error": MSG_ERRORS["not_changed"]}, self.confirm_removal(page, asked, "yes"))
+        self.assertEqual(["petit", "r&b"], list(swappFolderModel(folder).read_dictionary()))
+
+    # -----------------------------------------------------------------------
+
     def test_the_dictionary_is_changed(self):
         """The rows of the token are answered, and neither the page, nor the rows of the other tokens."""
         page = self.open("fra")
@@ -4308,7 +4471,7 @@ class TestTailorphonRequests(unittest.TestCase):
         """It is said, no window is opened, and nothing is written."""
         self.chosen = self.imported
         page = self.press(self.recipe.bake(dict()), "import")
-        for source in ("corpus", "", "anything"):
+        for source in ("", "anything"):
             events = swappPageFields(page).submitted("event_name", "tailor_file")
             self.assertEqual("dictionary", events["tailorphon_import_source"])
             events["tailorphon_import_source"] = source
@@ -4758,9 +4921,9 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual({"error": expected}, self.send(events))
         self.assertFalse(os.path.exists(self.space) and len(os.listdir(self.space)) > 0)
 
-        # What a dictionary can't be created from yet is refused too.
+        # What a dictionary can't be created from is refused too.
         events["tailorphon_create_code"] = "gal"
-        events["tailorphon_create_choice"] = "two_languages"
+        events["tailorphon_create_choice"] = "anything"
         self.assertEqual({"error": MSG_ERRORS["not_performed"]}, self.send(events))
 
     # -----------------------------------------------------------------------
@@ -4798,7 +4961,8 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn("Tailorphon shows a pronunciation dictionary", page)
         self.assertNotIn("<table", page)
         self.assertIn('data-icon="save" disabled>', page)
-        self.assertIn('data-icon="export" disabled>', page)
+        export = page.split('data-icon="export"')[1]
+        self.assertTrue(export[:export.index(">")].endswith(" disabled"))
 
         page = self.loaded(self.import_file(self.open("fra"), "fra"))
         self.assertIn("The dictionary mine.dict could not be loaded.", TestTailorphonRequests.said(page))
@@ -4927,6 +5091,9 @@ class TestTailorphonRequests(unittest.TestCase):
                 self.assertEqual({"error": MSG_ERRORS["not_read"]}, self.send(events))
             self.assertEqual(0, self.asked)
             self.assertEqual(3, len(folder.read_dictionary()))
+
+            # The next page must not find this session.
+            shutil.rmtree(self.space)
 
     # -----------------------------------------------------------------------
 
@@ -5403,6 +5570,8 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn("mine.dict — what you see is not saved",
                       self.recipe.bake(swappPageFields(page).fields_of("tailorphon_form")))
 
+        # The next page must not find this session.
+        shutil.rmtree(self.space)
         events = swappPageFields(self.recipe.bake(dict())).fields_of("tailorphon_form")
         for task in ("save", "save_as"):
             events["event_name"] = task
@@ -5419,7 +5588,8 @@ class TestTailorphonRequests(unittest.TestCase):
         with open(stands, "r", encoding="utf-8") as fd:
             self.assertEqual("chat [chat] S a\n", fd.read())
 
-        for name in ("dictionary.dict", "dictionary.json", "syllables.json", "history.json", "result.json"):
+        for name in ("dictionary.dict", "dictionary.json", "syllables.json", "history.json", "result.json",
+                     "tailorphon_process.txt"):
             filename = os.path.join(self.root, name)
             shutil.copy(self.imported, filename)
             with self.assertRaises(OSError):
@@ -5437,6 +5607,367 @@ class TestTailorphonRequests(unittest.TestCase):
         self.assertIn(MSG_ERRORS["every_folder_taken"], TestTailorphonRequests.said(page))
         self.assertNotIn('<dialog id="progress_dialog"', page)
         self.assertEqual(0, self.asked)
+
+    # -----------------------------------------------------------------------
+
+    def merge(self, page: str, first: str, second: str) -> str:
+        """Create the dictionary "gal" with the ones of two languages, and return the page as it is then.
+
+        :param page: (str) The page the menu is in
+        :param first: (str) The code of a language
+        :param second: (str) The code of the other one
+
+        """
+        page = self.press(page, "create")
+        events = swappPageFields(page).submitted("event_name", "create_dictionary")
+        events.update({"tailorphon_create_code": "gal", "tailorphon_create_choice": "two_languages",
+                       "tailorphon_create_language": first, "tailorphon_create_second_language": second})
+
+        return self.show(page, events)
+
+    # -----------------------------------------------------------------------
+
+    def test_create_by_merging_two_languages(self):
+        """It has the entries of both; a token they share has the pronunciations of both, each one once."""
+        with open(os.path.join(self.dict, "eng.dict"), "a", encoding="utf-8") as fd:
+            fd.write("petit [petit] p @ t i\npetit(2) [petit] p E t i\n")
+        page = self.loaded(self.merge(self.recipe.bake(dict()), "fra", "eng"))
+        self.assertEqual("", TestTailorphonRequests.said(page))
+        self.assertIn(os.path.join(self.dict, "gal.dict") + " — what you see is not saved", page)
+
+        folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
+        created = folder.read_dictionary()
+        self.assertEqual({"petit": "p-@-t-i|p-t-i|p-E-t-i", "r&b": "E-R", "small": "s-m-O:-l"},
+                         {token: created.get_pron(token) for token in created})
+        self.assertEqual("gal", folder.read_state().get_language())
+
+        # The question carries both languages, and nothing is replaced without a yes.
+        asked = self.merge(page, "eng", "fra")
+        self.assertIn(MSG_QUESTIONS["replace"], asked)
+        page = self.loaded(self.reply(asked, "yes"))
+        self.assertEqual("", TestTailorphonRequests.said(page))
+        # This model keeps what it read.
+        folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
+        self.assertEqual("p-@-t-i|p-E-t-i|p-t-i", folder.read_dictionary().get_pron("petit"))
+
+    # -----------------------------------------------------------------------
+
+    def test_merge_a_language_without_dictionary(self):
+        """SPPAS has to provide both."""
+        page = self.recipe.bake(dict())
+        for first, second in (("fra", "xyz"), ("xyz", "fra"), ("fra", "")):
+            self.assertEqual(MSG_ERRORS["no_reference"], TestTailorphonRequests.said(self.merge(page, first, second)))
+
+    # -----------------------------------------------------------------------
+
+    def create_with(self, page: str, answered: dict, code: str) -> str:
+        """Create a dictionary with the result a dialog shows, and return the page as it is then.
+
+        :param page: (str) The page which shows the dictionary
+        :param answered: (dict) The dialog of the result, as the server answers it
+        :param code: (str) The code of the new language
+
+        """
+        page = TestTailorphonRequests.place(page, answered)
+        events = swappPageFields(page).submitted("event_name", "create_from_result")
+        events["tailorphon_new_code"] = code
+
+        return self.show(page, events)
+
+    # -----------------------------------------------------------------------
+
+    def test_create_with_a_result(self):
+        """The dictionary has what was found, and nothing else; its code is verified as any other one."""
+        page = self.open("fra")
+        answered = self.ask(page, "look_up", {"tailorphon_token": "petit"})
+        self.assertEqual(MSG_ERRORS["no_code"], TestTailorphonRequests.said(self.create_with(page, answered, "")))
+
+        created = self.loaded(self.create_with(page, answered, "gal"))
+        self.assertEqual("", TestTailorphonRequests.said(created))
+        self.assertIn(os.path.join(self.dict, "gal.dict") + " — what you see is not saved", created)
+        folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
+        dictionary = folder.read_dictionary()
+        self.assertEqual({"petit": "p-@-t-i|p-t-i"}, {token: dictionary.get_pron(token) for token in dictionary})
+
+        # The new one is not saved: the question carries the result.
+        answered = self.ask(created, "look_up", {"tailorphon_token": "petit"})
+        asked = self.create_with(created, answered, "bzh")
+        self.assertIn(MSG_QUESTIONS["replace"], asked)
+        self.assertEqual("gal", folder.read_state().get_language())
+        self.assertEqual("", TestTailorphonRequests.said(self.loaded(self.reply(asked, "yes"))))
+        self.assertEqual("bzh", folder.read_state().get_language())
+
+    # -----------------------------------------------------------------------
+
+    def test_create_with_a_result_which_has_no_entry(self):
+        """The button is disabled when nothing was found, and is not there when no pronunciation is."""
+        page = self.open("fra")
+        answered = self.ask(page, "look_up", {"tailorphon_token": "chat"})
+        self.assertIn('value="create_from_result" disabled', answered["dialog"])
+        for task in ("homophones", "distribution"):
+            self.assertNotIn("create_from_result", self.ask(page, task, dict())["dialog"])
+
+        events = swappPageFields(page).submitted("event_name", "homophones")
+        events.update({"event_name": "create_from_result", "tailorphon_result_task": "homophones",
+                       "tailorphon_new_code": "gal"})
+        self.assertEqual({"error": MSG_ERRORS["not_performed"]}, self.send(events))
+
+    # -----------------------------------------------------------------------
+
+    def export(self, page: str, given: dict) -> dict:
+        """Export with the form of the menu, and return what the server answers once the process has ended.
+
+        :param page: (str) The page which shows the dictionary
+        :param given: (dict) What the user gives, by name of field
+
+        """
+        page = self.show_form(page, "export_form")
+        if given.get("tailorphon_exported", "") == "lexicon":
+            events = swappPageFields(page).submitted("event_name", "export")
+            events["event_name"] = "export_next_form"
+            events["tailorphon_exported"] = "lexicon"
+            form = self.send(events)["form"]
+            self.assertNotIn("tailorphon_export_name", form)
+            self.assertNotIn("tailorphon_export_encoding", form)
+
+        events = swappPageFields(page).submitted("event_name", "export")
+        events.update(given)
+        answered = self.send(events)
+        if ("progress" in answered) is False:
+            return answered
+
+        fields = dict(events)
+        fields.update(self.ended(TestTailorphonRequests.place(page, answered)))
+        return self.send(fields)
+
+    # -----------------------------------------------------------------------
+
+    def test_export_the_dictionary(self):
+        """In X-SAMPA or in IPA, in a new file; the dictionary, its file and its state stay as they were."""
+        self.write_phonemes()
+        with open(os.path.join(self.dict, "fra.dict"), "w", encoding="utf-8") as fd:
+            fd.write("bon [bon] b O~\nchat [chat] S a\nchat(2) [chat] S A/\nxyz [xyz] zz v\\\n")
+        page = self.open("fra")
+        folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
+        before = folder.read_state().serialize()
+
+        for encoding, name, expected in (
+                ("xsampa", "x.dict", "bon [bon] b O~\nchat [chat] S a\nchat(2) [chat] S A/\nxyz [xyz] zz v\\\n"),
+                ("ipa", "i.dict", "bon [bon] b \u0254\u0303\nchat [chat] \u0283 a\n"
+                                  "chat(2) [chat] \u0283 a|\u0251\nxyz [xyz] zz \u028b\n")):
+            answered = self.export(page, {"tailorphon_export_path": self.root, "tailorphon_export_name": name,
+                                          "tailorphon_export_encoding": encoding})
+            self.assertEqual(["dialog"], list(answered))
+            self.assertIn(os.path.join(self.root, name), html.unescape(answered["dialog"]))
+            with open(os.path.join(self.root, name), encoding="utf-8") as fd:
+                self.assertEqual(expected, fd.read())
+        self.assertEqual(before, folder.read_state().serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_export_which_is_refused(self):
+        """The file is verified as any other one; IPA is disabled without the phonemes, and refused."""
+        page = self.open("fra")
+        form = self.show_form(page, "export_form")
+        self.assertIn('<option value="ipa" disabled>', form)
+        self.assertIn(MSG_ERRORS["no_ipa"], form)
+        for name, encoding, expected in (("", "xsampa", "wrong_file_name"), ("mine.dict", "xsampa", "file_exists"),
+                                         ("new.dict", "ipa", "no_ipa"), ("new.dict", "", "not_performed")):
+            answered = self.export(page, {"tailorphon_export_path": self.root, "tailorphon_export_name": name,
+                                          "tailorphon_export_encoding": encoding})
+            self.assertEqual({"error": MSG_ERRORS[expected].format(name)}, answered)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "new.dict")))
+
+    # -----------------------------------------------------------------------
+
+    def test_create_the_lexicon(self):
+        """It has the spellings, under the code of the language; the one of SPPAS is replaced after a yes only."""
+        vocab = os.path.join(self.root, "resources", "vocab")
+        os.makedirs(vocab)
+        filename = os.path.join(vocab, "fra.vocab")
+        page = self.open("fra")
+        answered = self.export(page, {"tailorphon_exported": "lexicon"})
+        self.assertEqual(["dialog"], list(answered))
+        self.assertIn(filename, html.unescape(answered["dialog"]))
+        with open(filename, encoding="utf-8") as fd:
+            self.assertEqual(["petit", "r&b"], sorted(fd.read().split()))
+
+        with open(filename, "w", encoding="utf-8") as fd:
+            fd.write("former\n")
+        for answer, expected in (("no", ["former"]), ("yes", ["petit", "r&b"])):
+            asked = self.export(page, {"tailorphon_exported": "lexicon"})
+            self.assertIn("SPPAS already has a lexicon for the language fra.", asked["dialog"])
+            events = swappPageFields(TestTailorphonRequests.place(page, asked)).submitted("tailorphon_answer", answer)
+            events["event_name"] = events["tailorphon_asking_task"]
+            self.send(events)
+            with open(filename, encoding="utf-8") as fd:
+                self.assertEqual(expected, sorted(fd.read().split()))
+
+    # -----------------------------------------------------------------------
+
+    def test_export_online(self):
+        """What is written is downloaded; there is no path, and no question, since nothing is replaced."""
+        os.makedirs(os.path.join(self.root, "resources", "vocab"))
+        lexicon = os.path.join(self.root, "resources", "vocab", "fra.vocab")
+        with open(lexicon, "w", encoding="utf-8") as fd:
+            fd.write("former\n")
+        with mock.patch.object(swapp_settings, "served_locally", False):
+            self.recipe = swappTailorphonResponseRecipe()
+            page = self.open("fra")
+            self.assertNotIn("tailorphon_export_path", self.show_form(page, "export_form"))
+            space = swappDepositSettings().space
+            folder = swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"]
+            for given, name in (({"tailorphon_export_name": "x.dict", "tailorphon_export_encoding": "xsampa"},
+                                 "x.dict"), ({"tailorphon_exported": "lexicon"}, "fra.vocab")):
+                answered = self.export(page, given)
+                self.assertEqual({"event_bake": "export", "tailorphon_written_file": name}, answered["page"])
+                self.assertTrue(os.path.exists(os.path.join(space, folder, name)))
+        with open(lexicon, encoding="utf-8") as fd:
+            self.assertEqual("former\n", fd.read())
+
+    # -----------------------------------------------------------------------
+
+    def test_the_dictionary_the_user_left(self):
+        """A page asked for by its address shows it as it was, with its syllables, and writes nothing."""
+        self.assertNotIn("what you see", self.recipe.bake(dict()))
+        page = self.open("fra")
+        folder = swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"]
+        self.change(page, "remove_token", {"tailorphon_token": "r&b"})
+
+        self.recipe = swappTailorphonResponseRecipe()
+        found = self.recipe.bake(dict())
+        fields = swappPageFields(found).fields_of("tailorphon_form")
+        self.assertEqual((folder, "open"), (fields["tailorphon_deposit_folder"], fields["tailorphon_dictionary"]))
+        self.assertIn("fra.dict — what you see is not saved", found)
+        self.assertEqual(2, found.count('<th scope="row">'))
+        self.assertNotIn('<dialog id="progress_dialog"', found)
+
+        self.syllabify(found, "fra")
+        fields = swappPageFields(self.recipe.bake(dict())).fields_of("tailorphon_form")
+        self.assertEqual("syllabify", fields["tailorphon_shown_task"])
+
+        # Online, a folder is the one of somebody else.
+        with mock.patch.object(swapp_settings, "served_locally", False):
+            self.recipe = swappTailorphonResponseRecipe()
+            self.assertNotIn(folder, self.recipe.bake(dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_the_process_the_user_left(self):
+        """While it still goes, its progress is over the page, which is asked for whole at its end."""
+        page = self.open("fra")
+        folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
+        ended = threading.Event()
+        process = swappProcess.start(lambda progress: ended.wait(10), ())
+        folder.write_process(process.get_name())
+        self.assertEqual(process.get_name(), folder.read_process())
+        try:
+            found = self.recipe.bake(dict())
+            self.assertIn('<dialog id="progress_dialog"', found)
+            self.assertIn("event_bake", swappPageFields(found).fields_of("tailorphon_form"))
+        finally:
+            ended.set()
+        found = self.loaded(found)
+        self.assertEqual("", TestTailorphonRequests.said(found))
+        self.assertEqual(3, found.count('<th scope="row">'))
+
+    # -----------------------------------------------------------------------
+
+    def write_corpus(self) -> list:
+        """Write the tokens and the phonetization of a recording, and return the names of their two files."""
+        phonetized = (((0, 1), (("chat",), ("S-a", "S-A")), (("euh",), ("fp",))),
+                      ((1, 2), (("#",), ("sil",)), (("zorg",), (symbols.unk,)), (("Le", "la"), ("l-@", "l-a"))))
+        tokens = sppasTranscription("tokens")
+        phones = sppasTranscription("phones")
+        tokens_tier = tokens.create_tier("Tokens")
+        phones_tier = phones.create_tier("Phones")
+        for (begin, end), *labels in phonetized:
+            location = sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end)))
+            of_tokens = [sppasLabel([sppasTag(tag) for tag in spellings]) for spellings, _ in labels]
+            of_phones = [sppasLabel([sppasTag(tag) for tag in prons]) for _, prons in labels]
+            for i, label in enumerate(of_phones):
+                label.set_key("k{:d}".format(i))
+            tokens_tier.create_annotation(location, of_tokens)
+            annotation = phones_tier.create_annotation(location.copy(), of_phones)
+        annotation.set_meta("phon-k2-1", "l-@")
+        annotation.set_meta("phon-k2-2", "l-a")
+
+        filenames = list()
+        for name, trs in (("rec-token.xra", tokens), ("rec-phon.xra", phones)):
+            filenames.append(os.path.join(self.root, name))
+            sppasTrsRW(filenames[-1]).write(trs)
+
+        return filenames
+
+    # -----------------------------------------------------------------------
+
+    def import_corpus(self, corpus: list) -> str:
+        """Import a corpus given in the section of the files, and return the page as it is then."""
+        page = self.press(self.recipe.bake(dict()), "import")
+        self.assertIn('id="files_browse"', page)
+        events = swappPageFields(page).submitted("event_name", "tailor_file")
+        events["tailorphon_import_source"] = "corpus"
+        events["tailorphon_import_language"] = "fra"
+
+        # The page puts the container the service answers in place of the former one, with what it transmits.
+        if len(corpus) > 0:
+            self.chosen = corpus
+            designated = self.recipe.bake(swappPageFields(page).fields_of("tailorphon_form") | {"designate": ""})
+            events.update(swappPageFields(designated).hidden())
+        asked = self.asked
+        page = self.show(page, events)
+        self.assertEqual(asked, self.asked)
+
+        return page
+
+    # -----------------------------------------------------------------------
+
+    def test_import_a_phonetized_corpus(self):
+        """The dictionary has its tokens with their pronunciations, and is saved in the file the user gives."""
+        page = self.import_corpus(self.write_corpus())
+        self.assertIn("Loading the corpus", page)
+        page = self.loaded(page)
+        self.assertEqual("", TestTailorphonRequests.said(page))
+        folder = swappFolderModel(swappPageFields(page).fields_of("tailorphon_form")["tailorphon_deposit_folder"])
+        dictionary = folder.read_dictionary()
+        prons = {token: sorted(dictionary.get_pron(token).split("|")) for token in dictionary}
+        self.assertEqual({"chat": ["S-A", "S-a"], "euh": ["fp"], "#": ["sil"], "le": ["l-@"], "la": ["l-a"]}, prons)
+        self.assertEqual(swappDictionaryState(self.root, False, "fra", "", True).serialize(),
+                         folder.read_state().serialize())
+
+        answered = self.save_as(page, self.save(page), self.root, "corpus.dict")
+        self.assertEqual(["dialog", "footer"], sorted(answered))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "corpus.dict")))
+
+    # -----------------------------------------------------------------------
+
+    def test_import_a_corpus_which_is_refused(self):
+        """No file, a file which can't be read, or no phonetization: it is said, and the section of the files stays."""
+        self.assertEqual(MSG_ERRORS["no_corpus"], TestTailorphonRequests.said(self.import_corpus(list())))
+
+        tokens, phones = self.write_corpus()
+        damaged = os.path.join(self.root, "damaged.xra")
+        with open(damaged, "w", encoding="utf-8") as fd:
+            fd.write("nothing")
+        for corpus, expected in (([tokens], MSG_ERRORS["no_phonetization"]),
+                                 ([damaged], MSG_ERRORS["corpus_file_not_read"].format("damaged.xra"))):
+            fields = self.ended(self.import_corpus(corpus))
+            fields.update({"event_bake": "tailor_file", "tailorphon_import_source": "corpus",
+                           "tailorphon_import_choice": "sppas", "tailorphon_import_language": "fra"})
+            page = self.recipe.bake(fields)
+            self.assertIn(expected, TestTailorphonRequests.said(page))
+            self.assertIn('<section id="tailorphon_files_panel">', page)
+            self.assertIn('<fieldset id="tailorphon_import_panel">', page)
+
+    # -----------------------------------------------------------------------
+
+    def test_import_a_corpus_after_a_dictionary(self):
+        """The window chose one file: the section of the files is ready for several ones the next time."""
+        self.chosen = self.imported
+        page = self.loaded(self.import_file(self.recipe.bake(dict()), "fra"))
+        page = self.press(page, "import")
+        self.assertIn('id="files_browse"', page)
+        self.assertIn('<section id="tailorphon_files_panel" hidden>', page)
 
     # -----------------------------------------------------------------------
 

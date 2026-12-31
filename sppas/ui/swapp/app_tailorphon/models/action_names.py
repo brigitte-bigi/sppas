@@ -70,7 +70,8 @@ class swappActionNames(swappBaseNames):
         - criteria: the criteria, and which pronunciations are kept;
         - rules_language: the language whose syllabification rules are applied;
         - ngrams: the n of the n-grams, and their unit;
-        - thresholds: the thresholds a pronunciation is suspicious with.
+        - thresholds: the thresholds a pronunciation is suspicious with;
+        - exported: what is exported, the dictionary or its lexicon, and how.
 
     And it requires something to be available:
 
@@ -111,6 +112,7 @@ class swappActionNames(swappBaseNames):
             rules_language="rules_language",
             ngrams="ngrams",
             thresholds="thresholds",
+            exported="exported",
             local_server="local_server",
             reference="reference",
             dictionary="dictionary",

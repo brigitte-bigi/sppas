@@ -54,6 +54,7 @@ from ..tailorphon_msg import MSG_CREATE_CODE
 from ..tailorphon_msg import MSG_CREATE_CODE_HELP
 from ..tailorphon_msg import MSG_CREATE_DICTIONARY
 from ..tailorphon_msg import MSG_CREATE_LANGUAGE
+from ..tailorphon_msg import MSG_CREATE_SECOND_LANGUAGE
 from ..tailorphon_msg import MSG_CREATED_SOURCES
 from ..tailorphon_msg import MSG_IMPORT_DICTIONARY
 from ..tailorphon_msg import MSG_IMPORT_SOURCE
@@ -99,7 +100,8 @@ class swappLoadingView(swappBasePartView):
         disabled. The button opens the window which chooses the file, and the
         dictionary is loaded at once. Without this window, the user gives the
         file in the section of the files, over this action, and the button
-        loads it. The button is disabled until a language is given, and it is
+        loads it. The files of a phonetized corpus are always given in this
+        section. The button is disabled until a language is given, and it is
         said why.
 
         :return: (TagNode)
@@ -123,7 +125,7 @@ class swappLoadingView(swappBasePartView):
             _select.add_attribute("disabled", None)
             swappTailorphonTags.append_input(_panel, "tailorphon_import_code", MSG_LANGUAGE_CODE, _code)
 
-        self.__append_import_button(_panel, len(_language) > 0 or _code not in (None, ""))
+        self.__append_import_button(_panel, len(_language) > 0 or _code not in (None, ""), _source == "corpus")
 
         return _panel
 
@@ -157,10 +159,10 @@ class swappLoadingView(swappBasePartView):
 
         What it is created from, what this choice requires, the code of the new
         dictionary with what it is for, and the button. The language whose
-        dictionary it is created from is hidden, with its label, until this
-        choice is the one of the user. What requires more dictionaries than
-        SPPAS provides is disabled, and so are the fillers when its resources
-        have none.
+        dictionary it is created from is hidden, with its label, until the
+        choice of the user requires it, and so is the one whose dictionary is
+        merged with it. What requires more dictionaries than SPPAS provides is
+        disabled, and so are the fillers when its resources have none.
 
         :return: (TagNode)
 
@@ -173,17 +175,18 @@ class swappLoadingView(swappBasePartView):
                                      MSG_CREATE_DICTIONARY)
         self.__append_created_sources(_panel, _source)
 
-        _field = TagNode(_panel.identifier, "tailorphon_create_language_field", "div",
-                         attributes={"id": "tailorphon_create_language_field"})
+        # A language is only required to read its dictionary.
+        self.__append_created_language(_panel, "tailorphon_create_language", MSG_CREATE_LANGUAGE, _language,
+                                       _source in ("language", "two_languages"))
 
-        # The language is only required to copy the dictionary of this language.
-        if _source != "language":
-            _field.add_attribute("hidden", None)
+        # The two languages which are merged are different ones at first.
+        _second_language = self._record.second_language
+        _languages = self._extras[tailorphon_extras.resources]["languages"]
+        if len(_second_language) == 0 and len(_languages) > 1:
+            _second_language = _languages[1]
 
-        _panel.append_child(_field)
-
-        _select = swappTailorphonTags.append_select(_field, "tailorphon_create_language", MSG_CREATE_LANGUAGE)
-        self.__append_languages(_select, _language)
+        self.__append_created_language(_panel, "tailorphon_create_second_language", MSG_CREATE_SECOND_LANGUAGE,
+                                       _second_language, _source == "two_languages")
 
         _input = swappTailorphonTags.append_input(_panel, "tailorphon_create_code", MSG_CREATE_CODE, _code)
         _input.add_attribute("aria-describedby", "tailorphon_create_code_help")
@@ -295,29 +298,37 @@ class swappLoadingView(swappBasePartView):
 
     # -----------------------------------------------------------------------
 
-    def __append_import_button(self, panel: TagNode, has_language: bool) -> None:
+    def __append_import_button(self, panel: TagNode, has_language: bool, is_corpus: bool) -> None:
         """Append why the button is disabled, hidden when it is not, and the button.
 
         :param panel: (TagNode) The group of the fields of the action
         :param has_language: (bool) The user gave a language, or the code of a new one
+        :param is_corpus: (bool) The user chose to import a phonetized corpus
 
         """
         _state = HTMLNode(panel.identifier, None, "p", value=MSG_ERRORS["no_language"],
                           attributes={"id": "tailorphon_import_state"})
         panel.append_child(_state)
 
-        # The button opens the window to choose the file, if there is one, or it loads the file which was
+        # The button opens the window to choose the file, if there is one, or it loads the files which were
         # already given.
         _action = tailorphon_actions.import_dictionary
         _name = _action.get_name()
         _text = MSG_MENU_ACTIONS[_name]
+        _has_window = self._extras[tailorphon_extras.resources]["file_chooser"]
 
-        if self._extras[tailorphon_extras.resources]["file_chooser"] is True:
+        if _has_window is True and is_corpus is False:
             _text = MSG_BROWSE
 
         _button = swappTailorphonTags.create_task_button(panel.identifier, "tailorphon_import_button", _text,
                                                          _action.get_other_task())
         panel.append_child(_button)
+
+        # What the button says depends on what is imported: the script writes one or the other when the user
+        # chooses it.
+        if _has_window is True:
+            _button.add_attribute("data-window", MSG_BROWSE)
+            _button.add_attribute("data-section", MSG_MENU_ACTIONS[_name])
 
         # The text is always in the page: the script shows it or hides it when the user chooses a
         # language.
@@ -329,6 +340,29 @@ class swappLoadingView(swappBasePartView):
 
     # -----------------------------------------------------------------------
     # Private: the action to create a dictionary
+    # -----------------------------------------------------------------------
+
+    def __append_created_language(self, panel: TagNode, name: str, label: str, chosen: str, required: bool) -> None:
+        """Append the choice of a language whose dictionary is read, hidden when it is not required.
+
+        :param panel: (TagNode) The group of the fields of the action
+        :param name: (str) Name of the field
+        :param label: (str) What is chosen in the field
+        :param chosen: (str) The language the field shows, empty for the first one
+        :param required: (bool) What the user chose to create the dictionary from requires this language
+
+        """
+        _identifier = name + "_field"
+        _field = TagNode(panel.identifier, _identifier, "div", attributes={"id": _identifier})
+
+        if required is False:
+            _field.add_attribute("hidden", None)
+
+        panel.append_child(_field)
+
+        _select = swappTailorphonTags.append_select(_field, name, label)
+        self.__append_languages(_select, chosen)
+
     # -----------------------------------------------------------------------
 
     def __append_created_sources(self, panel: TagNode, chosen: str) -> None:

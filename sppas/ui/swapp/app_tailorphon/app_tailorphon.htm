@@ -772,14 +772,19 @@
 			dictionary, with their pronunciations (D13).</p>
 			<ul class="req">
 			<li>[401] The user can add a token, with one or more pronunciations.</li>
-			<li>[402] The user can remove a token.</li>
-			<li>[403] The user can remove the tokens that meet criteria.</li>
+			<li>[402] The user can remove a token, once they have confirmed its removal.</li>
+			<li>[403] The user can remove the tokens that meet criteria, once they have confirmed
+			their removal.</li>
 			<li>[404] The user can add a pronunciation to a token.</li>
 			<li>[405] The user can change a pronunciation of a token.</li>
-			<li>[406] The user can remove a pronunciation of a token.</li>
-			<li>[407] The user can remove the pronunciations that meet criteria.</li>
+			<li>[406] The user can remove a pronunciation of a token, once they have confirmed
+			its removal.</li>
+			<li>[407] The user can remove the pronunciations that meet criteria, once they have
+			confirmed their removal.</li>
 			<li>[408] The user can restore what they removed: a token, with its
-			pronunciations.</li>
+			pronunciations. When the dictionary has this token again, with other pronunciations,
+			the user is told so, and chooses: to merge the pronunciations, to take the removed
+			ones, or to keep the ones of the dictionary.</li>
 			</ul>
 
 			<h5>[500] Finding suspicious pronunciations and missing tokens</h5>
@@ -930,7 +935,9 @@
 			the name of the file of what is exported [303], [317], and of a result that is saved
 			[310], [320].</li>
 			<li><b>F4. A1 &rarr; Modification</b> — a token or a filler, and its pronunciations [401],
-			[402], [404] to [406]; criteria [403], [407], [804], [316]; an entry to restore [408].</li>
+			[402], [404] to [406]; criteria [403], [407], [804], [316]; yes or no, when something is
+			removed [402], [403], [406], [407]; an entry to restore, and, when the dictionary has
+			this token again, with other pronunciations, the ones to have [408].</li>
 			<li><b>F5. A1 &rarr; Verification</b> — the requests [501] to [503]; the thresholds
 			[504].</li>
 			<li><b>F6. A1 &rarr; Suggestion</b> — a token that has no pronunciation [601], [602]; the
@@ -986,7 +993,11 @@
 			what the user asked for, with each result (D38) [319]; the CSV file of a result [320].</li>
 			<li><b>F18. Modification &rarr; A1</b> — the modified dictionary [401] to
 			[408]; the removed entries of the history, among which the user chooses the one to
-			restore [408].</li>
+			restore [408]; the question whether what the user wants to remove is removed: a token
+			[402], a pronunciation [406], or the tokens or the pronunciations that meet criteria,
+			with their number [403], [407]; or that nothing meets the criteria; the choice between
+			the pronunciations of the token to restore and the ones the dictionary has for it
+			[408].</li>
 			<li><b>F19. Verification &rarr; A1</b> — the suspicious pronunciations [501], [502];
 			the words of the lexicon that have no pronunciation [503], with the summary of what the
 			user asked for [319].</li>
@@ -1610,7 +1621,11 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>the token, with its pronunciations, goes into the history (D15) [408].</li>
+				<li>the user is asked: "The token XX will be removed from the displayed
+				dictionary. Do you confirm?" (F18); when they answer no, the dictionary stays as it
+				was;</li>
+				<li>when they answer yes, the token is removed, and goes, with its pronunciations,
+				into the history (D15) [408].</li>
 				</ul>
 			</li>
 			<li><strong>Emission</strong>: F14, F18; F27, that what the user sees is not saved [1003].</li>
@@ -1631,7 +1646,13 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>every token that meets the criteria is removed, with its pronunciations;</li>
+				<li>the tokens that meet the criteria are found and counted;</li>
+				<li>when there is none, the user is told so, nothing is asked, and the dictionary
+				stays as it was;</li>
+				<li>otherwise, the user is asked: "XX tokens will be removed from the displayed
+				dictionary. Do you confirm?" (F18); when they answer no, the dictionary stays as it
+				was;</li>
+				<li>when they answer yes, these tokens are removed, with their pronunciations;</li>
 				<li>each removed entry, with its pronunciations, goes into the history (D15)
 				[408]; when more tokens are removed than the history holds, it keeps the last
 				ones;</li>
@@ -1696,6 +1717,11 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
+				<li>the user is asked: "The pronunciation XX of the token YY will be removed from
+				the displayed dictionary. Do you confirm?" (F18); when it is the last one of the
+				token, the question says that the token is removed too; when they answer no, the
+				dictionary stays as it was;</li>
+				<li>when they answer yes, the pronunciation is removed;</li>
 				<li>the token, with its pronunciations as they were before the removal, goes into
 				the history (D15) [408];</li>
 				<li>a token that loses its last pronunciation is removed from the dictionary
@@ -1721,8 +1747,16 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>as in T18; when more tokens go into the history than it holds, it keeps the
-				last ones;</li>
+				<li>the pronunciations that meet the criteria are found and counted;</li>
+				<li>when there is none, the user is told so, nothing is asked, and the dictionary
+				stays as it was;</li>
+				<li>otherwise, the user is asked: "XX pronunciations will be removed from the
+				displayed dictionary. Do you confirm?" (F18); when tokens lose their last
+				pronunciation, the question says how many tokens are removed too; when they answer
+				no, the dictionary stays as it was;</li>
+				<li>when they answer yes, these pronunciations are removed; each token goes into
+				the history, and is removed when it loses its last pronunciation, as in T18; when
+				more tokens go into the history than it holds, it keeps the last ones;</li>
 				<li>a criterion on a representation or a phonetic feature is met by the
 				pronunciation written phoneme by phoneme in it (T33).</li>
 				</ul>
@@ -1745,9 +1779,21 @@
 			<li><strong>Postconditions</strong>: none.</li>
 			<li><strong>Rules</strong>:
 				<ul>
-				<li>the token comes back with its pronunciations as they were before the removal
-				(D15), and with no other: they replace those the dictionary has for it, when the user
-				has added some since;</li>
+				<li>when the dictionary does not contain the token, or has no pronunciation of it
+				that the removed entry does not have, nothing would be lost: the token comes back
+				with its pronunciations as they were before the removal (D15), and nothing is
+				asked;</li>
+				<li>otherwise, the user is told that the dictionary has this token, with other
+				pronunciations; the removed pronunciations and the ones of the dictionary are shown,
+				and the user chooses (F18):
+					<ul>
+					<li>to merge: the removed pronunciations which the token of the dictionary does
+					not have are added to it;</li>
+					<li>to take the removed ones: they replace those of the dictionary;</li>
+					<li>to keep the ones of the dictionary: the dictionary and the history stay as
+					they were;</li>
+					</ul>
+				</li>
 				<li>the dictionary contains its spelling only once (D12).</li>
 				</ul>
 			</li>
@@ -2328,7 +2374,7 @@
 			<tr><td>C15</td><td>A corpus is never required.</td><td>Adapting the dictionary to a corpus</td></tr>
 			<tr><td>C16</td><td>The extracted entries are exported once they have been extracted, a result that is not a dictionary is saved once it is shown, and the pronunciations written in the representations and by the phonetic features once they have been shown; the suggested pronunciations are kept once they have been suggested; the rules produce pronunciations once at least one rule has been written.</td><td>T05, T08, T24, T26, T34</td></tr>
 			<tr><td>C17</td><td>A pronunciation is added only to an entry the dictionary contains, and the pronunciation neighbors are sought only for a token it contains. An entry is removed, and a pronunciation is changed or removed, only when the dictionary contains it. An entry does not have the same pronunciation twice.</td><td>R4, T12, T14, T16, T17, T18</td></tr>
-			<tr><td>C18</td><td>What the user removes goes into the history: a removed entry, with its pronunciations, and, when a pronunciation is removed, the entry with its pronunciations as they were before the removal. An entry is restored only from the history, as it was before the removal, with no other pronunciation. The size of the history is limited: when it is full, the oldest entry is forgotten.</td><td>D15, [408], T14, T15, T18, T19, T20</td></tr>
+			<tr><td>C18</td><td>What the user removes goes into the history: a removed entry, with its pronunciations, and, when a pronunciation is removed, the entry with its pronunciations as they were before the removal. An entry is restored only from the history, as it was before the removal, with no other pronunciation, unless the user chose to merge (C41). The size of the history is limited: when it is full, the oldest entry is forgotten.</td><td>D15, [408], T14, T15, T18, T19, T20</td></tr>
 			<tr><td>C19</td><td>Pronunciations are suggested only for a token the dictionary does not contain, and they are those SPPAS produces.</td><td>D32, [601], T23</td></tr>
 			<tr><td>C20</td><td>A phonological rule is written for the dictionary open in Tailorphon, and it produces, from a pronunciation of a token, another pronunciation of the same token.</td><td>D33, R9, [701], [702], T25, T26</td></tr>
 			<tr><td>C21</td><td>A pronunciation is suspicious when it has far fewer or far more phonemes than its token has characters, according to thresholds the user can adjust: by default, fewer than 0.5 times as many phonemes as characters, more than 1.4 times as many and, at a second level, more than 1.8 times as many.</td><td>D31, [501], [502], [504], T21</td></tr>
@@ -2349,6 +2395,8 @@
 			<tr><td>C37</td><td>A result that is not a dictionary is shown with the summary of what the user asked for, and can be saved; the dictionary stays as it was.</td><td>D38, [319], [320], T03 to T05, T07 to T12, T21, T22, T27, T29</td></tr>
 			<tr><td>C38</td><td>Locally, the user who leaves Tailorphon and comes back while SPPAS runs finds the dictionary they left, with their changes that are not saved, its syllables, its phonological rules and its history. Online, it is not possible: the name of the folder of the session goes with the page the user leaves, they come back by a new secret name, and the server, which serves several people, has no means to know who comes back, nor which folder is theirs.</td><td>[1004], RO1, RO7, T35</td></tr>
 			<tr><td>C39</td><td>Online, a file larger than what the deposit of SPPAS accepts is not written, whatever it holds: the dictionary, its syllables, its history, its phonological rules, a result, or a file to download. The action is refused, and the dictionary of the page stays as it was. The user is told the real cause: the file is too large, this limit is only online, and the Desktop version of SPPAS does not have it. So a dictionary of SPPAS whose file is too large is not opened online, and no dictionary is created from it. Locally, the size of a file has no limit.</td><td>RO1, RO4</td></tr>
+			<tr><td>C40</td><td>Nothing is removed from the dictionary before the user has answered yes to a question, which says what is removed: the token; the pronunciation; or how many tokens or pronunciations meet the criteria. When a token is removed because it loses its last pronunciation, the question says so, or how many tokens there are.</td><td>[402], [403], [406], [407], T14, T15, T18, T19</td></tr>
+			<tr><td>C41</td><td>Restoring a token never replaces a pronunciation of the dictionary without the user knowing it: when the dictionary has a pronunciation of this token that the removed entry does not have, both are shown, and the user chooses to merge them, to take the removed ones, or to keep the ones of the dictionary.</td><td>[408], T20</td></tr>
 		</tbody>
 		</table>
 
@@ -2584,13 +2632,13 @@
 		</thead>
 		<tbody>
 			<tr><td>the Modification group</td><td>the same page, which shows the token added, with its pronunciations</td><td>Add a token, with one or more pronunciations</td><td>PF13</td><td>[401], C4, C34</td></tr>
-			<tr><td>the Modification group</td><td>the same page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18, C34</td></tr>
-			<tr><td>the Modification group</td><td>the progress of the removal, in its dialog, then the same page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], [1001], C11, C14, C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the question whether the token is removed: "yes" or "no"; once the user has answered yes, the same page, without the token</td><td>Remove a token</td><td>PF14</td><td>[402], C18, C34, C40</td></tr>
+			<tr><td>the Modification group</td><td>the progress of the search, in its dialog; then that no token meets the criteria, or the question whether they are removed, with their number: "yes" or "no"; once the user has answered yes, the progress of the removal, in its dialog, then the same page, without the tokens removed</td><td>Remove the tokens that meet criteria</td><td>PF15</td><td>[403], [804], [316], [1001], C11, C14, C18, C34, C40</td></tr>
 			<tr><td>the Modification group</td><td>the same page, which shows the token with the pronunciation added</td><td>Add a pronunciation to a token</td><td>PF16</td><td>[404], C17, C34</td></tr>
 			<tr><td>the Modification group</td><td>the same page, where nothing else is replaced, and the focus stays where the user put it</td><td>Change a pronunciation of a token</td><td>PF17</td><td>[405], C34</td></tr>
-			<tr><td>the Modification group</td><td>the same page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18, C34</td></tr>
-			<tr><td>the Modification group</td><td>the progress of the removal, in its dialog, then the same page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], [1001], C6, C11, C14, C18, C34</td></tr>
-			<tr><td>the Modification group</td><td>the same page, which shows the token restored, with its pronunciations</td><td>Restore a token, among the removed entries of the history</td><td>PF20</td><td>[408], C18, C34</td></tr>
+			<tr><td>the Modification group</td><td>the question whether the pronunciation is removed: "yes" or "no"; once the user has answered yes, the same page, which shows the token without the pronunciation, or without the token when it was its last one</td><td>Remove a pronunciation of a token</td><td>PF18</td><td>[406], C6, C18, C34, C40</td></tr>
+			<tr><td>the Modification group</td><td>the progress of the search, in its dialog; then that no pronunciation meets the criteria, or the question whether they are removed, with their number: "yes" or "no"; once the user has answered yes, the progress of the removal, in its dialog, then the same page, without the pronunciations removed</td><td>Remove the pronunciations that meet criteria</td><td>PF19</td><td>[407], [804], [316], [1001], C6, C11, C14, C18, C34, C40</td></tr>
+			<tr><td>the Modification group</td><td>the same page, which shows the token restored, with its pronunciations; before it, when the dictionary has this token with other pronunciations, the dialog which shows both, and gives the choice to merge them, to take the removed ones or to keep the ones of the dictionary</td><td>Restore a token, among the removed entries of the history</td><td>PF20</td><td>[408], C18, C34, C41</td></tr>
 		</tbody>
 		</table>
 
@@ -2744,6 +2792,18 @@
 		Locally, when the dictionary to save is one of SPPAS, or when a lexicon of SPPAS bears the
 		name of the one to create, the page shows a warning, which asks whether it is overridden:
 		"yes" or "no" (C35).
+		</p>
+
+		<p>
+		Before anything is removed from the dictionary, the page asks whether it is: "yes" or "no"
+		(C40).
+		</p>
+
+		<p>
+		When the token to restore is in the dictionary again, with other pronunciations, the page
+		says so in a dialog: "The token XX is already in the dictionary, with other pronunciations."
+		It shows the removed pronunciations and the ones of the dictionary, and has three buttons:
+		"Merge", "Take the removed ones" and "Keep the ones of the dictionary" (C41).
 		</p>
 
 		<p>
@@ -2947,11 +3007,13 @@
 			<tr><td>PF11, PF12</td><td>Read the dictionary; find the orthographic or pronunciation neighbors of the token; write the result in the folder of the session; follow the progress of the process; show them with their pronunciations, in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF10</td><td>Read the dictionary; count the minimal pairs; when there are no more of them than the limit of the server which serves the page, find them, and write them as the result in the folder of the session; when there are more, write as the result how many they are, and the size of the CSV file which would have them all; follow the progress of the process; show them with their pronunciations in the dialog of the result (C37), or show how many were found, in place of the table, and whether they can be saved (C36)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF13</td><td>Read the dictionary; verify that it does not contain the spelling (C4); add the token with its pronunciations; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF14, PF15</td><td>Read the dictionary and the history; for PF14, verify that the dictionary contains the token (C17); remove the token, or each token that meets the criteria, with its pronunciations; put each one in the history, within its size; write the dictionary and the history; for PF15, write the tokens removed as the result, and follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF14</td><td>Read the dictionary; verify that it contains the token (C17); ask whether the token is removed (C40). Once the user has answered yes, read the dictionary and the history; verify again that the dictionary contains the token (C17); remove the token, with its pronunciations; put it in the history, within its size; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF15</td><td>Read the dictionary, and what PF4 reads for the criteria; find the tokens that meet the criteria; write them as the result; follow the progress of the process; when there is none, say so; otherwise, ask whether they are removed, with their number (C40). Once the user has answered yes, read the tokens of this result, the dictionary and the history; remove each of these tokens, with its pronunciations; put each one in the history, within its size; write the dictionary and the history; follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The result: written whole, or not written. Then, once the user has answered yes, the dictionary and the history: both written, or neither (C18)</td></tr>
 			<tr><td>PF16</td><td>Read the dictionary; verify that it contains the token, without this pronunciation (C17); add the pronunciation to the token; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
 			<tr><td>PF17</td><td>Read the dictionary; verify that it contains the token with this pronunciation, and without the new one (C17); replace the pronunciation; write the dictionary; send back what changed, and nothing else of the page (C34)</td><td>The dictionary: written whole, or not written</td></tr>
-			<tr><td>PF18, PF19</td><td>Read the dictionary and the history; for PF18, verify that the dictionary contains the token with this pronunciation (C17); remove the pronunciation, or each pronunciation that meets the criteria; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history; for PF19, write the tokens which changed as the result, and follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
-			<tr><td>PF20</td><td>Read the history and the dictionary; put back the token the user chose, named by its rank in the history, as it was before the removal, in place of the one the dictionary has now, if any (C4, C18); take it out of the history; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF18</td><td>Read the dictionary; verify that it contains the token with this pronunciation (C17); ask whether the pronunciation is removed, and say that the token is removed too when it is its last one (C6, C40). Once the user has answered yes, read the dictionary and the history; verify again that the dictionary contains the token with this pronunciation (C17); remove the pronunciation; put the token in the history as it was before the removal, within its size; remove the token when it lost its last pronunciation (C6); write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF19</td><td>Read the dictionary, and what PF4 reads for the criteria; find the pronunciations that meet the criteria; write them as the result, with their tokens; follow the progress of the process; when there is none, say so; otherwise, ask whether they are removed, with their number, and with the number of the tokens that lose their last pronunciation (C6, C40). Once the user has answered yes, read the pronunciations of this result, the dictionary and the history; remove each of these pronunciations; put each token in the history as it was before the removal, within its size; remove a token that lost its last pronunciation (C6); write the dictionary and the history; follow the progress of the process; send back what changed, and nothing else of the page (C34)</td><td>The result: written whole, or not written. Then, once the user has answered yes, the dictionary and the history: both written, or neither (C18)</td></tr>
+			<tr><td>PF20</td><td>Read the history and the dictionary; when the dictionary has a pronunciation of this token that the removed entry does not have, show both, and ask which ones the token has (C41); when the user keeps the ones of the dictionary, write nothing. Otherwise, when the user merges, add to the token of the dictionary the removed pronunciations it does not have; otherwise, put back the token the user chose, named by its rank in the history, as it was before the removal, in place of the one the dictionary has now, if any (C4, C18); take it out of the history; write the dictionary and the history; send back what changed, and nothing else of the page (C34)</td><td>The dictionary and the history: both written, or neither (C18)</td></tr>
 			<tr><td>PF21</td><td>Read the dictionary; compare the number of phonemes of each pronunciation with the number of characters of its token, by the thresholds; write the result in the folder of the session; follow the progress of the process; show the suspicious pronunciations, and why (C21), in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF22</td><td>Read the lexicon of the language of the dictionary with <code>sppasVocabulary</code>, and the dictionary; find the words that are not the spelling of any entry; write the result in the folder of the session; follow the progress of the process; show them in the dialog of the result (C37)</td><td>The result: written whole, or not written. The dictionary stays as it was</td></tr>
 			<tr><td>PF23</td><td>Read the dictionary; verify that it does not contain the token (C19); ask <code>sppasPhonUnk</code> for its pronunciations; show them</td><td>Nothing: nothing is written</td></tr>
@@ -3299,12 +3361,13 @@
 			<tr><td>PF11</td><td>A token</td><td>C8</td></tr>
 			<tr><td>PF12</td><td>A token</td><td>C8; the dictionary contains the token (C17)</td></tr>
 			<tr><td>PF13</td><td>A token, and its pronunciations</td><td>C8; the dictionary does not contain the spelling (C4)</td></tr>
-			<tr><td>PF14</td><td>A token</td><td>C8; the dictionary contains the token (C17)</td></tr>
-			<tr><td>PF15, PF19</td><td>The criteria</td><td>C8; for a criterion on the frequency of a pronunciation, a corpus (C14); for a criterion on a representation or a phonetic feature, the phonemes (C11)</td></tr>
+			<tr><td>PF14</td><td>A token; then yes or no, when the question was asked (C40)</td><td>C8; the dictionary contains the token (C17); to remove, the user answered yes (C40)</td></tr>
+			<tr><td>PF15</td><td>The criteria; then yes or no, when the question was asked (C40)</td><td>As PF19; to remove, the user answered yes (C40)</td></tr>
+			<tr><td>PF19</td><td>The criteria; then yes or no, when the question was asked (C40)</td><td>C8; for a criterion on the frequency of a pronunciation, a corpus (C14); for a criterion on a representation or a phonetic feature, the phonemes (C11); to remove, the user answered yes (C40)</td></tr>
 			<tr><td>PF16</td><td>A token, and a pronunciation</td><td>C8; the dictionary contains the token, without this pronunciation (C17)</td></tr>
 			<tr><td>PF17</td><td>A token, one of its pronunciations, and the new pronunciation</td><td>C8; the dictionary contains the token with this pronunciation, and without the new one (C17)</td></tr>
-			<tr><td>PF18</td><td>A token, and one of its pronunciations</td><td>C8; the dictionary contains the token, with this pronunciation (C17)</td></tr>
-			<tr><td>PF20</td><td>The rank, in the history, of the token to restore</td><td>C8; the history contains it (C18)</td></tr>
+			<tr><td>PF18</td><td>A token, and one of its pronunciations; then yes or no, when the question was asked (C40)</td><td>C8; the dictionary contains the token, with this pronunciation (C17); to remove, the user answered yes (C40)</td></tr>
+			<tr><td>PF20</td><td>The rank, in the history, of the token to restore; then to merge, to take the removed ones or to keep the ones of the dictionary, when it was asked (C41)</td><td>C8; the history contains it (C18); the dictionary has no pronunciation of this token that the removed entry does not have, or the user chose (C41)</td></tr>
 			<tr><td>PF21</td><td>The thresholds</td><td>C8</td></tr>
 			<tr><td>PF22</td><td>Nothing</td><td>C8; the language of the dictionary has a lexicon (D14)</td></tr>
 			<tr><td>PF23</td><td>A token</td><td>C8; the dictionary does not contain the token (C19)</td></tr>
@@ -3346,7 +3409,7 @@
 			<tr><td>SearchModel</td><td>module search_model</td><td>the models of the domains Consultation and Verification</td><td>is_long(task), test(task, given), find(task, given), perform(task, given, columns, progress), read_result(task, given), export_result(table, path, name), export_minimal_pairs(task, given, columns, path, name, progress)</td></tr>
 			<tr><td>SyllabificationModel</td><td>module syllabification_model</td><td>the rules of the language</td><td>get_langlist(), syllabify(pronunciation), write(pronunciation, boundaries, unit)</td></tr>
 			<tr><td>CSVModel</td><td>module csv_model</td><td>the names of the columns</td><td>get_size(rows), write(rows, folder, path, name)</td></tr>
-			<tr><td>ModificationModel</td><td>module modification_model</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(criteria, frequencies), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(criteria, frequencies), restore(rank)</td></tr>
+			<tr><td>ModificationModel</td><td>module modification_model</td><td>—</td><td>add_token(token, pronunciations), remove_token(token), remove_tokens(tokens, progress), add_pronunciation(token, pronunciation), change_pronunciation(token, pronunciation, new), remove_pronunciation(token, pronunciation), remove_pronunciations(pronunciations, progress), get_conflict(rank), restore(rank, choice)</td></tr>
 			<tr><td>VerificationModel</td><td>module verification_model</td><td>—</td><td>get_default_thresholds(), get_suspicious_pronunciations(thresholds), get_words_without_pronunciation()</td></tr>
 			<tr><td>SuggestionModel</td><td>module suggestion_model</td><td>—</td><td>suggest(token), add_token(token, pronunciations)</td></tr>
 			<tr><td>RulesModel</td><td>module rules_model</td><td>—</td><td>write_rule(rule), apply_rules()</td></tr>
@@ -3414,6 +3477,7 @@
 		<tbody>
 			<tr><td>PF3, PF11</td><td>The token</td><td>Never: the result says so when nothing is found</td></tr>
 			<tr><td>PF4</td><td>The criteria, as <code>serialize()</code> of <code>Criteria</code> gives them, and the pronunciations to keep [321]</td><td>One of them can't be compared, or bears on the syllables of a dictionary which has none (C13)</td></tr>
+			<tr><td>PF15, PF19</td><td>The criteria, as PF4</td><td>As PF4</td></tr>
 			<tr><td>PF7</td><td>n, and the unit</td><td>n is not an integer of at least 1, or the unit requires the syllables, and the dictionary has none (C13)</td></tr>
 			<tr><td>PF9, PF10</td><td>Nothing</td><td>Never</td></tr>
 			<tr><td>PF12</td><td>The token</td><td>The dictionary does not contain it (C17)</td></tr>
@@ -3508,7 +3572,7 @@
 
 		<p>
 		<b><code>perform()</code> is what the long process of a search runs</b> (RO5), for PF4, PF7, PF9
-		to PF12, PF21, PF22, PF27 and PF29. It calls the operation of the domain, sets the percent of the progress at each step of it, and has
+		to PF12, PF15 and PF19 when they find what is to remove, PF21, PF22, PF27 and PF29. It calls the operation of the domain, sets the percent of the progress at each step of it, and has
 		<code>FolderModel</code> write the <code>Result</code>, with <code>write_result()</code>. The request which
 		shows it reads it there: what stands in the process ends with it. What the page says while the process goes, and why
 	it failed, are not said by the model: <code>TailorphonController</code>, which starts the process, asks the view
@@ -3517,8 +3581,9 @@
 		by the operation of the domain itself, which is given the progress, and writes what it
 		produces: <code>tailor()</code> and <code>create()</code>, the dictionary;
 		<code>syllabify()</code>, its syllables; <code>export_minimal_pairs()</code>, for PF8 when the
-		minimal pairs were only counted, the CSV file, whose name it adds to the result; and those of
-		PF15, PF19, PF26, PF28, PF31, PF33 and PF34, the tokens which changed, what was found, or the
+		minimal pairs were only counted, the CSV file, whose name it adds to the result;
+		<code>remove_tokens()</code> and <code>remove_pronunciations()</code>, the dictionary and
+		the history; and those of PF26, PF28, PF31, PF33 and PF34, the tokens which changed, what was found, or the
 		name of the file which was written.
 		</p>
 
@@ -3545,10 +3610,20 @@
 		</p>
 
 		<p>
-		<code>remove_tokens()</code>, <code>remove_pronunciations()</code>,
 		<code>restore()</code>, <code>apply_rules()</code> and
 		<code>add_faked_spellings()</code> give the tokens they changed, which the controller
-		does not know: their rows are what is sent back (3.15).
+		does not know: their rows are what is sent back (3.15). <code>remove_tokens()</code> is given
+		the tokens of the result, and <code>remove_pronunciations()</code>, its pronunciations with
+		their tokens: they are the ones the user was told the number of (C40), and the
+		criteria are not applied again.
+		</p>
+
+		<p>
+		<code>get_conflict(rank)</code> gives the token to restore, its removed pronunciations, and
+		the ones the dictionary has for it, when the dictionary has one that the removed entry does
+		not have; otherwise, it gives nothing. <code>restore(rank, choice)</code> is given what the
+		user chose, or nothing when nothing was asked; it refuses to restore the token when there is
+		a conflict and no choice (C41).
 		</p>
 
 		<p>
@@ -3638,8 +3713,7 @@
 		<code>get_frequencies(corpus)</code> of <code>CorpusModel</code>, from the corpus
 		<code>ProvisionModel</code> hands. When a criterion bears on it (C14), the controller asks
 		<code>CorpusModel</code> for it, and gives it to the operation of the treatment that
-		reads it (F29): <code>extract()</code> for T04,
-		<code>remove_tokens()</code> for T15, <code>remove_pronunciations()</code> for T19.
+		reads it (F29): <code>extract()</code>, for T04, T15 and T19.
 		</p>
 
 		<h4>What is tied to what</h4>
@@ -3697,7 +3771,7 @@
 [swappBaseProvision]^-[ProvisionModel]
 [TailorphonModel]++1-1&gt;[ConsultationModel|look_up();extract();export_tokens();syllabify();get_syllabified();get_distribution();get_homophones();get_nb_minimal_pairs();get_minimal_pairs();iter_minimal_pairs();get_orthographic_neighbors();get_pronunciation_neighbors();rewrite();export_table();can_syllabify();is_syllabified();get_syll_langlist();get_units();get_phonemes();get_dictionary_phonemes()]
 [TailorphonModel]++1-1&gt;[SearchModel|is_long();test();find();perform();read_result();export_result();export_minimal_pairs()]
-[TailorphonModel]++1-1&gt;[ModificationModel|add_token();remove_token();remove_tokens();add_pronunciation();change_pronunciation();remove_pronunciation();remove_pronunciations();restore()]
+[TailorphonModel]++1-1&gt;[ModificationModel|add_token();remove_token();remove_tokens();add_pronunciation();change_pronunciation();remove_pronunciation();remove_pronunciations();get_conflict();restore()]
 [TailorphonModel]++1-1&gt;[VerificationModel|get_default_thresholds();get_suspicious_pronunciations();get_words_without_pronunciation()]
 [TailorphonModel]++1-1&gt;[SuggestionModel|suggest();add_token()]
 [TailorphonModel]++1-1&gt;[RulesModel|write_rule();apply_rules()]
@@ -3789,7 +3863,7 @@
 			<tr><td>FormView</td><td>create()</td><td>The action asked for, and what it proposes: the languages SPPAS syllabifies, the one of the dictionary first; the units; the thresholds; the removed entries; the suggested pronunciations, with their token; the faked spellings, with their number of occurrences; the phoneme encodings; whether the user gives a path, which they do locally; the phonemes of the dictionary</td><td>The form of the action asked for in the menu or in the action bar, when the action is given something: a token, a pronunciation, the token to restore, among those of the history, the thresholds, n and the unit, the language whose rules syllabify the dictionary, the pronunciations or the faked spellings the user chooses, what is exported, the dictionary or the lexicon, and, for the dictionary, the path, the name and the phoneme encoding, the path and the name of the file of the table (PF34), or those of the file of an imported dictionary, the first time it is saved (PF30); then its button (F3 to F9)</td></tr>
 			<tr><td>DictionaryView</td><td>create_table(), create_footer(), write_rows(), write_state()</td><td>The rows of the dictionary, or the ones of a token, whether they have the syllables, the name of the file, and whether what the user sees is saved</td><td>The table of the dictionary, with one row per pronunciation: all its rows are in the table (C8); and the footer of the page: the name of the file of the dictionary, once it has one, and whether what the user sees is saved [1002], [1003]</td></tr>
 			<tr><td><code>swappProgressDialog</code>, given by swapp</td><td>&mdash;</td><td>What the page says while the process goes, and the name of the process</td><td>The progress of a long process, in a modal dialog over the page (C28): what is done, which names the dialog; the progress bar, named for a screen reader by what it measures, the loading of the file it names, the syllabification of the dictionary, or what the user asked for; the name of the process, which the page follows [1001]</td></tr>
-			<tr><td>DialogView</td><td>create_question(), create_result(), create_written()</td><td>The question, the task which asks it, and what this task carried, which is sent again with the answer (RO1); or the result of a search: its task, and what it was given, which PF8, PF5 and PF2 send again; the rows, or how many minimal pairs were found, and whether they can be saved; whether the user gives a path, which they do locally; and whether a dictionary can be created with the result; or the file which was written, and the address it is downloaded at</td><td><code>create_question()</code>: the question asked before something is replaced, with two buttons, "yes" and "no": the open dictionary, which has changes that are not saved (PF1, PF2); a dictionary of SPPAS (PF30); a lexicon of SPPAS (PF32) (C35). <code>create_result()</code>: what an action found, when it is not a dictionary (C37): a modal dialog of Whakerexa, named by the summary of what the user asked for, the action and what it was given; the table of the result, or, when there are too many minimal pairs to be shown, how many were found (C36); the path and the name of the file to save it in; the button "Save" (PF8, or PF5 for the extracted entries), disabled when the file of the minimal pairs would be too large, and then the dialog says why (C36); and, for PF3, PF4, PF11, PF12 and PF21, the code of the new language the created dictionary is written for (C10), and the button "Create a new dictionary" (PF2), disabled when nothing was found [210]. Whakerexa gives it its button to close it. <code>create_written()</code>: what the dialog of the information says of a file which was written: locally, its name with its path; online, the link which downloads it (C27)</td></tr>
+			<tr><td>DialogView</td><td>create_question(), create_conflict(), create_result(), create_written()</td><td>The question, the task which asks it, and what this task carried, which is sent again with the answer (RO1); or the token to restore, its rank, its removed pronunciations, and the ones of the dictionary; or the result of a search: its task, and what it was given, which PF8, PF5 and PF2 send again; the rows, or how many minimal pairs were found, and whether they can be saved; whether the user gives a path, which they do locally; and whether a dictionary can be created with the result; or the file which was written, and the address it is downloaded at</td><td><code>create_question()</code>: the question asked before something is replaced, or removed from the dictionary, with two buttons, "yes" and "no": the open dictionary, which has changes that are not saved (PF1, PF2); a dictionary of SPPAS (PF30); a lexicon of SPPAS (PF32) (C35); a token (PF14); a pronunciation of a token (PF18); the tokens (PF15) or the pronunciations (PF19) that meet criteria, with their number (C40). <code>create_conflict()</code>: that the token to restore is already in the dictionary, with other pronunciations; the removed ones, and the ones of the dictionary; and three buttons, to merge them, to take the removed ones, or to keep the ones of the dictionary (PF20) (C41). <code>create_result()</code>: what an action found, when it is not a dictionary (C37): a modal dialog of Whakerexa, named by the summary of what the user asked for, the action and what it was given; the table of the result, or, when there are too many minimal pairs to be shown, how many were found (C36); the path and the name of the file to save it in; the button "Save" (PF8, or PF5 for the extracted entries), disabled when the file of the minimal pairs would be too large, and then the dialog says why (C36); and, for PF3, PF4, PF11, PF12 and PF21, the code of the new language the created dictionary is written for (C10), and the button "Create a new dictionary" (PF2), disabled when nothing was found [210]. Whakerexa gives it its button to close it. <code>create_written()</code>: what the dialog of the information says of a file which was written: locally, its name with its path; online, the link which downloads it (C27)</td></tr>
 			<tr><td>MessageView</td><td>write_error(error), write_question(question), write_progress(doing, filename)</td><td>Why an action is refused or failed, as an exception names it, with the values it bears on; what is asked before something is replaced; or what a long process does, with the file it bears on</td><td>These, in words: the dialogs of the errors, of the question and of the information say them, and so does the progress of a long process</td></tr>
 			<tr><td>ResultView</td><td>get_text(), get_title(), get_columns(), get_rows(), get_nothing_found()</td><td>The task of a search, what it was given, and the rows it found</td><td>A search in words: its summary, which is the action and what it was given (C37); the title of its table; the names of its columns; its rows, with, for PF21, why each pronunciation is suspicious; and what is said when nothing was found</td></tr>
 			<tr><td>TailorphonTags</td><td>test_identifier(identifier), create_fieldset(parent, identifier, legend), append_input(fieldset, name, label, value, input_type), append_select(fieldset, name, label), create_input(parent, name, value, input_type), create_select(parent, name), append_option(select, value, text, chosen, relevant), create_hidden(parent, name, value), create_task_button(parent, identifier, text, task)</td><td>The name of the field, its label and its value</td><td>The fields the user writes in, those they choose a value in, those they do not see, each one after its label when it has one; and the button which sends a task, the page staying the same. Each one belongs to the form which carries the record</td></tr>
@@ -3914,7 +3988,7 @@
 [TailorphonView]-.-&gt;[CriteriaView|create()]
 [TailorphonView]-.-&gt;[FormView|create()]
 [TailorphonView]-.-&gt;[DictionaryView|create_table();create_footer();write_rows();write_state()]
-[TailorphonView]-.-&gt;[DialogView|create_question();create_result();create_written()]
+[TailorphonView]-.-&gt;[DialogView|create_question();create_conflict();create_result();create_written()]
 [TailorphonView]-.-&gt;[MessageView|write_error();write_question();write_progress()]
 [DialogView]-.-&gt;[MessageView]
 [TailorphonView]-.-&gt;[ResultView]
@@ -3958,7 +4032,7 @@
 		<tbody>
 			<tr><td>TailorphonController</td><td>module controller</td><td>the record, the model, the view, and the manager of the provision of files, which the response hands it</td><td>handle(events), populate_view(), get_changed(), is_loading(), get_relevant_actions()</td></tr>
 			<tr><td>TailorphonResponseRecipe</td><td>module maker</td><td>&mdash;</td><td>create(), form_id(), _process_events(events), _bake()</td></tr>
-			<tr><td>TailorphonRecord</td><td>module record</td><td>the task, what it carries, whether a dictionary is open, the name of the folder of the session, the name of the process, the task which gave what the table shows, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize_page(), serialize_question(), serialize_result(), serialize_written_file(name), get_task(), get_sent_task(), is_open(), set_open(is_open), get_deposit_folder(), set_deposit_folder(folder), get_process(), set_process(process), get_shown_task(), set_shown_task(task), set_extra(key, value), get_extras(); and what the task carries: get_form(), is_one_more(), get_answer(), get_language(), get_code(), get_source(), get_given(), get_criteria(), get_kept(), get_token(), get_pronunciation(), get_new_pronunciation(), get_pronunciations(), get_result_task(), get_result_given(), get_rank(), get_rule(), get_spellings(), get_features(), get_exported(), get_path(), get_name(), get_encoding(), get_written_file()</td></tr>
+			<tr><td>TailorphonRecord</td><td>module record</td><td>the task, what it carries, whether a dictionary is open, the name of the folder of the session, the name of the process, the task which gave what the table shows, and what is to be shown, among it the actions that are relevant</td><td>parse(data), serialize_page(), serialize_question(), serialize_result(), serialize_written_file(name), get_task(), get_sent_task(), is_open(), set_open(is_open), get_deposit_folder(), set_deposit_folder(folder), get_process(), set_process(process), get_shown_task(), set_shown_task(task), set_extra(key, value), get_extras(); and what the task carries: get_form(), is_one_more(), get_answer(), get_language(), get_code(), get_source(), get_given(), get_criteria(), get_kept(), get_token(), get_pronunciation(), get_new_pronunciation(), get_pronunciations(), get_result_task(), get_result_given(), get_rank(), get_choice(), get_rule(), get_spellings(), get_features(), get_exported(), get_path(), get_name(), get_encoding(), get_written_file()</td></tr>
 			<tr><td>Extras</td><td>module tailorphon_extras; derives from <code>swappBaseNames</code></td><td>the names of the things to be shown, which cannot be modified: the relevant actions, the one which is asked for, the resources, the form and what it proposes, the pronunciations, the state of the dictionary, the rows which changed, the result, the question, the written file, the error, the failure of a process, and the progress of a process</td><td>&mdash;</td></tr>
 		</tbody>
 		</table>
@@ -4042,7 +4116,9 @@
 		<p>
 		The record has one operation for each thing a task carries, whatever the field of the page
 		which transmits it. <code>get_answer()</code> gives yes or no, and nothing when no question
-		was asked (C35); <code>get_exported()</code>, the dictionary (PF31) or the lexicon (PF32);
+		was asked (C35, C40); <code>get_choice()</code>, to merge the pronunciations, to take the
+		removed ones or to keep the ones of the dictionary, and nothing when it was not asked (C41);
+		<code>get_exported()</code>, the dictionary (PF31) or the lexicon (PF32);
 		<code>get_result_task()</code>, the task which found the result to save (PF8),
 		to export (PF5), or to create a dictionary with (PF2).
 		<code>get_shown_task()</code> gives the task which gave what the table shows, which
@@ -4107,12 +4183,13 @@
 			<tr><td>PF10</td><td>&mdash;</td><td>get_nb_minimal_pairs(); then get_minimal_pairs(), or iter_minimal_pairs() when there are more of them than the limit, for the size of their file; accepts_size(size) (C36)</td><td>Alone: DialogView, with the minimal pairs, or how many were found, and whether they can be saved (C36)</td></tr>
 			<tr><td>PF11, PF12</td><td>get_given(): the token</td><td>get_orthographic_neighbors(token); or read_dictionary() (C17), get_pronunciation_neighbors(token)</td><td>FormView; then, alone, DialogView</td></tr>
 			<tr><td>PF13</td><td>get_token(), get_pronunciations()</td><td>Before: get_dictionary_phonemes(). Then: add_token(token, pronunciations); read_dictionary(), for the rows</td><td>FormView, with PronunciationNode; then, alone, the rows of the token</td></tr>
-			<tr><td>PF14</td><td>get_token()</td><td>remove_token(token); read_dictionary(), for the rows</td><td>FormView; then, alone, that the token has no row any more</td></tr>
-			<tr><td>PF15, PF19</td><td>get_criteria()</td><td>Before: as PF4. Then: remove_tokens(criteria), or remove_pronunciations(criteria); read_dictionary(), for the rows of PF19</td><td>CriteriaView; then, alone, the rows of these tokens</td></tr>
+			<tr><td>PF14</td><td>get_token(); get_answer()</td><td>look_up(token) (C17), before the question (C40). Once the user has answered yes: remove_token(token); read_dictionary(), for the rows</td><td>FormView; then, alone, DialogView, with the question; then, alone, that the token has no row any more</td></tr>
+			<tr><td>PF15</td><td>get_given(): the criteria; then get_answer(), and get_result_given()</td><td>Before: as PF4. Then: test(task, given), perform(task, given, columns, progress), in a process, which calls extract(criteria); read_result(task, given), for the number of tokens (C40). Once the user has answered yes: read_result(task, given), remove_tokens(tokens, progress), in a process</td><td>CriteriaView; then, alone, DialogView, with the question, or the dialog of the errors, when no token meets the criteria; then, alone, the rows of these tokens</td></tr>
+			<tr><td>PF19</td><td>As PF15</td><td>As PF15, with remove_pronunciations(pronunciations, progress); read_dictionary(), for the number of the tokens that lose their last pronunciation (C6), then for the rows</td><td>As PF15</td></tr>
 			<tr><td>PF16</td><td>get_token(), get_pronunciation()</td><td>Before: get_dictionary_phonemes(). Then: add_pronunciation(token, pronunciation); read_dictionary(), for the rows</td><td>FormView, with PronunciationNode; then, alone, the rows of the token</td></tr>
 			<tr><td>PF17</td><td>get_token(), get_pronunciation(), get_new_pronunciation()</td><td>Before: get_dictionary_phonemes(); look_up(token), for the choice of the pronunciation. Then: change_pronunciation(token, pronunciation, new); read_dictionary(), for the rows</td><td>FormView, with PronunciationNode; then, alone, the rows of the token</td></tr>
-			<tr><td>PF18</td><td>get_token(), get_pronunciation()</td><td>Before: look_up(token), for the choice of the pronunciation. Then: remove_pronunciation(token, pronunciation); read_dictionary(), for the rows</td><td>FormView; then, alone, the rows of the token</td></tr>
-			<tr><td>PF20</td><td>get_rank()</td><td>Before: read_history(). Then: restore(rank); read_dictionary(), for the rows; read_history(), for the form</td><td>FormView; then, alone, the rows of the token, and FormView</td></tr>
+			<tr><td>PF18</td><td>get_token(), get_pronunciation(); get_answer()</td><td>Before: look_up(token), for the choice of the pronunciation, then before the question, to know whether it is the last one (C6, C40). Once the user has answered yes: remove_pronunciation(token, pronunciation); read_dictionary(), for the rows</td><td>FormView; then, alone, DialogView, with the question; then, alone, the rows of the token</td></tr>
+			<tr><td>PF20</td><td>get_rank(), get_choice()</td><td>Before: read_history(). Then: get_conflict(rank) (C41); restore(rank, choice), when there is no conflict, or once the user has chosen; read_dictionary(), for the rows; read_history(), for the form</td><td>FormView; then, alone, DialogView, when there is a conflict; then, alone, the rows of the token, and FormView</td></tr>
 			<tr><td>PF21</td><td>get_given(): the thresholds</td><td>Before: get_default_thresholds(). Then: get_suspicious_pronunciations(thresholds)</td><td>FormView; then, alone, DialogView, with why each one is suspicious</td></tr>
 			<tr><td>PF22</td><td>&mdash;</td><td>get_words_without_pronunciation()</td><td>Alone: DialogView</td></tr>
 			<tr><td>PF23</td><td>get_token()</td><td>suggest(token), get_dictionary_phonemes()</td><td>FormView, with the token, the suggested pronunciations and PronunciationNode</td></tr>
@@ -4155,7 +4232,7 @@
 <pre>
 [TailorphonResponseRecipe|create();_process_events();_bake()]++1-1&gt;[TailorphonController]
 [TailorphonResponseRecipe]++1-1&gt;[TailorphonView]
-[TailorphonController|handle();populate_view();get_changed();is_loading();get_relevant_actions()]++1-1&gt;[TailorphonRecord|task;source;language;code;open;deposit_folder;process;shown_task;extras|parse();serialize_page();serialize_question();serialize_result();serialize_written_file();get_task();get_sent_task();is_open();set_open();get_deposit_folder();set_deposit_folder();get_process();set_process();get_shown_task();set_shown_task();set_extra();get_extras();get_form();is_one_more();get_answer();get_language();get_code();get_source();get_given();get_criteria();get_kept();get_token();get_pronunciation();get_new_pronunciation();get_pronunciations();get_result_task();get_result_given();get_rank();get_rule();get_spellings();get_features();get_exported();get_path();get_name();get_encoding();get_written_file()]
+[TailorphonController|handle();populate_view();get_changed();is_loading();get_relevant_actions()]++1-1&gt;[TailorphonRecord|task;source;language;code;open;deposit_folder;process;shown_task;extras|parse();serialize_page();serialize_question();serialize_result();serialize_written_file();get_task();get_sent_task();is_open();set_open();get_deposit_folder();set_deposit_folder();get_process();set_process();get_shown_task();set_shown_task();set_extra();get_extras();get_form();is_one_more();get_answer();get_language();get_code();get_source();get_given();get_criteria();get_kept();get_token();get_pronunciation();get_new_pronunciation();get_pronunciations();get_result_task();get_result_given();get_rank();get_choice();get_rule();get_spellings();get_features();get_exported();get_path();get_name();get_encoding();get_written_file()]
 
 [TailorphonController]++1-1&gt;[TailorphonModel]
 [TailorphonController]-.-&gt;[TailorphonView]
@@ -4283,7 +4360,7 @@
 		</thead>
 		<tbody>
 			<tr><td>1</td><td>An action is not relevant: one of its preconditions does not hold</td><td>It is disabled, and no request is sent (3.15). So is the button "Save" when the file of the minimal pairs would be too large, and the dialog of the result says why (C36). It is not an error, and nothing is raised</td></tr>
-			<tr><td>2</td><td>An action the user asked for is refused: the phonemes are missing (C11), the language is not syllabified (C12), the dictionary already contains the spelling (C4), a language of SPPAS has the code of a new one (C10), or the dictionary does not contain the token or the pronunciation, or already has the pronunciation (C17); or every deposit folder is taken (RO1); or, online, the file to write is too large (C39)</td><td>Nothing is written, and the cause is said in the dialog of the errors of the page. A long process says it in the text of its progress, and the request which follows its end shows it</td></tr>
+			<tr><td>2</td><td>An action the user asked for is refused: the phonemes are missing (C11), the language is not syllabified (C12), the dictionary already contains the spelling (C4), a language of SPPAS has the code of a new one (C10), or the dictionary does not contain the token or the pronunciation, or already has the pronunciation (C17), or nothing meets the criteria of the removal (C40); or every deposit folder is taken (RO1); or, online, the file to write is too large (C39)</td><td>Nothing is written, and the cause is said in the dialog of the errors of the page. A long process says it in the text of its progress, and the request which follows its end shows it</td></tr>
 			<tr><td>3</td><td>An action the user asked for fails: a file of the folder of the session, or a file the user gave, cannot be read or written, by a request or by a long process</td><td>Nothing is half written (3.13), and the failure is said in the dialog of the errors of the page. A long process says it in the text of its progress, and the request which follows its end shows it</td></tr>
 			<tr><td>4</td><td>Something fails without the user asking for anything: among it, the dictionary the user left cannot be read when they come back (PF35)</td><td>It is written in the log of SPPAS, and nothing more: for PF35, the page is the one shown at first</td></tr>
 		</tbody>

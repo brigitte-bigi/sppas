@@ -60,9 +60,9 @@ class swappMenuView(swappBasePartView):
     """The menu of Tailorphon: import, open, create, save and export a dictionary.
 
     These five buttons are always visible, at the top of the page. The ones to
-    import, to open and to create show the form of their action, and hide it with a
-    second click. The other ones do their action. The button of an action which is
-    not available is disabled.
+    import, to open, to create and to export show the form of their action, and hide
+    it with a second click. The other one saves the dictionary. The button of an
+    action which is not available is disabled.
 
     The menu is also the HTML form of Tailorphon. All the other fields and buttons
     belong to it, wherever they are, with their attribute "form". That's why it has the
@@ -79,13 +79,13 @@ class swappMenuView(swappBasePartView):
                         attributes={"id": "tailorphon_form", "method": "post", "class": "wrap-panel",
                                     "aria-label": MSG_MENU, "novalidate": None})
 
-        # An action which imports or exports is answered with the whole page.
+        # The action to import a dictionary is answered with the whole page.
         self.__append_button(_menu, tailorphon_actions.import_dictionary, "import", "event_bake",
                              "tailorphon_files_panel tailorphon_import_panel")
         self.__append_button(_menu, tailorphon_actions.open, "open", "event_name", "tailorphon_open_panel")
         self.__append_button(_menu, tailorphon_actions.create, "add", "event_name", "tailorphon_create_panel")
         self.__append_button(_menu, tailorphon_actions.save, "save", "event_name")
-        self.__append_button(_menu, tailorphon_actions.export, "export", "event_bake")
+        self.__append_button(_menu, tailorphon_actions.export, "export", "event_name", "tailorphon_action_form")
 
         # The server keeps nothing between two requests: the page transmits the folder of the session, and
         # what it shows.
@@ -112,7 +112,7 @@ class swappMenuView(swappBasePartView):
 
         """
         _name = action.get_name()
-        _attributes = {"type": "submit", "name": event, "value": _name, "data-icon": icon}
+        _attributes = {"type": "submit", "name": event, "value": action.get_button_task(), "data-icon": icon}
         _button = swappActionButton(menu.identifier, None, MSG_MENU_ACTIONS[_name], _attributes)
 
         # A screen reader needs to know which part of the page the button shows, and if it is visible.
@@ -120,7 +120,8 @@ class swappMenuView(swappBasePartView):
             _asked = self._extras[tailorphon_extras.asked]
             _expanded = "false"
 
-            if action.does(_asked) is True:
+            # The form of an action which is given something is never in a page which is asked for whole.
+            if action.does(_asked) is True and action.has_form() is False:
                 _expanded = "true"
 
             _button.add_attribute("aria-controls", controls)

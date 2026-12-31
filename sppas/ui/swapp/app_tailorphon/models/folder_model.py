@@ -77,6 +77,7 @@ class swappFolderModel:
         - syllables.json: the syllables of its pronunciations;
         - history.json: what was removed, see swappHistory;
         - result.json: what the last search found, see swappResult;
+        - tailorphon_process.txt: the name of the last long process, and nothing else;
         - the files made for the user to be downloaded, online.
 
     This class is the only one of the application which accesses this folder, and
@@ -122,6 +123,28 @@ class swappFolderModel:
             # The dictionary which was read, if any, was the one of the former folder.
             self.__folder, _when = self.__space.ask_for_deposit_folder()
             self.__dictionary = None
+
+        return self.__folder
+
+    # -----------------------------------------------------------------------
+
+    def find(self) -> str:
+        """Find the folder of the session the user left, which is then the one of this instance.
+
+        It is the last used one which holds the file of the last long process
+        of Tailorphon: each dictionary is loaded by one of them. Online, the
+        folders are the ones of several users: none is found.
+
+        :raises: OSError: The folders cannot be read
+        :return: (str) The name of the folder, without its path, empty when there is none
+
+        """
+        _folders = self.__space.deposit_folders_with("tailorphon_process.txt")
+        if len(_folders) == 0:
+            return ""
+
+        self.__folder = _folders[0]
+        self.__dictionary = None
 
         return self.__folder
 
@@ -233,7 +256,7 @@ class swappFolderModel:
 
         # The user chooses the name of the file: it must not replace one of the files of the session.
         if _name in ("dictionary.dict", "dictionary.json", "syllables.json",
-                     "history.json", "result.json"):
+                     "history.json", "result.json", "tailorphon_process.txt"):
             raise sppasIOError(_name)
 
         self.__put(_name, swappFolderModel.__read_content(filename))
@@ -346,6 +369,38 @@ class swappFolderModel:
 
         """
         self.__write("result.json", result.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def read_process(self) -> str:
+        """Read the name of the last long process.
+
+        :raises: sppasIOError: It cannot be read
+        :return: (str) Empty when there is none
+
+        """
+        if self.__has("tailorphon_process.txt") is False:
+            return ""
+
+        _content = swappFolderModel.__read_content(self.__get_filename("tailorphon_process.txt"))
+
+        try:
+            return _content.decode(sg.__encoding__)
+        except UnicodeDecodeError as e:
+            logging.error("The name of the last process can't be read: {}".format(e))
+            raise sppasIOError("tailorphon_process.txt")
+
+    # -----------------------------------------------------------------------
+
+    def write_process(self, process: str) -> None:
+        """Write the name of the long process which is started, in place of the last one.
+
+        :param process: (str) The name of the process
+        :raises: swappTooLargeFile: The deposit API refuses it because of its size
+        :raises: sppasIOError: It cannot be written
+
+        """
+        self.__put("tailorphon_process.txt", process.encode(sg.__encoding__))
 
     # -----------------------------------------------------------------------
 

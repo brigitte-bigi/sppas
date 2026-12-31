@@ -46,6 +46,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.ui.swapp.nodes import swappSwitchLabel
 from sppas.ui.swapp.nodes import swappToggleSection
 
+from ..models.action_names import action_names
 from ..models.actions import tailorphon_actions
 from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_ACTIONS
@@ -69,11 +70,11 @@ from .nodes.tags import swappTailorphonTags
 
 
 class swappCriteriaView(swappBasePartView):
-    """The form to extract tokens with criteria.
+    """The form of the actions which are given criteria: to extract tokens, or to remove them.
 
     There is one line for each criterion: what it bears on, the function which
-    compares, a switch to negate it, and the value. A button adds a line. The user
-    chooses to keep all the pronunciations of the extracted tokens, or only the ones
+    compares, a switch to negate it, and the value. A button adds a line. To extract
+    tokens, the user chooses to keep all their pronunciations, or only the ones
     which meet the criteria. Two buttons do the search: "Apply all" if all the
     criteria have to be met, and "Apply any" if one of them is enough.
 
@@ -85,14 +86,13 @@ class swappCriteriaView(swappBasePartView):
     def create(self) -> TagNode:
         """Return the section, hidden, with nothing in it, when no action asks for criteria (TagNode)."""
         _section = TagNode(self._parent, "tailorphon_criteria", "section", attributes={"id": "tailorphon_criteria"})
-        _action = tailorphon_actions.extract
-        _name = _action.get_name()
-        _form = self._extras.get(tailorphon_extras.form, "")
+        _name = self._extras.get(tailorphon_extras.form, "")
 
-        if _form != _name:
+        if swappCriteriaView.has_criteria(_name) is False:
             _section.add_attribute("hidden", None)
             return _section
 
+        _action = tailorphon_actions.get(_name)
         _fieldset = swappTailorphonTags.create_fieldset(_section.identifier, None, MSG_ACTIONS[_name])
         _section.append_child(_fieldset)
 
@@ -108,7 +108,8 @@ class swappCriteriaView(swappBasePartView):
         _one_more.add_attribute("data-asks", _action.get_next_form_task())
         _fieldset.append_child(_one_more)
 
-        self.__append_kept(_fieldset)
+        if _action is tailorphon_actions.extract:
+            self.__append_kept(_fieldset)
 
         _all = swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_APPLY_ALL, _action.get_name())
         _fieldset.append_child(_all)
@@ -118,6 +119,21 @@ class swappCriteriaView(swappBasePartView):
         _fieldset.append_child(_any)
 
         return _section
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def has_criteria(task: str) -> bool:
+        """Return True if a task is the one of an action which is given criteria.
+
+        :param task: (str) A task
+        :return: (bool)
+
+        """
+        if tailorphon_actions.has(task) is False:
+            return False
+
+        return action_names.criteria in tailorphon_actions.get(task).get_given()
 
     # -----------------------------------------------------------------------
     # Private

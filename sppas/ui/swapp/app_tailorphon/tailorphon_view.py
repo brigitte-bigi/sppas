@@ -273,8 +273,8 @@ class swappTailorphonView(swappBaseView):
     def get_dialog(self, record: swappTailorphonRecord) -> HTMLNode:
         """Return the dialog the record says to show, alone.
 
-        It is the one of the question asked before something is replaced, the
-        one of the information when a file was written for the user, or the
+        It is the one of the question asked before something is replaced or
+        before tokens are removed, the one of the information when a file was written for the user, or the
         one of what an action found, and the page stays the same.
 
         :param record: (swappTailorphonRecord) What is to be shown, among it a question, a written file or a result
@@ -312,7 +312,7 @@ class swappTailorphonView(swappBaseView):
         if _form == tailorphon_actions.create.get_name():
             return swappLoadingView(_parent, record).create_creation()
 
-        if _form == tailorphon_actions.extract.get_name():
+        if swappCriteriaView.has_criteria(_form) is True:
             return swappCriteriaView(_parent, record).create()
 
         return swappFormView(_parent, record).create()
@@ -494,9 +494,11 @@ class swappTailorphonView(swappBaseView):
         self.__files = TagNode(_main.identifier, "tailorphon_files_panel", "section",
                                attributes={"id": "tailorphon_files_panel"})
 
-        # The section of the files is only useful if the user can't choose a file in a window.
+        # The section of the files is only useful if the user can't choose the file in a window, or gives a
+        # corpus. The script of the page shows it when the user chooses to import a corpus.
         _import = tailorphon_actions.import_dictionary.get_name()
-        if _shown[tailorphon_extras.asked] != _import or _shown[tailorphon_extras.resources]["file_chooser"] is True:
+        _in_window = _shown[tailorphon_extras.resources]["file_chooser"] is True and record.source != "corpus"
+        if _shown[tailorphon_extras.asked] != _import or _in_window is True:
             self.__files.add_attribute("hidden", None)
 
         _main.append_child(self.__files)

@@ -85,6 +85,7 @@ MSG_DOMAINS = {
 
 # The actions on the dictionary, by their task.
 MSG_ACTIONS = {
+    "export": _("Export the dictionary"),
     "look_up": _("Look up a token"),
     "extract": _("Extract the tokens that meet criteria"),
     "syllabify": _("Syllabify the dictionary"),
@@ -159,6 +160,8 @@ MSG_OPEN_DICTIONARY = _("Open a dictionary")
 MSG_CREATE_DICTIONARY = _("Create a dictionary")
 MSG_CREATE_CHOICE = _("Initial content of the dictionary")
 MSG_CREATE_LANGUAGE = _("Copy the entries of the dictionary of this language")
+MSG_CREATE_SECOND_LANGUAGE = _("Add the entries of the dictionary of this language")
+MSG_CREATE_NEW_DICTIONARY = _("Create a new dictionary")
 MSG_CREATE_CODE = _("Code of the new dictionary")
 MSG_CREATE_CODE_HELP = _(
     "This code gives its name to the file: with the code abc, the file is abc.dict. "
@@ -195,6 +198,7 @@ MSG_NO_DICTIONARY = _("No dictionary of SPPAS is installed. Run Setup to install
 
 # What the button of a form says, by the task of the action.
 MSG_BUTTONS = {
+    "export": _("Export"),
     "look_up": _("Look up"),
     "orthographic_neighbors": _("Look up"),
     "pronunciation_neighbors": _("Look up"),
@@ -224,6 +228,18 @@ MSG_REMOVED_TOKEN = _("{:s} (rank {:d})")
 MSG_SAVE_DICTIONARY = _("Save the dictionary")
 MSG_PATH = _("Path")
 MSG_NAME = _("Name")
+
+# What is exported, and how.
+MSG_EXPORTED = _("What is exported")
+MSG_ENCODING = _("Phoneme encoding")
+MSG_EXPORTED_CHOICES = {
+    "dictionary": _("the dictionary"),
+    "lexicon": _("the lexicon")
+}
+MSG_ENCODINGS = {
+    "xsampa": _("X-SAMPA"),
+    "ipa": _("IPA")
+}
 
 # The units of the n-grams of a distribution.
 MSG_UNITS = {
@@ -295,9 +311,13 @@ MSG_KEPT_TEXT = {
 # What is said while a long process goes, by what it does.
 MSG_PROGRESS = {
     "load": _("Loading {:s}"),
+    "load_corpus": _("Loading the corpus"),
     "syllabify": _("Syllabifying the dictionary"),
     "save_result": _("Writing the minimal pairs"),
+    "export": _("Exporting the dictionary"),
     "extract": _("Extracting the tokens"),
+    "remove_tokens": _("Finding the tokens to remove"),
+    "remove_found_tokens": _("Removing the tokens"),
     "distribution": _("Computing the distribution"),
     "homophones": _("Finding the homophones"),
     "minimal_pairs": _("Finding the minimal pairs"),
@@ -310,6 +330,7 @@ MSG_PROGRESS = {
 MSG_FOUND = {
     "look_up": _("The token looked up"),
     "extract": _("The extracted tokens"),
+    "remove_tokens": _("The tokens to remove"),
     "distribution": _("The distribution"),
     "homophones": _("The homophones"),
     "minimal_pairs": _("The minimal pairs"),
@@ -322,6 +343,7 @@ MSG_FOUND = {
 MSG_RESULT_COLUMNS = {
     "look_up": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation]),
     "extract": (MSG_COLUMNS[tailorphon_columns.token], MSG_COLUMNS[tailorphon_columns.pronunciation]),
+    "remove_tokens": (MSG_COLUMNS[tailorphon_columns.token],),
     "distribution": (_("N-gram"), _("Occurrences")),
     "homophones": (MSG_COLUMNS[tailorphon_columns.pronunciation], MSG_COLUMNS[tailorphon_columns.token]),
     "minimal_pairs": (_("First token"), _("Its pronunciation"), _("Second token"), _("Its pronunciation")),
@@ -357,12 +379,13 @@ MSG_FILE_READY = _("The file is ready. Download it:")
 # ---------------------------------------------------------------------------
 
 
-# What is asked before something is replaced.
+# What is asked before something is replaced, or before tokens are removed.
 MSG_QUESTIONS = {
     "replace": _("The dictionary that is open has changes that are not saved. Do you want to replace it?"),
-    "replace_reference": _("{:s} is a dictionary of SPPAS. Do you want to replace it?")
+    "replace_reference": _("{:s} is a dictionary of SPPAS. Do you want to replace it?"),
+    "replace_lexicon": _("SPPAS already has a lexicon for the language {:s}. Do you want to replace it?"),
+    "remove_tokens": _("{:d} tokens will be removed from the displayed dictionary. Do you confirm?")
 }
-
 
 # Why an action is refused, then why one failed, by the name of the reason.
 MSG_ERRORS = {
@@ -384,6 +407,7 @@ MSG_ERRORS = {
     "file_exists": _("A file named \"{:s}\" already exists there. Choose another name."),
     "no_reference": _("SPPAS provides no dictionary for this language."),
     "no_phonemes": _("SPPAS does not provide the phonemes: a dictionary in IPA cannot be imported."),
+    "no_ipa": _("SPPAS does not provide the phonemes: the dictionary cannot be exported in IPA."),
     "no_language": _("Choose the language of the dictionary, or give a new one."),
     "no_code": _("A new language must have a code."),
     "wrong_code": _("The code of a language has at most 8 characters: letters without accent, digits and \"_\"."),
@@ -398,7 +422,13 @@ MSG_ERRORS = {
         "They cannot be saved: their file would be too large to be downloaded. "
         "This limit is only online: the Desktop version of SPPAS does not have it."),
     "wrong_regexp": MSG_EXPECTED_REGEXP,
+    "no_token_found": _("No token of the dictionary meets the criteria."),
     "one_file_expected": MSG_ONE_EXPECTED,
+    "no_corpus": _("Give the files of the corpus first."),
+    "no_phonetization": _("These files have no token with its phonetization. For each recording, give the result of "
+                          "Text Normalization and the one of Phonetization."),
+    "corpus_file_not_read": _("The file {:s} of the corpus could not be read."),
+    "corpus_not_loaded": _("The corpus could not be loaded."),
     "every_folder_taken": MSG_NO_DEPOSIT_FOLDER,
     "not_read": _("The dictionary can no longer be read. Open it again."),
     "no_rules": _("SPPAS no longer provides the rules the dictionary was syllabified with."),
@@ -406,6 +436,8 @@ MSG_ERRORS = {
     "not_changed": _("The dictionary could not be changed. It stays as it was."),
     "dictionary_not_saved": _("The dictionary could not be saved."),
     "result_not_saved": _("The result could not be saved."),
+    "not_exported": _("The dictionary could not be exported."),
+    "lexicon_not_created": _("The lexicon could not be created."),
     "not_syllabified": _("The dictionary could not be syllabified."),
     "no_folder": _("The folder of the dictionary could not be created."),
     "not_loaded": _("The dictionary {:s} could not be loaded.")

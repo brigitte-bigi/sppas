@@ -125,6 +125,10 @@ class swappTailorphonController:
         self.__model = swappTailorphonModel(self.__manager, self.__record.deposit_folder)
         self.__record_controller = swappTailorphonRecordController(self.__record, self.__model)
 
+        # The page is asked for by its address: the user may have left a dictionary.
+        if len(self.__record.deposit_folder) == 0 and len(self.__record.task) == 0:
+            self.__find_session()
+
     # -----------------------------------------------------------------------
 
     def populate_view(self) -> None:
@@ -187,6 +191,8 @@ class swappTailorphonController:
         given, with the token they come after, the actions that are relevant
         then, each one by the value of its button, and the footer of the
         dictionary; the form is given too when what it proposes has changed.
+        Before the tokens which meet criteria are removed, a dialog asks to
+        confirm it, with their number.
         When the dictionary or a result is saved, a dialog says where, and the
         footer is given for the dictionary; the first time an imported one is
         saved, the form which asks for its file is given; before something is
@@ -212,7 +218,8 @@ class swappTailorphonController:
             self.__end()
 
         # The dictionary was changed: some actions may be available from now on, or no longer.
-        if tailorphon_extras.rows in self.__record.extras:
+        _shown = self.__record.extras
+        if tailorphon_extras.rows in _shown or tailorphon_extras.removed in _shown:
             _buttons = list()
             for _task in self.get_relevant_actions():
                 _action = tailorphon_actions.get(_task)
@@ -246,6 +253,37 @@ class swappTailorphonController:
         return self.__model.get_relevant_tasks(self.__record.open)
 
     # -----------------------------------------------------------------------
+    # Private: the session the user left
+    # -----------------------------------------------------------------------
+
+    def __find_session(self) -> None:
+        """Put in the record the session the user left, if there is one: the page is then built as any other one.
+
+        It is the folder of the session, whether a dictionary is open in it,
+        its last long process if it still goes, and whether the table shows
+        the syllables. Nothing is written.
+
+        """
+        self.__record.deposit_folder = self.__model.find_folder()
+        if len(self.__record.deposit_folder) == 0:
+            return
+
+        _folder = self.__model.get_folder()
+        self.__record.open = _folder.has_dictionary()
+
+        if self.__record.open is True and self.__model.get_consultation().is_syllabified() is True:
+            self.__record.shown_task = tailorphon_actions.syllabify.get_name()
+
+        try:
+            self.__record.process = _folder.read_process()
+        except sppasIOError as e:
+            logging.error("The last process of the session could not be read: {}".format(e))
+
+        # What a process which has ended gave is already in the folder.
+        if self.is_loading() is False:
+            self.__record.process = ""
+
+    # -----------------------------------------------------------------------
     # Private: the action of the request
     # -----------------------------------------------------------------------
 
@@ -262,12 +300,17 @@ class swappTailorphonController:
         _not_performed = swappRefusedAction("not_performed")
         _dictionary_not_saved = swappRefusedAction("dictionary_not_saved")
         _result_not_saved = swappRefusedAction("result_not_saved")
+        _not_exported = swappRefusedAction("not_exported")
+        _lexicon_not_created = swappRefusedAction("lexicon_not_created")
 
         if len(self.__record.get_form()) > 0:
             self.__run(self.__show_form, _not_read)
 
         elif _kind == action_names.search:
             self.__run(self.__search, _not_read)
+
+        elif _task == tailorphon_actions.remove_found_tokens.get_name():
+            self.__run(self.__remove_found_tokens, _not_performed)
 
         elif _kind == action_names.modification:
             self.__run(self.__change, _not_read)
@@ -284,6 +327,9 @@ class swappTailorphonController:
         elif _task == tailorphon_actions.create.get_other_task():
             self.__run(self.__create, _not_performed)
 
+        elif _task == tailorphon_actions.create_from_result.get_name():
+            self.__run(self.__create_from_result, _not_performed)
+
         elif _task == tailorphon_actions.syllabify.get_name():
             self.__run(self.__syllabify, _not_performed)
 
@@ -293,9 +339,14 @@ class swappTailorphonController:
         elif _task == tailorphon_actions.save.get_other_task():
             self.__run(self.__save_as, _dictionary_not_saved)
 
-        # The treatment of the action to export the dictionary is not written yet.
         elif _task == tailorphon_actions.save_result.get_name():
             self.__run(self.__save_result, _result_not_saved)
+
+        elif _task == tailorphon_actions.export.get_name() and self.__record.get_exported() == "lexicon":
+            self.__run(self.__create_lexicon, _lexicon_not_created)
+
+        elif _task == tailorphon_actions.export.get_name():
+            self.__run(self.__export, _not_exported)
 
     # -----------------------------------------------------------------------
 
@@ -310,6 +361,15 @@ class swappTailorphonController:
 
         elif _task == tailorphon_actions.save_result.get_name():
             self.__run(self.__end_saving, swappRefusedAction("result_not_saved"))
+
+        elif _task == tailorphon_actions.export.get_name():
+            self.__run(self.__end_saving, swappRefusedAction("not_exported"))
+
+        elif _task == tailorphon_actions.remove_tokens.get_name():
+            self.__run(self.__confirm_removal, swappRefusedAction("not_performed"))
+
+        elif _task == tailorphon_actions.remove_found_tokens.get_name():
+            self.__run(self.__end_removal, swappRefusedAction("not_read"))
 
         elif self.__get_kind() == action_names.search:
             self.__run(self.__end_search, swappRefusedAction("not_performed"))
@@ -369,15 +429,12 @@ class swappTailorphonController:
     # -----------------------------------------------------------------------
 
     def __prepare_import(self) -> None:
-        """Ask for the folder of the session, and for the file when there is no window to choose it.
+        """Ask for the folder of the session: the files the user sends are stored in it.
 
         :raises: swappRefusedAction: There is no folder
 
         """
         self.__record.deposit_folder = self.__model.make_folder()
-
-        if self.__model.get_provision().has_file_chooser() is False:
-            self.__model.get_provision().ask_for_one_file()
 
     # -----------------------------------------------------------------------
 
@@ -386,9 +443,10 @@ class swappTailorphonController:
 
         The window to choose the file is opened only when nothing is refused,
         and nothing is done when it is closed without any file. Without this
-        window, the file is the one given in the section of the files.
+        window, the file is the one given in the section of the files. The
+        files of a phonetized corpus are always given in this section.
 
-        :raises: swappRefusedAction: The phonemes, the language, the folder or the file is missing
+        :raises: swappRefusedAction: The phonemes, the language, the folder or the files are missing
 
         """
         _provision = self.__model.get_provision()
@@ -403,6 +461,10 @@ class swappTailorphonController:
 
         self.__record.deposit_folder = self.__model.make_folder()
 
+        if self.__record.source == "corpus":
+            self.__import_corpus()
+            return
+
         if _provision.has_file_chooser() is True:
             _provision.ask_for_one_file()
 
@@ -414,6 +476,24 @@ class swappTailorphonController:
         # If there is a window and no file, the user closed it: there is nothing to say.
         elif _provision.has_file_chooser() is False:
             raise swappRefusedAction("one_file_expected")
+
+    # -----------------------------------------------------------------------
+
+    def __import_corpus(self) -> None:
+        """Start the process which loads the tokens of the phonetized corpus the user gave.
+
+        :raises: swappRefusedAction: No file was given
+
+        """
+        _corpus = self.__model.get_provision().get_given_files()
+        if len(_corpus) == 0:
+            raise swappRefusedAction("no_corpus")
+
+        _given = (_corpus, self.__record.language, self.__record.code)
+        _header = self.__view.get_header("load_corpus")
+
+        self.__start(self.__model.get_loading().tailor_corpus, _given, _header, _header,
+                     swappRefusedAction("corpus_not_loaded"))
 
     # -----------------------------------------------------------------------
 
@@ -441,34 +521,83 @@ class swappTailorphonController:
     def __create(self) -> None:
         """Create a dictionary, written for the new language the user gave.
 
-        It is created empty, with the fillers of SPPAS, or from the dictionary
-        of one of its languages, when its resources have them.
+        It is created empty, with the fillers of SPPAS, from the dictionary of
+        one of its languages, or by merging the ones of two of them, when its
+        resources have them.
 
         :raises: swappRefusedAction: What it is created from, the language or the folder is missing
 
         """
         _loading = self.__model.get_loading()
         _source = self.__record.source
-        _language = self.__record.language
         _code = self.__record.code
 
-        _loading.test_source(_source, _language)
+        # Each language has its own dictionary: two of them are read when they are merged.
+        _languages = [self.__record.language]
+        if _source == "two_languages":
+            _languages.append(self.__record.second_language)
+
+        for _language in _languages:
+            _loading.test_source(_source, _language)
 
         if self.__can_replace() is False:
             return
 
-        _loading.test_language(_language, _code)
+        _loading.test_language(self.__record.language, _code)
 
         self.__record.deposit_folder = self.__model.make_folder()
 
-        _filename = _loading.get_source_file(_source, _language)
+        _filenames = list()
+        for _language in _languages:
+            _filename = _loading.get_source_file(_source, _language)
+            if len(_filename) > 0:
+                _filenames.append(_filename)
 
-        # An empty dictionary is read from no file: it is named by the code of its language.
-        _loaded = _filename
-        if len(_filename) == 0:
-            _loaded = _code
+        # An empty dictionary has no file, and a merged one has two: they are named by the code of their
+        # language.
+        _loaded = _code
+        if len(_filenames) == 1:
+            _loaded = _filenames[0]
 
-        self.__load(_loaded, _loading.create, (_filename, _code))
+        self.__load(_loaded, _loading.create, (_filenames, list(), _code))
+
+    # -----------------------------------------------------------------------
+
+    def __create_from_result(self) -> None:
+        """Create a dictionary with what the dialog of a result shows, for the new language the user gave.
+
+        It has the tokens and the pronunciations of the result, and nothing
+        else.
+
+        :raises: swappRefusedAction: Nothing was found, or the language or the folder is missing
+        :raises: sppasKeyError: The task of the result is not the one of a search
+        :raises: sppasValueError: The last result is the one of another search
+        :raises: sppasIOError: The result cannot be read
+
+        """
+        _loading = self.__model.get_loading()
+        _search = self.__model.get_search()
+        _task = self.__record.get_result_task()
+        _code = self.__record.code
+
+        # The result is read first: it is deleted when the new dictionary takes the place of the open one.
+        _result = _search.read_result(_task, self.__record.get_result_given())
+
+        # The button is not in the page, or it is disabled.
+        if _search.has_pronunciations(_task) is False or _result.get_nb_rows() == 0:
+            raise swappRefusedAction("not_performed")
+
+        if self.__can_replace() is False:
+            return
+
+        _loading.test_language(self.__record.language, _code)
+
+        self.__record.deposit_folder = self.__model.make_folder()
+
+        # The next columns, if any, say why a pronunciation was found.
+        _found = [(_row[0], _row[1]) for _row in _result.get_rows()]
+
+        self.__load(_code, _loading.create, (list(), _found, _code))
 
     # -----------------------------------------------------------------------
 
@@ -590,6 +719,61 @@ class swappTailorphonController:
         _result = _search.read_result(self.__record.task, _given)
 
         self.__record_controller.show_result(_result)
+
+    # -----------------------------------------------------------------------
+
+    def __confirm_removal(self) -> None:
+        """Ask the user to confirm the removal of the tokens which meet the criteria, with their number.
+
+        Nothing is removed until they answer yes.
+
+        :raises: swappRefusedAction: No token meets the criteria
+        :raises: sppasValueError: The last result is the one of another search
+        :raises: sppasIOError: The result cannot be read
+
+        """
+        _result = self.__model.get_search().read_result(self.__record.task, self.__record.get_given())
+        if _result.get_nb_rows() == 0:
+            raise swappRefusedAction("no_token_found")
+
+        self.__record.set_extra(tailorphon_extras.question,
+                                {"name": self.__record.task, "nb_tokens": _result.get_nb_rows()})
+
+    # -----------------------------------------------------------------------
+
+    def __remove_found_tokens(self) -> None:
+        """Start the process which removes the tokens the user was asked about, once they answered yes.
+
+        :raises: sppasValueError: The last result is not the one the question was asked for
+        :raises: sppasIOError: The result cannot be read
+
+        """
+        _is_confirmed = self.__record.get_answer() is True
+        if _is_confirmed is False:
+            return
+
+        # The removed tokens are exactly the ones which were counted: they are not searched again.
+        _found_by = tailorphon_actions.remove_tokens.get_name()
+        _result = self.__model.get_search().read_result(_found_by, self.__record.get_result_given())
+        _tokens = [_row[0] for _row in _result.get_rows()]
+
+        _header = self.__view.get_header(self.__record.task)
+        self.__start(self.__model.get_modification().remove_tokens, (_tokens,), _header, _header,
+                     swappRefusedAction("not_changed"))
+
+    # -----------------------------------------------------------------------
+
+    def __end_removal(self) -> None:
+        """Put in the record the tokens the process removed, and the state of the dictionary.
+
+        :raises: sppasIOError: The result or the state of the dictionary cannot be read
+
+        """
+        _result = self.__model.get_folder().read_result()
+        _tokens = [_row[0] for _row in _result.get_rows()]
+
+        self.__record_controller.show_removed(_tokens)
+        self.__record_controller.show_state()
 
     # -----------------------------------------------------------------------
 
@@ -806,6 +990,56 @@ class swappTailorphonController:
 
     # -----------------------------------------------------------------------
 
+    def __export(self) -> None:
+        """Start the process which exports the dictionary in the file the user gives, in X-SAMPA or in IPA.
+
+        :raises: swappRefusedAction: The encoding, the name or the path of the file is wrong
+        :raises: swappRefusedFile: This file already exists
+
+        """
+        _saving = self.__model.get_saving()
+        _path = self.__record.get_path()
+        _name = self.__record.get_name()
+        _encoding = self.__record.get_encoding()
+        _phonemes = self.__model.get_consultation().get_phonemes()
+
+        _saving.test_encoding(_encoding, _phonemes)
+        _saving.test_file(_path, _name)
+
+        _header = self.__view.get_header(self.__record.task)
+
+        self.__start(_saving.export, (_path, _name, _encoding, _phonemes), _header, _header,
+                     swappRefusedAction("not_exported"))
+
+    # -----------------------------------------------------------------------
+
+    def __create_lexicon(self) -> None:
+        """Create the lexicon of the dictionary.
+
+        Locally, when SPPAS has one under the same name, the user is asked
+        first, and nothing is written without a yes.
+
+        :raises: sppasIOError: The dictionary cannot be read, or the lexicon cannot be written
+
+        """
+        _saving = self.__model.get_saving()
+
+        # The user answered no: the question must not be asked again.
+        if self.__record.get_answer() is False:
+            return
+
+        _is_asked = swapp_settings.served_locally is True and self.__record.get_answer() is None
+        if _is_asked is True and _saving.has_lexicon() is True:
+            _language = self.__model.get_folder().read_state().get_language()
+            self.__record.set_extra(tailorphon_extras.question, {"name": "replace_lexicon", "filename": _language})
+
+            return
+
+        _filename = _saving.create_lexicon()
+        self.__give_back(_filename)
+
+    # -----------------------------------------------------------------------
+
     def __end_saving(self) -> None:
         """Give back the file the process wrote.
 
@@ -876,6 +1110,14 @@ class swappTailorphonController:
             raise swappRefusedAction("not_performed")
 
         self.__record.process = _process.get_name()
+
+        # The process already goes, and this page follows it. Without its name in the folder, only a page
+        # asked for by its address would not find it.
+        try:
+            self.__model.get_folder().write_process(self.__record.process)
+        except (sppasIOError, swappRefusedFile) as e:
+            logging.error("The name of the process could not be written: {}".format(e))
+
         self.__show_progress(label)
 
     # -----------------------------------------------------------------------
@@ -921,10 +1163,10 @@ class swappTailorphonController:
         """
         # The page sends the task again once the process has ended. With "event_name", it receives only what
         # changed. When a dictionary is loaded, everything depends on it: with "event_bake", it receives
-        # the whole page.
+        # the whole page. So does a page asked for by its address, which does not know the task.
         _event = "event_name"
 
-        if self.__get_kind() == action_names.loading:
+        if self.__get_kind() == action_names.loading or len(self.__record.task) == 0:
             _event = "event_bake"
 
         self.__record.set_extra(tailorphon_extras.progress, {"label": label, "event": _event})
@@ -1031,7 +1273,7 @@ class swappTailorphonController:
         elif tailorphon_extras.pronunciations in _shown:
             _answer["table"] = self.__view.get_table(self.__record).serialize()
             _answer["record"] = self.__record.serialize_page()
-        elif tailorphon_extras.rows in _shown:
+        elif tailorphon_extras.rows in _shown or tailorphon_extras.removed in _shown:
             _answer.update(self.__serialize_rows())
 
         if tailorphon_extras.form in _shown:
@@ -1064,17 +1306,26 @@ class swappTailorphonController:
     # -----------------------------------------------------------------------
 
     def __serialize_rows(self) -> dict:
-        """Return the rows of the token which changed, the relevant buttons and the footer.
+        """Return the rows of the tokens which changed, the relevant buttons and the footer.
+
+        A token which was removed has no row.
 
         :return: (dict)
 
         """
         _shown = self.__record.extras
-        _rows = {"token": _shown[tailorphon_extras.rows]["token"], "after": _shown[tailorphon_extras.rows]["after"],
-                 "rows": self.__view.get_rows(self.__record)}
+        _changed = list()
+
+        if tailorphon_extras.rows in _shown:
+            _rows = _shown[tailorphon_extras.rows]
+            _changed.append({"token": _rows["token"], "after": _rows["after"],
+                             "rows": self.__view.get_rows(self.__record)})
+
+        for _token in _shown.get(tailorphon_extras.removed, list()):
+            _changed.append({"token": _token, "after": "", "rows": ""})
 
         return {
-            "rows": [_rows],
+            "rows": _changed,
             "relevant": _shown[tailorphon_extras.relevant],
             "footer": self.__view.get_footer(self.__record).serialize()
         }

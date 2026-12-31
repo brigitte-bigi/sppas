@@ -59,7 +59,9 @@ const ID_ACTION_FORM = 'tailorphon_action_form';
 const ID_CRITERIA = 'tailorphon_criteria';
 const ID_DICTIONARY = 'tailorphon_dictionary_table';
 const ID_FOOTER = 'tailorphon_dictionary_footer';
+const ID_FILES_PANEL = 'tailorphon_files_panel';
 const ID_IMPORT_PANEL = 'tailorphon_import_panel';
+const ID_IMPORT_SOURCE = 'tailorphon_import_source';
 const ID_IMPORT_SPPAS = 'tailorphon_import_choice_sppas';
 const ID_IMPORT_NEW = 'tailorphon_import_choice_new';
 const ID_IMPORT_LANGUAGE = 'tailorphon_import_language';
@@ -69,7 +71,10 @@ const ID_IMPORT_BUTTON = 'tailorphon_import_button';
 const ID_CREATE_PANEL = 'tailorphon_create_panel';
 const ID_CREATE_CHOICE = 'tailorphon_create_choice';
 const ID_CREATE_LANGUAGE_FIELD = 'tailorphon_create_language_field';
+const ID_CREATE_SECOND_LANGUAGE_FIELD = 'tailorphon_create_second_language_field';
+const SOURCE_CORPUS = 'corpus';
 const SOURCE_LANGUAGE = 'language';
+const SOURCE_TWO_LANGUAGES = 'two_languages';
 const TASK_SAVE = 'save';
 const TASK_SAVE_AS = 'save_as';
 const EVENT_NAME = 'event_name';
@@ -152,7 +157,7 @@ export default class TailorphonManager extends SwappManager {
 
         const result = document.getElementById(ID_RESULT_DIALOG);
         if (result !== null) {
-            this.#attachForm(result);
+            this.#attachResult(result);
             this._dialog.open(ID_RESULT_DIALOG, true);
         }
         for (const id of [ID_ERROR_DIALOG, ID_INFO_DIALOG]) {
@@ -253,13 +258,16 @@ export default class TailorphonManager extends SwappManager {
     // ------------------------------------------------------------------------
 
     /**
-     * Show the language a dictionary is created from only when the choice requires it.
+     * Show the languages a dictionary is created from only when the choice requires them.
      *
      * @param {HTMLSelectElement} choice - What the dictionary is created from.
      * @returns {void}
      */
     #updateCreate(choice) {
-        document.getElementById(ID_CREATE_LANGUAGE_FIELD).hidden = choice.value !== SOURCE_LANGUAGE;
+        const isMerged = choice.value === SOURCE_TWO_LANGUAGES;
+        const isCopied = choice.value === SOURCE_LANGUAGE;
+        document.getElementById(ID_CREATE_LANGUAGE_FIELD).hidden = isCopied === false && isMerged === false;
+        document.getElementById(ID_CREATE_SECOND_LANGUAGE_FIELD).hidden = isMerged === false;
     }
 
     // ------------------------------------------------------------------------
@@ -280,7 +288,7 @@ export default class TailorphonManager extends SwappManager {
         }
         this.#attachForm(panel);
 
-        for (const id of [ID_IMPORT_SPPAS, ID_IMPORT_NEW]) {
+        for (const id of [ID_IMPORT_SOURCE, ID_IMPORT_SPPAS, ID_IMPORT_NEW]) {
             document.getElementById(id).addEventListener('change', () => this.#updateImport());
         }
         for (const id of [ID_IMPORT_LANGUAGE, ID_IMPORT_CODE]) {
@@ -295,6 +303,8 @@ export default class TailorphonManager extends SwappManager {
      * Enable the field of the language which is the choice, one of SPPAS or a new one, and disable the other.
      *
      * The button is disabled until the language is given, and the page says why.
+     * When a window chooses the file of a dictionary, the section of the files
+     * is shown only for a corpus, and the button then loads its files.
      *
      * @returns {void}
      */
@@ -311,6 +321,12 @@ export default class TailorphonManager extends SwappManager {
         }
         const button = document.getElementById(ID_IMPORT_BUTTON);
         button.disabled = hasLanguage === false;
+        if (button.dataset.window !== undefined) {
+            const isCorpus = document.getElementById(ID_IMPORT_SOURCE).value === SOURCE_CORPUS;
+            const isHidden = document.getElementById(ID_IMPORT_PANEL).hidden;
+            document.getElementById(ID_FILES_PANEL).hidden = isHidden === true || isCorpus === false;
+            button.textContent = isCorpus === true ? button.dataset.section : button.dataset.window;
+        }
         if (hasLanguage === true) {
             button.removeAttribute('aria-describedby');
         } else {
@@ -608,8 +624,7 @@ export default class TailorphonManager extends SwappManager {
      * Put a dialog the server answered in the page, in place of the former one, and open it.
      *
      * It is the one of a result, the one of the information, or the one of a
-     * question, whose answer is sent without reloading the page. The key
-     * Enter, in a field of the one of a result, presses its button.
+     * question, whose answer is sent without reloading the page.
      *
      * @param {HTMLFormElement} form - The form after which the dialog is put.
      * @param {string} answered - The dialog, in HTML.
@@ -631,9 +646,27 @@ export default class TailorphonManager extends SwappManager {
                 });
             }
         } else if (shown.id === ID_RESULT_DIALOG) {
-            this.#attachForm(shown);
+            this.#attachResult(shown);
         }
         this._dialog.open(shown.id, true);
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Attach the listeners to the dialog of a result.
+     *
+     * It has a group of fields to save the result, and another one to create a
+     * dictionary with it. The key Enter, in a field, presses the button of its
+     * own group.
+     *
+     * @param {HTMLElement} dialog - The dialog of the result.
+     * @returns {void}
+     */
+    #attachResult(dialog) {
+        for (const group of dialog.querySelectorAll('fieldset')) {
+            this.#attachForm(group);
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -692,8 +725,12 @@ export default class TailorphonManager extends SwappManager {
         if (table === null) {
             WexaLogger.error('TailorphonManager: the table of the dictionary was not found.');
         } else {
+            const body = table.tBodies[0];
+            this.#removeRows(body, answered[DATA_ROWS]);
             for (const changed of answered[DATA_ROWS]) {
-                this.#replaceRows(table.tBodies[0], changed);
+                if (changed.rows.length > 0) {
+                    this.#replaceRows(body, changed);
+                }
             }
         }
 
@@ -707,6 +744,31 @@ export default class TailorphonManager extends SwappManager {
 
         if (DATA_FORM in answered) {
             this.#replaceForm(answered[DATA_FORM]);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+
+    /**
+     * Remove the rows of the tokens which are no longer in the dictionary.
+     *
+     * The table is read once, whatever the number of removed tokens.
+     *
+     * @param {HTMLTableSectionElement} body - The body of the table of the dictionary.
+     * @param {Object[]} answered - The tokens which changed: a removed one has no row.
+     * @returns {void}
+     */
+    #removeRows(body, answered) {
+        const removed = new Set();
+        for (const changed of answered) {
+            if (changed.rows.length === 0) {
+                removed.add(changed.token);
+            }
+        }
+        for (const row of Array.from(body.rows)) {
+            if (removed.has(row.cells[0].textContent) === true) {
+                row.remove();
+            }
         }
     }
 
@@ -768,7 +830,7 @@ export default class TailorphonManager extends SwappManager {
      *
      * It is asked for with the fields of the form. The dialog of the progress
      * holds the event: the whole page is asked for, or what is put in this
-     * one. The table is put in the page before this dialog is closed. What is
+     * one. The table, or what was removed of it, is updated before this dialog is closed. What is
      * said is said after: the focus is then back where the user put it, and
      * closing what is said gives it back there.
      *
@@ -788,6 +850,9 @@ export default class TailorphonManager extends SwappManager {
             if (given !== undefined) {
                 answered = given;
                 this.#showTable(form, answered);
+                if (DATA_ROWS in answered) {
+                    this.#showChanged(form, answered);
+                }
             }
             return true;
         });

@@ -68,11 +68,12 @@ written. A place is kept that way, and nothing is patched in later.
   a refused value, and the file of an option where SPPAS answers from a
   server, are designed and not written;
 - `app_wkps/` is being reworked;
-- `app_tailorphon/`: holds the code which opens, imports and saves a
-  dictionary, searches in it, syllabifies it, finds its suspicious
-  pronunciations, changes its entries one by one, and saves a result. Its long
-  processes are the ones of `services/process/`. Its other treatments are
-  designed and not written;
+- `app_tailorphon/`: holds the code which opens, imports, creates, saves and
+  exports a dictionary, creates its lexicon, searches in it, syllabifies it,
+  finds its suspicious pronunciations, changes its entries one by one, removes
+  the tokens that meet criteria once the user has confirmed it, and saves a
+  result. Its long processes are the ones of `services/process/`. Its
+  other treatments are designed and not written;
 - `app_analyze/`: is designed, and its code is to be written: its page says
   that it is under construction, and its help shows its design document. It is
   declared as an app in development, with `Test` and `Wkps`.

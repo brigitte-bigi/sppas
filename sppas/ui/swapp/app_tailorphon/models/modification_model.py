@@ -46,6 +46,8 @@ from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
 from sppas.src.resources import sppasDictPron
 
+from sppas.ui.swapp.services.process import swappProcessProgress
+
 from ..tailorphon_exc import swappRefusedAction
 
 from .folder_model import swappFolderModel
@@ -68,8 +70,9 @@ class swappModificationModel:
     What is removed is added to the history, with all the pronunciations the
     token had before. A token whose last pronunciation is removed is removed too.
 
-    Each method returns the same dictionary, to say what was changed: the token as
-    it is in the dictionary, and its new pronunciation if there is one.
+    Each method which changes a single token returns the same dictionary, to say what
+    was changed: the token as it is in the dictionary, and its new pronunciation if
+    there is one.
 
     """
 
@@ -150,14 +153,33 @@ class swappModificationModel:
 
     # -----------------------------------------------------------------------
 
-    def remove_tokens(self, criteria) -> None:
-        """Remove the tokens that meet criteria.
+    def remove_tokens(self, tokens: list, progress: swappProcessProgress) -> None:
+        """Remove tokens, which go into the history with their pronunciations, in a long process.
 
-        :param criteria: The criteria
-        :raises: NotImplementedError
+        They are the ones the user confirmed, which a search found with the
+        criteria. The history keeps the last ones when it can't hold them all.
+
+        :param tokens: (list of str) The tokens to remove
+        :param progress: (swappProcessProgress) The progress of the process
+        :raises: swappTooLargeFile: A file to write is larger than the server accepts
+        :raises: sppasIOError: The dictionary or the history cannot be read or written
 
         """
-        raise NotImplementedError
+        _dictionary = self.__folder.read_dictionary()
+        _history = self.__folder.read_history()
+        progress.update(30)
+
+        for _token in tokens:
+            # The user may have removed it in another page since it was found.
+            if _token in _dictionary:
+                _variants = swappModificationModel.__get_variants(_dictionary, _token)
+                _history.put(_token, _variants)
+                _dictionary.remove(_token)
+
+        progress.update(60)
+
+        self.__folder.write_removal(_dictionary, _history)
+        progress.update(90)
 
     # -----------------------------------------------------------------------
 

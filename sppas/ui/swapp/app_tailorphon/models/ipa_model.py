@@ -51,23 +51,24 @@ from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
 from sppas.src.resources import sppasDictPron
 from sppas.src.resources import sppasMapping
+from sppas.src.resources.resourcefile import sppasResourceFile
 
 # ---------------------------------------------------------------------------
 
 
 class swappIPAModel:
-    """Convert a dictionary written in IPA into X-SAMPA.
+    """Convert a dictionary written in IPA into X-SAMPA, and the other way around.
 
     The dictionaries of SPPAS are in X-SAMPA. A user can import a dictionary in
-    IPA: its phonemes are replaced with the ones of X-SAMPA, by the use of the table
-    of phonemes SPPAS provides. A phoneme which is not in this table is left as it
-    is.
+    IPA, or export one: its phonemes are replaced by the use of the table of
+    phonemes SPPAS provides. A phoneme which is not in this table is left as it is.
 
     It is done in two steps, because of the meta-phonemes. A meta-phoneme stands
     for several phonemes, and it is written in IPA with "|" between them, like
     "a|ɑ". The same character separates the pronunciation variants of a
     sppasDictPron. The meta-phonemes are then replaced in the text of the file,
-    before it is read as a dictionary; the other phonemes are replaced afterward.
+    before it is read as a dictionary, or after it was written as one; the other
+    phonemes are replaced in the dictionary.
 
     The same symbol can be encoded in two ways in Unicode when it has a
     diacritic: with a single character (NFC), or with a letter then its diacritic
@@ -110,13 +111,7 @@ class swappIPAModel:
         with open(source, "r", encoding=sg.__encoding__, newline="") as _fd:
             _content = _fd.read()
 
-        _written = self.__get_meta_phonemes()
-        if len(_written) > 0:
-            # A meta-phoneme is replaced only if it is a whole symbol: it is preceded by a whitespace or by
-            # the bracket which ends the token, and it is followed by a whitespace or by the end of the file.
-            _escaped = [re.escape(_symbol) for _symbol in _written]
-            _pattern = r"(?<=[ \t\]])(?:{})(?=\s|$)".format("|".join(_escaped))
-            _content = re.sub(_pattern, lambda found: _written[found.group()], _content)
+        _content = swappIPAModel.__replace(_content, self.__get_meta_phonemes())
 
         # A sppasDictPron can only be read from a file. The one of the user is never written: a copy is.
         with tempfile.TemporaryDirectory() as _folder:
@@ -139,7 +134,92 @@ class swappIPAModel:
         return dictionary.map_phones(self.__get_mapping(dictionary))
 
     # -----------------------------------------------------------------------
+
+    def write(self, dictionary: sppasDictPron, filename: str) -> None:
+        """Write a dictionary in IPA, in the HTK-ASCII format, whole, or not at all.
+
+        :param dictionary: (sppasDictPron) The dictionary, in X-SAMPA
+        :param filename: (str) Name of the file, with its path
+        :raises: OSError: The file cannot be written
+
+        """
+        _symbols = self.__get_ipa_symbols(dictionary)
+
+        # The meta-phonemes in IPA can't be in a sppasDictPron: they are left in X-SAMPA at first.
+        _mapping = sppasMapping()
+        _meta_phonemes = dict()
+        for _xsampa in _symbols:
+            if separators.variants in _symbols[_xsampa]:
+                _meta_phonemes[_xsampa] = _symbols[_xsampa]
+            else:
+                _mapping.add(_symbols[_xsampa], _xsampa)
+
+        _dictionary = dictionary.map_phones(_mapping)
+
+        # A sppasDictPron can only be written in a file. The meta-phonemes are replaced in its text.
+        with tempfile.TemporaryDirectory() as _folder:
+            _made = os.path.join(_folder, "dictionary.dict")
+            if _dictionary.save_as_ascii(_made) is False:
+                raise OSError(_made)
+
+            with open(_made, "r", encoding=sg.__encoding__, newline="") as _fd:
+                _content = _fd.read()
+
+        _content = swappIPAModel.__replace(_content, _meta_phonemes)
+        sppasResourceFile(filename).write_text(_content)
+
+    # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __replace(content: str, symbols: dict) -> str:
+        """Return the text of a dictionary once some phonemes of its pronunciations are replaced.
+
+        :param content: (str) The text of the file of a dictionary
+        :param symbols: (dict) key=a phoneme, value=what it is replaced with
+        :return: (str)
+
+        """
+        if len(symbols) == 0:
+            return content
+
+        # A phoneme is replaced only if it is a whole symbol: it is preceded by a whitespace or by the bracket
+        # which ends the token, and it is followed by a whitespace or by the end of the file.
+        _escaped = [re.escape(_symbol) for _symbol in symbols]
+        _pattern = r"(?<=[ \t\]])(?:{})(?=\s|$)".format("|".join(_escaped))
+
+        return re.sub(_pattern, lambda found: symbols[found.group()], content)
+
+    # -----------------------------------------------------------------------
+
+    def __get_ipa_symbols(self, dictionary: sppasDictPron) -> dict:
+        """Return the IPA symbol of each phoneme of a dictionary in X-SAMPA.
+
+        A phoneme with no IPA symbol is not in it, neither is the one whose
+        symbol has the character which separates the phonemes: it would be read
+        as two of them.
+
+        :param dictionary: (sppasDictPron) The dictionary in X-SAMPA
+        :return: (dict) key=X-SAMPA symbol, value=IPA symbol, with "|" between the phonemes of a meta-phoneme
+
+        """
+        _used = swappIPAModel.__get_symbols(dictionary)
+        _symbols = dict()
+        for _phoneme in self.__phonemes:
+            _xsampa = _phoneme["X-SAMPA"]
+            _ipa = unicodedata.normalize("NFC", _phoneme["IPA"])
+            _members = _ipa.split(separators.variants)
+
+            if _xsampa not in _used or "" in _members or separators.phonemes in _ipa:
+                continue
+
+            # When the table has a symbol several times, its first line is the one which is used.
+            if _xsampa not in _symbols:
+                _symbols[_xsampa] = _ipa
+
+        return _symbols
+
     # -----------------------------------------------------------------------
 
     def __get_meta_phonemes(self) -> dict:
