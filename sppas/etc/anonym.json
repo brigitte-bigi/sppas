@@ -55,7 +55,7 @@
       "id": "buzzfilter",
       "type": "str",
       "value": "contains",
-      "text": "Rule to be applied to select intervals: equal, contains, ..."
+      "text": "Rule to be applied to select intervals: exact, contains, ..."
     },
     {
       "id": "buzzvideo",

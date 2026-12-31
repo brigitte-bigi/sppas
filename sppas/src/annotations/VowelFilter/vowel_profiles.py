@@ -69,9 +69,15 @@ class VowelProfiles:
 
     :example:
     >>> profiles = VowelProfiles()
-    >>> profiles.add_token("a", "burg", [0.08, 700., 1300.])
+    >>> profiles.add_token("spk1-formants.xra", "a", "burg", [0.08, 700., 1300.])
+    >>> profiles.add_token("spk1-formants.xra", "a", "burg", [0.10, 720., 1350.])
+    >>> profiles.add_token("spk1-formants.xra", "a", "burg", [0.09, 680., 1320.])
+    >>> profiles.add_token("spk1-formants.xra", "a", "burg", [0.07, 710., 1280.])
+    >>> profiles.add_token("spk1-formants.xra", "a", "burg", [0.08, 690., 1310.])
     >>> profiles.estimate()
-    >>> profiles.get_distance("a", "burg", [0.08, 900., 1300.])
+    1
+    >>> round(profiles.get_distance("spk1-formants.xra", "a", "burg", [0.08, 900., 1300.]), 3)
+    13.452
 
     """
 

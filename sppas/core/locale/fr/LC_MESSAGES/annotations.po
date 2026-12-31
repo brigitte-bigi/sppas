@@ -377,7 +377,7 @@ msgstr "Phonétiser"
 msgid "Let's try to phonetize unknown tokens"
 msgstr "Tenter de phonétiser les items inconnus du dictionnaire"
 
-msgid "Phonetize from standard tokens instead of faked tokens"
+msgid "Phonetize from the standard tokens instead of the faked ones"
 msgstr "Phonétiser à partir de l'orthographe standard au lieu de la truquée"
 
 msgid "Alignment"
@@ -385,3 +385,12 @@ msgstr "Aligner"
 
 msgid "Syllabification"
 msgstr "Syllaber"
+
+msgid "Maximum number of standard deviations between a token and the mean values of its class."
+msgstr "Nombre maximum d'écarts-types entre une occurrence et les valeurs moyennes de sa classe."
+
+msgid "Minimum number of occurrences a vowel class requires to estimate its distribution. At least 4."
+msgstr "Nombre minimum d'occurrences d'une classe de voyelles pour estimer sa distribution. Au moins 4."
+
+msgid "Add the position of the vowel in its syllable to the class, with the time-aligned syllables."
+msgstr "Ajouter à la classe la position de la voyelle dans sa syllabe, à partir des syllabes alignées."

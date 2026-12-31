@@ -1,7 +1,7 @@
 {
   "id": "faceident",
   "name": "Person Face Identity",
-  "descr": "Assign a person identity to detected faces of a video. This annotation need to be evaluated. Produces a video and an XRA file with coordinates of each identified person.",
+  "descr": "Assign a person identity to detected faces of a video. This annotation needs to be evaluated. Produces a video and an XRA file with coordinates of each identified person.",
   "required_annotations": ["facedetect"],
   "api": "sppasFaceIdentifier",
   "devel": 55,
@@ -54,13 +54,13 @@
       "id": "mindistcoords",
       "type": "float",
       "value": "0.1",
-      "text": "Minimum distance of coordinates between 2 identities to consider them identical."
+      "text": "Minimum comparison score of the coordinates of 2 identities to consider them identical."
     },
     {
       "id": "mindistimgs",
       "type": "float",
       "value": "0.8",
-      "text": "Minimum distance of images between 2 identities to consider them identical."
+      "text": "Minimum comparison score of the images of 2 identities to consider them identical."
     },
     {
       "id": "nbfrimg",

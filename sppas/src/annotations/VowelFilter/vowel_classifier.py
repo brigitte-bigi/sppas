@@ -137,7 +137,7 @@ class VowelClassifier:
             return ""
 
         _syllable = self.__syll_tier[_index]
-        if _syllable.get_highest_localization().get_midpoint() <= _end:
+        if _syllable.get_highest_localization() <= ann.get_highest_localization():
             return VowelClassifier.OPEN_SYMBOL
 
         return VowelClassifier.CODA_SYMBOL

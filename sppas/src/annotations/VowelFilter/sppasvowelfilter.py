@@ -49,6 +49,8 @@ from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
 
 from ..annotationsexc import AnnotationOptionError
+from ..annotationsexc import EmptyOutputError
+from ..annotationsexc import NoInputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
 from ..searchtier import sppasFindTier
@@ -230,6 +232,7 @@ class sppasVowelFilter(sppasBaseAnnotation):
         :param input_files: (list of str) (formants, time-aligned syllables)
         :param output: (str) the output name
         :param kwargs: (VowelProfiles) profiles=the estimated distributions
+        :raises: EmptyOutputError: No formant value to write into the output file
         :return: (sppasTranscription)
 
         """
@@ -248,6 +251,10 @@ class sppasVowelFilter(sppasBaseAnnotation):
 
         # Save in a file
         if output is not None:
+            if sppasVowelFilter.__are_tiers_empty(_trs_output) is True:
+                logging.error("No formant value found in {:s}.".format(_formants_filename))
+                raise EmptyOutputError
+
             _output_file = self.fix_out_file_ext(output)
             _parser = sppasTrsRW(_output_file)
             _parser.write(_trs_output)
@@ -405,6 +412,7 @@ class sppasVowelFilter(sppasBaseAnnotation):
         :param formants_filename: (str) Name of a file with formant values
         :param syll_filename: (str) Name of a file with syllables, or None
         :raises: NoTierInputError: A tier with formant values is missing
+        :raises: NoInputError: The formant values have no phoneme
         :return: (list, sppasTier) Pairs of F1/F2 tiers and syllables tier
 
         """
@@ -417,7 +425,53 @@ class sppasVowelFilter(sppasBaseAnnotation):
                           "".format(formants_filename))
             raise NoTierInputError
 
+        if sppasVowelFilter.__are_phonemes_missing(_pairs) is True:
+            logging.error("No phoneme for the formant values of {:s}. "
+                          "An .xra file is required.".format(formants_filename))
+            raise NoInputError
+
         return _pairs, sppasVowelFilter.__read_syll_tier(syll_filename)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __are_phonemes_missing(pairs: list) -> bool:
+        """Return True if there are formant values but none has a phoneme.
+
+        The phoneme is the key of the label of a formant value. It is stored
+        in an .xra file, but it is lost in a .TextGrid, .eaf, .ant, .antx,
+        .mrk, .tei, .ctm, .stm or .csv one: without it, the vowels can't be
+        assigned to a class.
+
+        :param pairs: (list) List of (F1 tier, F2 tier)
+        :return: (bool)
+
+        """
+        _nb_labels = 0
+        for tier_f1, tier_f2 in pairs:
+            for ann in tier_f1:
+                for label in ann.get_labels():
+                    if label.get_key() is not None:
+                        return False
+                    _nb_labels += 1
+
+        return _nb_labels > 0
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __are_tiers_empty(trs) -> bool:
+        """Return True if none of the tiers has an annotation.
+
+        :param trs: (sppasTranscription) The filtered formant values
+        :return: (bool)
+
+        """
+        for tier in trs:
+            if tier.is_empty() is False:
+                return False
+
+        return True
 
     # -----------------------------------------------------------------------
 
@@ -472,5 +526,11 @@ class sppasVowelFilter(sppasBaseAnnotation):
         if _syll_tier is None:
             logging.warning("No tier with time-aligned syllables in {:s}. The "
                             "position of the vowels is ignored.".format(syll_filename))
+            return None
+
+        if _syll_tier.is_empty() is True:
+            logging.warning("The tier with time-aligned syllables is empty in {:s}. The "
+                            "position of the vowels is ignored.".format(syll_filename))
+            return None
 
         return _syll_tier

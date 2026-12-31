@@ -53,7 +53,7 @@
       "id": "floor_freq",
       "type": "int",
       "value": 90,
-      "text": "Minimum frequency to consider for formants for self_implemented methods."
+      "text": "Minimum frequency to consider for formants for self-implemented methods."
     },
     {
       "id": "praat_max_freq",

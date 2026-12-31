@@ -1,7 +1,7 @@
 {
   "id": "iva",
   "name": "Interval Values Analysis",
-  "descr": "Calculates mean, median, sd, slope and intercept functions within segment of values. ",
+  "descr": "Calculates mean, median, sd, slope and intercept functions within segments of values. ",
   "required_annotations": [],
   "api": "sppasIVA",
   "devel": 100,
