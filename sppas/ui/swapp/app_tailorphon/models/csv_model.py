@@ -54,7 +54,7 @@ from sppas.core.coreutils import sppasTypeError
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from ..tailorphon_exc import swappExistingFile
+from ..tailorphon_exc import swappRefusedFile
 
 from .folder_model import swappFolderModel
 
@@ -119,7 +119,7 @@ class swappCSVModel:
         :param folder: (swappFolderModel) The access to the folder of the session
         :param path: (str) The folder of the file, which is not used online
         :param name: (str) The name of the file, without its path
-        :raises: swappExistingFile: Locally, this file already exists
+        :raises: swappRefusedFile: Locally, this file already exists
         :raises: swappTooLargeFile: Online, the file is larger than the server accepts
         :raises: sppasIOError: The file cannot be written
         :return: (str) Name of the written file, with its path
@@ -182,7 +182,7 @@ class swappCSVModel:
 
         :param source: (str) Name of the file to copy, with its path
         :param filename: (str) Name of the new file, with its path
-        :raises: swappExistingFile: The new file already exists
+        :raises: swappRefusedFile: The new file already exists
         :raises: sppasIOError: The new file cannot be written
 
         """
@@ -191,7 +191,7 @@ class swappCSVModel:
             # if it was created since the name was verified.
             _target = open(filename, "xb")
         except FileExistsError:
-            raise swappExistingFile(os.path.basename(filename))
+            raise swappRefusedFile("file_exists", os.path.basename(filename))
         except OSError as e:
             logging.error("The file {} can't be created: {}".format(filename, e))
             raise sppasIOError(filename)

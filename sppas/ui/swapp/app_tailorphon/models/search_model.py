@@ -53,7 +53,6 @@ from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from ..tailorphon_exc import swappRefusedAction
 from ..tailorphon_exc import swappRefusedFile
-from ..tailorphon_exc import swappUnknownToken
 
 from .action_names import action_names
 from .actions import tailorphon_actions
@@ -240,7 +239,7 @@ class swappSearchModel:
         :param table: (list of tuple) What the user sees: the names of the columns, then the rows
         :param path: (str) The folder of the file, which is not used online
         :param name: (str) The name of the file, without its path
-        :raises: swappExistingFile: Locally, this file already exists
+        :raises: swappRefusedFile: Locally, this file already exists
         :raises: swappTooLargeFile: Online, the file is larger than the server accepts
         :raises: sppasIOError: The file cannot be written
         :return: (str) Name of the written file, with its path
@@ -469,12 +468,12 @@ class swappSearchModel:
         """Raise an exception if the dictionary does not contain the token.
 
         :param given: (dict) The token
-        :raises: swappUnknownToken: The dictionary does not contain it
+        :raises: swappRefusedAction: The dictionary does not contain it
         :raises: sppasIOError: The dictionary cannot be read
 
         """
         if given["token"] not in self.__folder.read_dictionary():
-            raise swappUnknownToken(given["token"])
+            raise swappRefusedAction("unknown_token", given["token"])
 
     # -----------------------------------------------------------------------
     # Private: what a search finds

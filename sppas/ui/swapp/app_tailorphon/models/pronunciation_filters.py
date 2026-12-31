@@ -43,7 +43,6 @@ from __future__ import annotations
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.analysis import sppasDictPronStats
-from sppas.src.filters import sppasBaseComparator
 from sppas.src.filters import sppasBaseFilters
 from sppas.src.filters import sppasBaseValueSet
 from sppas.src.filters import sppasStringComparator
@@ -51,7 +50,6 @@ from sppas.src.resources import sppasDictPron
 
 from .columns import tailorphon_columns
 from .criteria import swappCriteria
-from .syllables_comparator import swappSyllablesComparator
 
 # ---------------------------------------------------------------------------
 
@@ -165,14 +163,8 @@ class swappPronunciationFilters(sppasBaseFilters):
         _rows = sppasDictPronStats(self._obj).get_tokens()
         _selected = list()
         for _column, _function, _value in criteria.get_all():
-            _items = self.__get_items(_rows, _column)
-
-            # The syllables of a pronunciation are a list of strings, which requires its own comparator.
-            _comparator = sppasStringComparator()
-            if _column == tailorphon_columns.syllables:
-                _comparator = swappSyllablesComparator()
-
-            _set = self.__compare(_comparator, _rows, _items, _function, _value)
+            _texts = self.__get_texts(_rows, _column)
+            _set = self.__compare(_rows, _texts, _function, _value)
             _selected.append(_set)
 
         _matching = _selected.pop(0)
@@ -200,49 +192,57 @@ class swappPronunciationFilters(sppasBaseFilters):
     # Private
     # -----------------------------------------------------------------------
 
-    def __get_items(self, rows: list, column: str) -> list:
-        """Return what a criterion is compared with, one item for each row.
+    def __get_texts(self, rows: list, column: str) -> list:
+        """Return the texts a criterion is compared with, for each row.
+
+        A token and a pronunciation are a single text. The syllables of a
+        pronunciation are one text each.
 
         :param rows: (list of tuple) The tokens and their pronunciations
         :param column: (str) What the criterion bears on
         :raises: sppasKeyError: A pronunciation has no syllables
-        :return: (list) The tokens, the pronunciations, or the list of the syllables of each pronunciation
+        :return: (list) A list of texts for each row
 
         """
         if column == tailorphon_columns.token:
-            return [_token for _token, _pronunciation in rows]
+            return [[_token] for _token, _pronunciation in rows]
 
         if column == tailorphon_columns.pronunciation:
-            return [_pronunciation for _token, _pronunciation in rows]
+            return [[_pronunciation] for _token, _pronunciation in rows]
 
-        _items = list()
+        _texts = list()
         for _row in rows:
             if _row not in self.__syllables:
                 raise sppasKeyError("syllables", _row[0])
 
-            _items.append(self.__syllables[_row])
+            _texts.append(self.__syllables[_row])
 
-        return _items
+        return _texts
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __compare(comparator: sppasBaseComparator, rows: list, items: list, function: str,
-                  value: str) -> sppasBaseValueSet:
-        """Return the rows whose item meets a criterion.
+    def __compare(rows: list, texts: list, function: str, value: str) -> sppasBaseValueSet:
+        """Return the rows which meet a criterion.
 
-        :param comparator: (sppasBaseComparator) The functions which compare such items
+        A row matches the value if at least one of its texts does. With a
+        negated function, a row is returned if none of its texts matches.
+
         :param rows: (list of tuple) The tokens and their pronunciations
-        :param items: (list) What is compared, one item for each row
+        :param texts: (list) The list of the texts which are compared, for each row
         :param function: (str) The name of the function, with the prefix of the filters of sppas if it is negated
         :param value: (str) The value to compare with
         :return: (sppasBaseValueSet) A token and one of its pronunciations each
 
         """
-        _functions = sppasBaseFilters.fix_functions(comparator, **{function: value})
+        _functions = sppasBaseFilters.fix_functions(sppasStringComparator(), **{function: value})
+        _compare, _expected, _negated = _functions[0]
+
         _data = sppasBaseValueSet()
-        for _row, _item in zip(rows, items):
-            if comparator.match(_item, _functions) is True:
+        for _row, _row_texts in zip(rows, texts):
+            _matches = any(_compare(_text, _expected) for _text in _row_texts)
+
+            if _matches != _negated:
                 _data.append(_row, list())
 
         return _data

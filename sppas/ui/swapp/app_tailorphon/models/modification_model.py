@@ -47,7 +47,6 @@ from sppas.src.analysis import sppasDictPronStats
 from sppas.src.resources import sppasDictPron
 
 from ..tailorphon_exc import swappRefusedAction
-from ..tailorphon_exc import swappUnknownToken
 
 from .folder_model import swappFolderModel
 
@@ -306,8 +305,7 @@ class swappModificationModel:
         """Return the dictionary of the page, which contains a token.
 
         :param token: (str) The token
-        :raises: swappUnknownToken: The dictionary does not contain the token
-        :raises: swappRefusedAction: The given token is empty
+        :raises: swappRefusedAction: The given token is empty, or the dictionary does not contain it
         :return: (sppasDictPron)
 
         """
@@ -317,7 +315,7 @@ class swappModificationModel:
 
         _dictionary = self.__folder.read_dictionary()
         if token not in _dictionary:
-            raise swappUnknownToken(token)
+            raise swappRefusedAction("unknown_token", token)
 
         return _dictionary
 

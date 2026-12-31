@@ -48,8 +48,8 @@ from sppas.src.resources import sppasDictPron
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from ..tailorphon_exc import swappExistingFile
 from ..tailorphon_exc import swappRefusedAction
+from ..tailorphon_exc import swappRefusedFile
 
 from .folder_model import swappFolderModel
 
@@ -94,7 +94,7 @@ class swappSavingModel:
         :param path: (str) The folder of the file, which is not used online
         :param name: (str) The name of the file, without its path
         :raises: swappRefusedAction: The name or the path is wrong
-        :raises: swappExistingFile: Locally, this file already exists
+        :raises: swappRefusedFile: Locally, this file already exists
 
         """
         # The name must not have a path in it: the file would be written in another folder.
@@ -108,7 +108,7 @@ class swappSavingModel:
             raise swappRefusedAction("no_path")
 
         if os.path.exists(os.path.join(path, name)) is True:
-            raise swappExistingFile(name)
+            raise swappRefusedFile("file_exists", name)
 
     # -----------------------------------------------------------------------
 
@@ -174,7 +174,7 @@ class swappSavingModel:
         :param path: (str) The folder of the file
         :param name: (str) The name of the file, without its path
         :raises: swappRefusedAction: The name or the path is wrong
-        :raises: swappExistingFile: This file already exists
+        :raises: swappRefusedFile: This file already exists
         :raises: swappTooLargeFile: A file to write is larger than the server accepts
         :raises: sppasIOError: The dictionary cannot be read, or cannot be written
         :return: (str) Name of the written file, with its path

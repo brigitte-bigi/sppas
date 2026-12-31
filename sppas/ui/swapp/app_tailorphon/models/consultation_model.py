@@ -56,7 +56,7 @@ from sppas.src.resources import sppasDictPron
 
 from sppas.ui.swapp.services.process import swappProcessProgress
 
-from ..tailorphon_exc import swappUnknownToken
+from ..tailorphon_exc import swappRefusedAction
 
 from .columns import tailorphon_columns
 from .criteria import swappCriteria
@@ -437,12 +437,12 @@ class swappConsultationModel:
         pronunciations.
 
         :param token: (str) The token
-        :raises: swappUnknownToken: The dictionary does not contain the token
+        :raises: swappRefusedAction: The dictionary does not contain the token
         :return: (list of tuple) A neighbor and one of its pronunciations each
 
         """
         if token not in self.__folder.read_dictionary():
-            raise swappUnknownToken(token)
+            raise swappRefusedAction("unknown_token", token)
 
         return self.__get_stats().get_pronunciation_neighbors(token)
 

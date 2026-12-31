@@ -116,40 +116,12 @@ class swappRefusedAction(swappRefusal, ValueError):
 # ---------------------------------------------------------------------------
 
 
-class swappUnknownToken(swappRefusedAction):
-    """The token the user gave is not in the dictionary."""
-
-    def __init__(self, token: str):
-        """Create the exception.
-
-        :param token: (str) The token
-
-        """
-        super(swappUnknownToken, self).__init__("unknown_token", token)
-
-# ---------------------------------------------------------------------------
-
-
 class swappRefusedFile(swappRefusal, OSError):
     """A file can't be written.
 
     It is an OSError too: what expects the errors of the files also catches it.
 
     """
-
-# ---------------------------------------------------------------------------
-
-
-class swappExistingFile(swappRefusedFile, FileExistsError):
-    """The file the user gave already exists, and it must not be replaced."""
-
-    def __init__(self, name: str):
-        """Create the exception.
-
-        :param name: (str) Name of the file, without its path
-
-        """
-        super(swappExistingFile, self).__init__("file_exists", name)
 
 # ---------------------------------------------------------------------------
 

@@ -3034,7 +3034,7 @@
 			<tr><td>models/syllabification_model</td><td>Syllabifies pronunciations with the rules of a language</td><td>PF6, PF7</td></tr>
 			<tr><td>models/search_model</td><td>Does a search in the dictionary, with what the user gave, writes what it finds, and saves it</td><td>PF3, PF4, PF7 to PF12, PF21</td></tr>
 			<tr><td>models/csv_model</td><td>Writes rows as CSV, one after the other, without holding them</td><td>PF8</td></tr>
-			<tr><td>models/pronunciation_filters, models/syllables_comparator</td><td>Applies the criteria to the pronunciations of a dictionary, as the filters of sppas do, and compares the syllables of a pronunciation</td><td>PF4, PF15, PF19</td></tr>
+			<tr><td>models/pronunciation_filters</td><td>Applies the criteria to the pronunciations of a dictionary, as the filters of sppas do</td><td>PF4, PF15, PF19</td></tr>
 			<tr><td>models/modification_model</td><td>The domain Modification</td><td>PF13 to PF20</td></tr>
 			<tr><td>models/verification_model</td><td>The domain Verification</td><td>PF21, PF22</td></tr>
 			<tr><td>models/suggestion_model</td><td>The domain Suggestion</td><td>PF23, PF24</td></tr>
@@ -3353,7 +3353,6 @@
 			<tr><td>CorpusModel</td><td>module corpus_model</td><td>—</td><td>get_missing_tokens(corpus), get_faked_spellings(corpus), add_faked_spellings(corpus, chosen), get_chosen_variants(corpus), get_frequencies(corpus)</td></tr>
 			<tr><td>SavingModel</td><td>module saving_model</td><td>—</td><td>test_file(path, name), write_file(dictionary, filename), save(), save_as(path, name), export(path, name, encoding), has_lexicon(), create_lexicon()</td></tr>
 			<tr><td>PronunciationFilters</td><td>module pronunciation_filters; <code>sppasBaseFilters</code></td><td>the dictionary whose pronunciations are filtered; its syllables, the frequencies and the phonemes, when a criterion bears on them</td><td>match(criteria, all_pronunciations)</td></tr>
-			<tr><td>SyllablesComparator</td><td>module syllables_comparator; <code>sppasBaseComparator</code></td><td>&mdash;</td><td>the functions of <code>sppasStringComparator</code>, each one true when at least one syllable of the pronunciation matches the value</td></tr>
 			<tr><td>Criteria</td><td>module criteria</td><td>what a pronunciation is compared with: a column, a function, which can be negated, and a value, each; and whether all of them have to be met, or one at least</td><td>append(column, function, value, negated), get_all(), get_columns(syllabified), get_functions(), get_logic_bool(), bears_on(column), test(), serialize(), parse(data)</td></tr>
 			<tr><td>Columns</td><td>module columns; derives from <code>swappBaseNames</code></td><td>the names of what is known of a pronunciation, which cannot be modified: the token, the pronunciation, its syllables, its frequency, its representations and the phonetic features of its phonemes</td><td>&mdash;</td></tr>
 			<tr><td>Action</td><td>module action</td><td>its name; another task which does it, if any; its group: the menu, or a functional domain; its kind, which is empty while its treatment is not written; what the user gives it; what it requires; whether it is a long process</td><td>get_name(), get_other_task(), get_group(), get_kind(), get_given(), get_requirements(), is_long(), does(task), has_form(), get_button_task(), get_form_task(), get_next_form_task()</td></tr>
@@ -3619,8 +3618,7 @@
 		the tokens that have at least one pronunciation meeting the criteria, with only these
 		pronunciations by default, or with all their pronunciations when
 		<code>all_pronunciations</code> is true [321]. <code>extract()</code> gives this dictionary
-		as it is. The syllables of a pronunciation are
-		compared by <code>SyllablesComparator</code>. The two treatments which remove
+		as it is. The two treatments which remove
 		do the rest: one removes the entries of these pronunciations (T15), the other one removes
 		the pronunciations (T19).
 		</p>
@@ -3659,12 +3657,11 @@
 			<tr><td>uses</td><td>the controllers → ProvisionModel</td><td>A dependency: the files the user gives, and those given back (RO2). No other class of the model calls it: a file is given to an operation by its name</td></tr>
 			<tr><td>uses</td><td>ConsultationModel, ModificationModel → PronunciationFilters</td><td>A dependency: the criteria of T04, T15 and T19</td></tr>
 			<tr><td>derives from</td><td>PronunciationFilters → <code>sppasBaseFilters</code></td><td>An inheritance: the criteria are written as the filters of sppas</td></tr>
-			<tr><td>uses</td><td>PronunciationFilters → SyllablesComparator, <code>sppasStringComparator</code></td><td>A dependency: the functions of the criteria, on the syllables and on the texts</td></tr>
+			<tr><td>uses</td><td>PronunciationFilters → <code>sppasStringComparator</code></td><td>A dependency: the functions of the criteria, on the syllables and on the texts</td></tr>
 			<tr><td>uses</td><td>Criteria, PronunciationFilters, ConsultationModel, SearchModel, TailorphonRecordController, the messages and the views → Columns</td><td>A dependency: each name of a column is written in this class only</td></tr>
 			<tr><td>holds</td><td>Actions 1 — * Action</td><td>A composition: the actions are made once, and none is added, changed or removed</td></tr>
 			<tr><td>derives from</td><td>Columns, Actions, ActionNames → <code>swappBaseNames</code></td><td>An inheritance: what cannot be modified</td></tr>
 			<tr><td>uses</td><td>SearchModel, TailorphonRecord, the controllers and the views → Actions, ActionNames</td><td>A dependency: what is known of an action is written there only</td></tr>
-			<tr><td>derives from</td><td>SyllablesComparator → <code>sppasBaseComparator</code></td><td>An inheritance: its functions are the ones of <code>sppasStringComparator</code></td></tr>
 			<tr><td>derives from</td><td>ProvisionModel → <code>swappBaseProvision</code></td><td>An inheritance: the access of an app to the provision of files</td></tr>
 			<tr><td>uses</td><td>SearchModel → ConsultationModel, VerificationModel</td><td>A dependency: a search calls the operation of its domain</td></tr>
 			<tr><td>uses</td><td>ConsultationModel → SavingModel</td><td>A dependency: the file of the dictionary of the extracted entries, for PF5</td></tr>
@@ -3725,8 +3722,6 @@
 [ConsultationModel]-.-&gt;[PronunciationFilters|dictionary|match()]
 [ModificationModel]-.-&gt;[PronunciationFilters]
 [sppasBaseFilters]^-[PronunciationFilters]
-[PronunciationFilters]-.-&gt;[SyllablesComparator]
-[sppasBaseComparator]^-[SyllablesComparator]
 [PronunciationFilters]-.-&gt;[Criteria]
 [PronunciationFilters]-.-&gt;[Columns]
 [Criteria]-.-&gt;[Columns]
@@ -4299,8 +4294,8 @@
 	text. <code>RefusedAction</code>, and <code>RefusedFile</code> when the refusal is the one of a
 	file, derive from <code>Refusal</code>: <code>get_reason()</code> names why, and
 	<code>get_values()</code> gives what it bears on, a token or the name of a file for instance.
-	<code>UnknownToken</code>, <code>ExistingFile</code> and <code>TooLargeFile</code> are the
-	refusals which several classes raise. <code>MessageView</code> is the only class which says them
+	<code>TooLargeFile</code> is the
+	refusal which several classes raise. <code>MessageView</code> is the only class which says them
 	in words (3.17).
 	</p>
 

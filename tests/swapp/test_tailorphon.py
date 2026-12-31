@@ -116,12 +116,10 @@ from sppas.ui.swapp.app_tailorphon.models.syllabification_model import swappSyll
 from sppas.ui.swapp.app_tailorphon.models.syllables import swappSyllables
 from sppas.ui.swapp.app_tailorphon.models.verification_model import swappVerificationModel
 from sppas.ui.swapp.app_tailorphon.tailorphon_controller import swappTailorphonController
-from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappExistingFile
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappRefusedAction
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappRefusedFile
 from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappTooLargeFile
 from sppas.ui.swapp.app_tailorphon.tailorphon_extras import tailorphon_extras
-from sppas.ui.swapp.app_tailorphon.tailorphon_exc import swappUnknownToken
 from sppas.ui.swapp.app_tailorphon.tailorphon_model import swappTailorphonModel
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_ACTIONS
 from sppas.ui.swapp.app_tailorphon.tailorphon_msg import MSG_BUTTONS
@@ -628,8 +626,9 @@ class TestTailorphonModel(unittest.TestCase):
                 self.assertEqual('Token;Pronunciation\n"a;b";"say ""a"""\nété;e-t-e|E-t-e\n', fd.read())
 
             # A file which stands there is never replaced, and what cannot be entirely written is not there.
-            with self.assertRaises(FileExistsError):
+            with self.assertRaises(swappRefusedFile) as raised:
                 tokens.write(list(), folder, path, "result.csv")
+            self.assertEqual("file_exists", raised.exception.get_reason())
             with self.assertRaises(csv.Error):
                 tokens.write([("a", "a"), None], folder, path, "half.csv")
             with self.assertRaises(OSError):
@@ -1008,8 +1007,9 @@ class TestTailorphonConsultation(unittest.TestCase):
 
     def test_pronunciation_neighbors(self):
         """Those of the mockup, with all their pronunciations; the dictionary has to contain the token."""
-        with self.assertRaises(swappUnknownToken):
+        with self.assertRaises(swappRefusedAction) as raised:
             self.consultation.get_pronunciation_neighbors("val")
+        self.assertEqual("unknown_token", raised.exception.get_reason())
         self.assertEqual([("bol", "b-O-l"), ("vil", "v-i-l")], self.consultation.get_pronunciation_neighbors("Vol"))
         self.assertEqual(4, len(self.folder.entries()))
 
@@ -1284,7 +1284,8 @@ class TestTailorphonSearches(unittest.TestCase):
         self.assertEqual([("vol", "v-O-l")], folder.read_result().get_rows())
 
         # The former result stays when nothing is found, and why is raised.
-        for error, expected in ((swappUnknownToken("xxx"), "unknown_token"), (sppasValueError("a", "b"), "no_rules")):
+        for error, expected in ((swappRefusedAction("unknown_token", "xxx"), "unknown_token"),
+                                (sppasValueError("a", "b"), "no_rules")):
             with mock.patch.object(swappConsultationModel, "get_pronunciation_neighbors", side_effect=error):
                 with self.assertRaises(swappRefusedAction) as raised:
                     search.perform("pronunciation_neighbors", {"token": "xxx"}, tuple(), ProgressInMemory())
@@ -1398,13 +1399,15 @@ class TestTailorphonModification(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def assert_unchanged(self, operation, given: tuple, error) -> None:
-        """Assert that an operation is refused, and that it writes nothing."""
+    def assert_unchanged(self, operation, given: tuple, error, reason: str = "") -> None:
+        """Assert that an operation is refused, for the given reason if there is one, and that it writes nothing."""
         before = list(self.read())
         history = self.folder.read_history()
         state = self.folder.read_state()
-        with self.assertRaises(error):
+        with self.assertRaises(error) as raised:
             operation(*given)
+        if len(reason) > 0:
+            self.assertEqual(reason, raised.exception.get_reason())
         self.assertEqual(before, list(self.read()))
         self.assertEqual(history.serialize(), self.folder.read_history().serialize())
         self.assertEqual(state.serialize(), self.folder.read_state().serialize())
@@ -1447,7 +1450,7 @@ class TestTailorphonModification(unittest.TestCase):
         self.assertEqual([["petit", ["p-@-t-i", "p-t-i"]]], self.folder.read_history().serialize())
         self.assertFalse(self.folder.read_state().is_saved())
 
-        self.assert_unchanged(self.modification.remove_token, ("petit",), swappUnknownToken)
+        self.assert_unchanged(self.modification.remove_token, ("petit",), swappRefusedAction, "unknown_token")
         self.assert_unchanged(self.modification.remove_token, (" ",), swappRefusedAction)
 
     # -----------------------------------------------------------------------
@@ -1461,7 +1464,7 @@ class TestTailorphonModification(unittest.TestCase):
         self.assert_unchanged(self.modification.add_pronunciation, ("vol", "v-O-l"), swappRefusedAction)
         for refused in ("", "v-o.l", "v-o|l"):
             self.assert_unchanged(self.modification.add_pronunciation, ("vol", refused), swappRefusedAction)
-        self.assert_unchanged(self.modification.add_pronunciation, ("pot", "p-o"), swappUnknownToken)
+        self.assert_unchanged(self.modification.add_pronunciation, ("pot", "p-o"), swappRefusedAction, "unknown_token")
 
     # -----------------------------------------------------------------------
 
@@ -1477,7 +1480,8 @@ class TestTailorphonModification(unittest.TestCase):
                       ("petit", "p-t-i", ""), ("petit", "p-t-i", "p-@.t-i"), ("petit", "p-t-i", "p-@|t-i"),
                       ("petit", "", "p")):
             self.assert_unchanged(self.modification.change_pronunciation, given, swappRefusedAction)
-        self.assert_unchanged(self.modification.change_pronunciation, ("pot", "p-o", "p-O"), swappUnknownToken)
+        self.assert_unchanged(self.modification.change_pronunciation, ("pot", "p-o", "p-O"),
+                              swappRefusedAction, "unknown_token")
 
     # -----------------------------------------------------------------------
 
@@ -1492,7 +1496,8 @@ class TestTailorphonModification(unittest.TestCase):
 
         self.assert_unchanged(self.modification.remove_pronunciation, ("vol", "v-o-l"), swappRefusedAction)
         self.assert_unchanged(self.modification.remove_pronunciation, ("vol", ""), swappRefusedAction)
-        self.assert_unchanged(self.modification.remove_pronunciation, ("petit", "p-t-i"), swappUnknownToken)
+        self.assert_unchanged(self.modification.remove_pronunciation, ("petit", "p-t-i"),
+                              swappRefusedAction, "unknown_token")
 
     # -----------------------------------------------------------------------
 
@@ -1958,7 +1963,7 @@ class TestTailorphonMessages(unittest.TestCase):
 
     def test_a_refusal(self):
         """It names the reason, with the values it bears on, and the view says it in words."""
-        refusal = swappUnknownToken("petiit")
+        refusal = swappRefusedAction("unknown_token", "petiit")
         self.assertEqual(("unknown_token", ("petiit",)), (refusal.get_reason(), refusal.get_values()))
         self.assertEqual('The dictionary does not contain "petiit".', swappMessageView().write_error(refusal))
         # What has no message.
@@ -1968,10 +1973,9 @@ class TestTailorphonMessages(unittest.TestCase):
             swappMessageView().write_question({"name": "anything", "filename": ""})
         with self.assertRaises(sppasKeyError):
             swappMessageView().write_progress("anything")
-        for refusal, expected in ((swappExistingFile("a.csv"), FileExistsError), (swappTooLargeFile(), OSError)):
-            self.assertIsInstance(refusal, expected)
-            self.assertIsInstance(refusal, swappRefusedFile)
-        self.assertEqual("file_exists a.csv", str(swappExistingFile("a.csv")))
+        self.assertIsInstance(swappTooLargeFile(), swappRefusedFile)
+        self.assertIsInstance(swappTooLargeFile(), OSError)
+        self.assertEqual("file_exists a.csv", str(swappRefusedFile("file_exists", "a.csv")))
 
     # -----------------------------------------------------------------------
 
@@ -5279,7 +5283,8 @@ class TestTailorphonRequests(unittest.TestCase):
             self.assertEqual({"error": MSG_ERRORS["no_path"]}, self.save_as(page, asked, path, "a.dict"))
         self.assertEqual({"error": MSG_ERRORS["file_exists"].format("mine.dict")},
                          self.save_as(page, asked, self.root, "mine.dict"))
-        with mock.patch.object(swappSavingModel, "save_as", side_effect=swappExistingFile("a.dict")):
+        refusal = swappRefusedFile("file_exists", "a.dict")
+        with mock.patch.object(swappSavingModel, "save_as", side_effect=refusal):
             self.assertEqual({"error": MSG_ERRORS["file_exists"].format("a.dict")},
                              self.save_as(page, asked, self.root, "a.dict"))
         self.assertFalse(os.path.exists(os.path.join(self.root, "a.dict")))
@@ -5299,8 +5304,9 @@ class TestTailorphonRequests(unittest.TestCase):
         saving = swappSavingModel(swappFolderModel(fields["tailorphon_deposit_folder"]))
         with self.assertRaises(IOError):
             saving.save()
-        with self.assertRaises(FileExistsError):
+        with self.assertRaises(swappRefusedFile) as raised:
             saving.save_as(self.root, "mine.dict")
+        self.assertEqual("file_exists", raised.exception.get_reason())
         with open(self.imported, "r", encoding="utf-8") as fd:
             self.assertEqual("chat [chat] S a\n", fd.read())
 

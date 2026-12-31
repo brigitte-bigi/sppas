@@ -59,7 +59,6 @@ from .models.actions import tailorphon_actions
 from .tailorphon_exc import swappRefusal
 from .tailorphon_exc import swappRefusedAction
 from .tailorphon_exc import swappRefusedFile
-from .tailorphon_exc import swappUnknownToken
 from .tailorphon_extras import tailorphon_extras
 from .tailorphon_model import swappTailorphonModel
 from .tailorphon_record import swappTailorphonRecord
@@ -532,7 +531,7 @@ class swappTailorphonController:
     def __show_form(self) -> None:
         """Put in the record the form the user asks for.
 
-        :raises: swappUnknownToken: The form is shown, and the dictionary does not contain the token
+        :raises: swappRefusedAction: The form is shown, and the dictionary does not contain the token
         :raises: sppasIOError: The dictionary cannot be read
 
         """
@@ -546,7 +545,7 @@ class swappTailorphonController:
         # The form is already in the record: it is shown with the message, so that the user can correct
         # the token.
         if "variants" in _proposed and len(_proposed["token"]) > 0 and len(_proposed["variants"]) == 0:
-            raise swappUnknownToken(_proposed["token"])
+            raise swappRefusedAction("unknown_token", _proposed["token"])
 
     # -----------------------------------------------------------------------
 
@@ -739,7 +738,7 @@ class swappTailorphonController:
         Nothing is done when it already has a file of its own.
 
         :raises: swappRefusedAction: The name or the path of the file is wrong
-        :raises: swappExistingFile: This file already exists
+        :raises: swappRefusedFile: This file already exists
         :raises: sppasIOError: The dictionary cannot be read, or cannot be written
 
         """
