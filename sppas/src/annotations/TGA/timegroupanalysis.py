@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -62,9 +62,10 @@ class TimeGroupAnalysis(sppasDescriptiveStatistics):
     >>> d = {'tg1':[1.0, 1.2, 3.2, 4.1] , 'tg2':[2.9, 3.3, 3.6, 5.8]}
     >>> tga = TimeGroupAnalysis(d)
     >>> total = tga.total()
-    >>> intercept, slope = tga.intercept_slope()
-    >>> print(slope['tg_1'])
-    >>> print(slope['tg_2'])
+    >>> intercept, slope = tga.intercept_slope()['tg1']
+    >>> print(slope)
+    >>> intercept, slope = tga.intercept_slope()['tg2']
+    >>> print(slope)
 
     """
 

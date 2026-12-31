@@ -41,9 +41,15 @@
 
 import unittest
 import os.path
+import shutil
+import tempfile
 
+from sppas.core.coreutils import IOExtensionError
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.annotationsexc import NoTierInputError
 from sppas.src.annotations.TGA import sppasTGA
 from sppas.src.annotations.TGA import TimeGroupAnalysis
+from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
@@ -226,3 +232,83 @@ class TestTGA(unittest.TestCase):
         self.assertEqual(10, len(trs2))
 
         # we should test the content of the TGA result!
+
+    # -----------------------------------------------------------------------
+
+    def test_docstring_example(self):
+        tga = TimeGroupAnalysis({'tg1': [1.0, 1.2, 3.2, 4.1], 'tg2': [2.9, 3.3, 3.6, 5.8]})
+        self.assertEqual(["tg1", "tg2"], list(tga.total()))
+        intercept, slope = tga.intercept_slope()['tg1']
+        self.assertIsInstance(intercept, float)
+        self.assertIsInstance(slope, float)
+
+# ---------------------------------------------------------------------------
+
+
+class TestSppasTGA(unittest.TestCase):
+    """Test of the annotation with files."""
+
+    def setUp(self):
+        self.temp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.temp)
+
+    # -----------------------------------------------------------------------
+
+    def write(self, name, contents, tier_name="SyllAlign"):
+        """Write a file with an interval of 1 second for each content."""
+        trs = sppasTranscription()
+        tier = trs.create_tier(tier_name)
+        for i, content in enumerate(contents):
+            interval = sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))
+            tier.create_annotation(sppasLocation(interval), sppasLabel(sppasTag(content)))
+        filename = os.path.join(self.temp, name)
+        sppasTrsRW(filename).write(trs)
+        return filename
+
+    # -----------------------------------------------------------------------
+
+    def test_metadata(self):
+        filename = self.write("test-syll.xra", ["#", "pa", "ta", "#"])
+        trs = sppasTGA().run([filename])
+        self.assertEqual(filename, trs.get_meta("annotation_result_of"))
+        self.assertEqual(sppasTGA().name, trs.get_name())
+
+        result = sppasTGA().run([filename], os.path.join(self.temp, "test-tga.xra"))
+        self.assertEqual(filename, sppasTrsRW(result[0]).read().get_meta("annotation_result_of"))
+
+    # -----------------------------------------------------------------------
+
+    def test_input_files(self):
+        # The files which are not annotated ones are ignored
+        audio = os.path.join(self.temp, "test.wav")
+        filename = self.write("test-syll.xra", ["#", "pa", "ta", "#"])
+        self.assertEqual(10, len(sppasTGA().run([audio, filename])))
+        with self.assertRaises(IOExtensionError) as error:
+            sppasTGA().run([audio])
+        self.assertIn("test.wav", str(error.exception))
+
+        # The case of the extension is ignored
+        for extension in (".xra", ".TextGrid"):
+            filename = self.write("lower-syll" + extension, ["#", "pa", "ta", "#"])
+            renamed = os.path.join(self.temp, "upper-syll" + extension.upper())
+            shutil.copy(filename, renamed)
+            self.assertEqual(10, len(sppasTGA().run([renamed])))
+
+        # A readable file without the tier with syllables
+        with self.assertRaises(NoTierInputError):
+            sppasTGA().run([self.write("test-token.xra", ["pa"], "Tokens")])
+
+    # -----------------------------------------------------------------------
+
+    def test_no_time_group(self):
+        for contents in ([], ["#", "+"]):
+            filename = self.write("test-syll.xra", contents)
+            self.assertEqual(0, len(sppasTGA().run([filename]).find("TGA-TimeGroups")))
+
+            for extension in (".xra", ".TextGrid"):
+                output = os.path.join(self.temp, "test-tga" + extension)
+                with self.assertRaises(EmptyOutputError):
+                    sppasTGA().run([filename], output)
+                self.assertFalse(os.path.exists(output))

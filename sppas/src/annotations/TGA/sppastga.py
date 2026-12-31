@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,10 +40,10 @@
 """
 
 import logging
-import os
 
 from sppas.core.config import symbols
 from sppas.core.coreutils import sppasUnicode
+from sppas.core.coreutils import IOExtensionError
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
@@ -422,27 +422,36 @@ class sppasTGA(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def get_inputs(self, input_files):
-        """Return the the tier with aligned tokens.
+        """Return the tier with aligned syllables.
+
+        The files which are not annotated ones are ignored.
 
         :param input_files: (list)
+        :raise: IOExtensionError
         :raise: NoTierInputError
         :return: (sppasTier)
 
         """
-        tier = None
-        annot_ext = self.get_input_extensions()
+        extension_error = None
 
         for filename in input_files:
-            fn, fe = os.path.splitext(filename)
-            if tier is None and fe in annot_ext[0]:
+            try:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
-                tier = sppasFindTier.aligned_syllables(trs_input)
-                if tier is not None:
-                    return tier
+            except IOExtensionError as e:
+                logging.info("Not an annotated file: {:s}.".format(filename))
+                if extension_error is None:
+                    extension_error = e
+                continue
 
-        # Check input tier
+            tier = sppasFindTier.aligned_syllables(trs_input)
+            if tier is not None:
+                return tier
+
+        # No tier was found
         logging.error("A tier with time-aligned syllables was not found.")
+        if extension_error is not None:
+            raise extension_error
         raise NoTierInputError
 
     # -----------------------------------------------------------------------
@@ -452,22 +461,21 @@ class sppasTGA(sppasBaseAnnotation):
 
         :param input_files: (list of str) Syllabification
         :param output: (str) the output file name
+        :raise: EmptyOutputError
         :returns: (sppasTranscription)
 
         """
-        # Get the tier to syllabify
+        # Get the tier with the syllables
         tier_input = self.get_inputs(input_files)
-
-        # Create the transcription result
-        trs_output = sppasTranscription(self.name)
-        trs_output.set_meta('annotation_result_of', input_files[0])
 
         # Estimate TGA on the tier
         trs_output = self.convert(tier_input)
+        trs_output.set_name(self.name)
+        trs_output.set_meta('annotation_result_of', input_files[0])
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if trs_output.find("TGA-TimeGroups").is_empty() is False:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)
