@@ -71,6 +71,14 @@ class TestAutocorrelationLPC(unittest.TestCase):
         self.assertEqual(len(coeffs), 13)
         self.assertIsInstance(err, float)
 
+    def test_compute_autocorrelation(self):
+        values = self.estimator._compute_autocorrelation(self.signal, 12)
+        self.assertEqual(13, len(values))
+        for lag, value in enumerate(values):
+            expected = np.dot(self.signal[:len(self.signal) - lag], self.signal[lag:])
+            self.assertAlmostEqual(expected, value, places=5)
+        self.assertEqual([0.] * 13, self.estimator._compute_autocorrelation(np.zeros(256), 12))
+
     def test_compute_formants_default(self):
         result = self.estimator.compute()
         self.assertIsInstance(result, list)

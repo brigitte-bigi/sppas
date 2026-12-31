@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -37,8 +37,8 @@
 
     ---------------------------------------------------------------------
 
-This package requires 'formants' feature, for parselmouth, numpy and
-scipy dependencies.
+This package requires 'formants' feature, for parselmouth and numpy
+dependencies.
 
 """
 
@@ -49,7 +49,7 @@ from sppas.core.coreutils import sppasEnableFeatureError
 
 
 if cfg.feature_installed("formants") is False:
-    # Define classes in case parselmouth/numpy/scipy are not installed.
+    # Define classes in case parselmouth/numpy are not installed.
 
     class FormantsEstimator(object):
         def __init__(self):

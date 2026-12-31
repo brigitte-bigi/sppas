@@ -42,6 +42,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from audioopy import AudioFrames
+
 from .base_formants import LPCFormantEstimator
 
 # ---------------------------------------------------------------------------
@@ -113,9 +115,7 @@ class AutocorrelationLPCFormantEstimator(LPCFormantEstimator):
 
         a = np.zeros(order + 1)
 
-        autocorr = np.correlate(signal, signal, mode='full')
-        autocorr = autocorr[len(autocorr) // 2:]
-        R = autocorr[:order + 1]
+        R = AutocorrelationLPCFormantEstimator._compute_autocorrelation(signal, order)
 
         e = R[0]
         if e == 0:
@@ -135,6 +135,30 @@ class AutocorrelationLPCFormantEstimator(LPCFormantEstimator):
             if e <= 0:
                 break
         return a, e
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def _compute_autocorrelation(signal: np.ndarray, order: int) -> list:
+        """Return the autocorrelation of the signal, from the lag 0 to the order.
+
+        The signal is turned into 32 bits frames. Its amplitude is increased
+        in order to not lose the decimals of the samples.
+
+        :param signal: (ndarray) Windowed, pre-emphasized signal.
+        :param order: (int) LPC order, i.e. the highest lag.
+        :return: (list of float) The order+1 values
+
+        """
+        highest = float(np.max(np.abs(signal)))
+        if highest == 0.:
+            return [0.] * (order + 1)
+
+        gain = AudioFrames.get_maxval(4) / highest
+        frames = (signal * gain).astype("<i4").tobytes()
+        values = AudioFrames(frames, 4).autocorrelation(order)
+
+        return [value / (gain * gain) for value in values]
 
 # ---------------------------------------------------------------------------
 # Burg method

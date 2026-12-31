@@ -45,9 +45,6 @@ import os
 import shutil
 import tempfile
 import unittest
-import wave
-import numpy as np
-from scipy.signal import lfilter
 
 from sppas.bin.formants import print_formants
 from sppas.src.anndata import sppasTranscription
@@ -62,28 +59,16 @@ from sppas.src.annotations.annotationsexc import NoChannelInputError
 from sppas.src.annotations.Formants.formants import FormantsEstimator
 from sppas.src.annotations.Formants.sppasformants import sppasFormants
 
+from tests.annotations.Formants.synthetic import create_noise
+from tests.annotations.Formants.synthetic import create_vowel
+from tests.annotations.Formants.synthetic import write_audio
+
 # ---------------------------------------------------------------------------
 
-RATE = 16000
+# Frequencies of the formants of the synthetic vowel
+VOWEL = (700, 1200, 2500, 3500)
 
 # ---------------------------------------------------------------------------
-
-
-def create_vowel(duration, amplitude=0.5):
-    """Return the samples of a vowel: F1 is 700Hz and F2 is 1200Hz."""
-    signal = np.zeros(int(duration * RATE))
-    signal[::RATE // 120] = 1.
-    for frequency, bandwidth in ((700, 60), (1200, 80), (2500, 110), (3500, 140)):
-        radius = np.exp(-np.pi * bandwidth / RATE)
-        cosine = 2. * radius * np.cos(2. * np.pi * frequency / RATE)
-        signal = lfilter([1.], [1., -cosine, radius * radius], signal)
-
-    return amplitude * signal / np.max(np.abs(signal))
-
-
-def create_noise(duration, amplitude=0.0005):
-    """Return the samples of a very low noise."""
-    return amplitude * np.random.RandomState(1).randn(int(duration * RATE))
 
 
 def create_tier(intervals, radius=None):
@@ -117,18 +102,12 @@ class TestFormantsResult(unittest.TestCase):
 
     def write_audio(self, name, signals, sampwidth=2):
         """Write the concatenated signals in a file and return its name."""
-        samples = np.concatenate(signals) * (2 ** (8 * sampwidth - 1) - 1)
-        if sampwidth == 1:
-            frames = (samples + 128).astype(np.uint8).tobytes()
-        else:
-            frames = samples.astype("<i%d" % sampwidth).tobytes()
+        samples = list()
+        for signal in signals:
+            samples.extend(signal)
 
         filename = os.path.join(self.folder, name)
-        with wave.open(filename, "wb") as audio:
-            audio.setnchannels(1)
-            audio.setsampwidth(sampwidth)
-            audio.setframerate(RATE)
-            audio.writeframes(frames)
+        write_audio(filename, samples, sampwidth)
 
         return filename
 
@@ -147,7 +126,7 @@ class TestFormantsResult(unittest.TestCase):
 
     def test_mean_of_the_estimated_values(self):
         # Half of the windows of the phoneme are in the noise
-        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(0.3), create_noise(0.5)])
+        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(VOWEL, 0.3), create_noise(0.5)])
         tier = create_tier([(0.2, 0.8, "a")])
         for method in ("burg", "autocorrelation"):
             tiers = self.estimate(filename, tier, "mean", method)
@@ -159,7 +138,7 @@ class TestFormantsResult(unittest.TestCase):
     def test_no_value_of_a_method(self):
         # The volume of the 1st phoneme is under the threshold, so that it is
         # estimated by Praat only.
-        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(0.5), create_noise(0.5)])
+        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(VOWEL, 0.5), create_noise(0.5)])
         tier = create_tier([(0., 0.4, "s"), (0.5, 1., "a")])
         for out_type in FormantsEstimator.OUTPUT_TYPES:
             tiers = self.estimate(filename, tier, out_type, "burg", "praat_burg")
@@ -180,7 +159,7 @@ class TestFormantsResult(unittest.TestCase):
 
     def test_undefined_value_of_praat(self):
         # Praat has no value at the end of the audio, but burg has one
-        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(0.5)])
+        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(VOWEL, 0.5)])
         tier = create_tier([(0.5, 0.98, "a"), (0.98, 1., "e")])
         tiers = self.estimate(filename, tier, "center", "burg", "praat_burg")
         self.assertEqual(1, len(tiers["F1-praat_burg"]))
@@ -191,7 +170,7 @@ class TestFormantsResult(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_rms_threshold(self):
-        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(0.5), create_noise(0.5)])
+        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(VOWEL, 0.5), create_noise(0.5)])
         tier = create_tier([(0.5, 1., "a")])
         estimator = FormantsEstimator("center")
         estimator.enable_method("burg")
@@ -208,8 +187,9 @@ class TestFormantsResult(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_automatic_threshold_of_each_audio(self):
-        loud = self.write_audio("loud.wav", [create_noise(0.5, 0.02), create_vowel(0.5, 0.9), create_noise(0.5, 0.02)])
-        low = self.write_audio("low.wav", [create_noise(0.5), create_vowel(0.5, 0.03), create_noise(0.5)])
+        loud = self.write_audio(
+            "loud.wav", [create_noise(0.5, 0.02), create_vowel(VOWEL, 0.5, 0.9), create_noise(0.5, 0.02)])
+        low = self.write_audio("low.wav", [create_noise(0.5), create_vowel(VOWEL, 0.5, 0.03), create_noise(0.5)])
         tier = create_tier([(0.5, 1., "a")])
         estimator = FormantsEstimator("center")
         estimator.enable_method("burg")
@@ -220,7 +200,7 @@ class TestFormantsResult(unittest.TestCase):
 
     def test_radius_of_the_points(self):
         # The windows are the same ones whatever the radius of the points
-        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(0.5), create_noise(0.5)])
+        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(VOWEL, 0.5), create_noise(0.5)])
         intervals = [(0.5, 0.55, "a"), (0.55, 0.6, "e"), (0.6, 0.9, "i")]
         for out_type in ("mean", "all"):
             expected = self.estimate(filename, create_tier(intervals), out_type, "burg")
@@ -232,7 +212,7 @@ class TestFormantsResult(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_phonemes_at_the_edges(self):
-        filename = self.write_audio("a.wav", [create_vowel(0.5), create_noise(0.3), create_vowel(0.5)])
+        filename = self.write_audio("a.wav", [create_vowel(VOWEL, 0.5), create_noise(0.3), create_vowel(VOWEL, 0.5)])
         # The last phoneme is after the end of the audio
         tier = create_tier([(0., 0.002, "b"), (0.002, 0.02, "a"), (0.02, 0.5, "e"),
                             (0.8, 1.29, "i"), (1.29, 1.3, "o"), (1.3, 1.4, "u")])
@@ -254,7 +234,7 @@ class TestFormantsResult(unittest.TestCase):
         for sampwidth in (1, 2, 4):
             filename = self.write_audio(
                 "a%d.wav" % sampwidth,
-                [create_noise(0.5, 0.01), create_vowel(0.5), create_noise(0.5, 0.01)], sampwidth)
+                [create_noise(0.5, 0.01), create_vowel(VOWEL, 0.5), create_noise(0.5, 0.01)], sampwidth)
             tiers = self.estimate(filename, tier, "center", "burg")
             self.assertEqual(["a"], [ann.get_labels()[0].get_key() for ann in tiers["F1"]])
             self.assertAlmostEqual(700, get_values(tiers["F1"])[0][0], delta=50)
@@ -262,7 +242,7 @@ class TestFormantsResult(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_phoneme_with_a_score(self):
-        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(0.5), create_noise(0.5)])
+        filename = self.write_audio("a.wav", [create_noise(0.5), create_vowel(VOWEL, 0.5), create_noise(0.5)])
         tier = sppasTier("PhonAlign")
         tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(0.5), sppasPoint(1.))),
                                sppasLabel(sppasTag("a"), 0.8))

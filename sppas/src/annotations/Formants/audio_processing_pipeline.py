@@ -40,10 +40,9 @@
 
 import logging
 import numpy as np
-from scipy.signal import resample_poly
-from scipy.signal.windows import hamming
 
 from audioopy import AudioConverter
+from audioopy import AudioFrames
 
 # ---------------------------------------------------------------------------
 # Processing steps (each as a class with `apply()` method)
@@ -66,18 +65,19 @@ class Resampler:
 
     # -----------------------------------------------------------------------
 
-    def apply(self, signal: np.array, orig_sr: int) -> tuple:
-        """Resample the signal if needed.
+    def apply(self, frames: bytes, orig_sr: int, sampwidth: int = 2) -> tuple:
+        """Resample the frames if needed.
 
-        :param signal: (array) Input signal.
+        :param frames: (bytes) Audio segment.
         :param orig_sr: (int) Original sample rate.
-        :return: (array, int) Resampled signal and new sample rate.
+        :param sampwidth: (int) Sample width in bytes.
+        :return: (bytes, int) Resampled frames and new sample rate.
 
         """
         if orig_sr == self._target_sr:
-            return signal, orig_sr
+            return frames, orig_sr
 
-        resampled = resample_poly(signal, self._target_sr, orig_sr)
+        resampled = AudioFrames(frames, sampwidth).resample_poly(orig_sr, self._target_sr)
         return resampled, self._target_sr
 
 # ---------------------------------------------------------------------------
@@ -89,34 +89,36 @@ class PreEmphasizer:
     def __init__(self, coeff: float = 0.97):
         self._coeff = coeff
 
-    def apply(self, signal: np.array) -> np.array:
+    def apply(self, frames: bytes, sampwidth: int = 2) -> bytes:
         """Apply pre-emphasis filter.
 
-        :param signal: (array) Input signal.
-        :return: (array) Emphasized signal.
+        :param frames: (bytes) Audio segment.
+        :param sampwidth: (int) Sample width in bytes.
+        :return: (bytes) Emphasized frames.
 
         """
-        return np.append(signal[0], signal[1:] - self._coeff * signal[:-1])
+        return AudioFrames(frames, sampwidth).pre_emphasis(self._coeff)
 
 # ---------------------------------------------------------------------------
 
 
 class HammingWindow:
-    """Apply a Hamming window to the signal.
+    """Apply a Hamming window to the frames.
 
     This class is intended as a processing step in an audio pipeline,
     preparing the signal for spectral analysis or LPC estimation.
 
     """
 
-    def apply(self, signal: np.ndarray) -> np.ndarray:
-        """Return the windowed signal using a Hamming window.
+    def apply(self, frames: bytes, sampwidth: int = 2) -> bytes:
+        """Return the windowed frames using a Hamming window.
 
-        :param signal: (np.ndarray) Input signal to window.
-        :return: (np.ndarray) Windowed signal.
+        :param frames: (bytes) Audio segment to window.
+        :param sampwidth: (int) Sample width in bytes.
+        :return: (bytes) Windowed frames.
 
         """
-        return signal * hamming(len(signal))
+        return AudioFrames(frames, sampwidth).hamming()
 
 # ---------------------------------------------------------------------------
 
@@ -153,7 +155,20 @@ class RmsComputer:
 class AudioProcessingPipeline:
     """Pipeline to apply audio transformations in sequence.
 
+    The steps are applied to 32 bits frames, whatever the sample width of the
+    audio segment: the rounding of the samples by each step is negligible.
+
     """
+
+    # Sample width of the frames the steps are applied to, in bytes.
+    __STEPS_SAMPWIDTH = 4
+
+    # The amplitude is divided by this value before the steps are applied.
+    # The re-sampling and the pre-emphasis can increase the highest samples:
+    # the ones of a full-scale audio would be truncated.
+    __HEADROOM = 4.
+
+    # -----------------------------------------------------------------------
 
     def __init__(self, steps: list):
         """Initialize the pipeline with a list of processing steps.
@@ -217,23 +232,30 @@ class AudioProcessingPipeline:
                 rms = RmsComputer().apply(frames, sampwidth)
                 break
 
-        signal = self.frames_2_array(frames, sampwidth)
+        # Convert the segment into the frames the steps are applied to
+        steps_width = AudioProcessingPipeline.__STEPS_SAMPWIDTH
+        gain = 2. ** (8 * (steps_width - sampwidth)) / AudioProcessingPipeline.__HEADROOM
+        signal = self.frames_2_array(frames, sampwidth) * gain
+        steps_frames = signal.astype("<i4").tobytes()
 
         sr = orig_sr
         for step in self._steps:
             if isinstance(step, Resampler) is True:
-                signal, sr = step.apply(signal, orig_sr)
+                steps_frames, sr = step.apply(steps_frames, orig_sr, steps_width)
 
             elif isinstance(step, PreEmphasizer) is True:
-                signal = step.apply(signal)
+                steps_frames = step.apply(steps_frames, steps_width)
 
             elif isinstance(step, HammingWindow) is True:
-                signal = step.apply(signal)
+                steps_frames = step.apply(steps_frames, steps_width)
 
             elif isinstance(step, RmsComputer) is True:
                 pass
 
             else:
                 logging.error(f"Step {step.__class__.__name__} is not supported.")
+
+        # Restore the amplitude of the audio segment
+        signal = np.frombuffer(steps_frames, dtype="<i4") / gain
 
         return signal, sr, rms
