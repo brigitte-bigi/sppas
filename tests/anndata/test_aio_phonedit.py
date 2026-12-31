@@ -47,6 +47,7 @@ from sppas.core.coreutils import u
 
 from sppas.src.utils.fileutils import sppasFileUtils
 
+from sppas.src.anndata.anndataexc import AioNoTiersError
 from sppas.src.anndata.aio.phonedit import sppasBasePhonedit
 from sppas.src.anndata.aio.phonedit import sppasMRK
 from sppas.src.anndata.aio.phonedit import sppasSignaix
@@ -325,3 +326,36 @@ class TestSignaix(unittest.TestCase):
         self.assertEqual(hz[0].get_name(), u("PitchHz"))
         self.assertTrue(hz[0].is_point())
         self.assertTrue(hz[0].is_float())
+
+    # -----------------------------------------------------------------------
+
+    def test_to_pitch_tier(self):
+        """Test the conversion to a tier like the one of a PitchTier."""
+
+        hz = sppasSignaix()
+        with self.assertRaises(AioNoTiersError):
+            hz.to_pitch_tier()
+
+        hz.read(os.path.join(DATA, "sample.hz"))
+        nb_values = len(hz[0])
+        tier = hz.to_pitch_tier()
+        self.assertEqual("PitchTier", tier.get_name())
+
+        # The values without pitch are not converted, all the others are
+        expected = list()
+        for ann in hz[0]:
+            value = ann.get_best_tag().get_typed_content()
+            if value != 0.:
+                time = ann.get_lowest_localization().get_midpoint()
+                expected.append((round(time, 3), value))
+        converted = list()
+        for ann in tier:
+            time = ann.get_lowest_localization().get_midpoint()
+            converted.append((time, ann.get_best_tag().get_typed_content()))
+        self.assertGreater(len(expected), 0)
+        self.assertLess(len(expected), nb_values)
+        self.assertEqual(expected, converted)
+
+        # The tier of the file is not modified
+        self.assertEqual(1, len(hz))
+        self.assertEqual(nb_values, len(hz[0]))

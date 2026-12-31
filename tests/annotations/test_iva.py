@@ -41,9 +41,18 @@
 
 import unittest
 import os.path
+import shutil
+import tempfile
 
+from sppas.core.coreutils import IOExtensionError
 from sppas.src.annotations.IVA import sppasIVA
 from sppas.src.annotations.IVA import IntervalValuesAnalysis
+from sppas.src.annotations.annotationsexc import EmptyInputError
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.annotationsexc import NoTierInputError
+from sppas.src.anndata import sppasCtrlVocab
+from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
@@ -152,3 +161,183 @@ class TestIVA(unittest.TestCase):
         self.assertEqual(190., mean['sgmt_1'])
         self.assertEqual(125., mean['sgmt_2'])
         self.assertEqual(325, mean['sgmt_3'])
+
+# ---------------------------------------------------------------------------
+
+
+class TestSppasIVA(unittest.TestCase):
+    """Test of the annotation."""
+
+    def setUp(self):
+        self.temp = tempfile.mkdtemp()
+        self.values = self.create_values([(1.2, 200.), (1.6, 220.), (3.5, 400.)])
+        self.segments = self.create_segments(["#", "a", "#", "b", "#", "c"])
+
+    def tearDown(self):
+        shutil.rmtree(self.temp)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def create_values(values):
+        """Return a tier with the given (time, value)."""
+        tier = sppasTier("PitchTier")
+        for time, value in values:
+            tier.create_annotation(sppasLocation(sppasPoint(time)), sppasLabel(sppasTag(value, "float")))
+        return tier
+
+    @staticmethod
+    def create_segments(contents, tag_type="str"):
+        """Return a tier with an interval of 1 second for each content."""
+        tier = sppasTier("TokensAlign")
+        for i, content in enumerate(contents):
+            interval = sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))
+            tier.create_annotation(sppasLocation(interval), sppasLabel(sppasTag(content, tag_type)))
+        return tier
+
+    def write(self, *tiers):
+        """Write the given tiers into a file."""
+        trs = sppasTranscription()
+        for tier in tiers:
+            trs.append(tier)
+        filename = os.path.join(self.temp, "test.xra")
+        sppasTrsRW(filename).write(trs)
+        return filename
+
+    @staticmethod
+    def get_contents(trs, tier_name):
+        """Return the value of each annotation or None if there's no label."""
+        contents = list()
+        for ann in trs.find(tier_name):
+            if ann.label_is_filled() is True:
+                contents.append(ann.get_best_tag().get_typed_content())
+            else:
+                contents.append(None)
+        return contents
+
+    # -----------------------------------------------------------------------
+
+    def test_segment_without_value(self):
+        output = os.path.join(self.temp, "test-iva.xra")
+        result = sppasIVA().run([self.write(self.values, self.segments)], output)
+        trs = sppasTrsRW(result[0]).read()
+        self.assertEqual([2, 1, 0], self.get_contents(trs, "IVA-Occurrences"))
+        self.assertEqual([420., 400., 0.], self.get_contents(trs, "IVA-Total"))
+        self.assertEqual([210., 400., None], self.get_contents(trs, "IVA-Mean"))
+        self.assertEqual([210., 400., None], self.get_contents(trs, "IVA-Median"))
+        self.assertEqual([10., 0., None], self.get_contents(trs, "IVA-StdDev"))
+        self.assertEqual([200., 400., None], self.get_contents(trs, "IVA-Intercept"))
+        self.assertEqual([20., 0., None], self.get_contents(trs, "IVA-Slope"))
+
+        # There's no value in the first segment
+        trs = sppasIVA().convert(self.create_values([(3.5, 400.)]), self.segments)
+        self.assertEqual([None, 400., None], self.get_contents(trs, "IVA-Mean"))
+
+    # -----------------------------------------------------------------------
+
+    def test_alternative_values(self):
+        # Only the best value is used
+        values = sppasTier("PitchTier")
+        label = sppasLabel([sppasTag(900., "float"), sppasTag(200., "float")], [0.1, 0.9])
+        values.create_annotation(sppasLocation(sppasPoint(1.5)), label)
+        trs = sppasIVA().convert(values, self.segments)
+        self.assertEqual([1, 0, 0], self.get_contents(trs, "IVA-Occurrences"))
+        self.assertEqual([200., None, None], self.get_contents(trs, "IVA-Mean"))
+
+    # -----------------------------------------------------------------------
+
+    def test_without_segment(self):
+        filename = self.write(self.values, self.create_segments(["#", "#"]))
+        self.assertEqual(0, len(sppasIVA().run([filename]).find("IVA-Segments")))
+
+        # No file is created
+        output = os.path.join(self.temp, "test-iva.xra")
+        with self.assertRaises(EmptyOutputError):
+            sppasIVA().run([filename], output)
+        self.assertFalse(os.path.exists(output))
+
+    # -----------------------------------------------------------------------
+
+    def test_without_separator(self):
+        iva = sppasIVA()
+        iva.set_segments_separators("")
+
+        # The labels of the segments are not in the controlled vocabulary
+        segments = self.create_segments(["a", "b"])
+        vocab = sppasCtrlVocab("vocab")
+        vocab.add(sppasTag("a"))
+        vocab.add(sppasTag("b"))
+        segments.set_ctrl_vocab(vocab)
+        trs = iva.convert(self.values, segments)
+        self.assertEqual(["sgmt_1", "sgmt_2"], self.get_contents(trs, "IVA-Segments"))
+
+        # The type of the labels of the segments is not the one of the tier
+        trs = iva.convert(self.values, self.create_segments([1, 2], "int"))
+        self.assertEqual(["sgmt_1", "sgmt_2"], self.get_contents(trs, "IVA-Segments"))
+
+        # The given tier is not modified
+        self.assertEqual(["a", "b"], [ann.get_best_tag().get_content() for ann in segments])
+        self.assertIsNotNone(segments.get_ctrl_vocab())
+
+    # -----------------------------------------------------------------------
+
+    def test_empty_input(self):
+        with self.assertRaises(EmptyInputError):
+            sppasIVA().run([self.write(self.create_values(list()), self.segments)])
+        with self.assertRaises(EmptyInputError):
+            sppasIVA().run([self.write(self.values, self.create_segments(list()))])
+
+    # -----------------------------------------------------------------------
+
+    def test_option_separators(self):
+        iva = sppasIVA()
+        self.assertEqual("# + * @ dummy", iva.get_option("separators"))
+        iva.set_segments_separators("# fp")
+        self.assertEqual("# fp", iva.get_option("separators"))
+        iva.set_segments_separators("")
+        self.assertEqual("", iva.get_option("separators"))
+
+    # -----------------------------------------------------------------------
+
+    def test_input_files(self):
+        # The files which are not annotated ones are ignored
+        audio = os.path.join(self.temp, "test.wav")
+        filename = self.write(self.values, self.segments)
+        self.assertEqual(3, len(sppasIVA().run([audio, filename]).find("IVA-Segments")))
+        with self.assertRaises(IOExtensionError) as error:
+            sppasIVA().run([audio])
+        self.assertIn("test.wav", str(error.exception))
+
+        # The case of the extension is ignored
+        renamed = os.path.join(self.temp, "renamed.XRA")
+        shutil.copy(filename, renamed)
+        self.assertEqual(3, len(sppasIVA().run([renamed]).find("IVA-Segments")))
+
+        # A readable file without the tier with segments
+        with self.assertRaises(NoTierInputError):
+            sppasIVA().run([self.write(self.values)])
+
+    # -----------------------------------------------------------------------
+
+    def test_hz_file(self):
+        # One value every 10 ms: there's no pitch in half of the segment "a"
+        hz = os.path.join(self.temp, "test.hz")
+        with open(hz, "w") as fp:
+            fp.write("0\n" * 100 + "200\n" * 50 + "0\n" * 150 + "300\n" * 100 + "0\n" * 200)
+        filename = self.write(self.segments)
+
+        trs = sppasIVA().run([hz, filename])
+        self.assertEqual([50, 100, 0], self.get_contents(trs, "IVA-Occurrences"))
+        self.assertEqual([200., 300., None], self.get_contents(trs, "IVA-Mean"))
+        self.assertEqual([0., 0., None], self.get_contents(trs, "IVA-StdDev"))
+
+        # The tier of the file can still be chosen
+        iva = sppasIVA()
+        iva.set_input_tiername_values("PitchHz")
+        self.assertEqual(3, len(iva.run([hz, filename]).find("IVA-Mean")))
+
+        # No pitch at all
+        with open(hz, "w") as fp:
+            fp.write("0\n" * 600)
+        with self.assertRaises(EmptyInputError):
+            sppasIVA().run([hz, filename])

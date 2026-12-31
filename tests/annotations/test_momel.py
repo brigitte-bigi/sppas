@@ -50,6 +50,7 @@ from unittest import mock
 import sppas.bin.momel
 from sppas.core.config import paths
 from sppas.core.coreutils import info
+from sppas.core.coreutils import IOExtensionError
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
@@ -293,10 +294,11 @@ class TestSppasMomel(unittest.TestCase):
         # The files with an unexpected extension are ignored
         audio = os.path.join(self.temp, "test.wav")
         self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([audio, SAMPLE_HZ]))
-        with self.assertRaises(NoTierInputError):
-            self.momel.get_inputs([audio])
+        with self.assertRaises(IOExtensionError) as error:
+            self.momel.run([audio])
+        self.assertIn("test.wav", str(error.exception))
 
-        # The pitch values can be in any annotated file
+        # The pitch values can be in an .xra file
         filename = os.path.join(self.temp, "test.xra")
         sppasTrsRW(filename).write(sppasTrsRW(SAMPLE_HZ).read())
         self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([filename]))
@@ -309,6 +311,11 @@ class TestSppasMomel(unittest.TestCase):
         self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([tokens, SAMPLE_HZ]))
         with self.assertRaises(NoTierInputError):
             self.momel.get_inputs([tokens])
+
+        # The case of the extension is ignored
+        renamed = os.path.join(self.temp, "renamed.HZ")
+        shutil.copy(SAMPLE_HZ, renamed)
+        self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([renamed]))
 
     # -----------------------------------------------------------------------
 

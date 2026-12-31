@@ -39,8 +39,9 @@
 """
 
 import logging
-import os
 
+from sppas.core.coreutils import IOExtensionError
+from sppas.src.anndata.aio.phonedit import sppasSignaix
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
@@ -140,21 +141,29 @@ class sppasIntsint(sppasBaseAnnotation):
         """Return the tier with Momel anchors.
 
         :param input_files: (list)
+        :raise: IOExtensionError
         :raise: NoTierInputError
         :raise: EmptyInputError
         :return: (sppasTier) Tier of type Point
 
         """
         tier = None
-        annot_ext = self.get_input_extensions()
+        extension_error = None
 
         for filename in input_files:
-            fn, fe = os.path.splitext(filename)
-            if fe not in annot_ext[0]:
+            try:
+                parser = sppasTrsRW(filename)
+                trs_input = parser.read()
+            except IOExtensionError as e:
+                logging.info("Not an annotated file: {:s}.".format(filename))
+                if extension_error is None:
+                    extension_error = e
                 continue
 
-            parser = sppasTrsRW(filename)
-            trs_input = parser.read()
+            if isinstance(trs_input, sppasSignaix) is True:
+                # A .hz file contains the pitch values, never the anchors
+                continue
+
             if tier is None:
                 tier = sppasFindTier.pitch_anchors(trs_input)
             if tier is None:
@@ -166,6 +175,8 @@ class sppasIntsint(sppasBaseAnnotation):
         # Check input tier
         if tier is None:
             logging.error("Tier with Momel anchors not found.")
+            if extension_error is not None:
+                raise extension_error
             raise NoTierInputError
         if tier.is_empty() is True:
             raise EmptyInputError(name=tier.get_name())

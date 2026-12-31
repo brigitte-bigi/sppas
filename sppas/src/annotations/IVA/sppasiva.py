@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,17 +42,20 @@
 import logging
 
 from sppas.core.coreutils import sppasUnicode
+from sppas.core.coreutils import IOExtensionError
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata.aio.aioutils import serialize_labels
+from sppas.src.anndata.aio.phonedit import sppasSignaix
 
 from ..baseannot import sppasBaseAnnotation
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import NoTierInputError
 from ..annotationsexc import BadInputError
+from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..autils import sppasFiles
 
@@ -180,6 +183,7 @@ class sppasIVA(sppasBaseAnnotation):
         """
         sp = sppasUnicode(entry)
         tg = sp.to_strip()
+        self._options['separators'] = tg
         if len(tg) > 0:
             self._separators = tg.split()
         else:
@@ -224,7 +228,12 @@ class sppasIVA(sppasBaseAnnotation):
         if len(self._separators) > 0:
             intervals = input_tier.export_to_intervals(self._separators)
         else:
+            # The labels of the segments are neither in the controlled vocabulary
+            # of the tier nor necessarily of the same type.
             intervals = input_tier.copy()
+            intervals.set_ctrl_vocab(None)
+            for ann in intervals:
+                ann.set_labels(None)
         intervals.set_name("IVA-Segments")
 
         for i, tg in enumerate(intervals):
@@ -238,6 +247,8 @@ class sppasIVA(sppasBaseAnnotation):
 
     def tier_to_labelled_segments(self, segments, input_tier_values):
         """Create the segment intervals within the values.
+
+        If a value has alternatives, only the best one is in the dict.
 
         :param segments: (sppasTier) segment intervals to get values
         :param input_tier_values: (sppasTier) tags are float/int values
@@ -266,9 +277,9 @@ class sppasIVA(sppasBaseAnnotation):
             # Append in the list of values of this IVA
             iva_items[iva_label] = list()
             for label in all_labels:
-                for tag, score in label:
-                    ttag = tag.get_typed_content()
-                    iva_items[iva_label].append(ttag)
+                tag = label.get_best()
+                if tag is not None:
+                    iva_items[iva_label].append(tag.get_typed_content())
 
         return iva_items, intervals_tier
 
@@ -277,6 +288,8 @@ class sppasIVA(sppasBaseAnnotation):
     @staticmethod
     def iva_to_tier(iva_result, sgmts_tier, tier_name, tag_type="float"):
         """Create a tier from one of the IVA result (mean, sd, ...).
+
+        The annotation of a segment without result has no label.
 
         :param iva_result: One of the results of TGA
         :param sgmts_tier: (sppasTier) Tier with the segments
@@ -290,13 +303,16 @@ class sppasIVA(sppasBaseAnnotation):
 
         for iva_ann in sgmts_tier:
             iva_label = serialize_labels(iva_ann.get_labels())
+            loc = iva_ann.get_location().copy()
+            if iva_label not in iva_result:
+                tier.create_annotation(loc)
+                continue
+
             tag_value = iva_result[iva_label]
             if tag_type == "float":
                 tag_value = round(tag_value, 5)
 
-            tier.create_annotation(
-                iva_ann.get_location().copy(),
-                sppasLabel(sppasTag(tag_value, tag_type)))
+            tier.create_annotation(loc, sppasLabel(sppasTag(tag_value, tag_type)))
 
         return tier
 
@@ -305,6 +321,8 @@ class sppasIVA(sppasBaseAnnotation):
     @staticmethod
     def iva_to_tier_reglin(iva_result, sgmts_tier, intercept=True):
         """Create tiers of intercept,slope from the IVA result.
+
+        The annotation of a segment without result has no label.
 
         :param iva_result: intercept,slope result of IVA
         :param sgmts_tier: (sppasTier) Tier with the segments
@@ -322,6 +340,10 @@ class sppasIVA(sppasBaseAnnotation):
         for iva_ann in sgmts_tier:
             iva_label = serialize_labels(iva_ann.get_labels())
             loc = iva_ann.get_location().copy()
+            if iva_label not in iva_result:
+                tier.create_annotation(loc)
+                continue
+
             if intercept is True:
                 tag_value = iva_result[iva_label][0]
             else:
@@ -356,6 +378,13 @@ class sppasIVA(sppasBaseAnnotation):
         # Estimate IVA on items of the dict
         ts = IntervalValuesAnalysis(iva_items)
 
+        # Nothing can be measured in a segment without any value
+        measured_items = dict()
+        for iva_label in iva_items:
+            if len(iva_items[iva_label]) > 0:
+                measured_items[iva_label] = iva_items[iva_label]
+        measures = IntervalValuesAnalysis(measured_items)
+
         # Put IVA results into tiers
         if self._options['occ'] is True:
             tier = sppasIVA.iva_to_tier(ts.len(), segments, "IVA-Occurrences", "int")
@@ -366,22 +395,22 @@ class sppasIVA(sppasBaseAnnotation):
             trs_out.append(tier)
 
         if self._options['mean'] is True:
-            tier = sppasIVA.iva_to_tier(ts.mean(), segments, "IVA-Mean")
+            tier = sppasIVA.iva_to_tier(measures.mean(), segments, "IVA-Mean")
             trs_out.append(tier)
 
         if self._options['median'] is True:
-            tier = sppasIVA.iva_to_tier(ts.median(), segments, "IVA-Median")
+            tier = sppasIVA.iva_to_tier(measures.median(), segments, "IVA-Median")
             trs_out.append(tier)
 
         if self._options['stdev'] is True:
-            tier = sppasIVA.iva_to_tier(ts.stdev(), segments, "IVA-StdDev")
+            tier = sppasIVA.iva_to_tier(measures.stdev(), segments, "IVA-StdDev")
             trs_out.append(tier)
 
         if self._options['linreg'] is True:
-            tier = sppasIVA.iva_to_tier_reglin(ts.intercept_slope(), segments, True)
+            tier = sppasIVA.iva_to_tier_reglin(measures.intercept_slope(), segments, True)
             trs_out.append(tier)
 
-            tier = sppasIVA.iva_to_tier_reglin(ts.intercept_slope(), segments, False)
+            tier = sppasIVA.iva_to_tier_reglin(measures.intercept_slope(), segments, False)
             trs_out.append(tier)
 
         return trs_out
@@ -391,16 +420,35 @@ class sppasIVA(sppasBaseAnnotation):
     def get_input_tiers(self, input_files):
         """Return tiers with values and segments.
 
+        The files which are not annotated ones are ignored. The pitch values of
+        a .hz file are also available in a tier with name "PitchTier".
+
         :param input_files: (list)
+        :raise: IOExtensionError
+        :raise: NoTierInputError
+        :raise: EmptyInputError
+        :raise: BadInputError
+        :return: (sppasTier, sppasTier)
 
         """
         # Get the tiers with values and segments
         tier_values_input = None
         tier_segments_input = None
+        extension_error = None
 
         for filename in input_files:
-            parser = sppasTrsRW(filename)
-            trs_input = parser.read()
+            try:
+                parser = sppasTrsRW(filename)
+                trs_input = parser.read()
+            except IOExtensionError as e:
+                logging.info("Not an annotated file: {:s}.".format(filename))
+                if extension_error is None:
+                    extension_error = e
+                continue
+
+            if isinstance(trs_input, sppasSignaix) is True:
+                trs_input.append(trs_input.to_pitch_tier())
+
             if tier_values_input is None:
                 tier_values_input = trs_input.find(self._options['values'])
             if tier_segments_input is None:
@@ -409,10 +457,17 @@ class sppasIVA(sppasBaseAnnotation):
         # Check input tiers
         if tier_values_input is None:
             logging.error("Tier with values not found: {:s}".format(self._options['values']))
+            if extension_error is not None:
+                raise extension_error
             raise NoTierInputError
         if tier_segments_input is None:
             logging.error("Tier with segments not found: {:s}".format(self._options['segments']))
+            if extension_error is not None:
+                raise extension_error
             raise NoTierInputError
+        for tier in (tier_values_input, tier_segments_input):
+            if tier.is_empty() is True:
+                raise EmptyInputError(name=tier.get_name())
         if tier_segments_input.is_interval() is False:
             logging.error("The tier with segments should be of type: Interval")
             raise BadInputError
@@ -430,6 +485,7 @@ class sppasIVA(sppasBaseAnnotation):
 
         :param input_files: (list of str) Values and Segments in a single file or in different ones
         :param output: (str) the output file name
+        :raise: EmptyOutputError
         :returns: (sppasTranscription)
 
         """
@@ -441,7 +497,7 @@ class sppasIVA(sppasBaseAnnotation):
 
         # Save result in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if trs_output.find("IVA-Segments").is_empty() is False:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

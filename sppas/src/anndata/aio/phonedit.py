@@ -67,6 +67,7 @@ from ..ann.annlocation import sppasPoint
 from ..ann.annlocation import sppasInterval
 from ..ann.annlabel import sppasLabel
 from ..ann.annlabel import sppasTag
+from ..tier import sppasTier
 
 from .basetrsio import sppasBaseIO
 from .aioutils import format_labels
@@ -545,6 +546,34 @@ class sppasSignaix(sppasBaseIO):
             label = sppasLabel(sppasTag(line, tag_type='float'))
             tier.create_annotation(location, label)
             current_time += delta
+
+    # -----------------------------------------------------------------------
+
+    def to_pitch_tier(self):
+        """Convert the pitch values to a tier like the one of a PitchTier file.
+
+        The value 0 means that there's no pitch: it is not in the returned tier.
+
+        :raises: AioNoTiersError: There's no tier with pitch values
+        :returns: (sppasTier) Tier with name "PitchTier"
+
+        """
+        pitch_hz = self.find("PitchHz")
+        if pitch_hz is None:
+            raise AioNoTiersError(".hz")
+
+        tier = sppasTier("PitchTier")
+        for ann in pitch_hz:
+            value = ann.get_best_tag().get_typed_content()
+            if value == 0.:
+                continue
+
+            # The radius is the one of the points of a PitchTier file.
+            midpoint = round(ann.get_lowest_localization().get_midpoint(), 3)
+            location = sppasLocation(sppasPoint(midpoint, 0.0005))
+            tier.create_annotation(location, sppasLabel(sppasTag(value, "float")))
+
+        return tier
 
     # -----------------------------------------------------------------------
 

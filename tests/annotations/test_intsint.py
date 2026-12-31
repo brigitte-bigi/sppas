@@ -46,6 +46,7 @@ import shutil
 import tempfile
 import unittest
 
+from sppas.core.coreutils import IOExtensionError
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
@@ -154,8 +155,14 @@ class TestSppasIntsint(unittest.TestCase):
         audio = os.path.join(self.temp, "test.wav")
         filename = self.write_anchors(self.anchors)
         self.assertEqual(4, len(sppasIntsint().get_inputs([audio, filename])))
-        with self.assertRaises(NoTierInputError):
-            sppasIntsint().get_inputs([audio])
+        with self.assertRaises(IOExtensionError) as error:
+            sppasIntsint().run([audio])
+        self.assertIn("test.wav", str(error.exception))
+
+        # The case of the extension is ignored
+        renamed = os.path.join(self.temp, "renamed.XRA")
+        shutil.copy(filename, renamed)
+        self.assertEqual(4, len(sppasIntsint().get_inputs([renamed])))
 
     # -----------------------------------------------------------------------
 

@@ -40,7 +40,6 @@
 """
 
 import logging
-import os
 
 from sppas.src.anndata.aio.praat import sppasPitchTier
 from sppas.src.anndata import sppasTrsRW
@@ -55,6 +54,7 @@ from sppas.src.structs import sppasOption
 
 from sppas.core.config import annots
 from sppas.core.coreutils import info
+from sppas.core.coreutils import IOExtensionError
 
 from ..autils import sppasFiles
 from ..baseannot import sppasBaseAnnotation
@@ -363,26 +363,30 @@ class sppasMomel(sppasBaseAnnotation):
     def get_inputs(self, input_files):
         """Return the pitch values, one every 10 ms.
 
-        The pitch values can be in any annotated file. The files of a
-        workspace are only searched with get_input_extensions().
+        The files of a workspace are searched with get_input_extensions(),
+        but the pitch values can also be in another file, like an .xra one.
 
         :param input_files: (list)
+        :raise: IOExtensionError
         :raise: NoTierInputError
         :raise: EmptyInputError
         :return: (list of float)
 
         """
-        annot_ext = sppasFiles.get_informat_extensions("ANNOT")
-
+        extension_error = None
         for filename in input_files:
-            fn, fe = os.path.splitext(filename)
-            if fe in annot_ext:
-                try:
-                    return self.fix_pitch(filename)
-                except NoTierInputError:
-                    logging.info("No pitch values in file {:s}.".format(filename))
+            try:
+                return self.fix_pitch(filename)
+            except IOExtensionError as e:
+                logging.info("Not an annotated file: {:s}.".format(filename))
+                if extension_error is None:
+                    extension_error = e
+            except NoTierInputError:
+                logging.info("No pitch values in file {:s}.".format(filename))
 
         logging.error("A file with pitch values was not found.")
+        if extension_error is not None:
+            raise extension_error
         raise NoTierInputError
 
     # -----------------------------------------------------------------------
