@@ -47,13 +47,13 @@
       "id": "shift_start",
       "type": "float",
       "value": 0.020,
-      "text": "Systematically move at left the boundary of the beginning of an IPU (in seconds)"
+      "text": "Maximum shift of the start boundary of an IPU to the left (in seconds)"
     },
     {
       "id": "shift_end",
       "type": "float",
       "value": 0.020,
-      "text": "Systematically move at right the boundary of the end of an IPU (in seconds)"
+      "text": "Maximum shift of the end boundary of an IPU to the right (in seconds)"
     }
 
   ],

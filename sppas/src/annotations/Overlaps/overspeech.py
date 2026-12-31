@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -99,7 +99,7 @@ class OverActivity(object):
         """Return a tier with overlapped activities of given tiers.
 
         It is supposed that the given tiers have only one label in each
-        annotation. Only its best tag is compared.
+        annotation. Only its best tag is compared. An empty tag is ignored.
 
         :param act1: (sppasTier) Input tier
         :param act2: (sppasTier) Input tier
@@ -133,7 +133,7 @@ class OverActivity(object):
             b1 = ann1.get_lowest_localization()
             e1 = ann1.get_highest_localization()
             t1 = ann1.get_best_tag()
-            if t1 in self.__outtag:
+            if t1.is_empty() is True or t1 in self.__outtag:
                 continue
 
             over_anns = act2.find(b1, e1, overlaps=True)

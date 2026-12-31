@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,6 +44,7 @@ from sppas.core.coreutils import sppasUnicode
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata.anndataexc import AnnDataTypeError
 
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
@@ -115,6 +116,7 @@ class sppasOverActivity(sppasBaseAnnotation):
         :param str_entry: (str) Entries separated by commas
 
         """
+        self._options['ignore'] = sppasUnicode(str_entry).to_strip()
         self.__out_items = list()
         items = str_entry.split(",")
         if len(items) > 0:
@@ -127,10 +129,7 @@ class sppasOverActivity(sppasBaseAnnotation):
 
     def set_default_out_items(self):
         """Set the list of tags to be ignored."""
-        self.__out_items = list()
-        self.__out_items.append("dummy")
-        self.__out_items.append("noise")
-        self.__out_items.append("pause")
+        self.set_out_items("dummy, pause, noise")
 
     # ----------------------------------------------------------------------
     # The search for overlaps is here
@@ -143,29 +142,44 @@ class sppasOverActivity(sppasBaseAnnotation):
         :param tier_spk2: (sppasTier)
 
         """
-        out_tags = list()
         # Convert out items into out tags
         if tier_spk1.is_bool() and tier_spk2.is_bool():
-            for item in self.__out_items:
-                tag = sppasTag(item, tag_type="bool")
-                out_tags.append(tag)
+            out_tags = self.__create_out_tags("bool")
         elif tier_spk1.is_float() and tier_spk2.is_float():
-            for item in self.__out_items:
-                tag = sppasTag(item, tag_type="float")
-                out_tags.append(tag)
+            out_tags = self.__create_out_tags("float")
         elif tier_spk1.is_int() and tier_spk2.is_int():
-            for item in self.__out_items:
-                tag = sppasTag(item, tag_type="int")
-                out_tags.append(tag)
+            out_tags = self.__create_out_tags("int")
         elif tier_spk1.is_string() and tier_spk2.is_string():
-            for item in self.__out_items:
-                tag = sppasTag(item, tag_type="str")
-                out_tags.append(tag)
+            out_tags = self.__create_out_tags("str")
         else:
             raise Exception("Two non-empty tiers of the same type were expected.")
 
         over = OverActivity(out_tags)
         return over.overlaps(tier_spk1, tier_spk2)
+
+    # ----------------------------------------------------------------------
+
+    def __create_out_tags(self, tag_type):
+        """Return the tags to be ignored in the tiers of the given type.
+
+        An item which is not of the given type can't be in such tiers, so
+        there's no tag for it.
+
+        :param tag_type: (str) One of "bool", "float", "int", "str"
+        :returns: (list of sppasTag)
+
+        """
+        out_tags = list()
+        for item in self.__out_items:
+            # Any string can be converted into a boolean tag, "dummy" included.
+            if tag_type == "bool" and item.lower() not in ("true", "false"):
+                continue
+            try:
+                out_tags.append(sppasTag(item, tag_type=tag_type))
+            except AnnDataTypeError:
+                logging.info("The tag to ignore {:s} is not of type {:s}.".format(item, tag_type))
+
+        return out_tags
 
     # ----------------------------------------------------------------------
     # Apply the annotation on a given file
@@ -216,6 +230,7 @@ class sppasOverActivity(sppasBaseAnnotation):
 
         :param input_files: (list of str) Time-aligned items, Time-aligned items
         :param output: (str) the output name
+        :raise: EmptyOutputError
         :returns: (sppasTranscription)
 
         """
@@ -232,7 +247,7 @@ class sppasOverActivity(sppasBaseAnnotation):
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if new_tier.is_empty() is False:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

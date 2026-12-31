@@ -353,6 +353,12 @@ msgstr "Déplacement systématique vers la gauche de la frontière de début d'I
 msgid "Systematically move at right the boundary of the end of an IPU (in seconds)"
 msgstr "Déplacement systématique vers la droite de la frontière de fin d'IPU (en secondes)"
 
+msgid "Maximum shift of the start boundary of an IPU to the left (in seconds)"
+msgstr "Décalage maximum vers la gauche de la frontière de début d'une IPU (en secondes)"
+
+msgid "Maximum shift of the end boundary of an IPU to the right (in seconds)"
+msgstr "Décalage maximum vers la droite de la frontière de fin d'une IPU (en secondes)"
+
 msgid "Text Normalization"
 msgstr "Normaliser la transcription"
 

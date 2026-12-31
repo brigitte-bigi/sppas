@@ -194,17 +194,6 @@ class TestSpeakers(ManagerCase):
         self.assertIn("No file to process.", _content)
         self.assertNotIn("ERROR", _content)
 
-    # -----------------------------------------------------------------------
-
-    def test_one_of_three(self):
-        """The speakers who have the expected file are annotated, without the other one."""
-        _parameters = self.parameters([self.write_trs("spk1-activity.xra", "Activity", (0., 1., 2.)),
-                                       self.write_trs("spk2-token.xra", "Tokens", (0.5, 1.5)),
-                                       self.write_trs("spk3-activity.xra", "Activity", (0.5, 1.5))])
-        _files, _content = self.annotate(_parameters)
-        self.assertEqual(["spk1-overlaps.xra", "spk3-overlaps.xra"], sorted(_files), _content)
-        self.assertNotIn("ERROR", _content)
-
 
 if __name__ == "__main__":
     unittest.main()

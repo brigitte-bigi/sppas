@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,9 @@
 
 """
 
+import os
+import shutil
+import tempfile
 import unittest
 
 from sppas.src.anndata import sppasTier
@@ -46,6 +49,11 @@ from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTrsRW
+from sppas.src.annotations import sppasParam
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.Overlaps import sppasOverActivity
 from sppas.src.annotations.Overlaps.overspeech import OverActivity
 
 
@@ -147,3 +155,95 @@ class TestOverActivity(unittest.TestCase):
         t2.create_annotation(sppasLocation(sppasInterval(sppasPoint(14), sppasPoint(15))))
         tier = o.overlaps(t1, t2)
         self.assertEqual(4, len(tier))
+
+# ---------------------------------------------------------------------------
+
+
+class TestSppasOverActivity(unittest.TestCase):
+    """Test of the annotation."""
+
+    def setUp(self):
+        self.temp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.temp)
+
+    # -----------------------------------------------------------------------
+
+    def write(self, name, contents, tag_type="str"):
+        """Write a file with an interval of 1 second for each content."""
+        trs = sppasTranscription()
+        tier = trs.create_tier("Activity")
+        for i, content in enumerate(contents):
+            interval = sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))
+            tier.create_annotation(sppasLocation(interval), sppasLabel(sppasTag(content, tag_type)))
+        filename = os.path.join(self.temp, name)
+        sppasTrsRW(filename).write(trs)
+        return filename
+
+    # -----------------------------------------------------------------------
+
+    def overlaps(self, contents1, contents2, tag_type="str", ignore=None):
+        """Return the time and the content of the overlaps of two files."""
+        ann = sppasOverActivity()
+        if ignore is not None:
+            ann.set_out_items(ignore)
+        spk1 = self.write("spk1-activity.xra", contents1, tag_type)
+        spk2 = self.write("spk2-activity.xra", contents2, tag_type)
+        trs = ann.run(([spk1], [spk2]))
+        return [(a.get_lowest_localization().get_midpoint(), a.get_best_tag().get_typed_content()) for a in trs[0]]
+
+    # -----------------------------------------------------------------------
+
+    def test_typed_tags(self):
+        # The default tags to be ignored are strings
+        self.assertEqual([(0., 1), (2., 3)], self.overlaps([1, 2, 3], [1, 1, 3], "int"))
+        self.assertEqual([(1., 2.5)], self.overlaps([1.5, 2.5], [1., 2.5], "float"))
+        self.assertEqual([(0., True), (1., False)], self.overlaps([True, False], [True, False], "bool"))
+
+        # The tags to be ignored are of the type of the tiers
+        self.assertEqual([(2., 3)], self.overlaps([1, 2, 3], [1, 1, 3], "int", ignore="dummy, 1"))
+        self.assertEqual([], self.overlaps([1.5, 2.5], [1., 2.5], "float", ignore="2.5"))
+        self.assertEqual([(1., False)], self.overlaps([True, False], [True, False], "bool", ignore="true"))
+        self.assertEqual([(0., True)], self.overlaps([True, False], [True, False], "bool", ignore="False"))
+
+    # -----------------------------------------------------------------------
+
+    def test_ignore_option(self):
+        ann = sppasOverActivity()
+        self.assertEqual("dummy, pause, noise", ann.get_option("ignore"))
+
+        parameters = sppasParam(["overlaps.json"])
+        step = parameters.activate_annotation("overlaps")
+        parameters.set_option_value(step, "ignore", "silence, laugh")
+        ann.fix_options(parameters.get_options(step))
+        self.assertEqual("silence, laugh", ann.get_option("ignore"))
+
+        ann.set_default_out_items()
+        self.assertEqual("dummy, pause, noise", ann.get_option("ignore"))
+
+        contents = ["speech", "silence", "pause"]
+        self.assertEqual([(0., "speech"), (1., "silence")], self.overlaps(contents, contents))
+        self.assertEqual([(0., "speech"), (2., "pause")], self.overlaps(contents, contents, ignore="silence"))
+
+    # -----------------------------------------------------------------------
+
+    def test_empty_tag(self):
+        self.assertEqual([(1., "speech")], self.overlaps(["", "speech"], ["", "speech"]))
+
+    # -----------------------------------------------------------------------
+
+    def test_no_overlap(self):
+        spk1 = self.write("spk1-activity.xra", ["speech", "laugh"])
+        spk2 = self.write("spk2-activity.xra", ["laugh", "speech"])
+        self.assertEqual(0, len(sppasOverActivity().run(([spk1], [spk2]))[0]))
+
+        for extension in (".xra", ".TextGrid"):
+            output = os.path.join(self.temp, "spk1-overlaps" + extension)
+            with self.assertRaises(EmptyOutputError):
+                sppasOverActivity().run(([spk1], [spk2]), output)
+            self.assertFalse(os.path.exists(output))
+
+        output = os.path.join(self.temp, "spk1-overlaps.xra")
+        self.assertEqual([output], sppasOverActivity().run(([spk1], [spk1]), output))
+        self.assertEqual(2, len(sppasTrsRW(output).read()[0]))
