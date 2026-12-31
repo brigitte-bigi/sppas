@@ -66,6 +66,12 @@
       "type": "float",
       "value": 0.05,
       "text": "Minimal frequency ratio"
+    },
+    {
+      "id": "elim_glitch",
+      "type": "bool",
+      "value": true,
+      "text": "Eliminate the glitches of the pitch values"
     }
   ],
 

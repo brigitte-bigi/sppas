@@ -54,6 +54,7 @@ from sppas.src.annotations import sppasMomel
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations import sppasFiles
 from sppas.src.annotations import sppasAnnotationsManager
+from sppas.src.wkps import sppasWkpRW
 
 # ---------------------------------------------------------------------------
 
@@ -108,6 +109,11 @@ def get_args_from_cmd(parameters, ann_step_idx):
     group_io2 = parser.add_argument_group('Files (auto)')
 
     group_io2.add_argument(
+        "-W",
+        metavar="wkp",
+        help='Workspace filename')
+
+    group_io2.add_argument(
         "-I",
         metavar="file",
         action='append',
@@ -144,6 +150,9 @@ def get_args_from_cmd(parameters, ann_step_idx):
     # Mutual exclusion of inputs
     # --------------------------
 
+    if args.i and args.W:
+        parser.error("argument -W: not allowed with argument -i")
+
     if args.i and args.I:
         parser.error("argument -I: not allowed with argument -i")
 
@@ -178,7 +187,7 @@ def momel():
 
     arguments = vars(args)
     for a in arguments:
-        if a not in ('i', 'o', 'I', 'e', 'quiet', 'log'):
+        if a not in ('W', 'i', 'o', 'I', 'e', 'quiet', 'log'):
             parameters.set_option_value(ann_step_idx, a, arguments[a])
 
     if args.i:
@@ -197,14 +206,20 @@ def momel():
                     a.get_location().get_best().get_midpoint(),
                     a.get_best_tag().get_typed_content()))
 
-    elif args.I:
+    elif args.W or args.I:
 
         # Perform the annotation on a set of files
         # ----------------------------------------
 
         # Fix input files
-        for f in args.I:
-            parameters.add_to_workspace(os.path.abspath(f))
+        if args.W:
+            wp = sppasWkpRW(args.W)
+            wkp = wp.read()
+            parameters.set_workspace(wkp)
+
+        if args.I:
+            for f in args.I:
+                parameters.add_to_workspace(os.path.abspath(f))
 
         # Fix the output file extension
         parameters.set_output_extension(args.e, "ANNOT")

@@ -235,6 +235,12 @@ msgstr "Annotation annulée."
 msgid ":INFO 1314: "
 msgstr "Le fichier existant {!s:s} ne peut pas être lu ou converti : l'annotation est faite sans en tenir compte."
 
+msgid ":INFO 1320: "
+msgstr "Nombre d'ancres trouvées : {:d}."
+
+msgid ":INFO 1322: "
+msgstr "Aucune ancre trouvée entre {:.3f} s et {:.3f} s : {!s:s}"
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------
@@ -313,6 +319,9 @@ msgstr "Distance minimale"
 
 msgid "Minimal frequency ratio"
 msgstr "Ratio minimum de fréquence"
+
+msgid "Eliminate the glitches of the pitch values"
+msgstr "Éliminer les pics isolés des valeurs de F0"
 
 msgid "Fill in IPUs"
 msgstr "Remplir les IPUs"

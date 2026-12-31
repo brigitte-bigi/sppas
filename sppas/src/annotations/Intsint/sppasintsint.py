@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 """
 
 import logging
+import os
 
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
@@ -49,6 +50,7 @@ from sppas.src.anndata import sppasTag
 from sppas.src.anndata.anndataexc import AnnDataTypeError
 from sppas.src.anndata.anndataexc import AnnDataEqError
 
+from ..annotationsexc import EmptyInputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
 from ..searchtier import sppasFindTier
@@ -134,24 +136,29 @@ class sppasIntsint(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_input_tier(self, input_files):
+    def get_inputs(self, input_files):
         """Return the tier with Momel anchors.
 
         :param input_files: (list)
         :raise: NoTierInputError
+        :raise: EmptyInputError
         :return: (sppasTier) Tier of type Point
 
         """
         tier = None
+        annot_ext = self.get_input_extensions()
+
         for filename in input_files:
+            fn, fe = os.path.splitext(filename)
+            if fe not in annot_ext[0]:
+                continue
+
             parser = sppasTrsRW(filename)
-            print(filename)
             trs_input = parser.read()
-            for t in trs_input:
-                print(t.get_name())
             if tier is None:
                 tier = sppasFindTier.pitch_anchors(trs_input)
             if tier is None:
+                # There's no tier name in a PitchTier file
                 tier = sppasFindTier.pitch(trs_input)
             if tier is not None:
                 break
@@ -160,6 +167,8 @@ class sppasIntsint(sppasBaseAnnotation):
         if tier is None:
             logging.error("Tier with Momel anchors not found.")
             raise NoTierInputError
+        if tier.is_empty() is True:
+            raise EmptyInputError(name=tier.get_name())
         if tier.is_point() is False:
             logging.error("The tier with Momel anchors should be of type: Point.")
             raise AnnDataTypeError(tier.get_name(), 'PointTier')
@@ -179,7 +188,7 @@ class sppasIntsint(sppasBaseAnnotation):
 
         """
         # Get the tier to be annotated.
-        tier_input = self.get_input_tier(input_files)
+        tier_input = self.get_inputs(input_files)
 
         # Annotate the tier
         targets = sppasIntsint.tier_to_anchors(tier_input)
@@ -214,12 +223,14 @@ class sppasIntsint(sppasBaseAnnotation):
         """Extensions that the annotation expects for its input filename.
 
         INTSINT requires momel anchors which can either be stored in
-        a TextGrid file or in a PitchTier file.
+        a TextGrid file or in a PitchTier file. They can't be in a .hz file:
+        it contains the pitch values.
 
         :return: (list of list)
 
         """
-        return [sppasFiles.get_informat_extensions("ANNOT")]
+        extensions = sppasFiles.get_informat_extensions("ANNOT")
+        return [[ext for ext in extensions if ext != ".hz"]]
 
     # -----------------------------------------------------------------------
 

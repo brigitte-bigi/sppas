@@ -39,21 +39,30 @@
 
 """
 
+import gettext
 import math
 import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
+import sppas.bin.momel
+from sppas.core.config import paths
+from sppas.core.coreutils import info
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTrsRW
+from sppas.src.annotations import sppasParam
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.annotationsexc import NoTierInputError
 from sppas.src.annotations.Momel.anchor import Anchor
 from sppas.src.annotations.Momel.momel import Momel
 from sppas.src.annotations.Momel.sppasmomel import sppasMomel
+from sppas.src.wkps import sppasWkpRW
 
 # ---------------------------------------------------------------------------
 
@@ -263,6 +272,99 @@ class TestSppasMomel(unittest.TestCase):
             expected = self.momel.convert(sppasMomel.fix_pitch(filename))
             self.assertGreater(len(tier), 30)
             self.assertEqual(len(expected), len(tier))
+
+    # -----------------------------------------------------------------------
+
+    def test_run_without_anchor(self):
+        filename = os.path.join(self.temp, "test.hz")
+        with open(filename, "w") as fp:
+            fp.write("0\n" * 300)
+        self.assertEqual(0, len(self.momel.run([filename])[0]))
+
+        # No file is created
+        output = os.path.join(self.temp, "test-momel.xra")
+        with self.assertRaises(EmptyOutputError):
+            self.momel.run([filename], output)
+        self.assertFalse(os.path.exists(output))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_inputs(self):
+        # The files with an unexpected extension are ignored
+        audio = os.path.join(self.temp, "test.wav")
+        self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([audio, SAMPLE_HZ]))
+        with self.assertRaises(NoTierInputError):
+            self.momel.get_inputs([audio])
+
+        # The pitch values can be in any annotated file
+        filename = os.path.join(self.temp, "test.xra")
+        sppasTrsRW(filename).write(sppasTrsRW(SAMPLE_HZ).read())
+        self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([filename]))
+
+        # The annotated files without pitch values are ignored
+        trs = sppasTranscription()
+        trs.create_tier("Tokens")
+        tokens = os.path.join(self.temp, "test-token.xra")
+        sppasTrsRW(tokens).write(trs)
+        self.assertEqual(sppasMomel.fix_pitch(SAMPLE_HZ), self.momel.get_inputs([tokens, SAMPLE_HZ]))
+        with self.assertRaises(NoTierInputError):
+            self.momel.get_inputs([tokens])
+
+    # -----------------------------------------------------------------------
+
+    def test_get_input_extensions(self):
+        # There's no pitch value in a file with the intensity
+        self.assertEqual([".PitchTier", ".hz"], sorted(sppasMomel.get_input_extensions()[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_option_elim_glitch(self):
+        # The option is in the configuration file, like the other ones
+        parameters = sppasParam(["momel.json"])
+        step = parameters.activate_annotation("momel")
+        self.assertIn("elim_glitch", [opt.get_key() for opt in parameters.get_options(step)])
+        self.assertTrue(self.momel.get_option("elim_glitch"))
+
+        parameters.set_option_value(step, "elim_glitch", "False")
+        self.momel.fix_options(parameters.get_options(step))
+        self.assertFalse(self.momel.get_option("elim_glitch"))
+
+    # -----------------------------------------------------------------------
+
+    def test_messages(self):
+        # The messages are in the translated ones
+        self.momel.run([SAMPLE_HZ])
+        self.assertEqual([info(1320, "annotations").format(69)], self.log.messages)
+        self.momel.convert([100., 110.])
+        self.assertTrue(self.log.messages[1].startswith(info(1322, "annotations").format(0., 0.01, "")))
+        # The time values are rounded to the millisecond
+        self.assertIn("0.010", self.log.messages[1])
+
+        locale = os.path.join(paths.sppas, "core", "locale")
+        for lang in ("en", "fr"):
+            translation = gettext.translation("annotations", locale, [lang])
+            for msg_id in (":INFO 1320: ", ":INFO 1322: "):
+                self.assertNotEqual(msg_id, translation.gettext(msg_id))
+
+        # The text of the option is translated in French
+        parameters = sppasParam(["momel.json"])
+        for opt in parameters.get_options(parameters.activate_annotation("momel")):
+            if opt.get_key() == "elim_glitch":
+                self.assertNotEqual(opt.get_text(), translation.gettext(opt.get_text()))
+
+    # -----------------------------------------------------------------------
+
+    def test_script_with_workspace(self):
+        filename = os.path.join(self.temp, "test.hz")
+        shutil.copy(SAMPLE_HZ, filename)
+        parameters = sppasParam(["momel.json"])
+        parameters.add_to_workspace(filename)
+        workspace = os.path.join(self.temp, "test.wjson")
+        sppasWkpRW(workspace).write(parameters.get_workspace())
+
+        with mock.patch("sys.argv", ["momel.py", "-W", workspace, "-e", ".xra"]):
+            sppas.bin.momel.momel()
+        self.assertTrue(os.path.exists(os.path.join(self.temp, "test-momel.xra")))
 
 # ---------------------------------------------------------------------------
 

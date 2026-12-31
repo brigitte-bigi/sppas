@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -284,19 +284,21 @@ class Intsint(object):
     def recode(self):
         """Recode within the parameters space.
 
-        mean +/- 50 Hz for key and [0.5..2.5 octaves] for range.
+        mean +/- 50 Hz for key and [0.5..2.5 octaves] for range. The limits
+        are both included.
 
         """
-        _range = Intsint.MIN_RANGE
+        # The number of steps is estimated first: the rounding errors of a sum
+        # of steps could exclude the highest range.
+        steps = int(round((Intsint.MAX_RANGE - Intsint.MIN_RANGE) / Intsint.STEP_RANGE))
 
-        while _range < Intsint.MAX_RANGE:
+        for step in range(steps + 1):
+            _range = Intsint.MIN_RANGE + (step * Intsint.STEP_RANGE)
             lm = self.min_mean
-            while lm < self.max_mean:
+            while lm <= self.max_mean:
                 self.mid = octave(lm)
                 self.optimise(self.mid, _range)
                 lm += Intsint.STEP_SHIFT
-
-            _range += Intsint.STEP_RANGE
 
     # -------------------------------------------------------------------
 

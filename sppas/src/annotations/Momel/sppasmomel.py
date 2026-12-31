@@ -39,6 +39,9 @@
 
 """
 
+import logging
+import os
+
 from sppas.src.anndata.aio.praat import sppasPitchTier
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
@@ -51,12 +54,14 @@ from sppas.src.anndata import sppasTag
 from sppas.src.structs import sppasOption
 
 from sppas.core.config import annots
+from sppas.core.coreutils import info
 
 from ..autils import sppasFiles
 from ..baseannot import sppasBaseAnnotation
 from ..searchtier import sppasFindTier
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyInputError
+from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 
 from .momel import Momel
@@ -88,9 +93,6 @@ class sppasMomel(sppasBaseAnnotation):
         """
         super(sppasMomel, self).__init__("momel.json", log)
         self.__momel = Momel()
-
-        # Add an option
-        self._options['elim_glitch'] = True
 
     # -----------------------------------------------------------------------
     # Methods to fix options
@@ -275,9 +277,7 @@ class sppasMomel(sppasBaseAnnotation):
             anchors = self.__momel.annotate(ipu_pitch)
         except Exception as e:
             self.logfile.print_message(
-                    'No anchors found between time ' +
-                    str(ipu_start_time * 0.01) + " and time " +
-                    str(current_time * 0.01) + ": " + str(e),
+                    info(1322, "annotations").format(ipu_start_time * 0.01, current_time * 0.01, str(e)),
                     indent=2, status=annots.warning)
             anchors = list()
             pass
@@ -360,20 +360,48 @@ class sppasMomel(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
+    def get_inputs(self, input_files):
+        """Return the pitch values, one every 10 ms.
+
+        The pitch values can be in any annotated file. The files of a
+        workspace are only searched with get_input_extensions().
+
+        :param input_files: (list)
+        :raise: NoTierInputError
+        :raise: EmptyInputError
+        :return: (list of float)
+
+        """
+        annot_ext = sppasFiles.get_informat_extensions("ANNOT")
+
+        for filename in input_files:
+            fn, fe = os.path.splitext(filename)
+            if fe in annot_ext:
+                try:
+                    return self.fix_pitch(filename)
+                except NoTierInputError:
+                    logging.info("No pitch values in file {:s}.".format(filename))
+
+        logging.error("A file with pitch values was not found.")
+        raise NoTierInputError
+
+    # -----------------------------------------------------------------------
+
     def run(self, input_files, output=None):
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Pitch values
         :param output: (str) the output name
+        :raise: EmptyOutputError
         :returns: (sppasTranscription)
 
         """
         # Get pitch values from the input
-        pitch = self.fix_pitch(input_files[0])
+        pitch = self.get_inputs(input_files)
 
         # Search for anchors
         anchors_tier = self.convert(pitch)
-        self.logfile.print_message(str(len(anchors_tier)) + " anchors found.",
+        self.logfile.print_message(info(1320, "annotations").format(len(anchors_tier)),
                                    indent=2, status=annots.info)
 
         # Fix result
@@ -382,10 +410,13 @@ class sppasMomel(sppasBaseAnnotation):
         trs_output.set_meta('annotation_result_of', input_files[0])
 
         if output is not None:
-            output_file = self.fix_out_file_ext(output)
-            parser = sppasTrsRW(output_file)
-            parser.write(trs_output)
-            return [output_file]
+            if len(anchors_tier) > 0:
+                output_file = self.fix_out_file_ext(output)
+                parser = sppasTrsRW(output_file)
+                parser.write(trs_output)
+                return [output_file]
+            else:
+                raise EmptyOutputError
 
         return trs_output
 
@@ -399,8 +430,15 @@ class sppasMomel(sppasBaseAnnotation):
 
     @staticmethod
     def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
-        return [sppasFiles.get_informat_extensions("ANNOT_MEASURE")]
+        """Extensions that the annotation expects for its input filename.
+
+        There's no pitch value in an .IntensityTier file.
+
+        :return: (list of list)
+
+        """
+        extensions = sppasFiles.get_informat_extensions("ANNOT_MEASURE")
+        return [[ext for ext in extensions if ext != ".IntensityTier"]]
 
     # -----------------------------------------------------------------------
 

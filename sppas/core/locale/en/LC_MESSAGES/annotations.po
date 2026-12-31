@@ -237,6 +237,12 @@ msgstr "Annotation cancelled."
 msgid ":INFO 1314: "
 msgstr "The existing file {!s:s} can't be read or converted: the annotation is performed without it."
 
+msgid ":INFO 1320: "
+msgstr "{:d} anchors found."
+
+msgid ":INFO 1322: "
+msgstr "No anchors found between time {:.3f} and time {:.3f}: {!s:s}"
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------
