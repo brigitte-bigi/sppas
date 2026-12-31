@@ -41,7 +41,7 @@
     # See 'sppas/etc/features.ini' for the list of features dependencies.
     dependencies = [
         "certifi",
-        "AudiooPy >= 0.6, < 2.0",
+        "AudiooPy >= 1.2, < 2.0",
         "WhakerPy >= 3.1, < 4.0"
     ]
 
