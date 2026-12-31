@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -68,6 +68,14 @@ class sppasMomel(sppasBaseAnnotation):
     """SPPAS integration of Momel.
 
     """
+
+    # Duration of a frame, in seconds: there's one pitch value for each frame.
+    __FRAME_DURATION = 0.01
+
+    # Minimum number of consecutive frames without pitch between two IPUs.
+    __PAUSE_NFRAMES = 25
+
+    # -----------------------------------------------------------------------
 
     def __init__(self, log=None):
         """Create a new sppasMomel instance.
@@ -139,7 +147,7 @@ class sppasMomel(sppasBaseAnnotation):
                 self.set_option_elim_glitch(value)
 
             elif "pattern" in key:
-                self._options[key] = opt.get_value()
+                self._options[key] = value
 
             else:
                 raise AnnotationOptionError(key)
@@ -207,6 +215,7 @@ class sppasMomel(sppasBaseAnnotation):
         if isinstance(trs, sppasPitchTier) is True:
             # Pitch values were estimated by Praat.
             pitch_list = trs.to_pitch()
+            sppasMomel.__remove_pauses(pitch_tier, pitch_list)
         else:
             pitch_list = [round(a.get_best_tag().get_typed_content(), 6)
                           for a in pitch_tier]
@@ -215,6 +224,29 @@ class sppasMomel(sppasBaseAnnotation):
             raise EmptyInputError(name="Pitch")
 
         return pitch_list
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __remove_pauses(pitch_tier, pitch_list):
+        """Set the pitch values of the pauses of a PitchTier to 0.
+
+        There's no point in the pauses of a PitchTier, but the values between
+        two points are interpolated when it is converted into pitch values.
+
+        :param pitch_tier: (sppasTier) Points of the PitchTier
+        :param pitch_list: (list of float) Pitch values, modified in-place
+
+        """
+        frames = list()
+        for ann in pitch_tier:
+            time = ann.get_lowest_localization().get_midpoint()
+            frames.append(int(round(time / sppasMomel.__FRAME_DURATION, 6)))
+
+        for i in range(1, len(frames)):
+            nb_empty = frames[i] - frames[i-1] - 1
+            if nb_empty >= sppasMomel.__PAUSE_NFRAMES:
+                pitch_list[frames[i-1]+1:frames[i]] = [0.] * nb_empty
 
     # -----------------------------------------------------------------------
 
@@ -263,7 +295,8 @@ class sppasMomel(sppasBaseAnnotation):
         """Transform anchors to a sppasTier.
 
         Anchors are stored in frames. It is converted to seconds (a frame is
-        during 10ms).
+        during 10ms). The time of a frame is its middle, like in the files
+        with pitch values.
 
         :param anchors: (List of Anchor)
         :returns: (sppasTier)
@@ -272,7 +305,7 @@ class sppasMomel(sppasBaseAnnotation):
         tier = sppasTier('Momel')
         for anchor in anchors:
             tier.create_annotation(
-                sppasLocation(sppasPoint(anchor.x * 0.01, 0.005)),
+                sppasLocation(sppasPoint((anchor.x + 0.5) * sppasMomel.__FRAME_DURATION, 0.005)),
                 sppasLabel(sppasTag(anchor.y, "float"))
             )
 
@@ -307,7 +340,7 @@ class sppasMomel(sppasBaseAnnotation):
             # If the number of 0. values exceed 250ms,
             # we consider this is a silence and we estimate Momel
             # on the recorded list of pitch values of the **estimated** IPU.
-            if (nbzero * 10) > 249:
+            if nbzero >= sppasMomel.__PAUSE_NFRAMES:
                 if len(ipu_pitch) > 0 and (len(ipu_pitch) > nbzero):
                     ipu_anchors = self.estimate_momel(ipu_pitch, curtime)
                     # add this targets to the targets list
@@ -316,9 +349,10 @@ class sppasMomel(sppasBaseAnnotation):
 
             curtime += 1
 
-        # last ipu
-        ipu_anchors = self.estimate_momel(ipu_pitch, curtime)
-        targets.extend(ipu_anchors)
+        # last ipu -- if the pitch values are not ending by a pause
+        if len(ipu_pitch) > nbzero:
+            ipu_anchors = self.estimate_momel(ipu_pitch, curtime - 1)
+            targets.extend(ipu_anchors)
 
         return sppasMomel.anchors_to_tier(targets)
 

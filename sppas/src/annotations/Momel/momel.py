@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -79,12 +79,6 @@ from .momelutil import quicksortcib
 
 class Momel(object):
     """Implements Momel.
-
-    :author:       Brigitte Bigi
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      GPL, v3
-    :copyright:    Copyright (C) 2011-2018  Brigitte Bigi, CNRS
 
     """
 
@@ -184,17 +178,21 @@ class Momel(object):
     def elim_glitch(self):
         """Eliminate Glitch of the pitch values array.
 
-        Set a current pith value to 0 if left and right values
-        are greater than 5% more than the current value.
+        Set a current pitch value to 0 if it is more than 5% greater than both
+        its left and right values. The given array is not modified, and a value
+        which was set to 0 is not changing the result of its neighbors.
 
         """
         _delta = 1.0 + self.RAPP_GLITCH
+        filtered = list(self.hzptr)
         for i in range(1, self.nval-1):
             cur = self.hzptr[i]
             gprec = self.hzptr[i-1] * _delta
             gnext = self.hzptr[i+1] * _delta
             if cur > gprec and cur > gnext:
-                self.hzptr[i] = 0.
+                filtered[i] = 0.
+
+        self.hzptr = filtered
 
     # ------------------------------------------------------------------
 
@@ -312,7 +310,9 @@ class Momel(object):
             # Now estimate xc and yc for the new 'cible'
             if ret_rgp is True and self.a2 != 0.:
                 vxc = (0.0 - self.a1) / (self.a2 + self.a2)
-                if (vxc > ix - self.lfen1) and (vxc < ix + self.lfen1):
+                # A target can't be out of the signal
+                if (vxc > ix - self.lfen1) and (vxc < ix + self.lfen1) and \
+                        (vxc >= 0.) and (vxc <= self.nval - 1):
                     vyc = self.a0 + (self.a1 + self.a2 * vxc) * vxc
                     if vyc > self.hzinf and vyc < self.hzsup:
                         xc = vxc
@@ -362,7 +362,7 @@ class Momel(object):
             # right (d means right)
             sxd = syd = 0.
             nd = 0
-            for j in range(i+1, j2):
+            for j in range(i+1, j2+1):
                 if self.cib[j].y > self.SEUILV:
                     sxd = sxd + self.cib[j].x
                     syd = syd + self.cib[j].y

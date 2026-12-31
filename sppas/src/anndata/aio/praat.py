@@ -44,7 +44,8 @@ import logging
 
 from sppas.core.config import sg
 from sppas.core.coreutils import u
-from sppas.src.calculus import linear_values
+from sppas.src.calculus import linear_fct
+from sppas.src.calculus import slope_intercept
 
 from ..anndataexc import AioEncodingError
 from ..anndataexc import AioEmptyTierError
@@ -1026,35 +1027,40 @@ class sppasPitchTier(sppasBaseNumericalTier):
 
     @staticmethod
     def __to_pitch(tier):
-        """Linear interpolation between annotations of tier to get pitch."""
-        delta = 0.01
+        """Linear interpolation between annotations of tier to get pitch.
 
-        # from 0 to the first value
-        time1 = round(tier[0].get_lowest_localization().get_midpoint(), 6)
-        pitch1 = tier[0].get_best_tag().get_typed_content()
-        pitch2 = 0.
-        steps = int(time1 / delta) - 1
-        pitch = [0.] * steps
+        The value at index i is the pitch of the interval of time starting at
+        i x delta. The first value is the one of the first annotation, and
+        there's one value every delta seconds until the last annotation,
+        whatever the gap between the annotations.
+
+        """
+        delta = 0.01
+        points = list()
+        for ann in tier:
+            time = round(ann.get_lowest_localization().get_midpoint(), 6)
+            points.append((time, ann.get_best_tag().get_typed_content()))
+
+        first_time = points[0][0]
+        last_time = points[-1][0]
+
+        # from 0 to the first annotation. The rounding error of the division
+        # must not change the index: 0.29 / 0.01 is 28.999999999999996.
+        pitch = [0.] * int(round(first_time / delta, 6))
 
         # inside the range of the annotations
-        for ann in tier[1:]:
+        steps = int(round((last_time - first_time) / delta, 6)) + 1
+        i = 0
+        for step in range(steps):
+            time = first_time + (step * delta)
+            while i < len(points) - 2 and time >= points[i + 1][0]:
+                i += 1
+            a, b = slope_intercept(points[i], points[i + 1])
+            pitch.append(round(linear_fct(time, a, b), 6))
 
-            time2 = round(ann.get_lowest_localization().get_midpoint(), 6)
-            pitch2 = ann.get_best_tag().get_typed_content()
-
-            # estimates a linear fct (slope and intercept) to
-            # get values from p1 to p2 (both included into the result)
-            intermediate_values = linear_values(delta,
-                                                (time1, pitch1),
-                                                (time2, pitch2),
-                                                rounded=6)
-            pitch.extend(intermediate_values[:-1])
-
-            time1 = time2
-            pitch1 = pitch2
-
-        # last annotation
-        pitch.append(round(pitch2, 6))
+        # the interval of time of the last annotation
+        if len(pitch) <= int(round(last_time / delta, 6)):
+            pitch.append(round(points[-1][1], 6))
 
         return pitch
 

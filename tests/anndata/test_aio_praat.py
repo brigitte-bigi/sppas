@@ -1032,8 +1032,9 @@ class TestPitchTier(unittest.TestCase):
         t.create_annotation(sppasLocation(sppasPoint(0.26440625000000006, 0.005)),
                             sppasLabel(sppasTag(526.6646688488254, "float")))
 
+        # The first point is at 0.204 second: its index is 20
         result = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-                  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 172.053114,
+                  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 172.053114,
                   261.801893, 351.550671, 441.299449,
                   531.048227, 528.856448, 526.664669]
         self.assertEqual(result, p.to_pitch())
@@ -1049,6 +1050,24 @@ class TestPitchTier(unittest.TestCase):
             pitch = [value for value in p.to_pitch() if value > 0.]
             self.assertEqual(round(gap * 100) + 1, len(pitch), gap)
             self.assertEqual([100., 200.], [pitch[0], pitch[-1]])
+
+    def test_to_pitch_time_of_values(self):
+        """The time of the values doesn't depend on the gap between points."""
+        for gap in (0.00625, 0.007, 0.01, 0.013, 0.015, 0.025, 0.3):
+            p = sppasPitchTier()
+            t = p.create_tier("PitchTier")
+            nb_points = int(5. / gap)
+            for i in range(nb_points):
+                # The pitch is 100 Hz + 10 Hz for each second
+                time = 1. + (i * gap)
+                t.create_annotation(sppasLocation(sppasPoint(time)),
+                                    sppasLabel(sppasTag(100. + (10. * time), "float")))
+            last_time = 1. + ((nb_points - 1) * gap)
+            pitch = p.to_pitch()
+            self.assertEqual(int(round(last_time * 100., 6)) + 1, len(pitch), gap)
+            self.assertEqual([0.] * 100, pitch[:100])
+            for i in range(100, len(pitch)):
+                self.assertAlmostEqual(100. + (10. * i * 0.01), pitch[i], delta=0.1)
 
     # -----------------------------------------------------------------------
 
