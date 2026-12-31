@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -89,16 +89,21 @@ class IntervalsRMS(object):
 
         :param begin: (float) Start value, in seconds
         :param end: (float) End value, in seconds
+        :raises: ValueError: The interval is shorter than the window length
+        :raises: ValueError: The interval starts after the end of the channel
 
         """
         begin = float(begin)
         end = float(end)
-        if (end - begin) < self.__win_len:
-            raise Exception('Invalid interval [{:f};{:f}]'.format(begin, end))
+        # The duration is rounded to milliseconds: 0.11 - 0.10 is lower than 0.01
+        if round(end - begin, 3) < self.__win_len:
+            raise ValueError('Invalid interval [{:.3f};{:.3f}]'.format(begin, end))
 
         # Create a channel with only the frames of the interval [begin, end]
         from_pos = int(begin * float(self._channel.get_framerate()))
         to_pos = int(end * float(self._channel.get_framerate()))
+        if from_pos >= self._channel.get_nframes():
+            raise ValueError('No audio in the interval [{:.3f};{:.3f}]'.format(begin, end))
         fragment = self._channel.extract_fragment(from_pos, to_pos)
 
         # Estimates the RMS values

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,6 +43,7 @@ import logging
 import os
 
 from sppas.core.coreutils import sppasUnicode
+from sppas.core.coreutils import IOExtensionError
 import audioopy.aio
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTag
@@ -137,7 +138,12 @@ class sppasRMS(sppasBaseAnnotation):
     def convert(self, tier):
         """Estimate RMS on all non-empty intervals.
 
+        The values are rounded to 2 digits, like the ones of audioopy. The
+        annotation of an interval without RMS value has no label: it is too
+        short, or it starts after the end of the audio.
+
         :param tier: (sppasTier)
+        :return: (tuple of sppasTier) RMS, values, mean, min and max
 
         """
         rms_avg = sppasTier("RMS")
@@ -162,20 +168,26 @@ class sppasRMS(sppasBaseAnnotation):
             end = ann.get_highest_localization()
 
             # Estimate all RMS values during this ann
-            self.__rms.estimate(begin.get_midpoint(), end.get_midpoint())
+            try:
+                self.__rms.estimate(begin.get_midpoint(), end.get_midpoint())
+            except ValueError as e:
+                logging.warning("No RMS value is estimated: {!s:s}".format(e))
+                for rms_tier in (rms_avg, rms_values, rms_mean, rms_min, rms_max):
+                    rms_tier.create_annotation(ann.get_location().copy())
+                continue
 
             # The global RMS of the fragment between begin and end
-            rms_tag = sppasTag(self.__rms.get_rms(), "int")
+            rms_tag = sppasTag(self.__rms.get_rms(), "float")
             rms_avg.create_annotation(ann.get_location().copy(), sppasLabel(rms_tag))
 
             # All the RMS values (one every 10 ms)
             labels = list()
             for value in self.__rms.get_values():
-                labels.append(sppasLabel(sppasTag(value, "int")))
+                labels.append(sppasLabel(sppasTag(value, "float")))
             rms_values.create_annotation(ann.get_location().copy(), labels)
 
             # The mean RMS of values of the fragment between begin and end
-            rms_mean_tag = sppasTag(self.__rms.get_mean(), "float")
+            rms_mean_tag = sppasTag(round(self.__rms.get_mean(), 2), "float")
             rms_mean.create_annotation(ann.get_location().copy(), sppasLabel(rms_mean_tag))
 
             # The min RMS value of the fragment between begin and end
@@ -193,51 +205,68 @@ class sppasRMS(sppasBaseAnnotation):
     def get_inputs(self, input_files):
         """Return the channel and the tier with ipus.
 
+        The files which are neither audio nor annotated ones are ignored.
+
         :param input_files: (list)
-        :raise: NoTierInputError
+        :raises: IOExtensionError:
+        :raises: NoTierInputError:
+        :raises: EmptyInputError:
+        :raises: AnnDataTypeError:
+        :raises: NoChannelInputError:
         :return: (Channel, sppasTier)
 
         """
         # Get the tier and the channel
         ext = self.get_input_extensions()
-        audio_ext = ext[0]
-        annot_ext = ext[1]
+        audio_ext = [e.lower() for e in ext[0]]
         tier = None
         channel = None
         audio_filename = ""
+        extension_error = None
 
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
 
-            if channel is None and fe in audio_ext:
-                audio_speech = audioopy.aio.open(filename)
-                n = audio_speech.get_nchannels()
-                if n == 1:
-                    idx = audio_speech.extract_channel()
-                    channel = audio_speech.get_channel(idx)
-                    audio_filename = filename
-                audio_speech.close()
+            if fe.lower() in audio_ext:
+                if channel is None:
+                    audio_speech = audioopy.aio.open(filename)
+                    n = audio_speech.get_nchannels()
+                    if n == 1:
+                        idx = audio_speech.extract_channel()
+                        channel = audio_speech.get_channel(idx)
+                        audio_filename = filename
+                    audio_speech.close()
 
-            elif tier is None and fe in annot_ext:
-                parser = sppasTrsRW(filename)
-                trs_input = parser.read()
+            elif tier is None:
+                try:
+                    parser = sppasTrsRW(filename)
+                    trs_input = parser.read()
+                except IOExtensionError as e:
+                    logging.info("Not an annotated file: {:s}.".format(filename))
+                    if extension_error is None:
+                        extension_error = e
+                    continue
                 tier = trs_input.find(self._options['tiername'], case_sensitive=False)
 
         # Check input tier
         if tier is None:
             logging.error("Tier with name '{:s}' not found."
                           "".format(self._options['tiername']))
+            if extension_error is not None:
+                raise extension_error
             raise NoTierInputError
+        if tier.is_empty() is True:
+            raise EmptyInputError(self._options['tiername'])
         if tier.is_interval() is False:
             logging.error("The tier should be of type: Interval.")
             raise AnnDataTypeError(tier.get_name(), 'IntervalTier')
-        if tier.is_empty() is True:
-            raise EmptyInputError(self._options['tiername'])
 
         # Check input channel
         if channel is None:
             logging.error("No audio file found or invalid one. "
                           "An audio file with only one channel was expected.")
+            if extension_error is not None:
+                raise extension_error
             raise NoChannelInputError
 
         # Set the media to the input tier
@@ -259,6 +288,7 @@ class sppasRMS(sppasBaseAnnotation):
 
         :param input_files: (list of str) (audio, time-aligned items)
         :param output: (str) the output name
+        :raises: EmptyOutputError:
         :return: (sppasTranscription)
 
         """
@@ -280,7 +310,7 @@ class sppasRMS(sppasBaseAnnotation):
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if rms_avg.is_empty() is False:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

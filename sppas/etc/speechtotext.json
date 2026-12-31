@@ -13,7 +13,7 @@
 
   "options": [
     {
-      "id": "inputpattern",
+      "id": "inputpattern2",
       "type": "str",
       "value": "-ipus",
       "text": "Input pattern of the file with the IPUs."

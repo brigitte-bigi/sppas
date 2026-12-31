@@ -195,7 +195,7 @@ class sppasTGA(sppasBaseAnnotation):
         """Create the time group intervals.
 
         :param syllables: (sppasTier)
-        :returns: (sppasTier) Time groups
+        :return: (sppasTier) Time groups
 
         """
         intervals = syllables.export_to_intervals(self._tg_separators)
@@ -216,7 +216,7 @@ class sppasTGA(sppasBaseAnnotation):
         Time segments are time groups with serialized syllables.
 
         :param syllables:
-        :returns: (sppasTier) Time segments
+        :return: (sppasTier) Time segments
 
         """
         intervals = syllables.export_to_intervals(self._tg_separators)
@@ -240,7 +240,7 @@ class sppasTGA(sppasBaseAnnotation):
 
         :param syllables: (sppasTier) Syllables
         :param timegroups: (sppasTier) Time groups
-        :returns: (dict)
+        :return: (dict)
 
         """
         tg_dur = dict()
@@ -275,8 +275,7 @@ class sppasTGA(sppasBaseAnnotation):
         :param timegroups: (sppasTier) Time groups
         :param tier_name: (str) Name of the output tier
         :param tag_type: (str) Type of the sppasTag to be included
-
-        :returns: (sppasTier)
+        :return: (sppasTier)
 
         """
         tier = sppasTier(tier_name)
@@ -301,10 +300,8 @@ class sppasTGA(sppasBaseAnnotation):
 
         :param tga_result: One of the results of TGA
         :param timegroups: (sppasTier) Time groups
-        :param intercept: (boolean) Export the intercept.
-        If False, export Slope.
-
-        :returns: (sppasTier)
+        :param intercept: (boolean) Export the intercept. If False, export Slope.
+        :return: (sppasTier)
 
         """
         if intercept is True:
@@ -332,7 +329,7 @@ class sppasTGA(sppasBaseAnnotation):
         """Estimate TGA on the given syllables.
 
         :param syllables: (sppasTier)
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription)
 
         """
         trs_out = sppasTranscription("TimeGroupAnalyser")
@@ -427,8 +424,8 @@ class sppasTGA(sppasBaseAnnotation):
         The files which are not annotated ones are ignored.
 
         :param input_files: (list)
-        :raise: IOExtensionError
-        :raise: NoTierInputError
+        :raises: IOExtensionError:
+        :raises: NoTierInputError:
         :return: (sppasTier)
 
         """
@@ -461,8 +458,8 @@ class sppasTGA(sppasBaseAnnotation):
 
         :param input_files: (list of str) Syllabification
         :param output: (str) the output file name
-        :raise: EmptyOutputError
-        :returns: (sppasTranscription)
+        :raises: EmptyOutputError:
+        :return: (sppasTranscription)
 
         """
         # Get the tier with the syllables
