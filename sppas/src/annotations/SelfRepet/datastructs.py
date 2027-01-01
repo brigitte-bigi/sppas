@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -147,6 +147,24 @@ class DataRepetition(object):
         return 0
 
     # -----------------------------------------------------------------------
+
+    def _add_echos(self, echos):
+        """Add entries in the list of echos, except the ones included in a longer one.
+
+        :param echos: (list) Start and end positions of the echos of the source
+        :raises: ValueError
+
+        """
+        for echo in echos:
+            included = False
+            for other in echos:
+                if other != echo and other[0] <= echo[0] and echo[1] <= other[1]:
+                    included = True
+
+            if included is False:
+                self.add_echo(echo[0], echo[1])
+
+    # -----------------------------------------------------------------------
     # Overloads
     # -----------------------------------------------------------------------
 
@@ -235,7 +253,7 @@ class DataSpeaker(object):
         """Return true if the entry at the given index is a word.
 
         An empty entry is not a word.
-        Symbols (silences, laughs...) are not words.
+        Symbols of an orthographic transcription (silences, laughs...) are not words.
         Hesitations are considered words.
 
         Return False if the given index is wrong.
@@ -253,8 +271,8 @@ class DataSpeaker(object):
         if len(self.__entries[idx]) == 0:
             return False
 
-        # Symbols used by SPPAS to represent an event
-        if self.__entries[idx] in symbols.all:
+        # Symbols used by SPPAS to represent an event in an orthographic transcription
+        if self.__entries[idx] in symbols.ortho:
             return False
 
         return True

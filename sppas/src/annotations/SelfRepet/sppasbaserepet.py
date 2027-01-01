@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,6 +46,7 @@ from sppas.src.resources import sppasWordStrain
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata.anndataexc import TierAddError
 from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from ..baseannot import sppasBaseAnnotation
@@ -186,7 +187,7 @@ class sppasBaseRepet(sppasBaseAnnotation):
         if 0 < span <= self.max_span:
             self._options['span'] = span
         else:
-            raise IndexRangeException(span, 0, self.max_span)
+            raise IndexRangeException(span, 1, self.max_span)
 
     # -----------------------------------------------------------------------
 
@@ -199,6 +200,28 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
         """
         self._stop_words.set_alpha(alpha)
+
+    # -----------------------------------------------------------------------
+    # Stop-words of a speaker
+    # -----------------------------------------------------------------------
+
+    def _get_speaker_stop_words(self, tier):
+        """Return the stop-words of the language and the ones of the speaker.
+
+        The stop-words of the speaker are estimated from the given tokens, only
+        if the option 'stopwords' is enabled.
+
+        :param tier: (sppasTier) Time-aligned tokens of the speaker.
+        :raises: EmptyInputError: No token in the tier
+        :raises: TooSmallInputError: Not enough tokens to estimate the stop-words
+        :return: (StopWords)
+
+        """
+        stop_words = self._stop_words.copy()
+        if self._options['stopwords'] is True:
+            stop_words.evaluate(tier, merge=True)
+
+        return stop_words
 
     # -----------------------------------------------------------------------
     # Make tiers for the result
@@ -226,17 +249,45 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def make_stop_words(self, tier):
+    @staticmethod
+    def _add_echo(echo_tier, location, label):
+        """Add an echo in the tier, or only its label if the echo already exists.
+
+        The same tokens can be the echo of several sources: the annotation has
+        then a label for each source.
+
+        :param echo_tier: (sppasTier) Tier of the echos
+        :param location: (sppasLocation) Location of the echo
+        :param label: (sppasLabel) Name of the echo; its key is the identifier of the source
+
+        """
+        try:
+            echo_tier.create_annotation(location, label)
+        except TierAddError:
+            # Some other echos can overlap this one: the location has to be the same.
+            interval = location.get_best()
+            for ann in echo_tier.find(interval.get_begin(), interval.get_end()):
+                if ann.get_location() == location:
+                    ann.append_label(label)
+                    break
+
+    # -----------------------------------------------------------------------
+
+    def make_stop_words(self, tier, stop_words=None):
         """Return a tier indicating if entries are stop-words.
 
         :param tier: (sppasTier) Time-aligned tokens.
+        :param stop_words: (StopWords) Stop-words to search for. None to use the ones of the language.
 
         """
+        if stop_words is None:
+            stop_words = self._stop_words
+
         stp_tier = sppasTier('StopWord')
         for ann in tier:
             token = serialize_labels(ann.get_labels())
-            if token not in symbols.all:
-                stp = self._stop_words.is_in(token)
+            if token not in symbols.ortho:
+                stp = stop_words.is_in(token)
                 stp_tier.create_annotation(
                     ann.get_location().copy(),
                     sppasLabel(sppasTag(stp, tag_type="bool"))

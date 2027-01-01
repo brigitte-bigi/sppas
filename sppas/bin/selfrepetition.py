@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -104,7 +104,7 @@ def get_args_from_cmd(parameters, ann_step_idx):
     group_io.add_argument(
         "-o",
         metavar="file",
-        help='Output file name with syllables.')
+        help='Output file name with self-repetitions.')
 
     group_io.add_argument(
         "-r",
@@ -135,7 +135,7 @@ def get_args_from_cmd(parameters, ann_step_idx):
         "-l",
         metavar="lang",
         choices=parameters.get_langlist(ann_step_idx),
-        help='Language code (iso8859-3). One of: {:s}.'
+        help='Language code (iso639-3). One of: {:s}.'
              ''.format(" ".join(parameters.get_langlist(ann_step_idx))))
 
     # Add arguments from the options of the annotation

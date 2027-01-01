@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,6 +51,7 @@ from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from ..searchtier import sppasFindTier
 from ..annotationsexc import EmptyOutputError
+from ..annotationsexc import NoTierInputError
 
 from .sppasbaserepet import sppasBaseRepet
 from .detectrepet import SelfRepetition
@@ -132,8 +133,7 @@ class sppasSelfRepet(sppasBaseRepet):
         trs_output.create_tier("SR-Repet")
 
         # Use the appropriate stop-list
-        stop_words = self._stop_words.copy()
-        stop_words.evaluate(tier, merge=True)
+        stop_words = self._get_speaker_stop_words(tier)
         # Create a data structure to detect and store a source/echos
         repetition = SelfRepetition(stop_words)
 
@@ -205,8 +205,10 @@ class sppasSelfRepet(sppasBaseRepet):
             for a in anns:
                 for lbl in a.get_labels():
                     echo_labels.append(lbl.copy())
-            a = echo_tier.create_annotation(sppasLocation(eetime), sppasLabel(sppasTag("R" + str(sr_index + 1))))
-            a.set_meta('is_self_repetition_of', src_id)
+            # The key of the label is the identifier of the source
+            r = sppasLabel(sppasTag("R" + str(sr_index + 1)))
+            r.set_key(src_id)
+            sppasBaseRepet._add_echo(echo_tier, sppasLocation(eetime), r)
 
         # Source complements: lemmas, len, type
         anns = spk_tier.find(src_begin, src_end)
@@ -235,7 +237,7 @@ class sppasSelfRepet(sppasBaseRepet):
                     or_type = "strict"
         a = trs_out.find("SR-SrcType").create_annotation(sppasLocation(iitime), sppasLabel(sppasTag(or_type)))
         a.set_meta('source_id', src_id)
-        logging.info("OR {:d}. {} {} -> {:s}".format(sr_index+1, src_labels, echo_labels, or_type))
+        logging.info("SR {:d}. {} {} -> {:s}".format(sr_index+1, src_labels, echo_labels, or_type))
 
         return True
 
@@ -248,6 +250,8 @@ class sppasSelfRepet(sppasBaseRepet):
 
         :param input_files: (list of str) Time-aligned tokens
         :param output: (str) the output file name
+        :raises: NoTierInputError: No tier with time-aligned tokens
+        :raises: EmptyOutputError: No self-repetition to save in the output file
         :returns: (sppasTranscription)
 
         """
@@ -255,6 +259,10 @@ class sppasSelfRepet(sppasBaseRepet):
         parser = sppasTrsRW(input_files[0])
         trs_input = parser.read()
         tier_tokens = sppasFindTier.aligned_tokens(trs_input)
+        if tier_tokens is None:
+            logging.error("A tier with time-aligned tokens was not found.")
+            raise NoTierInputError
+
         tier_input = self.make_word_strain(tier_tokens)
 
         # Repetition Automatic Detection
@@ -268,11 +276,12 @@ class sppasSelfRepet(sppasBaseRepet):
         if len(self._word_strain) > 0:
             trs_output.append(tier_input)
         if self._options['stopwords'] is True:
-            trs_output.append(self.make_stop_words(tier_input))
+            stop_words = self._get_speaker_stop_words(tier_input)
+            trs_output.append(self.make_stop_words(tier_input, stop_words))
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if len(trs_output.find("SR-Source")) > 0:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

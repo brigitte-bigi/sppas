@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -48,6 +48,28 @@ class SelfRepetition(DataRepetition):
     """Self-Repetition automatic detection.
 
     Search for the sources, then find where are the echos.
+
+    A self-repetition is made of words which are repeated by the speaker. The
+    source is a sequence of words, and its echo is made of one or several parts:
+
+        - a token which is not in the source can't be in the echo;
+        - each token of the source is in one of the parts of its echo;
+        - a part which is included in another one is not a part of the echo.
+
+    Only a symbol, like a silence, a pause or a laugh, can be inside a part of
+    the echo without being in the source.
+
+    For example, with the tokens "b1 a2 b3 b4 c5 a6", the source is "b1 a2 b3"
+    and its echo has two parts: "b4" and "a6". The token "c5" is not in the
+    source, so "b4 c5 a6" is not an echo. With the tokens
+    "noir1 chat2 noir3 #4 chat5 +6 noir7", the source is "noir1 chat2 noir3" and
+    its echo is "chat5 +6 noir7": "noir7" is not another part.
+
+    A repetition which is itself repeated can't be decided without the prosody,
+    which is not available here: "chat1 noir2 #3 chat4 noir5 #6 chat7 noir8" is
+    either one source with two echos, or two sources. The choice of this
+    algorithm is arbitrary, it is two sources: "chat1 noir2" with the echo
+    "chat4 noir5", then "chat4 noir5" with the echo "chat7 noir8".
 
     """
 
@@ -149,6 +171,8 @@ class SelfRepetition(DataRepetition):
     def find_echos(self, start, end, speaker):
         """Find all echos of a source.
 
+        An echo which is included in another one of this source is ignored.
+
         :param start: (int) start index of the entry of the source (speaker)
         :param end: (int) end index of the entry of the source (speaker)
         :param speaker: (DataSpeaker) All data of speaker
@@ -171,20 +195,33 @@ class SelfRepetition(DataRepetition):
             ridx += 1
 
         # Filter the repetitions (try to get the longest sequence)
+        echos = list()
         if len(repeats) == 1:
-            self.add_echo(repeats[0][0], repeats[0][0])
+            echos.append((repeats[0][0], repeats[0][0]))
         else:
             i = 0
             while i < len(repeats):
-                repeated = SelfRepetition.__get_longest_repeated(i, repeats)
-                self.add_echo(repeated[0], repeated[-1])
+                repeated = SelfRepetition.__get_longest_repeated(i, repeats, speaker)
+                echos.append((repeated[0], repeated[-1]))
                 i += len(repeated)
+
+        self._add_echos(echos)
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_longest_repeated(start, repeats):
-        """Select the longest echo from start position in repeats."""
+    def __get_longest_repeated(start, repeats, speaker):
+        """Select the longest echo from start position in repeats.
+
+        The tokens of an echo are consecutive. Only an entry which is not a
+        word, like a silence, can be skipped: never a word.
+
+        :param start: (int) Index of a token of the source in repeats
+        :param repeats: (list) Indexes of the repetitions of each token of the source
+        :param speaker: (DataSpeaker) All data of speaker
+        :return: (list) Sorted indexes of the tokens of the echo
+
+        """
         path_repeats = []
         for i in range(len(repeats[start])):
             path_repeats.append([])
@@ -195,7 +232,7 @@ class SelfRepetition(DataRepetition):
                 v = 0
                 if prec_value not in repeats[j]:
                     if (prec_value+1) not in repeats[j]:
-                        if (prec_value+2) not in repeats[j]:
+                        if (prec_value+2) not in repeats[j] or speaker.is_word(prec_value+1) is True:
                             if (prec_value-1) not in repeats[j]:
                                 break
                             else:

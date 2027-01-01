@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,12 +43,15 @@ import unittest
 import os
 
 from sppas.core.config import paths
+from sppas.core.coreutils import IndexRangeException
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata.aio.aioutils import serialize_labels
 from sppas.src.resources import sppasVocabulary
 
@@ -58,6 +61,8 @@ from sppas.src.annotations.SelfRepet.datastructs import DataSpeaker
 from sppas.src.annotations.SelfRepet.rules import SelfRules
 from sppas.src.annotations.SelfRepet.detectrepet import SelfRepetition
 from sppas.src.annotations.SelfRepet.sppasrepet import sppasSelfRepet
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.annotationsexc import NoTierInputError
 
 from tests.resources.folder_case import FolderTestCase
 
@@ -188,6 +193,11 @@ class TestDataSpeaker(unittest.TestCase):
         self.assertTrue(d.is_word(1))
         self.assertFalse(d.is_word(2))
         self.assertFalse(d.is_word(3))
+
+        # The symbols which are specific to the phonemes are words
+        d = DataSpeaker(["laugh", "noise", "sil", "sp"])
+        for i in range(len(d)):
+            self.assertTrue(d.is_word(i))
 
     # -----------------------------------------------------------------------
 
@@ -336,6 +346,27 @@ class TestSelfRepetition(unittest.TestCase):
         r.detect(d, limit=3)
         self.assertEqual(r.get_source(), (1, 2))
 
+    def test_detect_never_skips_a_word(self):
+        """A word which is not in the source is never in an echo."""
+        r = SelfRepetition()
+        r.detect(DataSpeaker(["b", "a", "b", "b", "c", "a"]))
+        self.assertEqual((0, 2), r.get_source())
+        self.assertEqual([(3, 3), (5, 5)], r.get_echos())
+
+        r.detect(DataSpeaker(["chat", "noir", "#", "chat", "très", "noir"]))
+        self.assertEqual((0, 1), r.get_source())
+        self.assertEqual([(3, 3), (5, 5)], r.get_echos())
+
+    # -----------------------------------------------------------------------
+
+    def test_detect_skips_a_symbol(self):
+        """A symbol, like a silence, a pause or a laugh, can be in an echo."""
+        r = SelfRepetition()
+        for symbol in ("#", "+", "*", "@", "dummy"):
+            r.detect(DataSpeaker(["chat", "noir", "#", "chat", symbol, "noir"]))
+            self.assertEqual((0, 1), r.get_source())
+            self.assertEqual([(3, 5)], r.get_echos())
+
 # ---------------------------------------------------------------------------
 
 
@@ -351,6 +382,14 @@ class TestsppasSelfRepet(unittest.TestCase):
             s.set_alpha(-2)
         with self.assertRaises(ValueError):
             s.set_alpha(10)
+
+    def test_span_error(self):
+        """The minimum value of the span is 1."""
+        s = sppasSelfRepet()
+        s.set_span(1)
+        with self.assertRaises(IndexRangeException) as context:
+            s.set_span(0)
+        self.assertEqual(str(IndexRangeException(0, 1, s.max_span)), str(context.exception))
 
 # ---------------------------------------------------------------------------
 
@@ -403,3 +442,178 @@ class TestSelfRepetResources(FolderTestCase):
         self.repet.load_resources(self.path_of("missing.vocab"), "und")
         self.assertEqual(["le", "chat", "mangeais", "yeux", "#"], self.words())
         self.assertEqual([False, False, False, False], self.stops())
+
+# ---------------------------------------------------------------------------
+
+
+class TestSelfRepetRun(FolderTestCase):
+    """The detection of the self-repetitions of a file."""
+
+    def setUp(self):
+        super(TestSelfRepetRun, self).setUp()
+        self.repet = sppasSelfRepet()
+
+    # -----------------------------------------------------------------------
+
+    def write_tokens(self, text, name="TokensAlign"):
+        """Write a file with a tier of tokens, and return its name.
+
+        :param text: (str) Tokens, separated by a whitespace
+        :param name: (str) Name of the tier
+        :return: (str)
+
+        """
+        trs = sppasTranscription("tokens")
+        tier = trs.create_tier(name)
+        for i, token in enumerate(text.split()):
+            tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))),
+                sppasLabel(sppasTag(token)))
+        filename = self.path_of("file-palign.xra")
+        sppasTrsRW(filename).write(trs)
+        return filename
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def contents(tier):
+        """Return the content of each annotation of a tier (list of str)."""
+        return [serialize_labels(ann.get_labels(), separator=" ") for ann in tier]
+
+    # -----------------------------------------------------------------------
+
+    def test_run(self):
+        """The result is saved into a file."""
+        output = self.path_of("file-srepet.xra")
+        filename = self.write_tokens("le chat noir # un chat noir #")
+        self.repet.set_alpha(0.)
+        self.assertEqual([output], self.repet.run([filename], output))
+
+        trs = sppasTrsRW(output).read()
+        self.assertEqual(["chat noir"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(["strict"], self.contents(trs.find("SR-SrcType")))
+        self.assertEqual(["R1"], self.contents(trs.find("SR-Repet")))
+
+    # -----------------------------------------------------------------------
+
+    def test_option_stopwords(self):
+        """The stop-words of the speaker are estimated only if the option is enabled."""
+        filename = self.write_tokens("le chat le chien le rat le loup le lion un ours #")
+
+        # "le" is a stop-word of the speaker: it is not a source
+        trs = self.repet.run([filename])
+        self.assertEqual(0, len(trs.find("SR-Source")))
+
+        self.repet.set_use_stopwords(False)
+        trs = self.repet.run([filename])
+        self.assertEqual(["le"] * 4, self.contents(trs.find("SR-SrcStrain")))
+        self.assertIsNone(trs.find("StopWord"))
+
+    # -----------------------------------------------------------------------
+
+    def test_few_tokens_without_stopwords(self):
+        """No minimum number of tokens is required if the stop-words are not estimated."""
+        self.repet.set_use_stopwords(False)
+        trs = self.repet.run([self.write_tokens("chat noir # chat noir #")])
+        self.assertEqual(["chat noir"], self.contents(trs.find("SR-SrcStrain")))
+
+    # -----------------------------------------------------------------------
+
+    def test_tier_of_stopwords(self):
+        """The tier indicates the stop-words of the language and the ones of the speaker."""
+        self.write("ours\n", "fra.stp")
+        self.repet.load_resources(self.path_of("fra.vocab"), "fra")
+        trs = self.repet.run([self.write_tokens("le chat le chien le rat le loup le lion un ours #")])
+        stops = [ann.get_best_tag().get_typed_content() for ann in trs.find("StopWord")]
+        self.assertEqual([True, False] * 5 + [False, True], stops)
+
+        # The stop-words of a speaker are not the ones of the next file
+        trs = self.repet.run([self.write_tokens("le chat noir un chien blanc #")])
+        stops = [ann.get_best_tag().get_typed_content() for ann in trs.find("StopWord")]
+        self.assertEqual([False] * 6, stops)
+
+    # -----------------------------------------------------------------------
+
+    def test_symbols_of_phonemes(self):
+        """The symbols which are specific to the phonemes are tokens: they are English words."""
+        self.repet.set_alpha(0.)
+        trs = self.repet.run([self.write_tokens("we laugh # they laugh #")])
+        self.assertEqual(["laugh"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(4, len(trs.find("StopWord")))
+
+    # -----------------------------------------------------------------------
+
+    def test_split_source(self):
+        """A source with two echos, separated by a word which is not in the source."""
+        self.repet.set_alpha(0.)
+        trs = self.repet.run([self.write_tokens("b a b b c a")])
+        self.assertEqual(["b a b"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(["split:2"], self.contents(trs.find("SR-SrcType")))
+        self.assertEqual(["R1", "R1"], self.contents(trs.find("SR-Repet")))
+
+    # -----------------------------------------------------------------------
+
+    def test_repeated_repetition(self):
+        """It can't be decided without the prosody: the arbitrary choice is two sources."""
+        self.repet.set_alpha(0.)
+        trs = self.repet.run([self.write_tokens("chat noir # chat noir # chat noir")])
+        self.assertEqual(["chat noir", "chat noir"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(["R1", "R2"], self.contents(trs.find("SR-Repet")))
+
+    # -----------------------------------------------------------------------
+
+    def test_included_part(self):
+        """A part of the echo which is included in another one is ignored."""
+        self.repet.set_alpha(0.)
+        trs = self.repet.run([self.write_tokens("noir chat noir # chat + noir")])
+        self.assertEqual(["noir chat noir"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(["variation"], self.contents(trs.find("SR-SrcType")))
+        self.assertEqual(["R1"], self.contents(trs.find("SR-Repet")))
+
+    # -----------------------------------------------------------------------
+
+    def test_overlapped_echos_of_two_sources(self):
+        """The echo of a source can be included in the one of another source."""
+        self.repet.set_alpha(0.)
+        trs = self.repet.run([self.write_tokens("a b c b a b")])
+        self.assertEqual(["a b", "b"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(["R1", "R2"], self.contents(trs.find("SR-Repet")))
+
+    # -----------------------------------------------------------------------
+
+    def test_same_echo_of_two_sources(self):
+        """Two sources with the same echo: its annotation has a label for each one."""
+        self.repet.set_alpha(0.)
+        output = self.path_of("file-srepet.xra")
+        self.repet.run([self.write_tokens("# a b a a # b a # b b a")], output)
+
+        trs = sppasTrsRW(output).read()
+        self.assertEqual(["a b a a", "b a", "b"], self.contents(trs.find("SR-SrcStrain")))
+        self.assertEqual(["R3", "R1 R2"], self.contents(trs.find("SR-Repet")))
+
+        # The key of each label is the identifier of its source
+        sources = [ann.get_meta("id") for ann in trs.find("SR-Source")]
+        keys = [label.get_key() for label in trs.find("SR-Repet")[1].get_labels()]
+        self.assertEqual(sources[:2], keys)
+
+    # -----------------------------------------------------------------------
+
+    def test_run_without_repetition(self):
+        """No file is created if there is no self-repetition."""
+        output = self.path_of("file-srepet.xra")
+        with self.assertRaises(EmptyOutputError):
+            self.repet.run([self.write_tokens("un deux trois quatre cinq #")], output)
+        self.assertFalse(os.path.exists(output))
+
+    # -----------------------------------------------------------------------
+
+    def test_run_without_tier(self):
+        """The error is the one of a missing tier, with or without replacements."""
+        filename = self.write_tokens("un deux trois", name="Other")
+        with self.assertRaises(NoTierInputError):
+            self.repet.run([filename])
+
+        self.write("yeux œil\n", "fra.lem")
+        self.repet.load_resources(self.path_of("fra.vocab"), "fra")
+        with self.assertRaises(NoTierInputError):
+            self.repet.run([filename])

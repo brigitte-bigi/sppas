@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -49,7 +49,8 @@ from .rules import OtherRules
 class OtherRepetition(DataRepetition):
     """Other-Repetition automatic detection.
 
-    Search for the sources, then find where are the echos.
+    Search for the sources, then find where are the echos. The definition of an
+    echo and of its parts is the one of SelfRepetition.
 
     """
     def __init__(self, stop_list=None):
@@ -181,21 +182,32 @@ class OtherRepetition(DataRepetition):
             ridx += 1
 
         # Filter the repetitions (try to get the longest sequence)
+        echos = list()
         if len(self.__all_echos) == 1:
-            self.add_echo(self.__all_echos[0][0], self.__all_echos[0][0])
+            echos.append((self.__all_echos[0][0], self.__all_echos[0][0]))
 
         else:
             i = 0
             while i < len(self.__all_echos):
-                repeated = self.__get_longest_repeated(i)
-                self.add_echo(repeated[0], repeated[-1])
+                repeated = self.__get_longest_repeated(i, speaker2)
+                echos.append((repeated[0], repeated[-1]))
                 i += len(repeated)
+
+        self._add_echos(echos)
 
     # -----------------------------------------------------------------------
 
-    def __get_longest_repeated(self, start):
-        """Select the longest echo from start position in repeats."""
+    def __get_longest_repeated(self, start, speaker2):
+        """Select the longest echo from start position in repeats.
 
+        The tokens of an echo are consecutive. Only an entry which is not a
+        word, like a silence, can be skipped: never a word.
+
+        :param start: (int) Index of a token of the source in repeats
+        :param speaker2: (DataSpeaker) Entries of speaker 2
+        :return: (list) Sorted indexes of the tokens of the echo
+
+        """
         path_repeats = []
         for i in range(len(self.__all_echos[start])):
             path_repeats.append([])
@@ -206,7 +218,7 @@ class OtherRepetition(DataRepetition):
                 v = 0
                 if prec_value not in self.__all_echos[j]:
                     if (prec_value+1) not in self.__all_echos[j]:
-                        if (prec_value+2) not in self.__all_echos[j]:
+                        if (prec_value+2) not in self.__all_echos[j] or speaker2.is_word(prec_value+1) is True:
                             if (prec_value-1) not in self.__all_echos[j]:
                                 break
                             else:

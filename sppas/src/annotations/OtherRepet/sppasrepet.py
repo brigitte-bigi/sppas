@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -55,6 +55,7 @@ from sppas.src.anndata.aio.aioutils import fill_gaps
 
 from ..annotationsexc import AnnotationOptionError
 from ..searchtier import sppasFindTier
+from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 from ..SelfRepet.datastructs import DataSpeaker
@@ -147,8 +148,7 @@ class sppasOtherRepet(sppasBaseRepet):
         if inputtier2.is_float():
             inputtier2.set_radius(0.04)
         # Use the appropriate stop-list: add un-relevant tokens of the echoing speaker
-        stop_words = self._stop_words.copy()
-        stop_words.evaluate(inputtier2, merge=True)
+        stop_words = self._get_speaker_stop_words(inputtier2)
         # Create repeat objects
         repetition = OtherRepetition(stop_words)
         # Create output data
@@ -170,7 +170,7 @@ class sppasOtherRepet(sppasBaseRepet):
         speaker2 = DataSpeaker(tokens2)
         # Detection is here:
         # detect() is applied word by word, from tok_start to tok_end
-        while tok_start_src < tok_end_src:
+        while tok_start_src < len(inputtier1):
 
             # Build an array with the tokens
             tokens1 = [serialize_labels(inputtier1[i].get_labels())
@@ -214,7 +214,7 @@ class sppasOtherRepet(sppasBaseRepet):
                 if saved is True:
                     shift = e + 1
 
-            tok_start_src = min(tok_start_src + shift, len(inputtier1)-1)
+            tok_start_src = tok_start_src + shift
             tok_end_src = min(tok_start_src + 20, len(inputtier1)-1)
 
         return trs_output
@@ -261,14 +261,10 @@ class sppasOtherRepet(sppasBaseRepet):
                     echo_labels.append(lbl.copy())
                     logging.debug("    -> echo {} {}: {}".format(s, e, lbl))
             eetime = sppasInterval(rep_begin.copy(), rep_end.copy())
+            # The key of the label is the identifier of the source
             r = sppasLabel(sppasTag("R" + str(or_index + 1)))
-            try:
-                a = echo_tier.create_annotation(sppasLocation(eetime), r)
-                a.set_meta('source_id', src_id)
-            except TierAddError:
-                a = echo_tier.find(rep_begin, rep_end)
-                if len(a) > 0:
-                    a[0].append_label(r)
+            r.set_key(src_id)
+            sppasBaseRepet._add_echo(echo_tier, sppasLocation(eetime), r)
 
         # Source complements: lemmas, len, type
         anns = spk1_tier.find(src_begin, src_end)
@@ -333,7 +329,8 @@ class sppasOtherRepet(sppasBaseRepet):
         """Return 2 tiers with aligned tokens.
 
         :param input_files: (list)
-        :raise: NoTierInputError
+        :raises: NoTierInputError: No tier with time-aligned tokens
+        :raises: EmptyInputError: A tier without annotation
         :return: (sppasTier)
 
         """
@@ -346,6 +343,8 @@ class sppasOtherRepet(sppasBaseRepet):
         if tier_src is None:
             logging.error("A source tier with time-aligned tokens was expected but not found.")
             raise NoTierInputError
+        if len(tier_src) == 0:
+            raise EmptyInputError(tier_src.get_name())
 
         tier_echo = None
         for filename in input_files[1]:
@@ -354,6 +353,8 @@ class sppasOtherRepet(sppasBaseRepet):
             if tier_echo is None:
                 tier_echo = sppasFindTier.aligned_tokens(trs_input)
                 if tier_echo is not None:
+                    if len(tier_echo) == 0:
+                        raise EmptyInputError(tier_echo.get_name())
                     min_time_point = trs_input.get_min_loc()
                     max_time_point = trs_input.get_max_loc()
                     tier_echo = fill_gaps(tier_echo, min_time_point, max_time_point)
@@ -372,8 +373,20 @@ class sppasOtherRepet(sppasBaseRepet):
         Input file is a tuple with 2 files: the main speaker and the echoing
         speaker.
 
+        The repetitions are searched in the IPUs, which are delimited by the
+        silences. In the tier of each speaker, at least 5% of the intervals must
+        then be silences. This value is arbitrary. It is a safeguard against the
+        tiers in which the silences are not annotated: they are about 50% of a
+        conversation, and a speaker has to breathe, even in a narration.
+
+        The other symbols do not delimit the IPUs. A tier in which the breaths
+        are annotated as noises instead of silences, for example because the
+        microphone was not properly set, is then refused.
+
         :param input_files: (list of str) File(s) with time-aligned token
         :param output: (str) the output name
+        :raises: ValueError: Less than 5% of silences in a tier
+        :raises: EmptyOutputError: No other-repetition to save in the output file
         :returns: (sppasTranscription)
 
         """
@@ -421,13 +434,14 @@ class sppasOtherRepet(sppasBaseRepet):
         if len(self._word_strain) > 0:
             trs_output.append(tier_input1)
         if self._options['stopwords'] is True:
-            trs_output.append(self.make_stop_words(tier_input1))
+            stop_words = self._get_speaker_stop_words(tier_input2)
+            trs_output.append(self.make_stop_words(tier_input1, stop_words))
         if len(self._word_strain) > 0:
             trs_output.append(tier_input2)
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if len(trs_output.find("OR-Source")) > 0:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

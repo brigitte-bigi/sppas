@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -107,4 +107,5 @@ class OtherRules(SelfRules):
         #    echo = echo + " " + speaker2.get_entry(i)
         echo = " ".join(speaker2[i] for i in range(len(speaker2)))
 
-        return source in echo
+        # The words are delimited by a space: a part of a word is not a word
+        return " " + source + " " in " " + echo + " "
