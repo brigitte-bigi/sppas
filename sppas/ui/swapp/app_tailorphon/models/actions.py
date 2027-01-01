@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -134,7 +134,6 @@ class swappActions(swappBaseNames):
             write_rule=swappAction("write_rule", action_names.rules),
             apply_rules=swappAction("apply_rules", action_names.rules),
             missing_tokens=swappAction("missing_tokens", action_names.corpus),
-            faked_spellings=swappAction("faked_spellings", action_names.corpus),
             chosen_variants=swappAction("chosen_variants", action_names.corpus),
             # The dialog of a result.
             save_result=swappAction("save_result", kind=action_names.saving, requirements=_open),

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,18 +40,20 @@
 
 from __future__ import annotations
 import html
-import os
 
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
 from sppas.ui.swapp.nodes import swappDialog
 from sppas.ui.swapp.nodes import swappLink
-from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_NO
-from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_YES
 
 from ..models.actions import tailorphon_actions
-from ..tailorphon_extras import tailorphon_extras
+from ..tailorphon_exc import swappTooManyPairs
+from ..tailorphon_msg import MSG_ANSWERS
+from ..tailorphon_msg import MSG_CONFLICT
+from ..tailorphon_msg import MSG_CONFLICT_CHOICES
+from ..tailorphon_msg import MSG_CONFLICT_REMOVED
+from ..tailorphon_msg import MSG_CONFLICT_VARIANTS
 from ..tailorphon_msg import MSG_CREATE_CODE
 from ..tailorphon_msg import MSG_CREATE_CODE_HELP
 from ..tailorphon_msg import MSG_CREATE_DICTIONARY
@@ -77,10 +79,12 @@ from .result_view import swappResultView
 class swappDialogView(swappBasePartView):
     """What the dialogs of the page contain.
 
-    There are three of them:
+    There are four of them:
 
         - the question which is asked before something is replaced, or before tokens
           are removed, with the buttons "yes" and "no";
+        - the pronunciations of a token to restore, when the dictionary has it with other
+          ones, and the buttons to merge them, or to choose which ones are kept;
         - the result of a search, with its table, the fields to save it, and the ones
           to create a dictionary with it, if it is made of pronunciations;
         - the file which was written for the user: its name locally, or the link to
@@ -102,25 +106,40 @@ class swappDialogView(swappBasePartView):
         :return: (swappDialog)
 
         """
-        _question = swappMessageView().write_question(self._extras[tailorphon_extras.question])
-        _dialog = swappDialog(self._parent, "tailorphon_confirmation_dialog")
-        _dialog.set_attribute("aria-labelledby", "tailorphon_confirmation_dialog_p")
+        _question = swappMessageView().write_question(self._shown.question)
+        _dialog = self.__create_asking(_question)
 
-        _p = HTMLNode(_dialog.identifier, None, "p", value=html.escape(_question),
-                      attributes={"id": "tailorphon_confirmation_dialog_p"})
-        _dialog.append_child(_p)
-
-        # The task is done with the answer: it has to be sent with everything it is given.
-        self.__append_hidden_fields(_dialog, self._record.serialize_question())
-
-        for _answer, _text in (("yes", MSG_ACTION_YES), ("no", MSG_ACTION_NO)):
-            _button = HTMLNode(_dialog.identifier, None, "button", value=_text)
-            _button.add_attribute("type", "submit")
-            _button.add_attribute("form", "tailorphon_form")
-            _button.add_attribute("name", "tailorphon_answer")
-            _button.add_attribute("value", _answer)
+        # The icon of a button has the name of the answer.
+        _field = self._record.answer_field
+        for _answer in _field.choice.get_values():
+            _button = swappDialogView.__append_answer(_dialog, _field.name, _answer, MSG_ANSWERS[_answer])
             _button.add_attribute("data-icon", _answer)
-            _dialog.append_child(_button)
+
+        return _dialog
+
+    # -----------------------------------------------------------------------
+
+    def create_conflict(self) -> swappDialog:
+        """Return what is asked when the token to restore is in the dictionary with other pronunciations.
+
+        What happens, which names the dialog for a screen reader, the removed
+        pronunciations, the ones of the dictionary, and three buttons: to merge
+        them, to take the removed ones, or to keep the ones of the dictionary.
+
+        :return: (swappDialog)
+
+        """
+        _conflict = self._shown.conflict
+        _dialog = self.__create_asking(MSG_CONFLICT.format(_conflict.get_token()))
+
+        swappDialogView.__append_list(_dialog, "tailorphon_conflict_removed", MSG_CONFLICT_REMOVED,
+                                      _conflict.get_removed())
+        swappDialogView.__append_list(_dialog, "tailorphon_conflict_variants", MSG_CONFLICT_VARIANTS,
+                                      _conflict.get_variants())
+
+        _field = self._record.restoration_field
+        for _value in _field.choice.get_values():
+            swappDialogView.__append_answer(_dialog, _field.name, _value, MSG_CONFLICT_CHOICES[_value])
 
         return _dialog
 
@@ -142,8 +161,8 @@ class swappDialogView(swappBasePartView):
         :return: (TagNode)
 
         """
-        _result = self._extras[tailorphon_extras.result]
-        _written = swappResultView(_result["task"], _result["given"], _result["rows"])
+        _found = self._shown.result
+        _written = swappResultView(_found.get_search(), _found.get_rows())
         _dialog = TagNode(self._parent, "tailorphon_result_dialog", "dialog",
                           attributes={"id": "tailorphon_result_dialog", "class": "hidden-alert",
                                       "aria-labelledby": "tailorphon_result_dialog_h"})
@@ -152,7 +171,7 @@ class swappDialogView(swappBasePartView):
         _title = HTMLNode(_dialog.identifier, None, "h2", value=_text, attributes={"id": "tailorphon_result_dialog_h"})
         _dialog.append_child(_title)
 
-        if len(_result["rows"]) > 0:
+        if len(_found.get_rows()) > 0:
             _div = TagNode(_dialog.identifier, None, "div", attributes={"class": "scrolled-panel"})
             _dialog.append_child(_div)
 
@@ -163,8 +182,8 @@ class swappDialogView(swappBasePartView):
             # counted.
             _text = _written.get_nothing_found()
 
-            if _result["counted"] is True:
-                _text = MSG_TOO_MANY.format(_result["nb_rows"])
+            if _found.is_counted() is True:
+                _text = MSG_TOO_MANY.format(_found.get_nb_rows())
 
             _p = HTMLNode(_dialog.identifier, None, "p", value=html.escape(_text))
             _dialog.append_child(_p)
@@ -172,7 +191,7 @@ class swappDialogView(swappBasePartView):
         self.__append_hidden_fields(_dialog, self._record.serialize_result())
         self.__append_file(_dialog)
 
-        if _result["has_pronunciations"] is True:
+        if _found.has_pronunciations() is True:
             self.__append_creation(_dialog)
 
         return _dialog
@@ -188,22 +207,22 @@ class swappDialogView(swappBasePartView):
         :return: (TagNode)
 
         """
-        _written = self._extras[tailorphon_extras.written]
+        _written = self._shown.written
         _div = TagNode(self._parent, None, "div")
 
         # Without an address, the file is on the computer of the user: there is nothing to download.
-        if len(_written["address"]) == 0:
-            _text = MSG_FILE_WRITTEN.format(_written["filename"])
+        if _written.is_downloaded() is False:
+            _text = MSG_FILE_WRITTEN.format(_written.get_filename())
             _p = HTMLNode(_div.identifier, None, "p", value=html.escape(_text))
             _div.append_child(_p)
 
             return _div
 
-        _name = html.escape(os.path.basename(_written["filename"]), quote=True)
+        _name = html.escape(_written.get_name(), quote=True)
         _ready = HTMLNode(_div.identifier, None, "p", value=MSG_FILE_READY)
         _div.append_child(_ready)
 
-        _address = html.escape(_written["address"], quote=True)
+        _address = html.escape(_written.get_address(), quote=True)
         _p = TagNode(_div.identifier, None, "p")
         _link = swappLink(_p.identifier, None, _address, _name, role="download", attributes={"download": _name})
         _p.append_child(_link)
@@ -213,6 +232,71 @@ class swappDialogView(swappBasePartView):
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    def __create_asking(self, text: str) -> swappDialog:
+        """Return a dialog which asks something, without its buttons.
+
+        :param text: (str) What it says, which names it for a screen reader
+        :return: (swappDialog)
+
+        """
+        _dialog = swappDialog(self._parent, "tailorphon_confirmation_dialog")
+        _dialog.set_attribute("aria-labelledby", "tailorphon_confirmation_dialog_p")
+
+        _p = HTMLNode(_dialog.identifier, None, "p", value=html.escape(text),
+                      attributes={"id": "tailorphon_confirmation_dialog_p"})
+        _dialog.append_child(_p)
+
+        # The task is done with the answer: it has to be sent with everything it is given.
+        self.__append_hidden_fields(_dialog, self._record.serialize_question())
+
+        return _dialog
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_answer(dialog: TagNode, name: str, value: str, text: str) -> HTMLNode:
+        """Append a button which answers what a dialog asks, and return it.
+
+        :param dialog: (TagNode) The dialog
+        :param name: (str) The name of the field of the answer
+        :param value: (str) The answer
+        :param text: (str) What the button says
+        :return: (HTMLNode)
+
+        """
+        _button = HTMLNode(dialog.identifier, None, "button", value=text)
+        _button.add_attribute("type", "submit")
+        _button.add_attribute("form", "tailorphon_form")
+        _button.add_attribute("name", name)
+        _button.add_attribute("value", value)
+        dialog.append_child(_button)
+
+        return _button
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __append_list(dialog: TagNode, identifier: str, title: str, pronunciations: list) -> None:
+        """Append a list of pronunciations to a dialog, after its title, which names it for a screen reader.
+
+        :param dialog: (TagNode) The dialog
+        :param identifier: (str) The identifier of the title
+        :param title: (str) What these pronunciations are
+        :param pronunciations: (list of str) The pronunciations
+
+        """
+        _p = HTMLNode(dialog.identifier, None, "p", value=title, attributes={"id": identifier})
+        dialog.append_child(_p)
+
+        _ul = TagNode(dialog.identifier, None, "ul", attributes={"aria-labelledby": identifier})
+        dialog.append_child(_ul)
+
+        for _pronunciation in pronunciations:
+            _li = HTMLNode(_ul.identifier, None, "li", value=html.escape(_pronunciation))
+            _ul.append_child(_li)
+
     # -----------------------------------------------------------------------
 
     @staticmethod
@@ -235,20 +319,20 @@ class swappDialogView(swappBasePartView):
         :param dialog: (TagNode) The dialog of the result
 
         """
-        _result = self._extras[tailorphon_extras.result]
+        _found = self._shown.result
+        _file = _found.get_form().file
         _fieldset = swappTailorphonTags.create_fieldset(dialog.identifier, None, MSG_SAVE_RESULT)
         dialog.append_child(_fieldset)
 
-        if _result["accepted"] is False:
-            _text = html.escape(MSG_ERRORS["too_many_pairs"])
+        if _found.is_accepted() is False:
+            _text = html.escape(MSG_ERRORS[swappTooManyPairs])
             _p = HTMLNode(_fieldset.identifier, None, "p", value=_text)
             _fieldset.append_child(_p)
 
-        # Online, the file is downloaded: the user only chooses its name.
-        if _result["local"] is True:
-            swappTailorphonTags.append_input(_fieldset, "tailorphon_path", MSG_PATH)
+        if _file.has_path() is True:
+            swappTailorphonTags.append_input(_fieldset, _file.path, MSG_PATH)
 
-        swappTailorphonTags.append_input(_fieldset, "tailorphon_name", MSG_NAME)
+        swappTailorphonTags.append_input(_fieldset, _file.name, MSG_NAME)
 
         # The button has the same text as the one of the menu which saves the dictionary.
         _name = tailorphon_actions.save.get_name()
@@ -256,7 +340,7 @@ class swappDialogView(swappBasePartView):
         _task = tailorphon_actions.save_result.get_name()
         _button = swappTailorphonTags.create_task_button(_fieldset.identifier, None, _text, _task)
 
-        if _result["accepted"] is False:
+        if _found.is_accepted() is False:
             _button.add_attribute("disabled", None)
 
         _fieldset.append_child(_button)
@@ -269,10 +353,11 @@ class swappDialogView(swappBasePartView):
         :param dialog: (TagNode) The dialog of the result
 
         """
+        _found = self._shown.result
         _fieldset = swappTailorphonTags.create_fieldset(dialog.identifier, None, MSG_CREATE_DICTIONARY)
         dialog.append_child(_fieldset)
 
-        _input = swappTailorphonTags.append_input(_fieldset, "tailorphon_new_code", MSG_CREATE_CODE)
+        _input = swappTailorphonTags.append_input(_fieldset, _found.get_form().code, MSG_CREATE_CODE)
         _input.add_attribute("aria-describedby", "tailorphon_new_code_help")
 
         _help = HTMLNode(_fieldset.identifier, None, "p", value=MSG_CREATE_CODE_HELP,
@@ -283,7 +368,7 @@ class swappDialogView(swappBasePartView):
         _button = swappTailorphonTags.create_task_button(_fieldset.identifier, None, MSG_CREATE_NEW_DICTIONARY, _task)
 
         # Nothing was found: there is nothing to create a dictionary with.
-        if len(self._extras[tailorphon_extras.result]["rows"]) == 0:
+        if len(_found.get_rows()) == 0:
             _button.add_attribute("disabled", None)
 
         _fieldset.append_child(_button)

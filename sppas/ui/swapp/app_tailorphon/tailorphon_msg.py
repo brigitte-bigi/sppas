@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -45,11 +45,62 @@ from sppas.src.analysis.dictpronstats import FEWER
 from sppas.src.analysis.dictpronstats import MORE
 from sppas.ui import _
 
+from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_NO
+from sppas.ui.swapp.nodes.dialogs.hdialog import MSG_ACTION_YES
 from sppas.ui.swapp.services.files.files_provision import MSG_NO_DEPOSIT_FOLDER
 from sppas.ui.swapp.services.files.files_view import MSG_ONE_EXPECTED
 from sppas.ui.swapp.services.filters.filters_acceptance import MSG_EXPECTED_REGEXP
 
 from .models.columns import tailorphon_columns
+from .records.lexicon_question import swappLexiconQuestion
+from .records.reference_question import swappReferenceQuestion
+from .records.removal_question import swappRemovalQuestion
+from .records.replacement_question import swappReplacementQuestion
+from .tailorphon_exc import swappCorpusFileNotRead
+from .tailorphon_exc import swappCorpusNotLoaded
+from .tailorphon_exc import swappDictionaryNotChanged
+from .tailorphon_exc import swappDictionaryNotExported
+from .tailorphon_exc import swappDictionaryNotLoaded
+from .tailorphon_exc import swappDictionaryNotRead
+from .tailorphon_exc import swappDictionaryNotSaved
+from .tailorphon_exc import swappDictionaryNotSyllabified
+from .tailorphon_exc import swappEmptyPronunciation
+from .tailorphon_exc import swappEmptyToken
+from .tailorphon_exc import swappEveryFolderTaken
+from .tailorphon_exc import swappExistingFile
+from .tailorphon_exc import swappKnownCode
+from .tailorphon_exc import swappKnownPronunciation
+from .tailorphon_exc import swappKnownToken
+from .tailorphon_exc import swappLexiconNotCreated
+from .tailorphon_exc import swappNoAlignment
+from .tailorphon_exc import swappNoCode
+from .tailorphon_exc import swappNoCorpus
+from .tailorphon_exc import swappNoFolder
+from .tailorphon_exc import swappNoIPA
+from .tailorphon_exc import swappNoLanguage
+from .tailorphon_exc import swappNoPhonemes
+from .tailorphon_exc import swappNoReference
+from .tailorphon_exc import swappNoRules
+from .tailorphon_exc import swappNoSyllabification
+from .tailorphon_exc import swappNoTokenFound
+from .tailorphon_exc import swappNotInHistory
+from .tailorphon_exc import swappNotPerformed
+from .tailorphon_exc import swappOneFileExpected
+from .tailorphon_exc import swappResultNotSaved
+from .tailorphon_exc import swappSyllablesExpected
+from .tailorphon_exc import swappTooLargeDictionary
+from .tailorphon_exc import swappTooLargeFile
+from .tailorphon_exc import swappTooManyPairs
+from .tailorphon_exc import swappUnknownPronunciation
+from .tailorphon_exc import swappUnknownToken
+from .tailorphon_exc import swappWrongCode
+from .tailorphon_exc import swappWrongFileName
+from .tailorphon_exc import swappWrongN
+from .tailorphon_exc import swappWrongPath
+from .tailorphon_exc import swappWrongPronunciation
+from .tailorphon_exc import swappWrongRegexp
+from .tailorphon_exc import swappWrongThresholds
+from .tailorphon_exc import swappWrongToken
 
 # ---------------------------------------------------------------------------
 # The page
@@ -109,7 +160,6 @@ MSG_ACTIONS = {
     "write_rule": _("Write a phonological rule"),
     "apply_rules": _("Add the pronunciations the rules produce"),
     "missing_tokens": _("Find the tokens of the corpus that are not in the dictionary"),
-    "faked_spellings": _("Add the faked spellings that occur often"),
     "chosen_variants": _("Find the variants the alignment chose")
 }
 
@@ -124,6 +174,7 @@ MSG_SYLLABLE_CLASSES = _("Syllable classes")
 MSG_SYLLABLE_STRUCTURES = _("Syllable structures")
 MSG_SAVED = _("{:s} — what you see is saved")
 MSG_NOT_SAVED = _("{:s} — what you see is not saved")
+MSG_NEW_NOT_SAVED = _("This dictionary has no file yet — what you see is not saved")
 
 # What is known of a pronunciation, by the name of its column.
 MSG_COLUMNS = {
@@ -172,7 +223,7 @@ MSG_CREATE_CODE_HELP = _(
 MSG_IMPORTED_SOURCES = {
     "dictionary": _("a dictionary"),
     "ipa": _("a dictionary in IPA"),
-    "corpus": _("a phonetized corpus")
+    "corpus": _("a phonetized and aligned corpus")
 }
 
 # Which language an imported dictionary is written for.
@@ -379,66 +430,83 @@ MSG_FILE_READY = _("The file is ready. Download it:")
 # ---------------------------------------------------------------------------
 
 
-# What is asked before something is replaced, or before tokens are removed.
-MSG_QUESTIONS = {
-    "replace": _("The dictionary that is open has changes that are not saved. Do you want to replace it?"),
-    "replace_reference": _("{:s} is a dictionary of SPPAS. Do you want to replace it?"),
-    "replace_lexicon": _("SPPAS already has a lexicon for the language {:s}. Do you want to replace it?"),
-    "remove_tokens": _("{:d} tokens will be removed from the displayed dictionary. Do you confirm?")
+# What the user chooses when the token to restore is in the dictionary with other pronunciations.
+MSG_CONFLICT = _("The token {:s} is already in the dictionary, with other pronunciations.")
+MSG_CONFLICT_REMOVED = _("Removed pronunciations:")
+MSG_CONFLICT_VARIANTS = _("Pronunciations of the dictionary:")
+MSG_CONFLICT_CHOICES = {
+    "merge": _("Merge"),
+    "take": _("Take the removed ones"),
+    "keep": _("Keep the ones of the dictionary")
 }
 
-# Why an action is refused, then why one failed, by the name of the reason.
+# What is asked before something is replaced, or before tokens are removed.
+MSG_QUESTIONS = {
+    swappReplacementQuestion: _(
+        "The dictionary that is open has changes that are not saved. Do you want to replace it?"),
+    swappReferenceQuestion: _("{:s} is a dictionary of SPPAS. Do you want to replace it?"),
+    swappLexiconQuestion: _("SPPAS already has a lexicon for the language {:s}. Do you want to replace it?"),
+    swappRemovalQuestion: _("{:d} tokens will be removed from the displayed dictionary. Do you confirm?")
+}
+
+# The answers to a question.
+MSG_ANSWERS = {
+    "yes": MSG_ACTION_YES,
+    "no": MSG_ACTION_NO
+}
+
+# Why an action is refused, then why one failed, by the class of the exception.
 MSG_ERRORS = {
-    "unknown_token": _("The dictionary does not contain \"{:s}\"."),
-    "empty_token": _("A token is expected."),
-    "wrong_token": _("A token cannot contain \"{:s}\"."),
-    "known_token": _("The dictionary already contains \"{:s}\"."),
-    "empty_pronunciation": _("A pronunciation is expected: a sequence of phonemes."),
-    "wrong_pronunciation": _("A pronunciation cannot contain \"{:s}\"."),
-    "known_pronunciation": _("\"{:s}\" already has the pronunciation \"{:s}\"."),
-    "no_pronunciation": _("\"{:s}\" does not have the pronunciation \"{:s}\"."),
-    "not_in_history": _("This token is no longer among the removed ones."),
-    "wrong_n": _("n has to be an integer, and at least 1."),
-    "wrong_thresholds": _("Each threshold has to be a number."),
-    "syllables_expected": _("A criterion on the syllables requires that the dictionary is syllabified."),
-    "no_syllabification": _("SPPAS does not syllabify this language."),
-    "no_path": _("The path of the file has to be the one of an existing folder."),
-    "wrong_file_name": _("Give the name of the file, without its path."),
-    "file_exists": _("A file named \"{:s}\" already exists there. Choose another name."),
-    "no_reference": _("SPPAS provides no dictionary for this language."),
-    "no_phonemes": _("SPPAS does not provide the phonemes: a dictionary in IPA cannot be imported."),
-    "no_ipa": _("SPPAS does not provide the phonemes: the dictionary cannot be exported in IPA."),
-    "no_language": _("Choose the language of the dictionary, or give a new one."),
-    "no_code": _("A new language must have a code."),
-    "wrong_code": _("The code of a language has at most 8 characters: letters without accent, digits and \"_\"."),
-    "language_exists": _("SPPAS already provides a language with the code \"{:s}\"."),
-    "too_large_dictionary": _(
+    swappUnknownToken: _("The dictionary does not contain \"{:s}\"."),
+    swappEmptyToken: _("A token is expected."),
+    swappWrongToken: _("A token cannot contain \"{:s}\"."),
+    swappKnownToken: _("The dictionary already contains \"{:s}\"."),
+    swappEmptyPronunciation: _("A pronunciation is expected: a sequence of phonemes."),
+    swappWrongPronunciation: _("A pronunciation cannot contain \"{:s}\"."),
+    swappKnownPronunciation: _("\"{:s}\" already has the pronunciation \"{:s}\"."),
+    swappUnknownPronunciation: _("\"{:s}\" does not have the pronunciation \"{:s}\"."),
+    swappNotInHistory: _("This token is no longer among the removed ones."),
+    swappWrongN: _("n has to be an integer, and at least 1."),
+    swappWrongThresholds: _("Each threshold has to be a number."),
+    swappSyllablesExpected: _("A criterion on the syllables requires that the dictionary is syllabified."),
+    swappNoSyllabification: _("SPPAS does not syllabify this language."),
+    swappWrongPath: _("The path of the file has to be the one of an existing folder."),
+    swappWrongFileName: _("Give the name of the file, without its path."),
+    swappExistingFile: _("A file named \"{:s}\" already exists there. Choose another name."),
+    swappNoReference: _("SPPAS provides no dictionary for this language."),
+    swappNoPhonemes: _("SPPAS does not provide the phonemes: a dictionary in IPA cannot be imported."),
+    swappNoIPA: _("SPPAS does not provide the phonemes: the dictionary cannot be exported in IPA."),
+    swappNoLanguage: _("Choose the language of the dictionary, or give a new one."),
+    swappNoCode: _("A new language must have a code."),
+    swappWrongCode: _("The code of a language has at most 8 characters: letters without accent, digits and \"_\"."),
+    swappKnownCode: _("SPPAS already provides a language with the code \"{:s}\"."),
+    swappTooLargeDictionary: _(
         "The dictionary {:s} could not be loaded: its file is too large. "
         "This limit is only online: the Desktop version of SPPAS does not have it."),
-    "too_large_file": _(
+    swappTooLargeFile: _(
         "The action could not be performed: the file to write is too large. "
         "This limit is only online: the Desktop version of SPPAS does not have it."),
-    "too_many_pairs": _(
+    swappTooManyPairs: _(
         "They cannot be saved: their file would be too large to be downloaded. "
         "This limit is only online: the Desktop version of SPPAS does not have it."),
-    "wrong_regexp": MSG_EXPECTED_REGEXP,
-    "no_token_found": _("No token of the dictionary meets the criteria."),
-    "one_file_expected": MSG_ONE_EXPECTED,
-    "no_corpus": _("Give the files of the corpus first."),
-    "no_phonetization": _("These files have no token with its phonetization. For each recording, give the result of "
-                          "Text Normalization and the one of Phonetization."),
-    "corpus_file_not_read": _("The file {:s} of the corpus could not be read."),
-    "corpus_not_loaded": _("The corpus could not be loaded."),
-    "every_folder_taken": MSG_NO_DEPOSIT_FOLDER,
-    "not_read": _("The dictionary can no longer be read. Open it again."),
-    "no_rules": _("SPPAS no longer provides the rules the dictionary was syllabified with."),
-    "not_performed": _("The action could not be performed."),
-    "not_changed": _("The dictionary could not be changed. It stays as it was."),
-    "dictionary_not_saved": _("The dictionary could not be saved."),
-    "result_not_saved": _("The result could not be saved."),
-    "not_exported": _("The dictionary could not be exported."),
-    "lexicon_not_created": _("The lexicon could not be created."),
-    "not_syllabified": _("The dictionary could not be syllabified."),
-    "no_folder": _("The folder of the dictionary could not be created."),
-    "not_loaded": _("The dictionary {:s} could not be loaded.")
+    swappWrongRegexp: MSG_EXPECTED_REGEXP,
+    swappNoTokenFound: _("No token of the dictionary meets the criteria."),
+    swappOneFileExpected: MSG_ONE_EXPECTED,
+    swappNoCorpus: _("Give the files of the corpus first."),
+    swappNoAlignment: _("These files have no aligned token with its phonemes. For each recording, give the result of "
+                      "Alignment."),
+    swappCorpusFileNotRead: _("The file {:s} of the corpus could not be read."),
+    swappCorpusNotLoaded: _("The corpus could not be loaded."),
+    swappEveryFolderTaken: MSG_NO_DEPOSIT_FOLDER,
+    swappDictionaryNotRead: _("The dictionary can no longer be read. Open it again."),
+    swappNoRules: _("SPPAS no longer provides the rules the dictionary was syllabified with."),
+    swappNotPerformed: _("The action could not be performed."),
+    swappDictionaryNotChanged: _("The dictionary could not be changed. It stays as it was."),
+    swappDictionaryNotSaved: _("The dictionary could not be saved."),
+    swappResultNotSaved: _("The result could not be saved."),
+    swappDictionaryNotExported: _("The dictionary could not be exported."),
+    swappLexiconNotCreated: _("The lexicon could not be created."),
+    swappDictionaryNotSyllabified: _("The dictionary could not be syllabified."),
+    swappNoFolder: _("The folder of the dictionary could not be created."),
+    swappDictionaryNotLoaded: _("The dictionary {:s} could not be loaded.")
 }

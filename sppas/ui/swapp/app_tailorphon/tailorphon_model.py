@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -60,7 +60,8 @@ from .models.saving_model import swappSavingModel
 from .models.search_model import swappSearchModel
 from .models.suggestion_model import swappSuggestionModel
 from .models.verification_model import swappVerificationModel
-from .tailorphon_exc import swappRefusedAction
+from .tailorphon_exc import swappEveryFolderTaken
+from .tailorphon_exc import swappNoFolder
 
 # ---------------------------------------------------------------------------
 
@@ -194,10 +195,10 @@ class swappTailorphonModel:
             _folder = self.__folder.make()
         except OSError as e:
             logging.error("The folder of the session could not be made: {}".format(e))
-            raise swappRefusedAction("no_folder")
+            raise swappNoFolder()
 
         if len(_folder) == 0:
-            raise swappRefusedAction("every_folder_taken")
+            raise swappEveryFolderTaken()
 
         # The files the user sends have to be stored in the same folder.
         self.__provision.set_deposit_folder(_folder)
@@ -222,21 +223,6 @@ class swappTailorphonModel:
         self.__provision.set_deposit_folder(_folder)
 
         return _folder
-
-    # -----------------------------------------------------------------------
-
-    def get_resources(self) -> dict:
-        """Return what SPPAS and this machine provide to open, import or create a dictionary.
-
-        :return: (dict) The languages, and whether there are fillers, phonemes, and a window to choose a file
-
-        """
-        return {
-            "languages": self.__loading.get_langlist(),
-            "fillers": len(self.__loading.get_source_file("fillers")) > 0,
-            "phonemes": len(self.__consultation.get_phonemes()) > 0,
-            "file_chooser": self.__provision.has_file_chooser()
-        }
 
     # -----------------------------------------------------------------------
 

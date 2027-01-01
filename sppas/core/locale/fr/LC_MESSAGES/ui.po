@@ -1367,8 +1367,8 @@ msgstr "un dictionnaire écrit en API"
 msgid "SPPAS does not provide the phonemes: a dictionary in IPA cannot be imported."
 msgstr "SPPAS ne fournit pas les phonèmes : un dictionnaire écrit en API ne peut pas être importé."
 
-msgid "a phonetized corpus"
-msgstr "un corpus phonétisé"
+msgid "a phonetized and aligned corpus"
+msgstr "un corpus phonétisé et aligné"
 
 msgid "Save the dictionary"
 msgstr "Enregistrer le dictionnaire"
@@ -1453,6 +1453,9 @@ msgstr "{:s} — ce que vous voyez est enregistré"
 
 msgid "{:s} — what you see is not saved"
 msgstr "{:s} — ce que vous voyez n'est pas enregistré"
+
+msgid "This dictionary has no file yet — what you see is not saved"
+msgstr "Ce dictionnaire n'a pas encore de fichier — ce que vous voyez n'est pas enregistré"
 
 msgid "Actions on the dictionary"
 msgstr "Actions sur le dictionnaire"
@@ -1543,9 +1546,6 @@ msgstr "Ajouter les prononciations que les règles produisent"
 
 msgid "Find the tokens of the corpus that are not in the dictionary"
 msgstr "Chercher les tokens du corpus qui ne sont pas dans le dictionnaire"
-
-msgid "Add the faked spellings that occur often"
-msgstr "Ajouter les orthographes truquées fréquentes"
 
 msgid "Find the variants the alignment chose"
 msgstr "Chercher les variantes que l'alignement a choisies"
@@ -1709,6 +1709,24 @@ msgstr "Retirer la prononciation"
 msgid "Restore the token"
 msgstr "Restaurer le token"
 
+msgid "The token {:s} is already in the dictionary, with other pronunciations."
+msgstr "Le token {:s} est déjà dans le dictionnaire, avec d'autres prononciations."
+
+msgid "Removed pronunciations:"
+msgstr "Prononciations retirées :"
+
+msgid "Pronunciations of the dictionary:"
+msgstr "Prononciations du dictionnaire :"
+
+msgid "Merge"
+msgstr "Fusionner"
+
+msgid "Take the removed ones"
+msgstr "Prendre celles qui ont été retirées"
+
+msgid "Keep the ones of the dictionary"
+msgstr "Garder celles du dictionnaire"
+
 msgid "Add a pronunciation"
 msgstr "Ajouter une prononciation"
 
@@ -1820,8 +1838,8 @@ msgstr "Chargement du corpus"
 msgid "Give the files of the corpus first."
 msgstr "Donnez d'abord les fichiers du corpus."
 
-msgid "These files have no token with its phonetization. For each recording, give the result of Text Normalization and the one of Phonetization."
-msgstr "Ces fichiers n'ont aucun token avec sa phonétisation. Pour chaque enregistrement, donnez le résultat de la normalisation du texte et celui de la phonétisation."
+msgid "These files have no aligned token with its phonemes. For each recording, give the result of Alignment."
+msgstr "Ces fichiers n'ont aucun token aligné avec ses phonèmes. Pour chaque enregistrement, donnez le résultat de l'alignement."
 
 msgid "The file {:s} of the corpus could not be read."
 msgstr "Le fichier {:s} du corpus n'a pas pu être lu."

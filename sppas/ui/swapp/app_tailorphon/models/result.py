@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,13 +43,15 @@ from __future__ import annotations
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
 
+from .search import swappSearch
+
 # ---------------------------------------------------------------------------
 
 
 class swappResult:
     """What the last search found.
 
-    It has the task of the search and what this one was given, in addition to the
+    It has the search, which has its task and what it was given, in addition to the
     rows it found: it allows to verify that a result is the one of the search the
     page shows, before it is displayed or saved.
 
@@ -62,10 +64,10 @@ class swappResult:
     file it wrote.
 
     :example:
-    >>> result = swappResult("look_up", {"token": "petit"}, [("petit", "p-t-i")])
+    >>> result = swappResult(swappSearch("look_up"), [("petit", "p-t-i")])
     >>> result.get_nb_rows()
     1
-    >>> result = swappResult("minimal_pairs")
+    >>> result = swappResult(swappSearch("minimal_pairs"))
     >>> result.set_counted(25000, size=750000)
     >>> result.get_nb_rows()
     25000
@@ -74,26 +76,21 @@ class swappResult:
 
     """
 
-    def __init__(self, task: str = "", given: dict = dict(), rows: list = list()):
+    def __init__(self, search: swappSearch | None = None, rows: list = list()):
         """Create the result of a search.
 
-        :param task: (str) The task of the search, empty when there is no result
-        :param given: (dict) What the search was given
+        :param search: (swappSearch|None) The search, None when nothing was searched
         :param rows: (list of tuple) What was found, as strings
         :raises: sppasTypeError: One of them is of a wrong type
 
         """
-        if isinstance(task, str) is False:
-            raise sppasTypeError(task, "str")
-
-        if isinstance(given, dict) is False:
-            raise sppasTypeError(given, "dict")
+        if search is not None and isinstance(search, swappSearch) is False:
+            raise sppasTypeError(search, "swappSearch")
 
         if isinstance(rows, list) is False:
             raise sppasTypeError(rows, "list")
 
-        self.__task = task
-        self.__given = dict(given)
+        self.__search = search
 
         # The rows are read from a JSON file as lists: they are tuples in both cases.
         self.__rows = [tuple(_row) for _row in rows]
@@ -150,15 +147,9 @@ class swappResult:
 
     # -----------------------------------------------------------------------
 
-    def get_task(self) -> str:
-        """Return the task of the search, empty when there is no result (str)."""
-        return self.__task
-
-    # -----------------------------------------------------------------------
-
-    def get_given(self) -> dict:
-        """Return what the search was given (dict)."""
-        return dict(self.__given)
+    def get_search(self) -> swappSearch | None:
+        """Return the search, None when nothing was searched (swappSearch|None)."""
+        return self.__search
 
     # -----------------------------------------------------------------------
 
@@ -190,7 +181,14 @@ class swappResult:
 
     def serialize(self) -> dict:
         """Return the result, as a file holds it (dict)."""
-        return {"task": self.__task, "given": self.__given, "rows": self.__rows, "counted": self.__counted,
+        _task = ""
+        _given = dict()
+
+        if self.__search is not None:
+            _task = self.__search.task
+            _given = self.__search.params.serialize()
+
+        return {"task": _task, "given": _given, "rows": self.__rows, "counted": self.__counted,
                 "size": self.__size, "filename": self.__filename}
 
     # -----------------------------------------------------------------------
@@ -201,10 +199,17 @@ class swappResult:
 
         :param data: (dict) As serialize() returns it
         :raises: KeyError: An entry is missing
+        :raises: sppasKeyError: The task is not the one of a search
         :return: (swappResult)
 
         """
-        _result = swappResult(data["task"], data["given"], data["rows"])
+        _search = None
+
+        if len(data["task"]) > 0:
+            _search = swappSearch(data["task"])
+            _search.params.parse(data["given"])
+
+        _result = swappResult(_search, data["rows"])
 
         if data["counted"] > 0:
             _result.set_counted(data["counted"], data["size"])

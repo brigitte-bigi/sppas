@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -108,6 +108,14 @@ class swappFolderModel:
         self.__folder = folder
         self.__dictionary = None
 
+        # The names of the files of the session.
+        self.__dictionary_name = "dictionary.dict"
+        self.__state_name = "dictionary.json"
+        self.__syllables_name = "syllables.json"
+        self.__history_name = "history.json"
+        self.__result_name = "result.json"
+        self.__process_name = "tailorphon_process.txt"
+
     # -----------------------------------------------------------------------
 
     def make(self) -> str:
@@ -139,7 +147,7 @@ class swappFolderModel:
         :return: (str) The name of the folder, without its path, empty when there is none
 
         """
-        _folders = self.__space.deposit_folders_with("tailorphon_process.txt")
+        _folders = self.__space.deposit_folders_with(self.__process_name)
         if len(_folders) == 0:
             return ""
 
@@ -152,7 +160,7 @@ class swappFolderModel:
 
     def has_dictionary(self) -> bool:
         """Return True if a dictionary stands in the folder of the session (bool)."""
-        return self.__has("dictionary.dict") and self.__has("dictionary.json")
+        return self.__has(self.__dictionary_name) and self.__has(self.__state_name)
 
     # -----------------------------------------------------------------------
 
@@ -164,7 +172,7 @@ class swappFolderModel:
 
         """
         if self.__dictionary is None:
-            _filename = self.__get_filename("dictionary.dict")
+            _filename = self.__get_filename(self.__dictionary_name)
 
             try:
                 # No binary copy of the dictionary is saved beside it: this one changes too often.
@@ -184,7 +192,7 @@ class swappFolderModel:
         :return: (swappDictionaryState)
 
         """
-        return self.__read("dictionary.json", swappDictionaryState.parse)
+        return self.__read(self.__state_name, swappDictionaryState.parse)
 
     # -----------------------------------------------------------------------
 
@@ -208,15 +216,15 @@ class swappFolderModel:
         _former = None
 
         if self.has_dictionary() is True:
-            _former = swappFolderModel.__read_content(self.__get_filename("dictionary.dict"))
+            _former = swappFolderModel.__read_content(self.__get_filename(self.__dictionary_name))
 
-        self.__put("dictionary.dict", swappFolderModel.__get_content(dictionary))
+        self.__put(self.__dictionary_name, self.__get_content(dictionary))
 
         try:
-            self.__write("dictionary.json", state.serialize())
+            self.__write(self.__state_name, state.serialize())
         except (sppasIOError, swappTooLargeFile):
             if _former is not None:
-                self.__put("dictionary.dict", _former)
+                self.__put(self.__dictionary_name, _former)
 
             raise
 
@@ -233,7 +241,7 @@ class swappFolderModel:
         :raises: sppasIOError: They cannot be taken out
 
         """
-        for _name in ("syllables.json", "history.json", "result.json"):
+        for _name in (self.__syllables_name, self.__history_name, self.__result_name):
             self.__space.remove(self.__folder, _name)
 
             # The deposit API does not say whether the file was removed: a result of the former dictionary
@@ -255,8 +263,9 @@ class swappFolderModel:
         _name = os.path.basename(filename)
 
         # The user chooses the name of the file: it must not replace one of the files of the session.
-        if _name in ("dictionary.dict", "dictionary.json", "syllables.json",
-                     "history.json", "result.json", "tailorphon_process.txt"):
+        _session_names = (self.__dictionary_name, self.__state_name, self.__syllables_name,
+                          self.__history_name, self.__result_name, self.__process_name)
+        if _name in _session_names:
             raise sppasIOError(_name)
 
         self.__put(_name, swappFolderModel.__read_content(filename))
@@ -272,10 +281,10 @@ class swappFolderModel:
         :return: (swappSyllables) With none in it when the dictionary is not syllabified
 
         """
-        if self.__has("syllables.json") is False:
+        if self.__has(self.__syllables_name) is False:
             return swappSyllables()
 
-        return self.__read("syllables.json", swappSyllables.parse)
+        return self.__read(self.__syllables_name, swappSyllables.parse)
 
     # -----------------------------------------------------------------------
 
@@ -287,7 +296,7 @@ class swappFolderModel:
         :raises: sppasIOError: They cannot be written
 
         """
-        self.__write("syllables.json", syllables.serialize())
+        self.__write(self.__syllables_name, syllables.serialize())
 
     # -----------------------------------------------------------------------
 
@@ -298,35 +307,51 @@ class swappFolderModel:
         :return: (swappHistory) With no removed token in it when there is none
 
         """
-        if self.__has("history.json") is False:
+        if self.__has(self.__history_name) is False:
             return swappHistory()
 
-        return self.__read("history.json", swappHistory.parse)
+        return self.__read(self.__history_name, swappHistory.parse)
 
     # -----------------------------------------------------------------------
 
-    def write_change(self, dictionary: sppasDictPron) -> None:
-        """Write the dictionary, which is no more the one of its file.
+    def write_change(self, dictionary: sppasDictPron, syllables: swappSyllables) -> None:
+        """Write the dictionary, which is no more the one of its file, and its syllables: both, or neither.
+
+        The syllables of a dictionary which is not syllabified are not written.
 
         :param dictionary: (sppasDictPron) The dictionary
+        :param syllables: (swappSyllables) Its syllables, with none in it when it is not syllabified
         :raises: swappTooLargeFile: A file to write is larger than the server accepts
-        :raises: sppasIOError: It cannot be written
+        :raises: sppasIOError: One of them cannot be written
 
         """
         # The given dictionary was already changed in memory: it must not be used if it can't be written.
         self.__dictionary = None
 
-        _state = self.read_state()
-        self.write_dictionary(dictionary, _state.get_changed())
+        _former = None
+        if len(syllables.get_language()) > 0:
+            _former = self.read_syllables()
+            self.write_syllables(syllables)
+
+        try:
+            _state = self.read_state()
+            self.write_dictionary(dictionary, _state.get_changed())
+        except (sppasIOError, swappTooLargeFile):
+            # The dictionary stays as it was: so do its syllables.
+            if _former is not None:
+                self.write_syllables(_former)
+
+            raise
 
     # -----------------------------------------------------------------------
 
-    def write_removal(self, dictionary: sppasDictPron, history: swappHistory) -> None:
-        """Write the dictionary and the history: both, or neither.
+    def write_removal(self, dictionary: sppasDictPron, syllables: swappSyllables, history: swappHistory) -> None:
+        """Write the dictionary, its syllables and the history: all of them, or none.
 
         The dictionary is no more the one of its file.
 
         :param dictionary: (sppasDictPron) The dictionary
+        :param syllables: (swappSyllables) Its syllables, with none in it when it is not syllabified
         :param history: (swappHistory) The history
         :raises: swappTooLargeFile: A file to write is larger than the server accepts
         :raises: sppasIOError: One of them cannot be written
@@ -335,13 +360,13 @@ class swappFolderModel:
         # The given dictionary was already changed in memory: it must not be used if it can't be written.
         self.__dictionary = None
         _former = self.read_history()
-        self.__write("history.json", history.serialize())
+        self.__write(self.__history_name, history.serialize())
 
         try:
-            self.write_change(dictionary)
+            self.write_change(dictionary, syllables)
         except (sppasIOError, swappTooLargeFile):
             # The dictionary still has what was removed: the history has to say so.
-            self.__write("history.json", _former.serialize())
+            self.__write(self.__history_name, _former.serialize())
             raise
 
     # -----------------------------------------------------------------------
@@ -353,10 +378,10 @@ class swappFolderModel:
         :return: (swappResult) An empty one when there is none
 
         """
-        if self.__has("result.json") is False:
+        if self.__has(self.__result_name) is False:
             return swappResult()
 
-        return self.__read("result.json", swappResult.parse)
+        return self.__read(self.__result_name, swappResult.parse)
 
     # -----------------------------------------------------------------------
 
@@ -368,7 +393,7 @@ class swappFolderModel:
         :raises: sppasIOError: The result cannot be written
 
         """
-        self.__write("result.json", result.serialize())
+        self.__write(self.__result_name, result.serialize())
 
     # -----------------------------------------------------------------------
 
@@ -379,16 +404,16 @@ class swappFolderModel:
         :return: (str) Empty when there is none
 
         """
-        if self.__has("tailorphon_process.txt") is False:
+        if self.__has(self.__process_name) is False:
             return ""
 
-        _content = swappFolderModel.__read_content(self.__get_filename("tailorphon_process.txt"))
+        _content = swappFolderModel.__read_content(self.__get_filename(self.__process_name))
 
         try:
             return _content.decode(sg.__encoding__)
         except UnicodeDecodeError as e:
             logging.error("The name of the last process can't be read: {}".format(e))
-            raise sppasIOError("tailorphon_process.txt")
+            raise sppasIOError(self.__process_name)
 
     # -----------------------------------------------------------------------
 
@@ -400,7 +425,7 @@ class swappFolderModel:
         :raises: sppasIOError: It cannot be written
 
         """
-        self.__put("tailorphon_process.txt", process.encode(sg.__encoding__))
+        self.__put(self.__process_name, process.encode(sg.__encoding__))
 
     # -----------------------------------------------------------------------
 
@@ -467,8 +492,7 @@ class swappFolderModel:
 
     # -----------------------------------------------------------------------
 
-    @staticmethod
-    def __get_content(dictionary: sppasDictPron) -> bytes:
+    def __get_content(self, dictionary: sppasDictPron) -> bytes:
         """Return what the file of a dictionary holds.
 
         :param dictionary: (sppasDictPron) The dictionary
@@ -479,14 +503,14 @@ class swappFolderModel:
         # A sppasDictPron can only be written in a file, and the deposit API expects the content.
         try:
             with tempfile.TemporaryDirectory() as _made:
-                _written = os.path.join(_made, "dictionary.dict")
+                _written = os.path.join(_made, self.__dictionary_name)
                 if dictionary.save_as_ascii(_written) is False:
-                    raise sppasIOError("dictionary.dict")
+                    raise sppasIOError(self.__dictionary_name)
 
                 return swappFolderModel.__read_content(_written)
         except OSError as e:
             logging.error("The content of the dictionary can't be written: {}".format(e))
-            raise sppasIOError("dictionary.dict")
+            raise sppasIOError(self.__dictionary_name)
 
     # -----------------------------------------------------------------------
 

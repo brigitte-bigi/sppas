@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -52,10 +52,14 @@ from sppas.src.resources import sppasVocabulary
 from sppas.ui.swapp.services.process import swappProcessProgress
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from ..tailorphon_exc import swappRefusedAction
+from ..tailorphon_exc import swappExistingFile
+from ..tailorphon_exc import swappNoIPA
+from ..tailorphon_exc import swappNotPerformed
 from ..tailorphon_exc import swappRefusedFile
+from ..tailorphon_exc import swappWrongFileName
+from ..tailorphon_exc import swappWrongPath
 
-from .actions import tailorphon_actions
+from .encoding import swappEncoding
 from .folder_model import swappFolderModel
 from .ipa_model import swappIPAModel
 from .result import swappResult
@@ -72,8 +76,8 @@ class swappSavingModel:
     made in the folder of the session, to be downloaded.
 
     The file of an imported dictionary is never written, so that the original of
-    the user is not altered: save_as() saves it in a new file, which is then the
-    one of the dictionary.
+    the user is not altered, and a created dictionary has no file: save_as() saves
+    them in a new one, which is then the one of the dictionary.
 
     The dictionary can also be exported, in X-SAMPA or in IPA, and its lexicon can be
     created: the dictionary of the session, its file and its state stay as they were.
@@ -92,6 +96,10 @@ class swappSavingModel:
 
         self.__folder = folder
 
+        # The percent of the progress at the end of each step of an export.
+        self.__read_percent = 30
+        self.__written_percent = 90
+
     # -----------------------------------------------------------------------
 
     @staticmethod
@@ -109,33 +117,33 @@ class swappSavingModel:
         """
         # The name must not have a path in it: the file would be written in another folder.
         if name in ("", os.curdir, os.pardir) or os.path.basename(name) != name:
-            raise swappRefusedAction("wrong_file_name")
+            raise swappWrongFileName()
 
         if swapp_settings.served_locally is False:
             return
 
         if os.path.isdir(path) is False:
-            raise swappRefusedAction("no_path")
+            raise swappWrongPath()
 
         if os.path.exists(os.path.join(path, name)) is True:
-            raise swappRefusedFile("file_exists", name)
+            raise swappExistingFile(name)
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def test_encoding(encoding: str, phonemes: list) -> None:
+    def test_encoding(encoding: swappEncoding, phonemes: list) -> None:
         """Raise an exception if the dictionary can't be exported in an encoding.
 
-        :param encoding: (str) How the phonemes are written: "xsampa" or "ipa"
+        :param encoding: (swappEncoding) How the phonemes are written
         :param phonemes: (list of dict) The phonemes SPPAS provides, empty if they are missing
-        :raises: swappRefusedAction: The encoding is unknown, or the phonemes it requires are missing
+        :raises: swappRefusedAction: No encoding is chosen, or the phonemes it requires are missing
 
         """
-        if encoding not in ("xsampa", "ipa"):
-            raise swappRefusedAction("not_performed")
+        if encoding.is_chosen() is False:
+            raise swappNotPerformed()
 
-        if encoding == "ipa" and len(phonemes) == 0:
-            raise swappRefusedAction("no_ipa")
+        if encoding.is_ipa() is True and len(phonemes) == 0:
+            raise swappNoIPA()
 
     # -----------------------------------------------------------------------
 
@@ -160,26 +168,49 @@ class swappSavingModel:
 
     # -----------------------------------------------------------------------
 
+    def get_default_file(self) -> tuple:
+        """Return the file which is proposed for a dictionary the user created.
+
+        It is among the dictionaries of SPPAS, under the code of its language.
+        Nothing is proposed for a dictionary which was opened or imported.
+
+        :raises: sppasIOError: The state of the dictionary cannot be read
+        :return: (tuple of str) The folder of the file, and its name; both are empty if nothing is proposed
+
+        """
+        _state = self.__folder.read_state()
+        if len(_state.get_filename()) > 0:
+            return "", ""
+
+        return os.path.join(paths.resources, "dict"), _state.get_language() + ".dict"
+
+    # -----------------------------------------------------------------------
+
     def save(self) -> str:
         """Save the dictionary: in the file being edited, locally, or in a file to be downloaded, online.
 
         It is then the one of its file. The file it was imported from is never
-        written: save_as() gives the dictionary another one.
+        written, and a created dictionary has none: save_as() gives them one.
+        Online, a created dictionary is downloaded under the code of its language.
 
         :raises: swappTooLargeFile: A file to write is larger than the server accepts
-        :raises: sppasIOError: The dictionary cannot be read, or cannot be written, or its file is the imported one
+        :raises: sppasIOError: The dictionary cannot be read, or cannot be written, or has no file to be saved in
         :return: (str) Name of the written file, with its path
 
         """
         _state = self.__folder.read_state()
-        if _state.is_imported() is True:
-            raise sppasIOError(_state.get_filename())
+        _filename = _state.get_filename()
+        if swapp_settings.served_locally is False and len(_filename) == 0:
+            _filename = os.path.join(*self.get_default_file())
+
+        if _state.is_imported() is True or len(_filename) == 0:
+            raise sppasIOError(_filename)
 
         _dictionary = self.__folder.read_dictionary()
-        _written = self.write_file(_dictionary, _state.get_filename())
+        _written = self.write_file(_dictionary, _filename)
 
         # The state is written again: the dictionary has no longer unsaved changes.
-        _saved = _state.get_saved_in(_state.get_filename())
+        _saved = _state.get_saved_in(_filename)
         self.__folder.write_dictionary(_dictionary, _saved)
 
         return _written
@@ -187,7 +218,7 @@ class swappSavingModel:
     # -----------------------------------------------------------------------
 
     def save_as(self, path: str, name: str) -> str:
-        """Save an imported dictionary in a new file, which is then the one being edited.
+        """Save an imported or a created dictionary in a new file, which is then the one being edited.
 
         :param path: (str) The folder of the file
         :param name: (str) The name of the file, without its path
@@ -212,7 +243,8 @@ class swappSavingModel:
 
     # -----------------------------------------------------------------------
 
-    def export(self, path: str, name: str, encoding: str, phonemes: list, progress: swappProcessProgress) -> None:
+    def export(self, path: str, name: str, encoding: swappEncoding, phonemes: list,
+               progress: swappProcessProgress) -> None:
         """Export the dictionary in a file, in a long process.
 
         The name of the file is written in the folder of the session, as the
@@ -220,7 +252,7 @@ class swappSavingModel:
 
         :param path: (str) The folder of the file, which is not used online
         :param name: (str) The name of the file, without its path
-        :param encoding: (str) How the phonemes are written: "xsampa" or "ipa"
+        :param encoding: (swappEncoding) How the phonemes are written
         :param phonemes: (list of dict) The phonemes SPPAS provides, which are not used in X-SAMPA
         :param progress: (swappProcessProgress) The progress of the process
         :raises: swappTooLargeFile: Online, the file is larger than the server accepts
@@ -228,20 +260,20 @@ class swappSavingModel:
 
         """
         _dictionary = self.__folder.read_dictionary()
-        progress.update(30)
+        progress.update(self.__read_percent)
 
         _filename = os.path.abspath(os.path.join(path, name))
 
-        if encoding == "ipa":
+        if encoding.is_ipa() is True:
             _ipa = swappIPAModel(phonemes)
             _written = self.__write_for_user(_ipa.write, _dictionary, _filename)
         else:
             _written = self.write_file(_dictionary, _filename)
 
-        progress.update(90)
+        progress.update(self.__written_percent)
 
         # The request which follows the end of the process reads the name of the file in the result.
-        _result = swappResult(tailorphon_actions.export.get_name())
+        _result = swappResult()
         _result.filename = _written
         self.__folder.write_result(_result)
 

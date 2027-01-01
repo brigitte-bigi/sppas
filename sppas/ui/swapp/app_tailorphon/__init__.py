@@ -38,8 +38,8 @@
 
 """
 
-from .tailorphon_maker import swappTailorphonResponseRecipe
 from .app_tailorphon import swappTailorphonWebData
+from .tailorphon_maker import swappTailorphonResponseRecipe
 
 __all__ = (
     "swappTailorphonResponseRecipe",

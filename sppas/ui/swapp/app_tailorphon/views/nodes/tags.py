@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -47,6 +47,9 @@ from whakerpy.htmlmaker import TagNode
 
 from sppas.core.coreutils import sppasTypeError
 from sppas.core.coreutils import sppasValueError
+
+from ...records.choice_field import swappChoiceField
+from ...records.field import swappField
 
 # ---------------------------------------------------------------------------
 
@@ -107,20 +110,19 @@ class swappTailorphonTags:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def append_input(fieldset: TagNode, name: str, label: str, value: str = "", input_type: str = "text") -> EmptyNode:
+    def append_input(fieldset: TagNode, field: swappField, label: str, input_type: str = "text") -> EmptyNode:
         """Append a field the user writes in, after its label, and return it.
 
         :param fieldset: (TagNode) The group of fields
-        :param name: (str) Name of the field
+        :param field: (swappField) The field of the record
         :param label: (str) What is written in the field
-        :param value: (str) What the field shows at first
         :param input_type: (str) The type of the field: a text, or a number
         :return: (EmptyNode)
 
         """
-        swappTailorphonTags.__append_label(fieldset, name, label)
+        swappTailorphonTags.__append_label(fieldset, field.name, label)
 
-        _input = swappTailorphonTags.create_input(fieldset.identifier, name, value, input_type)
+        _input = swappTailorphonTags.create_input(fieldset.identifier, field, input_type)
         fieldset.append_child(_input)
 
         return _input
@@ -128,18 +130,18 @@ class swappTailorphonTags:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def append_select(fieldset: TagNode, name: str, label: str) -> TagNode:
+    def append_select(fieldset: TagNode, field: swappField, label: str) -> TagNode:
         """Append a field the user chooses a value in, after its label, with no value, and return it.
 
         :param fieldset: (TagNode) The group of fields
-        :param name: (str) Name of the field
+        :param field: (swappField) The field of the record
         :param label: (str) What is chosen in the field
         :return: (TagNode)
 
         """
-        swappTailorphonTags.__append_label(fieldset, name, label)
+        swappTailorphonTags.__append_label(fieldset, field.name, label)
 
-        _select = swappTailorphonTags.create_select(fieldset.identifier, name)
+        _select = swappTailorphonTags.create_select(fieldset.identifier, field)
         fieldset.append_child(_select)
 
         return _select
@@ -147,19 +149,19 @@ class swappTailorphonTags:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_input(parent: str, name: str, value: str, input_type: str = "text") -> EmptyNode:
-        """Return a field the user writes in.
+    def create_input(parent: str, field: swappField, input_type: str = "text") -> EmptyNode:
+        """Return a field the user writes in, with its value.
 
         :param parent: (str) Identifier of the parent node
-        :param name: (str) Name of the field
-        :param value: (str) What the field shows at first
+        :param field: (swappField) The field of the record
         :param input_type: (str) The type of the field: a text, or a number, whatever its decimals
         :return: (EmptyNode)
 
         """
-        _input = EmptyNode(parent, name, "input",
-                           attributes={"id": name, "type": input_type, "name": name, "form": "tailorphon_form",
-                                       "value": html.escape(value, quote=True)})
+        _value = html.escape(field.value, quote=True)
+        _input = EmptyNode(parent, field.name, "input",
+                           attributes={"id": field.name, "type": input_type, "name": field.name,
+                                       "form": "tailorphon_form", "value": _value})
 
         # By default, a browser only accepts integers in a number field.
         if input_type == "number":
@@ -170,15 +172,16 @@ class swappTailorphonTags:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_select(parent: str, name: str) -> TagNode:
+    def create_select(parent: str, field: swappField) -> TagNode:
         """Return a field the user chooses a value in, with no value.
 
         :param parent: (str) Identifier of the parent node
-        :param name: (str) Name of the field
+        :param field: (swappField) The field of the record
         :return: (TagNode)
 
         """
-        return TagNode(parent, name, "select", attributes={"id": name, "name": name, "form": "tailorphon_form"})
+        return TagNode(parent, field.name, "select",
+                       attributes={"id": field.name, "name": field.name, "form": "tailorphon_form"})
 
     # -----------------------------------------------------------------------
 
@@ -203,6 +206,22 @@ class swappTailorphonTags:
             _option.add_attribute("disabled", None)
 
         select.append_child(_option)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def append_choices(select: TagNode, field: swappChoiceField, texts: dict) -> None:
+        """Append the values of a choice, the ones which are disabled too.
+
+        :param select: (TagNode) The field of the page
+        :param field: (swappChoiceField) The field of the record, with its choice
+        :param texts: (dict) What the user reads, by value
+
+        """
+        for _value in field.choice.get_values():
+            _is_chosen = _value == field.choice.chosen
+            _is_enabled = field.choice.is_enabled(_value)
+            swappTailorphonTags.append_option(select, _value, texts[_value], _is_chosen, _is_enabled)
 
     # -----------------------------------------------------------------------
 

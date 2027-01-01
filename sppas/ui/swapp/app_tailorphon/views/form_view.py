@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,7 +46,7 @@ from whakerpy.htmlmaker import TagNode
 from ..models.action_names import action_names
 from ..models.actions import tailorphon_actions
 from ..models.columns import tailorphon_columns
-from ..tailorphon_extras import tailorphon_extras
+from ..tailorphon_exc import swappNoIPA
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_BUTTONS
 from ..tailorphon_msg import MSG_COLUMNS
@@ -82,8 +82,8 @@ from .nodes.tags import swappTailorphonTags
 class swappFormView(swappBasePartView):
     """The form of an action on the dictionary.
 
-    It has the fields the action requires, filled with what the controller proposes,
-    and the button which does the action. There is a single form in the page at a
+    It has the fields the action requires, as the controller filled them in, and the
+    button which does the action. There is a single form in the page at a
     time: the one of the last action the user asked for.
 
     Some forms have to be updated while the user is filling them: to write one more
@@ -98,10 +98,10 @@ class swappFormView(swappBasePartView):
 
     def create(self) -> TagNode:
         """Return the form of the action the record says to show (TagNode)."""
-        _task = self._extras[tailorphon_extras.form]
+        _task = self._shown.form_task
 
-        # It is not an action of the page: this form is shown when an imported dictionary is saved for the
-        # first time.
+        # It is not an action of the page: this form is shown when an imported or a created dictionary is
+        # saved for the first time.
         if _task == tailorphon_actions.save.get_other_task():
             return self.__create_save_as()
 
@@ -127,7 +127,7 @@ class swappFormView(swappBasePartView):
 
         # No token was removed: there is nothing to choose.
         if action_names.rank in _action.get_given() and \
-                len(self._extras[tailorphon_extras.proposed]["removed"]) == 0:
+                len(self._shown.form.removed) == 0:
             _button.add_attribute("disabled", None)
 
         _form.append_child(_button)
@@ -139,10 +139,10 @@ class swappFormView(swappBasePartView):
     # -----------------------------------------------------------------------
 
     def __create_save_as(self) -> TagNode:
-        """Return the form to save an imported dictionary: the path and the name of its file (TagNode)."""
+        """Return the form to save an imported or a created dictionary: the path and the name of its file (TagNode)."""
         _form = swappTailorphonTags.create_fieldset(self._parent, "tailorphon_action_form", MSG_SAVE_DICTIONARY)
-        swappTailorphonTags.append_input(_form, "tailorphon_dictionary_path", MSG_PATH)
-        swappTailorphonTags.append_input(_form, "tailorphon_dictionary_name", MSG_NAME)
+        swappTailorphonTags.append_input(_form, self._shown.form.path, MSG_PATH)
+        swappTailorphonTags.append_input(_form, self._shown.form.name, MSG_NAME)
 
         _action = tailorphon_actions.save
         _name = _action.get_name()
@@ -161,24 +161,22 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _proposed = self._extras[tailorphon_extras.proposed]
-        _action = tailorphon_actions.get(self._extras[tailorphon_extras.form])
+        _action = tailorphon_actions.get(self._shown.form_task)
+        _exported = self._shown.form.exported
+        _file = self._shown.form.file
 
-        _select = swappTailorphonTags.append_select(form, "tailorphon_exported", MSG_EXPORTED)
+        _select = swappTailorphonTags.append_select(form, _exported, MSG_EXPORTED)
         _select.add_attribute("data-asks", _action.get_next_form_task())
-        for _choice in MSG_EXPORTED_CHOICES:
-            swappTailorphonTags.append_option(_select, _choice, MSG_EXPORTED_CHOICES[_choice],
-                                              _choice == _proposed["exported"])
+        swappTailorphonTags.append_choices(_select, _exported, MSG_EXPORTED_CHOICES)
 
         # The place and the name of the lexicon are the ones of its language: the user has nothing to give.
-        if _proposed["exported"] == "lexicon":
+        if _exported.choice.is_lexicon() is True:
             return
 
-        # Online, the file is downloaded: the user only chooses its name.
-        if _proposed["local"] is True:
-            swappTailorphonTags.append_input(form, "tailorphon_export_path", MSG_PATH)
+        if _file.has_path() is True:
+            swappTailorphonTags.append_input(form, _file.path, MSG_PATH)
 
-        swappTailorphonTags.append_input(form, "tailorphon_export_name", MSG_NAME)
+        swappTailorphonTags.append_input(form, _file.name, MSG_NAME)
 
         self.__append_encodings(form)
 
@@ -190,30 +188,29 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _phonemes = self._extras[tailorphon_extras.proposed]["phonemes"]
-        _select = swappTailorphonTags.append_select(form, "tailorphon_export_encoding", MSG_ENCODING)
-        for _encoding in MSG_ENCODINGS:
-            swappTailorphonTags.append_option(_select, _encoding, MSG_ENCODINGS[_encoding],
-                                              relevant=_encoding != "ipa" or _phonemes is True)
+        _encoding = self._shown.form.encoding
+        _select = swappTailorphonTags.append_select(form, _encoding, MSG_ENCODING)
+        swappTailorphonTags.append_choices(_select, _encoding, MSG_ENCODINGS)
 
-        if _phonemes is False:
+        if _encoding.choice.is_ipa_enabled() is False:
             _select.add_attribute("aria-describedby", "tailorphon_export_encoding_state")
 
-            _state = HTMLNode(form.identifier, None, "p", value=MSG_ERRORS["no_ipa"],
+            _state = HTMLNode(form.identifier, None, "p", value=MSG_ERRORS[swappNoIPA],
                               attributes={"id": "tailorphon_export_encoding_state"})
             form.append_child(_state)
 
     # -----------------------------------------------------------------------
 
     def __append_rules_language(self, form: TagNode) -> None:
-        """Append the choice of the language whose rules are applied, the first one being chosen.
+        """Append the choice of the language whose rules are applied.
 
         :param form: (TagNode) The form
 
         """
-        _select = swappTailorphonTags.append_select(form, "tailorphon_rules_language", MSG_RULES_LANGUAGE)
-        for _i, _language in enumerate(self._extras[tailorphon_extras.proposed]["languages"]):
-            swappTailorphonTags.append_option(_select, _language, _language, _i == 0)
+        _field = self._shown.form.rules_language
+        _select = swappTailorphonTags.append_select(form, _field, MSG_RULES_LANGUAGE)
+        for _language in self._shown.form.languages:
+            swappTailorphonTags.append_option(_select, _language, _language, _language == _field.value)
 
     # -----------------------------------------------------------------------
 
@@ -223,15 +220,11 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        swappTailorphonTags.append_input(form, "tailorphon_n", MSG_N, "2", "number")
+        swappTailorphonTags.append_input(form, self._shown.form.n, MSG_N, "number")
 
-        _select = swappTailorphonTags.append_select(form, "tailorphon_unit", MSG_UNIT)
-
-        # The units of the syllables are disabled, and not removed, when the dictionary is not
-        # syllabified.
-        for _unit in MSG_UNITS:
-            swappTailorphonTags.append_option(_select, _unit, MSG_UNITS[_unit],
-                                              relevant=_unit in self._extras[tailorphon_extras.proposed]["units"])
+        _unit = self._shown.form.unit
+        _select = swappTailorphonTags.append_select(form, _unit, MSG_UNIT)
+        swappTailorphonTags.append_choices(_select, _unit, MSG_UNITS)
 
     # -----------------------------------------------------------------------
 
@@ -241,10 +234,9 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _thresholds = self._extras[tailorphon_extras.proposed]["thresholds"]
+        _thresholds = self._shown.form.thresholds
         for _name in MSG_THRESHOLDS:
-            swappTailorphonTags.append_input(form, "tailorphon_threshold_" + _name, MSG_THRESHOLDS[_name],
-                                             str(_thresholds[_name]), "number")
+            swappTailorphonTags.append_input(form, _thresholds[_name], MSG_THRESHOLDS[_name], "number")
 
     # -----------------------------------------------------------------------
 
@@ -257,7 +249,7 @@ class swappFormView(swappBasePartView):
 
         """
         _rows = list()
-        for _rank, (_token, _pronunciations) in enumerate(self._extras[tailorphon_extras.proposed]["removed"], 1):
+        for _rank, (_token, _pronunciations) in enumerate(self._shown.form.removed, 1):
             for _pronunciation in _pronunciations:
                 _rows.append((_token, _pronunciation, str(_rank)))
 
@@ -271,8 +263,8 @@ class swappFormView(swappBasePartView):
         _table = swappTableNode(_div.identifier, MSG_REMOVED_TOKENS, _columns, _rows)
         _div.append_child(_table)
 
-        _select = swappTailorphonTags.append_select(form, "tailorphon_rank", MSG_COLUMNS[tailorphon_columns.token])
-        for _rank, (_token, _pronunciations) in enumerate(self._extras[tailorphon_extras.proposed]["removed"], 1):
+        _select = swappTailorphonTags.append_select(form, self._shown.form.rank, MSG_COLUMNS[tailorphon_columns.token])
+        for _rank, (_token, _pronunciations) in enumerate(self._shown.form.removed, 1):
             _text = MSG_REMOVED_TOKEN.format(_token, _rank)
             swappTailorphonTags.append_option(_select, str(_rank), _text)
 
@@ -284,12 +276,11 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _token = swappTailorphonTags.append_input(form, "tailorphon_token", MSG_COLUMNS[tailorphon_columns.token],
-                                                  self._extras[tailorphon_extras.proposed]["token"])
+        _token = swappTailorphonTags.append_input(form, self._shown.form.token, MSG_COLUMNS[tailorphon_columns.token])
 
         # The pronunciations to choose are the ones of the token: the form is asked for again when the token
         # changes.
-        _action = tailorphon_actions.get(self._extras[tailorphon_extras.form])
+        _action = tailorphon_actions.get(self._shown.form_task)
         if action_names.variant in _action.get_given():
             _token.add_attribute("data-asks", _action.get_next_form_task())
 
@@ -301,10 +292,8 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _proposed = self._extras[tailorphon_extras.proposed]
-        _field = swappPronunciationNode(form.identifier, "tailorphon_pronunciation",
-                                        MSG_COLUMNS[tailorphon_columns.pronunciation], _proposed["pronunciation"],
-                                        _proposed["phonemes"])
+        _field = swappPronunciationNode(form.identifier, self._shown.form.pronunciation,
+                                        MSG_COLUMNS[tailorphon_columns.pronunciation], self._shown.form.phonemes)
         form.append_child(_field)
 
     # -----------------------------------------------------------------------
@@ -315,11 +304,10 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _proposed = self._extras[tailorphon_extras.proposed]
-        _select = swappTailorphonTags.append_select(form, "tailorphon_pronunciation",
-                                                    MSG_COLUMNS[tailorphon_columns.pronunciation])
-        for _token, _variant in _proposed["variants"]:
-            swappTailorphonTags.append_option(_select, _variant, _variant, _variant == _proposed["pronunciation"])
+        _field = self._shown.form.pronunciation
+        _select = swappTailorphonTags.append_select(form, _field, MSG_COLUMNS[tailorphon_columns.pronunciation])
+        for _token, _variant in self._shown.form.variants:
+            swappTailorphonTags.append_option(_select, _variant, _variant, _variant == _field.value)
 
     # -----------------------------------------------------------------------
 
@@ -329,9 +317,8 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _proposed = self._extras[tailorphon_extras.proposed]
-        _field = swappPronunciationNode(form.identifier, "tailorphon_new_pronunciation", MSG_NEW_PRONUNCIATION,
-                                        _proposed["new_pronunciation"], _proposed["phonemes"])
+        _field = swappPronunciationNode(form.identifier, self._shown.form.new_pronunciation, MSG_NEW_PRONUNCIATION,
+                                        self._shown.form.phonemes)
         form.append_child(_field)
 
     # -----------------------------------------------------------------------
@@ -342,19 +329,17 @@ class swappFormView(swappBasePartView):
         :param form: (TagNode) The form
 
         """
-        _proposed = self._extras[tailorphon_extras.proposed]
-        for _i, _pronunciation in enumerate(_proposed["pronunciations"], 1):
+        for _i, _field in enumerate(self._shown.form.pronunciations, 1):
             _label = MSG_COLUMNS[tailorphon_columns.pronunciation]
 
             # The fields need distinct labels for a screen reader.
             if _i > 1:
                 _label = MSG_NUMBERED_PRONUNCIATION.format(_i)
 
-            _name = "tailorphon_pronunciations_{:d}".format(_i)
-            _node = swappPronunciationNode(form.identifier, _name, _label, _pronunciation, _proposed["phonemes"])
+            _node = swappPronunciationNode(form.identifier, _field, _label, self._shown.form.phonemes)
             form.append_child(_node)
 
-        _action = tailorphon_actions.get(self._extras[tailorphon_extras.form])
+        _action = tailorphon_actions.get(self._shown.form_task)
         _one_more = HTMLNode(form.identifier, "tailorphon_one_more", "button", value=MSG_ONE_MORE_PRONUNCIATION)
         _one_more.add_attribute("id", "tailorphon_one_more")
         _one_more.add_attribute("type", "button")

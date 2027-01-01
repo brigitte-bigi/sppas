@@ -22,7 +22,7 @@ import SwappProgressDialog from './swapp_progress_dialog.js';
  *     ##    ##  ##         ##         ##     ##  ##    ##         of speech
  *      ######   ##         ##         ##     ##   ######
  *
- *     Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+ *     Copyright (C) 2011-2027  Brigitte Bigi, CNRS
  *     Laboratoire Parole et Langage, Aix-en-Provence, France
  *
  *     This program is free software: you can redistribute it and/or modify
@@ -674,6 +674,9 @@ export default class TailorphonManager extends SwappManager {
     /**
      * Send the answer to a question, with the task which asked it, and show what the server answers.
      *
+     * It can be the rows of a token: the one which is restored once the user
+     * chose what to do with its pronunciations.
+     *
      * @param {HTMLFormElement} form - The form which carries the record of Tailorphon.
      * @param {HTMLButtonElement} button - The button of the answer.
      * @returns {Promise<void>}
@@ -687,6 +690,9 @@ export default class TailorphonManager extends SwappManager {
 
         const answered = await this.postEvents(fields);
         if (answered !== undefined) {
+            if (DATA_ROWS in answered) {
+                this.#showChanged(form, answered);
+            }
             await this.#showAnswered(form, answered);
         }
     }

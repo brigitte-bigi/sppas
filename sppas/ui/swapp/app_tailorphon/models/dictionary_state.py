@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,7 +51,8 @@ class swappDictionaryState:
     The file of a dictionary only has tokens and pronunciations. The application
     needs to know more, from one request to the next one:
 
-        - the file the dictionary is saved in;
+        - the file the dictionary is saved in: a dictionary the user created has none
+          until it is saved;
         - whether it was changed since it was read or saved: the user is asked
           before unsaved changes are lost;
         - the language it is written for: either one of SPPAS, or a new one the
@@ -73,7 +74,7 @@ class swappDictionaryState:
     def __init__(self, filename: str, saved: bool, language: str = "", code: str = "", imported: bool = False):
         """Create the state of a dictionary.
 
-        :param filename: (str) The file it was read from or saved in, with its path
+        :param filename: (str) The file it was read from or saved in, with its path, empty if it has none
         :param saved: (bool) True if the dictionary is the one of that file
         :param language: (str) The code of a language of SPPAS, empty for a new one
         :param code: (str) The code of a new language, empty for one of SPPAS
@@ -98,7 +99,7 @@ class swappDictionaryState:
     # -----------------------------------------------------------------------
 
     def get_filename(self) -> str:
-        """Return the name of the file, with its path (str)."""
+        """Return the name of the file, with its path, empty if it has none (str)."""
         return self.__filename
 
     # -----------------------------------------------------------------------

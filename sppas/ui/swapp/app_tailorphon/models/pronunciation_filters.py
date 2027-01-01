@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -77,7 +77,7 @@ class swappPronunciationFilters(sppasBaseFilters):
     >>> dictionary.add_pron("tape", "t-a-p-@")
     >>> dictionary.add_pron("tape", "t-a-p")
     >>> dictionary.add_pron("tapis", "t-a-p-i")
-    >>> criteria = swappCriteria("and")
+    >>> criteria = swappCriteria(swappLogicBool("and"))
     >>> criteria.append("pronunciation", "startswith", "p")
     >>> criteria.append("pronunciation", "contains", "@", negated=True)
     >>> selected = swappPronunciationFilters(dictionary).match(criteria)
@@ -93,7 +93,7 @@ class swappPronunciationFilters(sppasBaseFilters):
     >>> selected.get_pron("plume")
     "p-l-y-m-@|p-l-y-m"
 
-    >>> criteria = swappCriteria("and")
+    >>> criteria = swappCriteria(swappLogicBool("and"))
     >>> criteria.append("pronunciation", "contains", "p-@")
     >>> selected = swappPronunciationFilters(dictionary).match(criteria)
     >>> list(selected)
@@ -108,7 +108,7 @@ class swappPronunciationFilters(sppasBaseFilters):
     >>> selected.get_pron("tape")
     "t-a-p-@|t-a-p"
 
-    >>> criteria = swappCriteria("and")
+    >>> criteria = swappCriteria(swappLogicBool("and"))
     >>> criteria.append("pronunciation", "startswith", "p")
     >>> criteria.append("pronunciation", "contains", "@")
     >>> criteria.append("pronunciation", "startswith", "p-@", negated=True)
@@ -150,8 +150,8 @@ class swappPronunciationFilters(sppasBaseFilters):
         :param criteria: (swappCriteria) The criteria
         :param all_pronunciations: (bool) Keep all the pronunciations of these tokens, and not only the ones which
             meet the criteria
-        :raises: sppasKeyError: One of them can't be compared
-        :raises: sppasValueError: A regular expression is not valid, or the logic is unknown
+        :raises: sppasKeyError: One of them can't be compared, or the way they are combined is not chosen
+        :raises: sppasValueError: A regular expression is not valid
         :raises: sppasKeyError: A pronunciation has no syllables, and a criterion bears on them
         :return: (sppasDictPron) The tokens, with the pronunciations which are kept
 
@@ -169,10 +169,10 @@ class swappPronunciationFilters(sppasBaseFilters):
 
         _matching = _selected.pop(0)
         for _set in _selected:
-            if criteria.get_logic_bool() == "and":
-                _matching = _matching & _set
-            else:
+            if criteria.get_logic_bool().is_or() is True:
                 _matching = _matching | _set
+            else:
+                _matching = _matching & _set
 
         _pronunciations = set(_matching)
         _tokens = set()
@@ -195,8 +195,7 @@ class swappPronunciationFilters(sppasBaseFilters):
     def __get_texts(self, rows: list, column: str) -> list:
         """Return the texts a criterion is compared with, for each row.
 
-        A token and a pronunciation are a single text. The syllables of a
-        pronunciation are one text each.
+        A pronunciation is a single text. Its syllables are one text each.
 
         :param rows: (list of tuple) The tokens and their pronunciations
         :param column: (str) What the criterion bears on
@@ -204,9 +203,6 @@ class swappPronunciationFilters(sppasBaseFilters):
         :return: (list) A list of texts for each row
 
         """
-        if column == tailorphon_columns.token:
-            return [[_token] for _token, _pronunciation in rows]
-
         if column == tailorphon_columns.pronunciation:
             return [[_pronunciation] for _token, _pronunciation in rows]
 

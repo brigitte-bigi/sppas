@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,11 +42,11 @@ from __future__ import annotations
 
 from sppas.core.coreutils import sppasKeyError
 from sppas.core.coreutils import sppasTypeError
-from sppas.core.coreutils import sppasValueError
 from sppas.src.filters import sppasBaseFilters
 from sppas.src.filters import sppasStringComparator
 
 from .columns import tailorphon_columns
+from .logic_bool import swappLogicBool
 
 # ---------------------------------------------------------------------------
 
@@ -56,12 +56,12 @@ class swappCriteria:
 
     A criterion has three parts:
 
-        - what it bears on: the token, the pronunciation or its syllables;
+        - what it bears on: the pronunciation or its syllables, and never the token;
         - the function which compares, like "exact", "startswith" or "contains";
         - the value to compare with.
 
     The functions are the ones of sppasStringComparator, with the prefix "not_"
-    for a negated one. The criteria are combined with "and" or with "or".
+    for a negated one. All the criteria have to be met, or one of them is enough.
 
     This class only holds the criteria and verifies them: they are applied to a
     dictionary by swappPronunciationFilters. They are serialized into strings
@@ -69,27 +69,23 @@ class swappCriteria:
     search, which has to say what was searched.
 
     :example:
-    >>> criteria = swappCriteria("and")
-    >>> criteria.append("token", "startswith", "p")
+    >>> criteria = swappCriteria(swappLogicBool("and"))
+    >>> criteria.append("pronunciation", "startswith", "p")
     >>> criteria.append("pronunciation", "contains", "@", negated=True)
     >>> criteria.get_all()
-    [("token", "startswith", "p"), ("pronunciation", "not_contains", "@")]
+    [("pronunciation", "startswith", "p"), ("pronunciation", "not_contains", "@")]
 
     """
 
-    def __init__(self, logic_bool: str = "and"):
+    def __init__(self, logic_bool: swappLogicBool):
         """Create criteria, with none in them.
 
-        :param logic_bool: (str) "and" or "or", as the filters of sppas expect it
-        :raises: sppasTypeError: The logic is not a string
-        :raises: sppasValueError: The logic is neither "and" nor "or"
+        :param logic_bool: (swappLogicBool) The way they are combined
+        :raises: sppasTypeError: It is of a wrong type
 
         """
-        if isinstance(logic_bool, str) is False:
-            raise sppasTypeError(logic_bool, "str")
-
-        if logic_bool not in ("and", "or"):
-            raise sppasValueError("logic_bool", logic_bool)
+        if isinstance(logic_bool, swappLogicBool) is False:
+            raise sppasTypeError(logic_bool, "swappLogicBool")
 
         self.__logic_bool = logic_bool
         self.__criteria = list()
@@ -105,9 +101,9 @@ class swappCriteria:
 
         """
         if syllabified is True:
-            return [tailorphon_columns.token, tailorphon_columns.pronunciation, tailorphon_columns.syllables]
+            return [tailorphon_columns.pronunciation, tailorphon_columns.syllables]
 
-        return [tailorphon_columns.token, tailorphon_columns.pronunciation]
+        return [tailorphon_columns.pronunciation]
 
     # -----------------------------------------------------------------------
 
@@ -152,8 +148,8 @@ class swappCriteria:
 
     # -----------------------------------------------------------------------
 
-    def get_logic_bool(self) -> str:
-        """Return "and" if all the criteria have to be met, and "or" if one of them is enough (str)."""
+    def get_logic_bool(self) -> swappLogicBool:
+        """Return the way the criteria are combined (swappLogicBool)."""
         return self.__logic_bool
 
     # -----------------------------------------------------------------------
@@ -172,10 +168,14 @@ class swappCriteria:
     def test(self) -> None:
         """Raise an exception if one of the criteria can't be compared.
 
-        :raises: sppasKeyError: There is no criterion, one bears on something unknown, or a function is unknown
+        :raises: sppasKeyError: The way they are combined is not chosen, there is no criterion, one bears on
+            something unknown, or a function is unknown
         :raises: sppasValueError: A regular expression is not valid
 
         """
+        if self.__logic_bool.is_chosen() is False:
+            raise sppasKeyError("logic_bool", "")
+
         if len(self.__criteria) == 0:
             raise sppasKeyError("criteria", "")
 
@@ -201,7 +201,7 @@ class swappCriteria:
         :return: (dict) The logic, then the column, the function and the value of each criterion, by their number
 
         """
-        _data = {"logic": self.__logic_bool}
+        _data = {"logic": self.__logic_bool.chosen}
 
         # The strings are given to the fields of a form, whose names have to be unique: the criteria are
         # numbered.
@@ -219,12 +219,14 @@ class swappCriteria:
     def parse(data: dict) -> swappCriteria:
         """Return the criteria of the given strings.
 
-        :param data: (dict) As serialize() returns it
-        :raises: sppasValueError: The logic is missing, or is unknown
+        :param data: (dict) As serialize() returns it, whatever else it has
         :return: (swappCriteria)
 
         """
-        _criteria = swappCriteria(data.get("logic", ""))
+        _logic_bool = swappLogicBool()
+        _logic_bool.parse(data.get("logic", ""))
+
+        _criteria = swappCriteria(_logic_bool)
         _i = 1
 
         # The number of criteria is not transmitted: they are read until one is missing.

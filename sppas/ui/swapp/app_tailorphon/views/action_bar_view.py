@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,7 +44,6 @@ from whakerpy.htmlmaker import HTMLNode
 from whakerpy.htmlmaker import TagNode
 
 from ..models.actions import tailorphon_actions
-from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_ACTION_BAR
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_DOMAINS
@@ -124,7 +123,7 @@ class swappActionBarView(swappBasePartView):
             _button.add_attribute("name", "event_name")
             _button.add_attribute("value", _action.get_button_task())
 
-            if _name not in self._extras[tailorphon_extras.relevant]:
+            if _name not in self._shown.relevant:
                 _button.add_attribute("disabled", None)
 
             _buttons.append_child(_button)

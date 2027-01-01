@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -56,11 +56,12 @@ from sppas.src.resources import sppasDictPron
 
 from sppas.ui.swapp.services.process import swappProcessProgress
 
-from ..tailorphon_exc import swappRefusedAction
+from ..tailorphon_exc import swappUnknownToken
 
 from .columns import tailorphon_columns
 from .criteria import swappCriteria
 from .folder_model import swappFolderModel
+from .ngram_unit import swappNgramUnit
 from .pronunciation_filters import swappPronunciationFilters
 from .saving_model import swappSavingModel
 from .syllabification_model import swappSyllabificationModel
@@ -87,8 +88,8 @@ class swappConsultationModel:
 
     The entries of the dictionary stay as they are. The syllables are written in
     a file of their own, in the folder of the session. They are related to the
-    pronunciation they were made for: a pronunciation which is added or changed
-    afterward has none, until the dictionary is syllabified again.
+    pronunciation they were made for: swappModificationModel adds the ones of a
+    pronunciation which is added or changed afterward.
 
     """
 
@@ -103,6 +104,9 @@ class swappConsultationModel:
             raise sppasTypeError(folder, "swappFolderModel")
 
         self.__folder = folder
+
+        # The percent of the progress once the syllables are found: writing them is far shorter.
+        self.__syllabified_percent = 90
 
     # -----------------------------------------------------------------------
 
@@ -195,9 +199,6 @@ class swappConsultationModel:
     def is_syllabified(self) -> bool:
         """Return True if every pronunciation has its syllables.
 
-        A pronunciation which was added or changed since the dictionary was
-        syllabified has none.
-
         :return: (bool) False if they do not, or if they can't be read
 
         """
@@ -246,9 +247,6 @@ class swappConsultationModel:
     def get_syllabified(self, tokens: list) -> list:
         """Return the pronunciations of tokens with their syllables, as syllabify() wrote them.
 
-        A pronunciation which was added or changed since the dictionary was
-        syllabified has none.
-
         :param tokens: (list of str) Tokens of the dictionary
         :raises: sppasIOError: The dictionary or its syllables cannot be read
         :raises: sppasKeyError: The dictionary has not been syllabified
@@ -269,7 +267,7 @@ class swappConsultationModel:
                 _row = [_token, _pronunciation]
 
                 # One column of the table is written for each unit.
-                for _unit in ("syllables", "syllable classes", "syllable structures"):
+                for _unit in swappNgramUnit().get_syllabic():
                     _written = _syllabifier.write(_pronunciation, _boundaries, _unit)
                     _row.append(separators.syllables.join(_written))
 
@@ -308,14 +306,15 @@ class swappConsultationModel:
         :return: (list of str)
 
         """
-        if self.is_syllabified() is True:
-            return swappConsultationModel.__get_all_units()
+        _unit = swappNgramUnit()
+        if self.is_syllabified() is False:
+            _unit.disable_syllabic()
 
-        return ["phonemes"]
+        return [_value for _value in _unit.get_values() if _unit.is_enabled(_value) is True]
 
     # -----------------------------------------------------------------------
 
-    def get_distribution(self, n: int, unit: str) -> list:
+    def get_distribution(self, n: int, unit: swappNgramUnit) -> list:
         """Compute a distribution.
 
         The most frequent n-grams are the first ones. Those which occur as
@@ -327,8 +326,8 @@ class swappConsultationModel:
         applied.
 
         :param n: (int) The n of the n-grams
-        :param unit: (str) The unit of the n-grams
-        :raises: sppasValueError: n is less than 1, or the unit is unknown
+        :param unit: (swappNgramUnit) The unit of the n-grams
+        :raises: sppasValueError: n is less than 1, or no unit is chosen
         :raises: sppasValueError: SPPAS has no more the rules which were applied
         :raises: sppasKeyError: A pronunciation has not been syllabified
         :return: (list of tuple) An n-gram and its number of occurrences each
@@ -336,14 +335,14 @@ class swappConsultationModel:
         """
         _stats = self.__get_stats()
 
-        # An unknown unit is verified first: it is an error, whether the dictionary is syllabified or not.
-        if unit not in swappConsultationModel.__get_all_units():
-            raise sppasValueError("unit", unit)
+        # A missing unit is verified first: it is an error, whether the dictionary is syllabified or not.
+        if unit.is_chosen() is False:
+            raise sppasValueError("unit", unit.chosen)
 
-        if unit == "phonemes":
+        if unit.is_phonemes() is True:
             return _stats.get_phonemes_distribution(n)
 
-        _syllables = self.__get_syllables(_stats.get_tokens(), unit)
+        _syllables = self.__get_syllables(_stats.get_tokens(), unit.chosen)
 
         return sppasDictPronStats.get_syllables_distribution(_syllables, n)
 
@@ -442,7 +441,7 @@ class swappConsultationModel:
 
         """
         if token not in self.__folder.read_dictionary():
-            raise swappRefusedAction("unknown_token", token)
+            raise swappUnknownToken(token)
 
         return self.__get_stats().get_pronunciation_neighbors(token)
 
@@ -473,13 +472,6 @@ class swappConsultationModel:
 
     # -----------------------------------------------------------------------
     # Private
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __get_all_units() -> list:
-        """Return the units of the n-grams, whether the dictionary has its syllables or not (list of str)."""
-        return ["phonemes", "syllables", "syllable classes", "syllable structures"]
-
     # -----------------------------------------------------------------------
 
     def __get_stats(self) -> sppasDictPronStats:
@@ -550,8 +542,7 @@ class swappConsultationModel:
             for _token, _pronunciation in _stats.get_pronunciations(_entry):
                 _syllables.add(_entry, _pronunciation, _syllabifier.syllabify(_pronunciation))
 
-            # Writing the syllables is far shorter than finding them.
-            _reached = 90 * _i // len(_dictionary)
+            _reached = self.__syllabified_percent * _i // len(_dictionary)
 
             # The progress is a file: it is written only when its percent goes up, and not for each token.
             if _reached > _percent:

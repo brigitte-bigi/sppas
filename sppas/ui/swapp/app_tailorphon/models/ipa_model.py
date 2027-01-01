@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -158,7 +158,7 @@ class swappIPAModel:
 
         # A sppasDictPron can only be written in a file. The meta-phonemes are replaced in its text.
         with tempfile.TemporaryDirectory() as _folder:
-            _made = os.path.join(_folder, "dictionary.dict")
+            _made = os.path.join(_folder, os.path.basename(filename))
             if _dictionary.save_as_ascii(_made) is False:
                 raise OSError(_made)
 

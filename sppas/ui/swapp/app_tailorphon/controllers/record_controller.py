@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -52,11 +52,18 @@ from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
 from ..models.action_names import action_names
 from ..models.actions import tailorphon_actions
-from ..models.columns import tailorphon_columns
 from ..models.criteria import swappCriteria
 from ..models.result import swappResult
-from ..tailorphon_exc import swappRefusedAction
-from ..tailorphon_extras import tailorphon_extras
+from ..records.action_form import swappActionForm
+from ..records.changed_token import swappChangedToken
+from ..records.criteria_form import swappCriteriaForm
+from ..records.dictionary_footer import swappDictionaryFooter
+from ..records.file_form import swappFileForm
+from ..records.found import swappFound
+from ..records.resources import swappResources
+from ..records.written_file import swappWrittenFile
+from ..tailorphon_exc import swappDictionaryNotRead
+from ..tailorphon_exc import swappNoRules
 from ..tailorphon_model import swappTailorphonModel
 from ..tailorphon_record import swappTailorphonRecord
 
@@ -71,7 +78,8 @@ class swappTailorphonRecordController:
 
         - the dictionary: all its rows, the ones of a single token, or its state, which
           is the name of its file and whether it is saved;
-        - the form of an action, with what its fields propose;
+        - what SPPAS and the computer provide to load a dictionary;
+        - the form of an action, with what the user can choose in it;
         - what a search found;
         - a file which was written for the user.
 
@@ -110,12 +118,12 @@ class swappTailorphonRecordController:
         """
         try:
             self.show_state()
-            self.__record.set_extra(tailorphon_extras.pronunciations, self.__get_all_rows())
+            self.__record.shown.rows = self.__get_all_rows()
 
         # Without its dictionary, the page is shown as if none was open, with the reason.
         except sppasIOError as e:
             logging.error("The dictionary of the session could not be read: {}".format(e))
-            self.__record.set_extra(tailorphon_extras.error, swappRefusedAction("not_read"))
+            self.__record.shown.error = swappDictionaryNotRead()
 
             self.__record.open = False
 
@@ -137,7 +145,7 @@ class swappTailorphonRecordController:
         if swapp_settings.served_locally is False:
             _filename = os.path.basename(_filename)
 
-        self.__record.set_extra(tailorphon_extras.state, {"filename": _filename, "saved": _state.is_saved()})
+        self.__record.shown.state = swappDictionaryFooter(_filename, _state.is_saved())
 
     # -----------------------------------------------------------------------
 
@@ -151,18 +159,18 @@ class swappTailorphonRecordController:
         :raises: sppasIOError: The dictionary cannot be read
 
         """
-        _rows = {"token": token, "after": "", "rows": list()}
+        _changed = swappChangedToken(token, "", list())
 
         # The page replaces only the rows of this token: it needs to know where to insert them if the
         # token is a new one.
         _after = ""
         for _entry in self.__model.get_folder().read_dictionary():
             if _entry == token:
-                _rows = {"token": token, "after": _after, "rows": self.__get_rows([token])}
+                _changed = swappChangedToken(token, _after, self.__get_rows([token]))
 
             _after = _entry
 
-        self.__record.set_extra(tailorphon_extras.rows, _rows)
+        self.__record.shown.changed_tokens = [_changed]
 
     # -----------------------------------------------------------------------
 
@@ -172,14 +180,34 @@ class swappTailorphonRecordController:
         :param tokens: (list of str) The removed tokens
 
         """
-        self.__record.set_extra(tailorphon_extras.removed, tokens)
+        self.__record.shown.changed_tokens = [swappChangedToken(_token, "", list()) for _token in tokens]
 
     # -----------------------------------------------------------------------
     # The form of an action
     # -----------------------------------------------------------------------
 
-    def get_proposed(self, task: str) -> dict:
-        """Return what the form of an action proposes, by the name of each thing.
+    def show_resources(self) -> None:
+        """Put in the record what SPPAS and the computer provide to open, import or create a dictionary.
+
+        What they do not provide is disabled in the forms.
+
+        """
+        _loading = self.__model.get_loading()
+        _languages = _loading.get_langlist()
+        _has_file_chooser = self.__model.get_provision().has_file_chooser()
+
+        self.__record.shown.resources = swappResources(_languages, _has_file_chooser)
+
+        _created = self.__record.creation_form.source.choice
+        _created.set_provided(_loading.has_fillers(), len(_languages))
+
+        if self.__has_phonemes() is False:
+            self.__record.import_form.source.choice.disable_ipa()
+
+    # -----------------------------------------------------------------------
+
+    def get_form(self, task: str) -> swappActionForm | swappCriteriaForm:
+        """Return the form of an action, with what the user can choose in it.
 
         The first time a form is asked for, its fields are empty, or have their
         default values. Then, it is asked for again while the user fills it in:
@@ -187,77 +215,29 @@ class swappTailorphonRecordController:
 
         :param task: (str) The task of the action
         :raises: sppasIOError: The dictionary, its state or its history cannot be read
-        :return: (dict)
+        :return: (swappActionForm|swappCriteriaForm)
 
         """
         _action = tailorphon_actions.get(task)
-        _given = _action.get_given()
-        _proposed = dict()
 
-        # The page sends all its fields, even the ones of another form: an empty record gives an empty form.
-        _written = self.__record
+        # The page sends all its fields, even the ones of another form: an empty form is shown at first.
+        _is_first = self.__record.task == _action.get_form_task()
 
-        if self.__record.task == _action.get_form_task():
-            _written = swappTailorphonRecord()
+        if action_names.criteria in _action.get_given():
+            return self.__get_criteria_form(_is_first)
 
-        if action_names.token in _given:
-            _proposed["token"] = _written.get_token()
-
-        if action_names.pronunciations in _given:
-            _proposed["pronunciations"] = self.__get_pronunciations(_written)
-            _proposed["phonemes"] = self.__model.get_consultation().get_dictionary_phonemes()
-
-        if action_names.pronunciation in _given:
-            _proposed["pronunciation"] = _written.get_pronunciation()
-            _proposed["phonemes"] = self.__model.get_consultation().get_dictionary_phonemes()
-
-        if action_names.variant in _given:
-            _proposed["pronunciation"] = _written.get_pronunciation()
-            _proposed["variants"] = list()
-
-            # The dictionary is not read when there is nothing to look for in it.
-            _token = _written.get_token()
-            if len(_token) > 0:
-                _proposed["variants"] = self.__model.get_consultation().look_up(_token)
-
-        if action_names.replacement in _given:
-            _proposed["new_pronunciation"] = _written.get_new_pronunciation()
-            _proposed["phonemes"] = self.__model.get_consultation().get_dictionary_phonemes()
-
-        if action_names.criteria in _given:
-            _proposed.update(self.__get_criteria(_written))
-
-        if action_names.rank in _given:
-            _history = self.__model.get_folder().read_history()
-            _proposed["removed"] = _history.get_removed()
-
-        if action_names.rules_language in _given:
-            _proposed["languages"] = self.__get_languages()
-
-        if action_names.ngrams in _given:
-            _proposed["units"] = self.__model.get_consultation().get_units()
-
-        if action_names.thresholds in _given:
-            _proposed["thresholds"] = self.__model.get_verification().get_default_thresholds()
-
-        if action_names.exported in _given:
-            _proposed["exported"] = _written.get_exported()
-            _proposed["phonemes"] = len(self.__model.get_consultation().get_phonemes()) > 0
-            _proposed["local"] = swapp_settings.served_locally
-
-        return _proposed
+        return self.__get_action_form(_action.get_given(), _is_first)
 
     # -----------------------------------------------------------------------
 
-    def show_form(self, task: str, proposed: dict) -> None:
+    def show_form(self, task: str, form: swappActionForm | swappCriteriaForm | swappFileForm) -> None:
         """Put in the record the form of an action.
 
         :param task: (str) The task of the action
-        :param proposed: (dict) What the form proposes, as get_proposed() returns it
+        :param form: (swappActionForm|swappCriteriaForm|swappFileForm) Its form
 
         """
-        self.__record.set_extra(tailorphon_extras.proposed, proposed)
-        self.__record.set_extra(tailorphon_extras.form, task)
+        self.__record.shown.set_form(task, form)
 
     # -----------------------------------------------------------------------
     # What an action gave
@@ -276,16 +256,16 @@ class swappTailorphonRecordController:
         if result.is_counted() is True:
             _accepted = self.__model.get_folder().accepts_size(result.get_size())
 
-        self.__record.set_extra(tailorphon_extras.result, {
-            "task": result.get_task(),
-            "given": result.get_given(),
-            "rows": result.get_rows(),
-            "nb_rows": result.get_nb_rows(),
-            "counted": result.is_counted(),
-            "accepted": _accepted,
-            "has_pronunciations": self.__model.get_search().has_pronunciations(result.get_task()),
-            "local": swapp_settings.served_locally
-        })
+        _has_pronunciations = self.__model.get_search().has_pronunciations(result.get_search().task)
+
+        _found = swappFound(result.get_search(), result.get_rows(), result.get_nb_rows(), result.is_counted())
+        _found.set_accepted(_accepted)
+        _found.set_has_pronunciations(_has_pronunciations)
+
+        # Online, the file is downloaded: the user only chooses its name.
+        _found.get_form().file.set_has_path(swapp_settings.served_locally)
+
+        self.__record.shown.result = _found
 
     # -----------------------------------------------------------------------
 
@@ -295,8 +275,8 @@ class swappTailorphonRecordController:
         :param filename: (str) Name of the file, with its path
 
         """
-        _written = {"filename": filename, "address": self.__model.get_provision().get_address(filename)}
-        self.__record.set_extra(tailorphon_extras.written, _written)
+        _address = self.__model.get_provision().get_address(filename)
+        self.__record.shown.written = swappWrittenFile(filename, _address)
 
     # -----------------------------------------------------------------------
     # Private
@@ -312,14 +292,13 @@ class swappTailorphonRecordController:
         _dictionary = self.__model.get_folder().read_dictionary()
         _tokens = list(_dictionary)
 
-
         try:
             return self.__get_rows(_tokens)
 
         # The syllables can't be written, but the dictionary is still valid: it is shown without them.
         except (sppasKeyError, sppasValueError) as e:
             logging.error("The syllables of the dictionary can't be shown: {}".format(e))
-            self.__record.set_extra(tailorphon_extras.error, swappRefusedAction("no_rules"))
+            self.__record.shown.error = swappNoRules()
 
             self.__record.shown_task = ""
 
@@ -351,65 +330,111 @@ class swappTailorphonRecordController:
 
     # -----------------------------------------------------------------------
 
-    def __get_pronunciations(self, written: swappTailorphonRecord) -> list:
-        """Return the pronunciations of the new token, with one field at least to write one.
-
-        :param written: (swappTailorphonRecord) What the user wrote
-        :return: (list of str)
-
-        """
-        _pronunciations = written.get_pronunciations()
-        if written.is_one_more() is True or len(_pronunciations) == 0:
-            _pronunciations.append("")
-
-        return _pronunciations
+    def __has_phonemes(self) -> bool:
+        """Return True if SPPAS provides the phonemes, which IPA requires (bool)."""
+        return len(self.__model.get_consultation().get_phonemes()) > 0
 
     # -----------------------------------------------------------------------
 
-    def __get_criteria(self, written: swappTailorphonRecord) -> dict:
-        """Return at least one criterion, and what a criterion can be made of.
+    def __get_action_form(self, given: tuple, is_first: bool) -> swappActionForm:
+        """Return the form of an action, with what the user can choose in it.
 
-        :param written: (swappTailorphonRecord) What the user wrote
-        :return: (dict) The criteria, what they can bear on, the functions, and which pronunciations are kept
+        :param given: (tuple of str) The names of what the action is given
+        :param is_first: (bool) The form is asked for the first time
+        :raises: sppasIOError: The dictionary, its state or its history cannot be read
+        :return: (swappActionForm)
 
         """
-        # There is always at least one line to write a criterion.
-        _criteria = written.get_criteria()
-        if written.is_one_more() is True or len(_criteria.get_all()) == 0:
-            _criteria.append(tailorphon_columns.token, "exact", "")
+        _consultation = self.__model.get_consultation()
+        _form = self.__record.get_action_form()
 
-        # By default, only the pronunciations which meet the criteria are kept.
-        _kept = "matching"
+        if is_first is True:
+            _form = swappActionForm()
 
-        if written.get_kept() == "all":
-            _kept = "all"
+        # There is at least one field to write a pronunciation of a new token.
+        if action_names.pronunciations in given:
+            if self.__record.is_one_more() is True or len(_form.pronunciations) == 0:
+                _form.add_pronunciation()
+
+        # The keyboard of a pronunciation has the phonemes of the dictionary.
+        for _name in (action_names.pronunciations, action_names.pronunciation, action_names.replacement):
+            if _name in given:
+                _form.phonemes = _consultation.get_dictionary_phonemes()
+
+        # The dictionary is not read when there is nothing to look for in it.
+        if action_names.variant in given and len(_form.token.value) > 0:
+            _form.variants = _consultation.look_up(_form.token.value)
+
+        if action_names.rank in given:
+            _history = self.__model.get_folder().read_history()
+            _form.removed = _history.get_removed()
+
+        if action_names.rules_language in given:
+            self.__set_languages(_form)
+
+        # The units of the syllables are disabled, and not removed, when the dictionary has none.
+        if action_names.ngrams in given and _consultation.is_syllabified() is False:
+            _form.unit.choice.disable_syllabic()
+
+        if action_names.thresholds in given:
+            _thresholds = self.__model.get_verification().get_default_thresholds()
+            _form.thresholds = {_name: str(_thresholds[_name]) for _name in _thresholds}
+
+        if action_names.exported in given:
+            # Online, the file is downloaded: the user only chooses its name.
+            _form.file.set_has_path(swapp_settings.served_locally)
+
+            if self.__has_phonemes() is False:
+                _form.encoding.choice.disable_ipa()
+
+        return _form
+
+    # -----------------------------------------------------------------------
+
+    def __get_criteria_form(self, is_first: bool) -> swappCriteriaForm:
+        """Return the form of the criteria, with one line at least, and what a criterion can be made of.
+
+        :param is_first: (bool) The form is asked for the first time
+        :raises: sppasIOError: The dictionary cannot be read
+        :return: (swappCriteriaForm)
+
+        """
+        _form = self.__record.get_criteria_form()
+
+        if is_first is True:
+            _form = swappCriteriaForm()
 
         # A criterion can bear on the syllables only if the dictionary has some.
         _is_syllabified = self.__model.get_consultation().is_syllabified()
+        _form.columns = swappCriteria.get_columns(_is_syllabified)
+        _form.functions = swappCriteria.get_functions()
 
-        return {
-            "criteria": _criteria.get_all(),
-            "columns": swappCriteria.get_columns(_is_syllabified),
-            "functions": swappCriteria.get_functions(),
-            "kept": _kept
-        }
+        if self.__record.is_one_more() is True or len(_form.lines) == 0:
+            _form.add_line()
+
+        if _form.kept_prons.choice.is_chosen() is False:
+            _form.kept_prons.choice.choose_default()
+
+        return _form
 
     # -----------------------------------------------------------------------
 
-    def __get_languages(self) -> list:
-        """Return the languages SPPAS syllabifies, the one of the dictionary first.
+    def __set_languages(self, form: swappActionForm) -> None:
+        """Set the languages SPPAS syllabifies, and choose the one of the dictionary by default, if it is one of them.
 
+        :param form: (swappActionForm) The form
         :raises: sppasIOError: The state of the dictionary cannot be read
-        :return: (list of str)
 
         """
         _state = self.__model.get_folder().read_state()
         _language = _state.get_language()
         _languages = self.__model.get_consultation().get_syll_langlist()
 
-        # The first language of the list is the one the form selects.
         if _language in _languages:
             _languages.remove(_language)
             _languages.insert(0, _language)
 
-        return _languages
+        form.languages = _languages
+
+        if len(form.rules_language.value) == 0 and len(_languages) > 0:
+            form.rules_language.value = _languages[0]

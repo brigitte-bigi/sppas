@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -47,6 +47,7 @@ from whakerpy.htmlmaker import TagNode
 from sppas.core.config import separators
 from sppas.core.coreutils import sppasTypeError
 
+from ...records.field import swappField
 from ...tailorphon_msg import MSG_CLEAR_PRONUNCIATION
 from ...tailorphon_msg import MSG_DELETE_PHONEME
 from ...tailorphon_msg import MSG_PHONEMES
@@ -67,39 +68,40 @@ class swappPronunciationNode(TagNode):
 
     """
 
-    def __init__(self, parent: str, name: str, label: str, pronunciation: str, phonemes: list):
+    def __init__(self, parent: str, field: swappField, label: str, phonemes: list):
         """Create the field of a pronunciation.
 
         :param parent: (str) Identifier of the parent node
-        :param name: (str) Name of the field
+        :param field: (swappField) The field of the record
         :param label: (str) What is written in the field
-        :param pronunciation: (str) What the field shows at first
         :param phonemes: (list of str) The phonemes of the dictionary
         :raises: sppasTypeError: One of them is of a wrong type
         :raises: sppasValueError: An identifier is empty, or it has a whitespace
 
         """
+        if isinstance(field, swappField) is False:
+            raise sppasTypeError(field, "swappField")
+
         # The name of the field is also its identifier.
         swappTailorphonTags.test_identifier(parent)
-        swappTailorphonTags.test_identifier(name)
+        swappTailorphonTags.test_identifier(field.name)
 
-        for _value in (label, pronunciation):
-            if isinstance(_value, str) is False:
-                raise sppasTypeError(_value, "str")
+        if isinstance(label, str) is False:
+            raise sppasTypeError(label, "str")
 
         if isinstance(phonemes, list) is False:
             raise sppasTypeError(phonemes, "list")
 
         super(swappPronunciationNode, self).__init__(parent, None, "div")
 
-        _label = HTMLNode(self.identifier, None, "label", value=label, attributes={"for": name})
+        _label = HTMLNode(self.identifier, None, "label", value=label, attributes={"for": field.name})
         self.append_child(_label)
 
-        _input = swappTailorphonTags.create_input(self.identifier, name, pronunciation)
+        _input = swappTailorphonTags.create_input(self.identifier, field)
         self.append_child(_input)
 
         if len(phonemes) > 0:
-            self.__append_piano(name, phonemes)
+            self.__append_piano(field.name, phonemes)
 
     # -----------------------------------------------------------------------
     # Private

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -55,7 +55,8 @@ class swappHistory:
 
     A removed token is identified by its rank, and not by its spelling: the same
     token can be removed, restored and removed again. The rank of the oldest one
-    is 1. At most 500 tokens are kept: the oldest one is then forgotten.
+    is 1. The number of tokens which are kept is limited: the oldest one is then
+    forgotten.
 
     :example:
     >>> history = swappHistory()
@@ -71,6 +72,9 @@ class swappHistory:
     def __init__(self):
         """Create a history with no removed token in it."""
         self.__removed = list()
+
+        # The history is written at each removal: its length is limited.
+        self.__history_size = 500
 
     # -----------------------------------------------------------------------
 
@@ -94,8 +98,7 @@ class swappHistory:
         # with the given list.
         self.__removed.append((token, list(pronunciations)))
 
-        # The history is written at each removal: its length is limited.
-        if len(self.__removed) > 500:
+        if len(self.__removed) > self.__history_size:
             self.__removed.pop(0)
 
     # -----------------------------------------------------------------------

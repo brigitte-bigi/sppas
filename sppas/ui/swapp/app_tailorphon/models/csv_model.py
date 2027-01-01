@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -54,7 +54,7 @@ from sppas.core.coreutils import sppasTypeError
 
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from ..tailorphon_exc import swappRefusedFile
+from ..tailorphon_exc import swappExistingFile
 
 from .folder_model import swappFolderModel
 
@@ -191,7 +191,7 @@ class swappCSVModel:
             # if it was created since the name was verified.
             _target = open(filename, "xb")
         except FileExistsError:
-            raise swappRefusedFile("file_exists", os.path.basename(filename))
+            raise swappExistingFile(os.path.basename(filename))
         except OSError as e:
             logging.error("The file {} can't be created: {}".format(filename, e))
             raise sppasIOError(filename)

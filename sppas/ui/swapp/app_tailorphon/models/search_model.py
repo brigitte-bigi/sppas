@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,17 +51,28 @@ from sppas.src.analysis import sppasDictPronStats
 from sppas.ui.swapp.services.process import swappProcessProgress
 from sppas.ui.swapp.swapp_core.swappsg import swapp_settings
 
-from ..tailorphon_exc import swappRefusedAction
-from ..tailorphon_exc import swappRefusedFile
+from ..tailorphon_exc import swappNoRules
+from ..tailorphon_exc import swappNotPerformed
+from ..tailorphon_exc import swappSyllablesExpected
+from ..tailorphon_exc import swappUnexpectedRequest
+from ..tailorphon_exc import swappUnknownToken
+from ..tailorphon_exc import swappWrongN
+from ..tailorphon_exc import swappWrongRegexp
+from ..tailorphon_exc import swappWrongThresholds
 
-from .action_names import action_names
 from .actions import tailorphon_actions
 from .columns import tailorphon_columns
 from .consultation_model import swappConsultationModel
-from .criteria import swappCriteria
+from .criteria_params import swappCriteriaParams
 from .csv_model import swappCSVModel
+from .extract_params import swappExtractParams
 from .folder_model import swappFolderModel
+from .ngram_params import swappNgramParams
 from .result import swappResult
+from .search import swappSearch
+from .search_params import swappSearchParams
+from .threshold_params import swappThresholdParams
+from .token_params import swappTokenParams
 from .verification_model import swappVerificationModel
 
 # ---------------------------------------------------------------------------
@@ -73,16 +84,13 @@ class swappSearchModel:
     The searches themselves are in swappConsultationModel and in
     swappVerificationModel. They have various parameters, and return various
     data. This class makes them all the same for the controllers, which only have
-    to give the name of a search and what the user gave to it:
+    to give a swappSearch, which has its task and what the user gave to it:
 
         - test() verifies that the search can be done with what is given;
         - find() does it at once, and perform() in a long process;
         - the result is a swappResult, with rows of strings, ready for a table;
         - the result is written in the folder of the session, in place of the
           former one: it can then be displayed or saved by another request.
-
-    What the user gave is a dictionary of strings, as the page transmits them. It
-    may have more than what the search needs: only its own parameters are kept.
 
     A result is only exported if it is the one of the search the page shows: the
     user may have done another search in the meantime.
@@ -111,6 +119,15 @@ class swappSearchModel:
         self.__folder = folder
         self.__consultation = consultation
         self.__verification = verification
+
+        # How many minimal pairs are shown at most: the page of a server is sent through the network.
+        self.__local_rows_limit = 1000
+        self.__online_rows_limit = 100
+
+        # The percent of the progress at the end of each step of a search.
+        self.__read_percent = 30
+        self.__counted_percent = 60
+        self.__found_percent = 90
 
     # -----------------------------------------------------------------------
 
@@ -146,37 +163,33 @@ class swappSearchModel:
 
     # -----------------------------------------------------------------------
 
-    def test(self, task: str, given: dict) -> None:
-        """Raise an exception if a search can't be done with what it is given.
+    def test(self, search: swappSearch) -> None:
+        """Raise an exception if a search can't be done with what it is params.
 
-        :param task: (str) The task of a search
-        :param given: (dict) What the user gave
-        :raises: swappRefusedAction: Its reason says why, and is empty when the page can't ask for it
+        :param search: (swappSearch) The search
+        :raises: swappRefusedAction: Its class says why, and it has no message when the page can't ask for it
         :raises: sppasIOError: The dictionary cannot be read
 
         """
-        # What is not useful to the search is ignored.
-        _given = swappSearchModel.__get_given(task, given)
         _tests = {
             tailorphon_actions.distribution: self.__test_distribution,
-            tailorphon_actions.extract: self.__test_criteria,
+            tailorphon_actions.extract: self.__test_extraction,
             tailorphon_actions.remove_tokens: self.__test_criteria,
             tailorphon_actions.suspicious_pronunciations: self.__test_thresholds,
             tailorphon_actions.pronunciation_neighbors: self.__test_token
         }
 
         # The other searches always can be done.
-        _action = tailorphon_actions.get(task)
+        _action = tailorphon_actions.get(search.task)
         if _action in _tests:
-            _tests[_action](_given)
+            _tests[_action](search.params)
 
     # -----------------------------------------------------------------------
 
-    def read_result(self, task: str, given: dict) -> swappResult:
+    def read_result(self, search: swappSearch) -> swappResult:
         """Return the last result, which is the one of a search, and no other.
 
-        :param task: (str) The task of the search
-        :param given: (dict) What the user gave
+        :param search: (swappSearch) The search
         :raises: sppasValueError: The last result is the one of another search
         :raises: sppasIOError: The result cannot be read
         :return: (swappResult)
@@ -184,40 +197,38 @@ class swappSearchModel:
         """
         # There is a single result in the folder of the session: another search may have replaced it.
         _result = self.__folder.read_result()
-        _given = swappSearchModel.__get_given(task, given)
+        _found_by = _result.get_search()
 
-        if _result.get_task() != task or _result.get_given() != _given:
-            raise sppasValueError("result", task)
+        if _found_by is None or search.is_same(_found_by) is False:
+            raise sppasValueError("result", search.task)
 
         return _result
 
     # -----------------------------------------------------------------------
 
-    def find(self, task: str, given: dict) -> swappResult:
+    def find(self, search: swappSearch) -> swappResult:
         """Do a search at once, and write what it finds.
 
-        :param task: (str) The task of the search
-        :param given: (dict) What the user gave
+        :param search: (swappSearch) The search
         :raises: swappTooLargeFile: The result is larger than the server accepts
         :raises: sppasIOError: The dictionary cannot be read, or the result cannot be written
         :return: (swappResult)
 
         """
         # The search expects a progress: this one is not displayed.
-        _result = self.__search(task, given, sppasBaseProgress())
+        _result = self.__search(search, sppasBaseProgress())
         self.__folder.write_result(_result)
 
         return _result
 
     # -----------------------------------------------------------------------
 
-    def perform(self, task: str, given: dict, columns: tuple, progress: swappProcessProgress) -> None:
+    def perform(self, search: swappSearch, columns: tuple, progress: swappProcessProgress) -> None:
         """Do a search in a long process, and write what it finds.
 
         When it fails, the last result stays as it was.
 
-        :param task: (str) The task of the search
-        :param given: (dict) What the user gave
+        :param search: (swappSearch) The search
         :param columns: (tuple of str) The names of the columns of the file its result can be saved in
         :param progress: (swappProcessProgress) The progress of the process
         :raises: swappRefusedAction: SPPAS has no more the rules the dictionary was syllabified with
@@ -229,12 +240,12 @@ class swappSearchModel:
             # Reading the dictionary is a large part of the duration of a search: it is read first, to make
             # the progress go up.
             self.__folder.read_dictionary()
-            progress.update(30)
+            progress.update(self.__read_percent)
 
-            _result = self.__search(task, given, progress)
+            _result = self.__search(search, progress)
         except sppasValueError as e:
-            logging.error("The search {} failed: {}".format(task, e))
-            raise swappRefusedAction("no_rules")
+            logging.error("The search {} failed: {}".format(search.task, e))
+            raise swappNoRules()
 
         # The rows are not in the result. The size of their file is computed for the user to know if they
         # can be saved.
@@ -243,14 +254,14 @@ class swappSearchModel:
             _size = _csv.get_size(self.__consultation.iter_minimal_pairs())
             _result.set_counted(_result.get_nb_rows(), _size)
 
-        progress.update(90)
+        progress.update(self.__found_percent)
 
         try:
             self.__folder.write_result(_result)
         # When the file is too large, the exception already has its reason: it is not caught.
         except sppasIOError as e:
-            logging.error("The result of {} could not be written: {}".format(task, e))
-            raise swappRefusedFile("not_performed")
+            logging.error("The result of {} could not be written: {}".format(search.task, e))
+            raise swappNotPerformed()
 
     # -----------------------------------------------------------------------
 
@@ -271,15 +282,14 @@ class swappSearchModel:
 
     # -----------------------------------------------------------------------
 
-    def export_minimal_pairs(self, task: str, given: dict, columns: tuple, path: str, name: str,
+    def export_minimal_pairs(self, search: swappSearch, columns: tuple, path: str, name: str,
                              progress: swappProcessProgress) -> None:
         """Write as CSV, in a long process, all the minimal pairs which were only counted.
 
         They are found again, and the name of the file is added to the last
         result.
 
-        :param task: (str) The task of the search which counted them
-        :param given: (dict) What the user gave
+        :param search: (swappSearch) The search which counted them
         :param columns: (tuple of str) The names of the columns of the file
         :param path: (str) The folder of the file, which is not used online
         :param name: (str) The name of the file, without its path
@@ -289,15 +299,15 @@ class swappSearchModel:
         :raises: sppasIOError: The dictionary or the result cannot be read, or the file cannot be written
 
         """
-        _result = self.read_result(task, given)
+        _result = self.read_result(search)
 
         # Reading the dictionary makes the progress go up before the pairs are searched.
         self.__folder.read_dictionary()
-        progress.update(30)
+        progress.update(self.__read_percent)
 
         _csv = swappCSVModel(columns)
         _result.filename = _csv.write(self.__consultation.iter_minimal_pairs(), self.__folder, path, name)
-        progress.update(90)
+        progress.update(self.__found_percent)
 
         # The name of the file is written with the result: it is read by the request which follows the end
         # of the process.
@@ -307,316 +317,246 @@ class swappSearchModel:
     # Private: what a search is given
     # -----------------------------------------------------------------------
 
-    @staticmethod
-    def __get_given(task: str, given: dict) -> dict:
-        """Return what a search takes of what the user gave.
-
-        :param task: (str) The task of a search
-        :param given: (dict) What the user gave
-        :raises: sppasKeyError: The task is not the one of a search
-        :return: (dict) The strings the search is given, by their name
-
-        """
-        _action = tailorphon_actions.get(task)
-        if _action.get_kind() != action_names.search:
-            raise sppasKeyError("search", task)
-
-        _readers = {
-            action_names.token: swappSearchModel.__read_token,
-            action_names.criteria: swappSearchModel.__read_criteria,
-            action_names.ngrams: swappSearchModel.__read_ngrams,
-            action_names.thresholds: swappSearchModel.__read_thresholds
-        }
-        _taken = dict()
-        for _name in _action.get_given():
-            _taken.update(_readers[_name](given))
-
-        # A removed token is removed with all its pronunciations: only the extraction has this choice.
-        if _action is tailorphon_actions.extract:
-            _taken["kept"] = given.get("kept", "")
-
-        return _taken
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __read_token(given: dict) -> dict:
-        """Return the token the user gave.
-
-        :param given: (dict) What the user gave
-        :return: (dict)
-
-        """
-        return {"token": given.get("token", "")}
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __read_criteria(given: dict) -> dict:
-        """Return the criteria the user gave.
-
-        :param given: (dict) What the user gave
-        :return: (dict)
-
-        """
-        # The criteria are parsed then serialized again, to remove everything else.
-        return swappCriteria.parse(given).serialize()
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __read_ngrams(given: dict) -> dict:
-        """Return the n of the n-grams the user gave, and their unit.
-
-        :param given: (dict) What the user gave
-        :return: (dict)
-
-        """
-        # A text which is not a number becomes 0, which is refused when the search is tested.
-        _n = 0
-
-        if given.get("n", "").isdecimal() is True:
-            _n = int(given["n"])
-
-        return {"n": str(_n), "unit": given.get("unit", "")}
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __read_thresholds(given: dict) -> dict:
-        """Return the thresholds the user gave, as strings, without those which are not a number.
-
-        :param given: (dict) What the user gave
-        :return: (dict)
-
-        """
-        _thresholds = swappSearchModel.__get_thresholds(given)
-        _written = dict()
-        for _name in _thresholds:
-            _written[_name] = str(_thresholds[_name])
-
-        return _written
-
-    # -----------------------------------------------------------------------
-
-    @staticmethod
-    def __get_thresholds(given: dict) -> dict:
-        """Return the thresholds the user gave, without those which are not a number.
-
-        :param given: (dict) What the user gave
-        :return: (dict) key=threshold, value=float
-
-        """
-        _thresholds = dict()
-        for _name in swappVerificationModel.get_default_thresholds():
-            try:
-                _thresholds[_name] = float(given.get(_name, ""))
-            except ValueError:
-                continue
-
-        return _thresholds
-
-    # -----------------------------------------------------------------------
-
-    def __test_distribution(self, given: dict) -> None:
+    def __test_distribution(self, params: swappNgramParams) -> None:
         """Raise an exception if a distribution can't be computed.
 
         The dictionary is read only for a unit which requires that it is
         syllabified.
 
-        :param given: (dict) The n of the n-grams, and their unit
-        :raises: swappRefusedAction: Its reason says why, and is empty when the page can't ask for it
+        :param params: (swappNgramParams) The n of the n-grams, and their unit
+        :raises: swappRefusedAction: Its class says why, and it has no message when the page can't ask for it
 
         """
-        # The page only proposes the units which are available: no message is required if another one is
-        # received.
-        if given["unit"] != "phonemes" and given["unit"] not in self.__consultation.get_units():
-            raise swappRefusedAction("")
+        # The page only proposes the units which are available: no message is required if none is chosen, or
+        # if another one is. The dictionary is not read for the phonemes.
+        if params.unit.is_phonemes() is False and params.unit.chosen not in self.__consultation.get_units():
+            raise swappUnexpectedRequest()
 
-        if int(given["n"]) < 1:
-            raise swappRefusedAction("wrong_n")
+        if params.n < 1:
+            raise swappWrongN()
 
     # -----------------------------------------------------------------------
 
-    def __test_criteria(self, given: dict) -> None:
+    def __test_criteria(self, params: swappCriteriaParams) -> None:
         """Raise an exception if one of the criteria can't be compared.
 
-        :param given: (dict) The criteria, and which pronunciations are kept by an extraction
-        :raises: swappRefusedAction: Its reason says why, and is empty when the page can't ask for it
+        :param params: (swappCriteriaParams) The criteria
+        :raises: swappRefusedAction: Its class says why, and it has no message when the page can't ask for it
 
         """
-        # The page only sends "and" or "or": no message is required if something else is received.
-        try:
-            _criteria = swappCriteria.parse(given)
-        except sppasValueError as e:
-            logging.error("The criteria are not the ones of a page: {}".format(e))
-            raise swappRefusedAction("")
+        _criteria = params.criteria
 
         if _criteria.bears_on(tailorphon_columns.syllables) is True and self.__consultation.is_syllabified() is False:
-            raise swappRefusedAction("syllables_expected")
+            raise swappSyllablesExpected()
 
         try:
             _criteria.test()
         except sppasValueError as e:
             logging.error("A regular expression is not valid: {}".format(e))
-            raise swappRefusedAction("wrong_regexp")
-        # The page only proposes existing columns and functions: no message is required if another one is
-        # received.
+            raise swappWrongRegexp()
+        # The page only proposes existing columns and functions, and always says how the criteria are combined:
+        # no message is required if something else is received.
         except sppasKeyError as e:
             logging.error("The criteria are not the ones of a page: {}".format(e))
-            raise swappRefusedAction("")
-
-        # The page only proposes these two choices, too.
-        if "kept" in given and given["kept"] not in ("matching", "all"):
-            raise swappRefusedAction("")
+            raise swappUnexpectedRequest()
 
     # -----------------------------------------------------------------------
 
-    def __test_thresholds(self, given: dict) -> None:
+    def __test_extraction(self, params: swappExtractParams) -> None:
+        """Raise an exception if the tokens can't be extracted.
+
+        :param params: (swappExtractParams) The criteria, and which pronunciations are kept
+        :raises: swappRefusedAction: Its class says why, and it has no message when the page can't ask for it
+
+        """
+        self.__test_criteria(params)
+
+        # The page always sends one of the choices.
+        if params.kept_prons.is_chosen() is False:
+            raise swappUnexpectedRequest()
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __test_thresholds(params: swappThresholdParams) -> None:
         """Raise an exception if a threshold is missing.
 
-        :param given: (dict) The thresholds which are a number
+        :param params: (swappThresholdParams) The thresholds which are a number
         :raises: swappRefusedAction: One of them at least is not a number
 
         """
-        if len(given) < len(self.__verification.get_default_thresholds()):
-            raise swappRefusedAction("wrong_thresholds")
+        if params.is_complete() is False:
+            raise swappWrongThresholds()
 
     # -----------------------------------------------------------------------
 
-    def __test_token(self, given: dict) -> None:
+    def __test_token(self, params: swappTokenParams) -> None:
         """Raise an exception if the dictionary does not contain the token.
 
-        :param given: (dict) The token
+        :param params: (swappTokenParams) The token
         :raises: swappRefusedAction: The dictionary does not contain it
         :raises: sppasIOError: The dictionary cannot be read
 
         """
-        if given["token"] not in self.__folder.read_dictionary():
-            raise swappRefusedAction("unknown_token", given["token"])
+        if params.token not in self.__folder.read_dictionary():
+            raise swappUnknownToken(params.token)
 
     # -----------------------------------------------------------------------
     # Private: what a search finds
     # -----------------------------------------------------------------------
 
-    def __search(self, task: str, given: dict, progress: sppasBaseProgress) -> swappResult:
+    def __search(self, search: swappSearch, progress: sppasBaseProgress) -> swappResult:
         """Return what a search finds in the dictionary.
 
-        :param task: (str) The task of the search
-        :param given: (dict) What the user gave
+        :param search: (swappSearch) The search
         :param progress: (sppasBaseProgress) The progress of the search
         :return: (swappResult)
 
         """
-        _action = tailorphon_actions.get(task)
-        _given = swappSearchModel.__get_given(task, given)
+        _action = tailorphon_actions.get(search.task)
 
         # The minimal pairs are not always held: they can be only counted.
         if _action is tailorphon_actions.minimal_pairs:
-            return self.__search_minimal_pairs(task, progress)
+            return self.__search_minimal_pairs(search, progress)
 
-        # What does each search, and what it is given.
-        _token = (_given.get("token", ""),)
         _searches = {
-            tailorphon_actions.look_up: (self.__consultation.look_up, _token),
-            tailorphon_actions.extract: (self.__extract, (_given,)),
-            tailorphon_actions.remove_tokens: (self.__find_tokens, (_given,)),
-            tailorphon_actions.distribution: (self.__count, (_given,)),
-            tailorphon_actions.homophones: (self.__consultation.get_homophones, tuple()),
-            tailorphon_actions.orthographic_neighbors: (self.__consultation.get_orthographic_neighbors, _token),
-            tailorphon_actions.pronunciation_neighbors: (self.__consultation.get_pronunciation_neighbors, _token),
-            tailorphon_actions.suspicious_pronunciations: (self.__get_suspicious_rows, (_given,))
+            tailorphon_actions.look_up: self.__look_up,
+            tailorphon_actions.extract: self.__extract,
+            tailorphon_actions.remove_tokens: self.__find_tokens,
+            tailorphon_actions.distribution: self.__count,
+            tailorphon_actions.homophones: self.__get_homophones,
+            tailorphon_actions.orthographic_neighbors: self.__get_orthographic_neighbors,
+            tailorphon_actions.pronunciation_neighbors: self.__get_pronunciation_neighbors,
+            tailorphon_actions.suspicious_pronunciations: self.__get_suspicious_rows
         }
-        _operation, _parameters = _searches[_action]
-        _rows = _operation(*_parameters)
+        _rows = _searches[_action](search.params)
 
-        return swappResult(task, _given, _rows)
+        return swappResult(search, _rows)
 
     # -----------------------------------------------------------------------
 
-    def __extract(self, given: dict) -> list:
-        """Return the tokens which meet the criteria, with their pronunciations.
+    def __look_up(self, params: swappTokenParams) -> list:
+        """Return the pronunciations of a token.
 
-        :param given: (dict) The criteria, and which pronunciations are kept
+        :param params: (swappTokenParams) The token
         :return: (list of tuple)
 
         """
-        _criteria = swappCriteria.parse(given)
-        _all_kept = given["kept"] == "all"
-        _extracted = self.__consultation.extract(_criteria, _all_kept)
+        return self.__consultation.look_up(params.token)
+
+    # -----------------------------------------------------------------------
+
+    def __get_homophones(self, params: swappSearchParams) -> list:
+        """Return the homophones of the dictionary.
+
+        :param params: (swappSearchParams) Nothing
+        :return: (list of tuple)
+
+        """
+        return self.__consultation.get_homophones()
+
+    # -----------------------------------------------------------------------
+
+    def __get_orthographic_neighbors(self, params: swappTokenParams) -> list:
+        """Return the orthographic neighbors of a token.
+
+        :param params: (swappTokenParams) The token
+        :return: (list of tuple)
+
+        """
+        return self.__consultation.get_orthographic_neighbors(params.token)
+
+    # -----------------------------------------------------------------------
+
+    def __get_pronunciation_neighbors(self, params: swappTokenParams) -> list:
+        """Return the neighbors of the pronunciations of a token.
+
+        :param params: (swappTokenParams) The token
+        :return: (list of tuple)
+
+        """
+        return self.__consultation.get_pronunciation_neighbors(params.token)
+
+    # -----------------------------------------------------------------------
+
+    def __extract(self, params: swappExtractParams) -> list:
+        """Return the tokens which meet the criteria, with their pronunciations.
+
+        :param params: (swappExtractParams) The criteria, and which pronunciations are kept
+        :return: (list of tuple)
+
+        """
+        _extracted = self.__consultation.extract(params.criteria, params.kept_prons.is_all())
 
         return sppasDictPronStats(_extracted).get_tokens()
 
     # -----------------------------------------------------------------------
 
-    def __find_tokens(self, given: dict) -> list:
+    def __find_tokens(self, params: swappCriteriaParams) -> list:
         """Return the tokens which meet the criteria, without their pronunciations.
 
-        :param given: (dict) The criteria
+        :param params: (swappCriteriaParams) The criteria
         :return: (list of tuple) One token each
 
         """
-        _criteria = swappCriteria.parse(given)
-        _found = self.__consultation.extract(_criteria)
+        _found = self.__consultation.extract(params.criteria)
 
         return [(_token,) for _token in _found]
 
     # -----------------------------------------------------------------------
 
-    def __count(self, given: dict) -> list:
+    def __count(self, params: swappNgramParams) -> list:
         """Return the n-grams, with their number of occurrences.
 
-        :param given: (dict) The n of the n-grams, and their unit
+        :param params: (swappNgramParams) The n of the n-grams, and their unit
         :return: (list of tuple)
 
         """
-        _n = int(given["n"])
-        _found = self.__consultation.get_distribution(_n, given["unit"])
+        _found = self.__consultation.get_distribution(params.n, params.unit)
 
         return [(_ngram, str(_occurrences)) for _ngram, _occurrences in _found]
 
     # -----------------------------------------------------------------------
 
-    def __search_minimal_pairs(self, task: str, progress: sppasBaseProgress) -> swappResult:
+    def __search_minimal_pairs(self, search: swappSearch, progress: sppasBaseProgress) -> swappResult:
         """Return the minimal pairs, or how many there are when they are too many to be shown.
 
-        They are counted first, and none is held when there are more than
-        1,000 of them locally, or than 100 online.
+        They are counted first, and none is held when there are more of them
+        than the limit of the server which serves the page.
 
-        :param task: (str) The task of this search
+        :param search: (swappSearch) This search
         :param progress: (sppasBaseProgress) The progress of the search
         :return: (swappResult)
 
         """
-        _limit = 100
-
+        _limit = self.__online_rows_limit
         if swapp_settings.served_locally is True:
-            _limit = 1000
+            _limit = self.__local_rows_limit
 
         # The pairs of a large dictionary may not fit in memory: they are counted first, and they are held
         # only if they are few enough.
         _counted = self.__consultation.get_nb_minimal_pairs()
-        progress.update(60)
+        progress.update(self.__counted_percent)
 
         if _counted <= _limit:
-            return swappResult(task, dict(), self.__consultation.get_minimal_pairs())
+            return swappResult(search, self.__consultation.get_minimal_pairs())
 
-        _result = swappResult(task)
+        _result = swappResult(search)
         _result.set_counted(_counted)
 
         return _result
 
     # -----------------------------------------------------------------------
 
-    def __get_suspicious_rows(self, given: dict) -> list:
+    def __get_suspicious_rows(self, params: swappThresholdParams) -> list:
         """Return the suspicious pronunciations, and what makes each one suspicious.
 
-        :param given: (dict) The thresholds, as strings
+        :param params: (swappThresholdParams) The thresholds
         :return: (list of tuple) A token, its pronunciation, its number of phonemes, the number of characters of
             the token, the name of the threshold which is exceeded, and its value each
 
         """
-        _thresholds = swappSearchModel.__get_thresholds(given)
+        _thresholds = params.thresholds
         _rows = list()
         _found = self.__verification.get_suspicious_pronunciations(_thresholds)
         for _token, _pronunciation, _phonemes, _characters, _name in _found:

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,17 +44,16 @@ import os
 
 from sppas.core.config import separators
 from sppas.core.config import symbols
-from sppas.src.anndata import sppasAnnotation
+from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.annotations import sppasFindTier
-from sppas.src.annotations.Align import TracksReaderWriter
 from sppas.src.wkps import FileRoot
 
 from sppas.ui.swapp.services.process import swappProcessProgress
 
-from ..tailorphon_exc import swappRefusedAction
-from ..tailorphon_exc import swappRefusedFile
+from ..tailorphon_exc import swappCorpusFileNotRead
+from ..tailorphon_exc import swappNoAlignment
 
 # ---------------------------------------------------------------------------
 
@@ -62,22 +61,28 @@ from ..tailorphon_exc import swappRefusedFile
 class swappCorpusModel:
     """Read a corpus the user gives, and compare the dictionary with it.
 
-    A corpus is a set of annotated files. When it is phonetized, a dictionary can be
-    tailored from it: each of its tokens has a pronunciation, in the annotations of
-    SPPAS called Text Normalization and Phonetization. They can be in the same file,
-    or in two files whose names have the same root.
+    A corpus is a set of annotated files. When it is phonetized and aligned, a
+    dictionary can be tailored from it: each of its aligned tokens has the
+    pronunciation made of the aligned phonemes of its interval. Both tiers are the
+    ones of the annotation of SPPAS called Alignment.
 
     It is also the place of the actions which need annotated files in addition to
     the dictionary: the tokens of the corpus the dictionary does not contain, the
-    faked spellings, the pronunciation variants the alignment chose, and the
-    frequency of each pronunciation. None of these actions is available yet: their
-    methods raise NotImplementedError.
+    pronunciation variants the alignment chose, and the frequency of each
+    pronunciation. None of these actions is available yet: their methods raise
+    NotImplementedError.
 
     """
 
-    @staticmethod
-    def get_phonetizations(corpus: list, progress: swappProcessProgress) -> list:
-        """Return the tokens of a phonetized corpus, with their pronunciations.
+    def __init__(self):
+        """Create the domain Corpus."""
+        # The percent of the progress once all the files are read.
+        self.__read_percent = 80
+
+    # -----------------------------------------------------------------------
+
+    def get_phonetizations(self, corpus: list, progress: swappProcessProgress) -> list:
+        """Return the aligned tokens of a corpus, with their pronunciations.
 
         A token without any pronunciation is not returned: the phonetization
         did not find it in its dictionary.
@@ -85,11 +90,11 @@ class swappCorpusModel:
         :param corpus: (list of str) Names of the annotated files, with their path
         :param progress: (swappProcessProgress) The progress of the process
         :raises: swappRefusedFile: A file cannot be read
-        :raises: swappRefusedAction: The corpus has no token with its phonetization
+        :raises: swappRefusedAction: The corpus has no aligned token with its phonemes
         :return: (list of tuple) A token and one of its pronunciations each, each pair once
 
         """
-        # The tokens and their phonetization are in two files, unless the user merged them.
+        # The alignment of a recording can be in several files: their names have the same root.
         _roots = dict()
         for _filename in corpus:
             _roots.setdefault(FileRoot.root(_filename), list()).append(_filename)
@@ -105,10 +110,10 @@ class swappCorpusModel:
                     _found[_pair] = None
 
             _nb_read += 1
-            progress.update(80. * _nb_read / len(_roots))
+            progress.update(self.__read_percent * _nb_read / len(_roots))
 
         if len(_found) == 0:
-            raise swappRefusedAction("no_phonetization")
+            raise swappNoAlignment()
 
         return list(_found)
 
@@ -118,29 +123,6 @@ class swappCorpusModel:
         """Find the tokens of a corpus that are not in the dictionary.
 
         :param corpus: The corpus
-        :raises: NotImplementedError
-
-        """
-        raise NotImplementedError
-
-    # -----------------------------------------------------------------------
-
-    def get_faked_spellings(self, corpus) -> None:
-        """Find the faked spellings of a corpus, with their number of occurrences.
-
-        :param corpus: The corpus
-        :raises: NotImplementedError
-
-        """
-        raise NotImplementedError
-
-    # -----------------------------------------------------------------------
-
-    def add_faked_spellings(self, corpus, chosen) -> None:
-        """Add, as tokens, the faked spellings chosen by the user.
-
-        :param corpus: The corpus
-        :param chosen: The faked spellings the user chooses
         :raises: NotImplementedError
 
         """
@@ -174,7 +156,7 @@ class swappCorpusModel:
 
     @staticmethod
     def __read_tiers(filenames: list) -> tuple:
-        """Return the tier of the tokens and the one of their phonetization.
+        """Return the tier of the aligned tokens and the one of the aligned phonemes.
 
         :param filenames: (list of str) Names of the annotated files of a same recording, with their path
         :raises: swappRefusedFile: A file cannot be read
@@ -190,13 +172,13 @@ class swappCorpusModel:
                 _trs = sppasTrsRW(_filename).read()
             except Exception as e:
                 logging.error("The file {} of the corpus can't be read: {}".format(_filename, e))
-                raise swappRefusedFile("corpus_file_not_read", os.path.basename(_filename))
+                raise swappCorpusFileNotRead(os.path.basename(_filename))
 
             if _tokens is None:
-                _tokens = sppasFindTier.tokenization(_trs)
+                _tokens = sppasFindTier.aligned_tokens(_trs)
 
             if _phones is None:
-                _phones = sppasFindTier.phonetization(_trs)
+                _phones = sppasFindTier.aligned_phones(_trs)
 
         return _tokens, _phones
 
@@ -204,88 +186,66 @@ class swappCorpusModel:
 
     @staticmethod
     def __match(tokens: sppasTier, phones: sppasTier) -> list:
-        """Return each token of a tier with the pronunciations another tier gives it.
+        """Return each aligned token with the pronunciation its phonemes make.
 
-        The phonetization of an annotation has the same localization, and one
-        label for each token.
-
-        :param tokens: (sppasTier) The tokens
-        :param phones: (sppasTier) Their phonetization
-        :return: (list of tuple) A token and one of its pronunciations each
+        :param tokens: (sppasTier) The aligned tokens
+        :param phones: (sppasTier) The aligned phonemes
+        :return: (list of tuple) A token and its pronunciation each
 
         """
-        _phonetized = dict()
-        for _annotation in phones:
-            _phonetized[swappCorpusModel.__get_place(_annotation)] = _annotation
-
         _pairs = list()
         for _annotation in tokens:
-            _phonetization = _phonetized.get(swappCorpusModel.__get_place(_annotation))
-            if _phonetization is None:
+            _begin = _annotation.get_lowest_localization()
+            _end = _annotation.get_highest_localization()
+
+            _phonemes = list()
+            for _phone in phones.find(_begin, _end, overlaps=False):
+                _phonemes.append(swappCorpusModel.__get_phoneme(_phone.get_labels()))
+
+            # Without one of its phonemes, the pronunciation would be a wrong one. The phonetization gives
+            # a symbol to a token it does not know: it is not a phoneme.
+            if len(_phonemes) == 0 or "" in _phonemes or symbols.unk in _phonemes:
                 continue
 
-            _labels = _annotation.get_labels()
-            _phon_labels = _phonetization.get_labels()
-
-            # The user may have edited one of them only: which pronunciation is the one of a token is unknown.
-            if len(_labels) != len(_phon_labels):
-                logging.warning("The tokens of {} do not match their phonetization.".format(_annotation))
-                continue
-
-            _alternatives = TracksReaderWriter.get_alternatives(_phonetization)
-            for _label, _phon_label, _of_tags in zip(_labels, _phon_labels, _alternatives):
-                _pronunciations = [_tag.get_content() for _tag, _score in _phon_label]
-                _spellings = [_tag.get_content() for _tag, _score in _label]
-
-                if len(_spellings) == 1:
-                    _pairs.extend(swappCorpusModel.__get_pairs(_spellings[0], _pronunciations))
-
-                # The label has the pronunciations of all its spellings, and does not say which one has which.
-                elif len(_spellings) == len(_of_tags):
-                    for _spelling, _pronunciations in zip(_spellings, _of_tags):
-                        _pairs.extend(swappCorpusModel.__get_pairs(_spelling, _pronunciations))
+            _pronunciation = separators.phonemes.join(_phonemes)
+            for _label in _annotation.get_labels():
+                for _token in swappCorpusModel.__get_spellings(_label):
+                    _pairs.append((_token, _pronunciation))
 
         return _pairs
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_place(annotation: sppasAnnotation) -> tuple:
-        """Return where an annotation begins and ends, whatever the radius of its points.
+    def __get_phoneme(labels: list) -> str:
+        """Return the aligned phoneme of an annotation, empty if there is none.
 
-        :param annotation: (sppasAnnotation) The annotation
-        :return: (tuple)
+        :param labels: (list of sppasLabel) The labels of the annotation
+        :return: (str)
 
         """
-        return (annotation.get_lowest_localization().get_midpoint(),
-                annotation.get_highest_localization().get_midpoint())
+        if len(labels) == 0 or len(labels[0]) == 0:
+            return ""
+
+        return labels[0].get_best().get_content().strip()
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_pairs(spelling: str, pronunciations: list) -> list:
-        """Return a token with each of its pronunciations.
+    def __get_spellings(label: sppasLabel) -> list:
+        """Return the spellings of an aligned token.
 
-        In some file formats, the tokens of an annotation are separated by a
-        whitespace, and so are their pronunciations: there are several tokens
-        in a same label.
+        When the transcription has several spellings for a same token, all of
+        them have its aligned pronunciation.
 
-        :param spelling: (str) The content of the label: a token, or several ones
-        :param pronunciations: (list of str) The pronunciations the phonetization gives to this content
-        :return: (list of tuple) A token and one of its pronunciations each
+        :param label: (sppasLabel) The label of an aligned token
+        :return: (list of str)
 
         """
-        _tokens = spelling.split()
-        _pairs = list()
+        _spellings = list()
+        for _tag, _score in label:
+            _spelling = _tag.get_content().strip()
+            if len(_spelling) > 0:
+                _spellings.append(_spelling)
 
-        for _variants in pronunciations:
-            for _pronunciation in _variants.split(separators.variants):
-                _parts = _pronunciation.split()
-                if len(_parts) != len(_tokens):
-                    continue
-
-                for _token, _part in zip(_tokens, _parts):
-                    if _part != symbols.unk:
-                        _pairs.append((_token, _part))
-
-        return _pairs
+        return _spellings

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,6 +43,7 @@ import os
 
 from sppas.core.coreutils import sppasKeyError
 
+from ..records.question import swappQuestion
 from ..tailorphon_exc import swappRefusal
 from ..tailorphon_msg import MSG_ERRORS
 from ..tailorphon_msg import MSG_PROGRESS
@@ -54,8 +55,8 @@ from ..tailorphon_msg import MSG_QUESTIONS
 class swappMessageView:
     """Write the messages to the user.
 
-    The model and the controllers never write a text: they give the name of what
-    happened, and the values which are concerned. This class gives the corresponding
+    The model and the controllers never write a text: they give an object, whose class
+    says what happened, and which has the values which are concerned. This class gives the corresponding
     message, in the language of the user:
 
         - why an action was refused, or why it failed;
@@ -64,7 +65,7 @@ class swappMessageView:
         - what a long process is doing.
 
     :example:
-    >>> swappMessageView().write_error(swappRefusal("unknown_token", "petiit"))
+    >>> swappMessageView().write_error(swappUnknownToken("petiit"))
     'The dictionary does not contain "petiit".'
 
     """
@@ -77,34 +78,31 @@ class swappMessageView:
         :return: (str)
 
         """
-        _reason = error.get_reason()
-        if _reason not in MSG_ERRORS:
-            raise sppasKeyError("errors", _reason)
+        if type(error) not in MSG_ERRORS:
+            raise sppasKeyError("errors", type(error).__name__)
 
-        _message = MSG_ERRORS[_reason]
+        _message = MSG_ERRORS[type(error)]
         _values = error.get_values()
 
         return _message.format(*_values)
 
     # -----------------------------------------------------------------------
 
-    def write_question(self, question: dict) -> str:
+    def write_question(self, question: swappQuestion) -> str:
         """Return what is asked before something is replaced, or before tokens are removed.
 
-        :param question: (dict) The name of the question, and the file or the language it bears on, empty if none, or
-            the number of tokens to remove
+        :param question: (swappQuestion) The question, with the values it bears on
         :raises: sppasKeyError: The question is unknown
         :return: (str)
 
         """
-        if question["name"] not in MSG_QUESTIONS:
-            raise sppasKeyError("questions", question["name"])
+        if type(question) not in MSG_QUESTIONS:
+            raise sppasKeyError("questions", type(question).__name__)
 
-        if "nb_tokens" in question:
-            return MSG_QUESTIONS[question["name"]].format(question["nb_tokens"])
+        _message = MSG_QUESTIONS[type(question)]
+        _values = question.get_values()
 
-        # Only the name of the file is shown, without its path.
-        return MSG_QUESTIONS[question["name"]].format(os.path.basename(question["filename"]))
+        return _message.format(*_values)
 
     # -----------------------------------------------------------------------
 

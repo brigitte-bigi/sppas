@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,12 +41,12 @@
 from __future__ import annotations
 
 from sppas.core.coreutils import sppasTypeError
-from sppas.core.coreutils import sppasValueError
 from sppas.src.analysis.dictpronstats import FEWER
 
 from ..models.action_names import action_names
 from ..models.actions import tailorphon_actions
-from ..models.criteria import swappCriteria
+from ..models.search import swappSearch
+from ..tailorphon_exc import swappUnknownToken
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_ALL_CRITERIA
 from ..tailorphon_msg import MSG_ANY_CRITERION
@@ -76,7 +76,7 @@ from ..tailorphon_msg import MSG_UNITS
 class swappResultView:
     """Write the texts of a search and of its result.
 
-    The model gives a result as data: the task, what the search was given, and the
+    The model gives a result as data: the search, with what it was given, and the
     rows. This class gives what the user reads: the summary of the search, the title
     of the table, the names of its columns and its rows.
 
@@ -85,7 +85,9 @@ class swappResultView:
     one of them.
 
     :example:
-    >>> view = swappResultView("look_up", {"token": "petit"}, [("petit", "p-t-i")])
+    >>> search = swappSearch("look_up")
+    >>> search.params.token = "petit"
+    >>> view = swappResultView(search, [("petit", "p-t-i")])
     >>> view.get_text()
     "Look up a token: petit"
     >>> view.get_rows()
@@ -93,30 +95,22 @@ class swappResultView:
 
     """
 
-    def __init__(self, task: str, given: dict, rows: list = list()):
+    def __init__(self, search: swappSearch, rows: list = list()):
         """Create the texts of a search.
 
-        :param task: (str) The task of the search
-        :param given: (dict) What the search was given, as strings, by their name
+        :param search: (swappSearch) The search, with what it was given
         :param rows: (list of tuple) What it found, as the model gives it
         :raises: sppasTypeError: One of them is of a wrong type
-        :raises: sppasValueError: The task is not the one of an action
 
         """
-        if isinstance(task, str) is False:
-            raise sppasTypeError(task, "str")
-
-        if isinstance(given, dict) is False:
-            raise sppasTypeError(given, "dict")
+        if isinstance(search, swappSearch) is False:
+            raise sppasTypeError(search, "swappSearch")
 
         if isinstance(rows, list) is False:
             raise sppasTypeError(rows, "list")
 
-        if tailorphon_actions.has(task) is False:
-            raise sppasValueError("task", task)
-
-        self.__task = task
-        self.__given = given
+        self.__task = search.task
+        self.__params = search.params
         self.__rows = rows
 
     # -----------------------------------------------------------------------
@@ -167,7 +161,7 @@ class swappResultView:
     def get_nothing_found(self) -> str:
         """Return what is said when the search found nothing (str)."""
         if self.__task == tailorphon_actions.look_up.get_name():
-            return MSG_ERRORS["unknown_token"].format(self.__given["token"])
+            return MSG_ERRORS[swappUnknownToken].format(self.__params.token)
 
         return MSG_NOTHING_FOUND
 
@@ -177,13 +171,13 @@ class swappResultView:
 
     def __write_token(self) -> str:
         """Return the token the search was given (str)."""
-        return self.__given["token"]
+        return self.__params.token
 
     # -----------------------------------------------------------------------
 
     def __write_ngrams(self) -> str:
         """Return the n of the n-grams, and their unit (str)."""
-        return "{:s} = {:d}, {:s}".format(MSG_N, int(self.__given["n"]), MSG_UNITS[self.__given["unit"]])
+        return "{:s} = {:d}, {:s}".format(MSG_N, self.__params.n, MSG_UNITS[self.__params.unit.chosen])
 
     # -----------------------------------------------------------------------
 
@@ -191,7 +185,7 @@ class swappResultView:
         """Return the thresholds the search was given (str)."""
         _thresholds = list()
         for _name in MSG_THRESHOLDS:
-            _value = float(self.__given[_name])
+            _value = self.__params.thresholds[_name]
             _thresholds.append("{:s} {!s}".format(MSG_THRESHOLDS[_name], _value))
 
         return ", ".join(_thresholds)
@@ -200,10 +194,10 @@ class swappResultView:
 
     def __write_criteria(self) -> str:
         """Return the criteria the search was given, and which pronunciations an extraction keeps (str)."""
-        _criteria = swappCriteria.parse(self.__given)
+        _criteria = self.__params.criteria
         _joined = MSG_ALL_CRITERIA
 
-        if _criteria.get_logic_bool() == "or":
+        if _criteria.get_logic_bool().is_or() is True:
             _joined = MSG_ANY_CRITERION
 
         _text = ""
@@ -224,7 +218,7 @@ class swappResultView:
         if self.__task != tailorphon_actions.extract.get_name():
             return _text
 
-        return MSG_KEPT_TEXT[self.__given["kept"]].format(_text)
+        return MSG_KEPT_TEXT[self.__params.kept_prons.chosen].format(_text)
 
     # -----------------------------------------------------------------------
 

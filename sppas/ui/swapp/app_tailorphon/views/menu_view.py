@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,7 +46,6 @@ from sppas.ui.swapp.nodes import swappActionButton
 
 from ..models.action import swappAction
 from ..models.actions import tailorphon_actions
-from ..tailorphon_extras import tailorphon_extras
 from ..tailorphon_msg import MSG_MENU
 from ..tailorphon_msg import MSG_MENU_ACTIONS
 
@@ -117,7 +116,7 @@ class swappMenuView(swappBasePartView):
 
         # A screen reader needs to know which part of the page the button shows, and if it is visible.
         if len(controls) > 0:
-            _asked = self._extras[tailorphon_extras.asked]
+            _asked = self._shown.asked
             _expanded = "false"
 
             # The form of an action which is given something is never in a page which is asked for whole.
@@ -127,7 +126,7 @@ class swappMenuView(swappBasePartView):
             _button.add_attribute("aria-controls", controls)
             _button.add_attribute("aria-expanded", _expanded)
 
-        if _name not in self._extras[tailorphon_extras.relevant]:
+        if _name not in self._shown.relevant:
             _button.add_attribute("disabled", None)
 
             # The page has a text which says why no dictionary can be opened.

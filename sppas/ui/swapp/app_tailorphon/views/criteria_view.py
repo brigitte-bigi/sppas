@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -48,7 +48,9 @@ from sppas.ui.swapp.nodes import swappToggleSection
 
 from ..models.action_names import action_names
 from ..models.actions import tailorphon_actions
-from ..tailorphon_extras import tailorphon_extras
+from ..models.columns import tailorphon_columns
+from ..records.criterion_line import swappCriterionLine
+from ..records.field import swappField
 from ..tailorphon_msg import MSG_ACTIONS
 from ..tailorphon_msg import MSG_APPLY_ALL
 from ..tailorphon_msg import MSG_APPLY_ANY
@@ -86,7 +88,7 @@ class swappCriteriaView(swappBasePartView):
     def create(self) -> TagNode:
         """Return the section, hidden, with nothing in it, when no action asks for criteria (TagNode)."""
         _section = TagNode(self._parent, "tailorphon_criteria", "section", attributes={"id": "tailorphon_criteria"})
-        _name = self._extras.get(tailorphon_extras.form, "")
+        _name = self._shown.form_task
 
         if swappCriteriaView.has_criteria(_name) is False:
             _section.add_attribute("hidden", None)
@@ -96,8 +98,8 @@ class swappCriteriaView(swappBasePartView):
         _fieldset = swappTailorphonTags.create_fieldset(_section.identifier, None, MSG_ACTIONS[_name])
         _section.append_child(_fieldset)
 
-        for _i, _criterion in enumerate(self._extras[tailorphon_extras.proposed]["criteria"], 1):
-            self.__append_criterion(_fieldset, _i, _criterion)
+        for _criterion in self._shown.form.lines:
+            self.__append_criterion(_fieldset, _criterion)
 
         # This button does not send the form by itself: the script of the page asks for the form with one
         # more line, as the attribute data-asks says it.
@@ -139,7 +141,7 @@ class swappCriteriaView(swappBasePartView):
     # Private
     # -----------------------------------------------------------------------
 
-    def __append_criterion(self, fieldset: TagNode, rank: int, criterion: tuple) -> None:
+    def __append_criterion(self, fieldset: TagNode, criterion: swappCriterionLine) -> None:
         """Append the line of a criterion.
 
         What it bears on, named as the column of a table, a column that is not
@@ -147,32 +149,29 @@ class swappCriteriaView(swappBasePartView):
         switch; and the value.
 
         :param fieldset: (TagNode) The group of the criteria
-        :param rank: (int) The number of the criterion
-        :param criterion: (tuple) What is compared, the function, with its prefix if it is negated, and the value
+        :param criterion: (swappCriterionLine) The fields of the criterion
 
         """
-        _proposed = self._extras[tailorphon_extras.proposed]
-        _column, _function, _value = criterion
-
-        # The negation is the prefix of the function in the criterion, and a switch in the form.
-        _name = _function.removeprefix("not_")
+        _label = MSG_CRITERION.format(criterion.number)
         _line = TagNode(fieldset.identifier, None, "div",
-                        attributes={"class": "flex-panel", "role": "group", "aria-label": MSG_CRITERION.format(rank)})
+                        attributes={"class": "flex-panel", "role": "group", "aria-label": _label})
         fieldset.append_child(_line)
-        self.__append_choice(_line, "tailorphon_criterion_column_{:d}".format(rank), MSG_CRITERION_COLUMN,
-                             MSG_COLUMNS, _proposed["columns"], _column)
-        self.__append_choice(_line, "tailorphon_criterion_function_{:d}".format(rank), MSG_CRITERION_FUNCTION,
-                             MSG_FUNCTIONS, _proposed["functions"], _name)
+
+        # A criterion is phonetic: it never bears on the spelling of the token.
+        _texts = dict(MSG_COLUMNS)
+        _texts.pop(tailorphon_columns.token)
+        self.__append_choice(_line, criterion.column, MSG_CRITERION_COLUMN, _texts, self._shown.form.columns)
+        self.__append_choice(_line, criterion.function, MSG_CRITERION_FUNCTION, MSG_FUNCTIONS,
+                             self._shown.form.functions)
 
         _item = self.__append_item(_line, "width_10")
-        _switch = swappSwitchLabel(_item.identifier, "tailorphon_criterion_negated_{:d}".format(rank),
-                                   _name != _function, {"form": "tailorphon_form"})
+        _switch = swappSwitchLabel(_item.identifier, criterion.negation.name, criterion.is_negated(),
+                                   {"form": "tailorphon_form"})
         _item.append_child(_switch)
         _item.append_child(_switch.get_text_label(MSG_CRITERION_NOT))
 
         _item = self.__append_item(_line, "width_30")
-        _input = swappTailorphonTags.create_input(_item.identifier, "tailorphon_criterion_value_{:d}".format(rank),
-                                                  _value)
+        _input = swappTailorphonTags.create_input(_item.identifier, criterion.value)
         _input.add_attribute("aria-label", MSG_CRITERION_VALUE)
         _item.append_child(_input)
 
@@ -184,13 +183,13 @@ class swappCriteriaView(swappBasePartView):
         :param fieldset: (TagNode) The group of the criteria
 
         """
-        _group = swappToggleSection(fieldset.identifier, None, "tailorphon_kept", MSG_KEPT)
+        _kept = self._shown.form.kept_prons
+        _group = swappToggleSection(fieldset.identifier, None, _kept.name, MSG_KEPT)
         fieldset.append_child(_group)
 
-        _kept = self._extras[tailorphon_extras.proposed]["kept"]
-        for _choice in MSG_KEPT_CHOICES:
-            _group.append_choice("tailorphon_kept_" + _choice, _choice, MSG_KEPT_CHOICES[_choice],
-                                 _choice == _kept, {"form": "tailorphon_form"})
+        for _value in _kept.choice.get_values():
+            _group.append_choice(_kept.name + "_" + _value, _value, MSG_KEPT_CHOICES[_value],
+                                 _value == _kept.choice.chosen, {"form": "tailorphon_form"})
 
     # -----------------------------------------------------------------------
 
@@ -211,21 +210,21 @@ class swappCriteriaView(swappBasePartView):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __append_choice(line: TagNode, name: str, label: str, texts: dict, relevant: list, chosen: str) -> None:
+    def __append_choice(line: TagNode, field: swappField, label: str, texts: dict, relevant: list) -> None:
         """Append a choice to the line of a criterion.
 
         :param line: (TagNode) The line
-        :param name: (str) Name of the field
+        :param field: (swappField) The field of the record
         :param label: (str) What is chosen
         :param texts: (dict) What can be chosen, in words
         :param relevant: (list of str) What is not disabled
-        :param chosen: (str) What is chosen at first
 
         """
         _item = swappCriteriaView.__append_item(line, "width_30")
-        _select = swappTailorphonTags.create_select(_item.identifier, name)
+        _select = swappTailorphonTags.create_select(_item.identifier, field)
         _select.add_attribute("aria-label", label)
         _item.append_child(_select)
 
         for _value in texts:
-            swappTailorphonTags.append_option(_select, _value, texts[_value], _value == chosen, _value in relevant)
+            _is_chosen = _value == field.value
+            swappTailorphonTags.append_option(_select, _value, texts[_value], _is_chosen, _value in relevant)

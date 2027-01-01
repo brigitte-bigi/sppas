@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -45,8 +45,9 @@ from whakerpy.htmlmaker import HTMLNode
 
 from ..models.actions import tailorphon_actions
 from ..models.columns import tailorphon_columns
-from ..tailorphon_extras import tailorphon_extras
+from ..records.changed_token import swappChangedToken
 from ..tailorphon_msg import MSG_COLUMNS
+from ..tailorphon_msg import MSG_NEW_NOT_SAVED
 from ..tailorphon_msg import MSG_NOT_SAVED
 from ..tailorphon_msg import MSG_PRONUNCIATIONS
 from ..tailorphon_msg import MSG_SAVED
@@ -82,16 +83,21 @@ class swappDictionaryView(swappBasePartView):
             _caption = MSG_SYLLABIFIED
             _columns += (MSG_COLUMNS[tailorphon_columns.syllables], MSG_SYLLABLE_CLASSES, MSG_SYLLABLE_STRUCTURES)
 
-        _table = swappTableNode(self._parent, _caption, _columns, self._extras[tailorphon_extras.pronunciations])
+        _table = swappTableNode(self._parent, _caption, _columns, self._shown.rows)
         _table.add_attribute("id", "tailorphon_dictionary_table")
 
         return _table
 
     # -----------------------------------------------------------------------
 
-    def write_rows(self) -> str:
-        """Return the rows of the token which changed, in HTML (str)."""
-        return swappTableNode.write_rows(self._extras[tailorphon_extras.rows]["rows"])
+    def write_rows(self, changed: swappChangedToken) -> str:
+        """Return the rows of a token which changed, in HTML.
+
+        :param changed: (swappChangedToken) The token, with its rows
+        :return: (str) Empty if the token was removed
+
+        """
+        return swappTableNode.write_rows(changed.get_rows())
 
     # -----------------------------------------------------------------------
 
@@ -112,13 +118,18 @@ class swappDictionaryView(swappBasePartView):
 
     def write_state(self) -> str:
         """Return what the footer says, in HTML, empty while no dictionary is open (str)."""
+        _state = self._shown.state
+
         # No dictionary is open.
-        if tailorphon_extras.state not in self._extras:
+        if _state is None:
             return ""
+
+        if len(_state.get_filename()) == 0:
+            return MSG_NEW_NOT_SAVED
 
         _message = MSG_NOT_SAVED
 
-        if self._extras[tailorphon_extras.state]["saved"] is True:
+        if _state.is_saved() is True:
             _message = MSG_SAVED
 
-        return _message.format(html.escape(self._extras[tailorphon_extras.state]["filename"]))
+        return _message.format(html.escape(_state.get_filename()))
