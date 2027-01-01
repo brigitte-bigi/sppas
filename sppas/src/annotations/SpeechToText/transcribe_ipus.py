@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,10 +44,12 @@ import os
 import shutil
 import audioopy.aio
 from audioopy import AudioPCM
+from audioopy import Channel
 
 from sppas.src.utils import sppasFileUtils
 from sppas.src.anndata.anndataexc import AnnDataTypeError
 from sppas.src.anndata import sppasMedia
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTrsRW
@@ -68,10 +70,23 @@ from .whisperstt import WhisperSTT
 class WhisperSTTonIPUs(object):
     """Prepare the data to be used by SPPAS automatic segmentation.
 
+    An audio file is segmented into IPUs, with their transcription. It depends
+    on the transcription which is given with the audio file:
+
+    - without transcription, the IPUs are searched and Whisper transcribes
+      them. The transcription is added after the name of the IPU;
+    - with a raw transcription, the IPUs are filled in with its text;
+    - with any other transcription, its tier is the result.
+
     """
 
-    def __init__(self, language: str | None = None):
+    def __init__(self, language: str | None = None) -> None:
         """Create a SPPAS Automatic IPUs segmentation.
+
+        The model "base" of Whisper is loaded.
+
+        :param language: (str) The ISO-639-1 or ISO-639-3 language. Whisper detects it if None.
+        :raises: TypeError: Invalid language type
 
         """
         # One of them is used to segment speech:
@@ -90,17 +105,22 @@ class WhisperSTTonIPUs(object):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the audio channel, the tier with IPUs.
+    def get_inputs(self, input_files: list) -> tuple:
+        """Return the audio channel and the tier with the transcription.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
+        The folders are ignored. The tier is None if there is no transcription.
+
+        :param input_files: (list of str) The audio file and optionally the transcription, in any order
+        :raises: AudioChannelError: The audio has several channels
+        :raises: AnnDataTypeError: The raw transcription is not a tier with points
+        :raises: EmptyInputError: The tier with the transcription has no annotation
+        :raises: NoChannelInputError: No audio file
         :return: (Channel, sppasTier)
 
         """
         # Get the tier and the channel
-        audio_ext = sppasFiles.get_outformat_extensions("AUDIO")
-        annot_ext = sppasFiles.get_informat_extensions("ANNOT")
+        audio_ext = [e.lower() for e in sppasFiles.get_informat_extensions("AUDIO")]
+        annot_ext = [e.lower() for e in sppasFiles.get_informat_extensions("ANNOT")]
         tier = None
         channel = None
         audio_filename = ""
@@ -112,7 +132,7 @@ class WhisperSTTonIPUs(object):
 
             fn, fe = os.path.splitext(filename)
 
-            if channel is None and fe in audio_ext:
+            if channel is None and fe.lower() in audio_ext:
                 audio_speech = audioopy.aio.open(filename)
                 n = audio_speech.get_nchannels()
                 if n != 1:
@@ -123,7 +143,7 @@ class WhisperSTTonIPUs(object):
                 audio_filename = filename
                 audio_speech.close()
 
-            elif tier is None and fe in annot_ext:
+            elif tier is None and fe.lower() in annot_ext:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
                 # a raw transcription or an already aligned one is expected.
@@ -146,16 +166,24 @@ class WhisperSTTonIPUs(object):
             media = sppasMedia(os.path.abspath(audio_filename), mime_type="audio/"+extm)
             tier.set_media(media)
 
+        elif channel is None:
+            raise NoChannelInputError
+
         return channel, tier
 
     # -----------------------------------------------------------------------
 
-    def ipussegments(self, input_files):
+    def ipussegments(self, input_files: list) -> sppasTier:
         """Perform IPUs segmentation fully automatically.
 
-        :param input_files: List of required and optional input files (audio + text)
+        :param input_files: (list of str) The audio file and optionally the transcription, in any order
+        :raises: AudioChannelError: The audio has several channels
+        :raises: AnnDataTypeError: The raw transcription is not a tier with points
+        :raises: EmptyInputError: The tier with the transcription has no annotation
+        :raises: NoChannelInputError: No audio file
+        :raises: IOError: No transcription and Whisper is not enabled
+        :raises: RuntimeError: Whisper failed to transcribe an IPU
         :return: (sppasTier)
-        :raises: IOError: Whisper not enabled
 
         """
         input_channel, input_tier = self.get_inputs(input_files)
@@ -175,8 +203,12 @@ class WhisperSTTonIPUs(object):
 
     # -----------------------------------------------------------------------
 
-    def __do_search_and_stt(self, input_channel):
+    def __do_search_and_stt(self, input_channel: Channel) -> sppasTier:
         """Search for IPUs and transcribe with a STT.
+
+        :param input_channel: (Channel) The audio channel
+        :raises: RuntimeError: Whisper failed to transcribe an IPU
+        :return: (sppasTier) Each IPU has its name, then its transcription
 
         """
         tier = self.__ann_searchipus.convert(input_channel)

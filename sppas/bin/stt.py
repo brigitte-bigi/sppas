@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -253,8 +253,9 @@ def stt():
             if lang == "und":
                 lang = os.path.basename(args.r)[-3:]
 
-        ann.load_resources(model=args.r, lang=lang)
+        # The options have to be fixed before Whisper is loaded
         ann.fix_options(parameters.get_options(ann_step_idx))
+        ann.load_resources(model=args.r, lang=lang)
         ann.print_options()
 
         if args.o:

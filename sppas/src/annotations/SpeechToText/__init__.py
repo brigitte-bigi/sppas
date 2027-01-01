@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -52,19 +52,34 @@ if cfg.feature_installed("stt") is False:
     class WhisperSTT:
         """OpenAI Whisper-based Automatic Transcription is not available."""
 
-        def __init__(self, *args, **kwargs):
+        def __init__(self, *args, **kwargs) -> None:
+            """The feature is not installed.
+
+            :raises: sppasEnableFeatureError: The feature "stt" is not enabled
+
+            """
             raise sppasEnableFeatureError("stt")
 
     class WhisperSTTonIPUs:
         """OpenAI Whisper-based Automatic Transcription is not available."""
 
-        def __init__(self, *args, **kwargs):
+        def __init__(self, *args, **kwargs) -> None:
+            """The feature is not installed.
+
+            :raises: sppasEnableFeatureError: The feature "stt" is not enabled
+
+            """
             raise sppasEnableFeatureError("stt")
 
     class sppasSpeechToText:
         """SPPAS integration of the automatic SpeechToText annotation."""
 
-        def __init__(self, *args, **kwargs):
+        def __init__(self, *args, **kwargs) -> None:
+            """The feature is not installed.
+
+            :raises: sppasEnableFeatureError: The feature "stt" is not enabled
+
+            """
             raise sppasEnableFeatureError("stt")
 
 

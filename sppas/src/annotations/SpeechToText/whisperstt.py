@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -107,13 +107,18 @@ class WhisperSTT:
 
     def __init__(self,
                  model: str | None = None,
-                 language: str = "und",
-                 prompt: str | None = None):
+                 language: str | None = "und",
+                 prompt: str | None = None) -> None:
         """Initialize the Whisper STT system with the specified model.
 
+        If the model cannot be loaded, the error is logged and the system is not
+        enabled. Whisper detects the language if the given one is undetermined,
+        unknown or not supported.
+
         :param model: (str) The Whisper model name (e.g., "tiny", "base", "small", "medium", "large").
-        :param language: (str) The ISO-639-1 or ISO-639-3 language (e.g., "fra", "eng").
-        :param prompt: Initial prompt, a prefix text to bias transcription.
+        :param language: (str) The ISO-639-1 or ISO-639-3 language (e.g., "fr", "fra").
+        :param prompt: (str) Initial prompt, a prefix text to bias transcription.
+        :raises: TypeError: Invalid type for the model, the language or the prompt
 
         """
         self.__device = detect_device()
@@ -182,7 +187,7 @@ class WhisperSTT:
     def is_language_supported(self, language: str) -> bool:
         """Check if the given language is supported by Whisper.
 
-        :param language: (str) The ISO-639-1 language (e.g., "fra", "eng").
+        :param language: (str) The ISO-639-1 or ISO-639-3 language (e.g., "fr", "fra").
         :return: (bool) Whether the given language is supported by Whisper.
 
         """
@@ -195,7 +200,7 @@ class WhisperSTT:
 
     # -----------------------------------------------------------------------
 
-    def get_name(self):
+    def get_name(self) -> str:
         """Return STT name."""
         return self.__class__.__name__.replace("STT", "")
 
@@ -212,7 +217,7 @@ class WhisperSTT:
     # -----------------------------------------------------------------------
 
     def get_language(self) -> str:
-        """Return ISO-639-1 language code."""
+        """Return ISO-639-1 language code, or "und" if Whisper detects it."""
         if self._language is None:
             return "und"
         return self._language
@@ -221,10 +226,10 @@ class WhisperSTT:
 
     # -----------------------------------------------------------------------
 
-    def set_prompt(self, new_prompt: str | None):
+    def set_prompt(self, new_prompt: str | None) -> None:
         """Assign a prompt to Whisper.
 
-        :param new_prompt: Initial prompt, a prefix text to bias transcription.
+        :param new_prompt: (str) Initial prompt, a prefix text to bias transcription.
         :raises: TypeError: Invalid prompt type
 
         """
@@ -280,11 +285,12 @@ class WhisperSTT:
     # Private
     # -------------------------------------------------------------------
 
-    def _load_model(self, model: str):
+    def _load_model(self, model: str) -> None:
         """Load the model to be used by the Whisper system.
 
         :param model: (str) The Whisper model name (e.g., "tiny", "base", ...).
         :raises: OSError: If the specified model cannot be loaded.
+        :raises: NotImplementedError: If the model cannot be used on the CPU.
 
         """
         try:
