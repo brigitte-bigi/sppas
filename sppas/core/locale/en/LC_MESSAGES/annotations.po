@@ -1,5 +1,5 @@
 # English translation for SPPAS
-# Copyright (c) 2011-2017 Brigitte Bigi
+# Copyright (c) 2011-2027 Brigitte Bigi
 # This file is distributed under the same license as the SPPAS package.
 # Brigitte Bigi <contact@sppas.org>
 #
@@ -242,6 +242,9 @@ msgstr "{:d} anchors found."
 
 msgid ":INFO 1322: "
 msgstr "No anchors found between time {:.3f} and time {:.3f}: {!s:s}"
+
+msgid ":INFO 1330: "
+msgstr "Nothing to anonymize: no label of the tier {tiername} matches the rule '{rule}'."
 
 # -----------------------------------------
 # :ERRORS:

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -45,6 +45,7 @@ import audioopy.aio
 from audioopy import AudioPCM
 
 from sppas.core.config import annots
+from sppas.core.coreutils import info
 from sppas.core.coreutils import sppasKeyError
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
@@ -57,6 +58,8 @@ from ..baseannot import sppasBaseAnnotation
 from ..param import sppasParam
 from ..annotationsexc import BadInputError
 from ..annotationsexc import AnnotationOptionError
+from ..annotationsexc import EmptyInputError
+from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoInputError
 from ..annotationsexc import NoTierInputError
 from ..autils import sppasFiles
@@ -204,6 +207,8 @@ class sppasAnonym(sppasBaseAnnotation):
         """
         mode = str(mode)
         mode = mode.lower()
+        if mode == "none":
+            mode = None
         if mode not in sppasVideoAnonymizer.VIDEO_MODE:
             raise sppasKeyError("VideoMode", mode)
         self._options["buzzvideo"] = mode
@@ -226,9 +231,13 @@ class sppasAnonym(sppasBaseAnnotation):
         """Return a tier with only the intervals matching the buzz pattern.
 
         :param tier: (sppasTier) A tier labelled with string tags.
+        :raises: EmptyInputError: No annotation in the tier
+        :raises: BadInputError: The tags are not strings
         :return: (sppasTier)
 
         """
+        if tier.is_empty() is True:
+            raise EmptyInputError(tier.get_name())
         if tier.is_string() is False:
             logging.error("Only tiers labelled with strings can be filtered to be buzzed.")
             raise BadInputError
@@ -248,7 +257,10 @@ class sppasAnonym(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def convert_tier(self, tier, buzz_tier):
-        """Return the given tier anonylized at the given intervals.
+        """Return the given tier anonymized at the given intervals.
+
+        The labels are replaced by "buzz". They are deleted if the tier can't
+        contain this text: a tier with numbers or a controlled vocabulary.
 
         :param tier: (sppasTier) A tier to be anonymized
         :param buzz_tier: (sppasTier) A tier with buzz intervals
@@ -259,14 +271,48 @@ class sppasAnonym(sppasBaseAnnotation):
         # Anonymization of the given tier
         anonym_tier = tier.copy()
         anonym_tier.set_name(tier.get_name() + self._options["buzzedtierpattern"])
+        is_text = anonym_tier.get_ctrl_vocab() is None and anonym_tier.get_labels_type() in ("", "str")
         for ann_buzz in buzz_tier:
             # Get the annotation in the given tier
             anns = anonym_tier.find(ann_buzz.get_lowest_localization(),
                                     ann_buzz.get_highest_localization(),
                                     overlaps=True)
             for ann in anns:
-                ann.set_labels(sppasLabel(sppasTag("buzz")))
+                if is_text is True:
+                    ann.set_labels(sppasLabel(sppasTag("buzz")))
+                else:
+                    ann.set_labels(None)
         return anonym_tier
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __get_segments(tier):
+        """Return the time segments to be anonymized.
+
+        The radius is included in the segments. The ones which overlap,
+        because of their radius, are merged into a single one.
+
+        :param tier: (sppasTier) A tier with the intervals to be anonymized
+        :return: (list of tuples) List of (start time, end time) time values
+
+        """
+        segments = list()
+        for ann in tier:
+            b = ann.get_lowest_localization()
+            e = ann.get_highest_localization()
+            rb = b.get_radius() if b.get_radius() is not None else 0.
+            re = e.get_radius() if e.get_radius() is not None else 0.
+            start_time = b.get_midpoint() - rb
+            end_time = e.get_midpoint() + re
+
+            if len(segments) > 0 and start_time <= segments[-1][1]:
+                previous_start, previous_end = segments.pop()
+                start_time = previous_start
+                end_time = max(previous_end, end_time)
+            segments.append((start_time, end_time))
+
+        return segments
 
     # -----------------------------------------------------------------------
 
@@ -280,13 +326,7 @@ class sppasAnonym(sppasBaseAnnotation):
 
         """
         # Fix the list of time segments to be anonymized.
-        segments = list()
-        for ann in tier:
-            b = ann.get_lowest_localization()
-            e = ann.get_highest_localization()
-            rb = b.get_radius() if b.get_radius() is not None else 0.
-            re = e.get_radius() if e.get_radius() is not None else 0.
-            segments.append((b.get_midpoint() - rb, e.get_midpoint() + re))
+        segments = self.__get_segments(tier)
         if len(segments) == 0:
             return None
 
@@ -324,13 +364,7 @@ class sppasAnonym(sppasBaseAnnotation):
             return None
 
         # Fix the list of time segments to be anonymized.
-        segments = list()
-        for ann in tier:
-            b = ann.get_lowest_localization()
-            e = ann.get_highest_localization()
-            rb = b.get_radius() if b.get_radius() is not None else 0.
-            re = e.get_radius() if e.get_radius() is not None else 0.
-            segments.append((b.get_midpoint() - rb, e.get_midpoint() + re))
+        segments = self.__get_segments(tier)
         if len(segments) == 0:
             return None
 
@@ -375,11 +409,37 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
+    def __fix_output(self, output, out_format):
+        """Return the name of the output file of the given format.
+
+        The same output name is used for the annotated file, the audio and
+        the video: an extension which is the one of another format is changed.
+
+        :param output: (str) Base name or filename
+        :param out_format: (str) One of ANNOT, VIDEO, AUDIO
+        :return: (str) filename
+
+        """
+        fn, fe = os.path.splitext(output)
+        for other_format in ("ANNOT", "VIDEO", "AUDIO"):
+            extensions = [e.lower() for e in sppasFiles.get_outformat_extensions(other_format)]
+            if fe.lower() in extensions and other_format != out_format:
+                output = fn + self._out_extensions[out_format]
+                break
+
+        return self.fix_out_file_ext(output, out_format=out_format)
+
+    # -----------------------------------------------------------------------
+
     def run(self, input_files, output=None):
         """Run the automatic annotation process on a single input.
 
-        :param input_files: (list of str) Video or image file
+        :param input_files: (list of str) Annotated file, and optionally video, audio
         :param output: (str) the output name
+        :raises: NoInputError: No annotated file
+        :raises: NoTierInputError: No tier with the expected name
+        :raises: EmptyInputError: No annotation in the tier
+        :raises: EmptyOutputError: No interval to be anonymized
         :returns: (list) List of created filenames or list of instances
 
         """
@@ -391,19 +451,28 @@ class sppasAnonym(sppasBaseAnnotation):
         trs_input = parser.read()
         tier = trs_input.find(self._options["buzztier"])
         if tier is None:
+            tier = trs_input.find(self._options["buzztier"], case_sensitive=False)
+        if tier is None:
             logging.error("A tier with name {:s} was not found.".format(self._options["buzztier"]))
             raise NoTierInputError
 
         # Create a tier with only the intervals matching the defined buzz tag
         trs = sppasTranscription("Anonymization")
         buzzed_tier = self.filter_intervals(tier)
+        if buzzed_tier.is_empty() is True:
+            # Without any anonymized interval, a result would contain all the original data
+            rule = self._options["buzzfilter"] + " " + self._options["buzzname"]
+            self.logfile.print_message(
+                (info(1330, "annotations")).format(tiername=tier.get_name(), rule=rule),
+                indent=2, status=annots.warning)
+            raise EmptyOutputError
         # Anonymize all tiers of the given transcription
         for tier in trs_input:
             anonymized_tier = self.convert_tier(tier, buzzed_tier)
             trs.append(anonymized_tier)
         # Save into an annotated file
         if output is not None:
-            output_file = self.fix_out_file_ext(output, out_format="ANNOT")
+            output_file = self.__fix_output(output, "ANNOT")
             parser = sppasTrsRW(output_file)
             parser.write(trs)
             result.append(output_file)
@@ -415,7 +484,7 @@ class sppasAnonym(sppasBaseAnnotation):
         if video_file is not None and self._options["buzzvideo"] is not None and self._fd is not None:
             output_file = None
             if output is not None:
-                output_file = self.fix_out_file_ext(output, out_format="VIDEO")
+                output_file = self.__fix_output(output, "VIDEO")
             av = self.convert_video(buzzed_tier, video_file, output_file)
         result.append(av)
 
@@ -424,7 +493,7 @@ class sppasAnonym(sppasBaseAnnotation):
         if audio_file is not None and self._options["buzzaudio"] is True:
             output_file = None
             if output is not None:
-                output_file = self.fix_out_file_ext(output, out_format="AUDIO")
+                output_file = self.__fix_output(output, "AUDIO")
             aa = self.convert_audio(buzzed_tier, audio_file, output_file)
         result.append(aa)
 

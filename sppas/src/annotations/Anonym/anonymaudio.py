@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -164,13 +164,14 @@ class ChannelAnonymizer(ChannelFormatter):
     def mm_samples(self, samples):
         """Turn the samples into a sequence of "m" by preserving intensity.
 
+        The last samples are turned into the beginning of a "m".
+
         :param samples: (list of int)
         :return: (None)
 
         """
-        i = len(self._mm)
-        while i < len(samples):
-            current = samples[i-len(self._mm):i]
+        for i in range(0, len(samples), len(self._mm)):
+            current = samples[i:i+len(self._mm)]
             max_sample = max(current)
             min_sample = min(current)
 
@@ -188,7 +189,7 @@ class ChannelAnonymizer(ChannelFormatter):
             neg_mean = fmean(neg_samples)
             sampmm = self.mul_mm(pos_avg_amp=pos_mean, neg_avg_amp=neg_mean)
 
-            for c, value in enumerate(self._mm):
+            for c, value in enumerate(self._mm[:len(current)]):
                 if value > 0:
                     new_value = int((sampmm[c] + pos_mean) / 2.)
                     current[c] = min(max_sample, new_value)
@@ -196,8 +197,7 @@ class ChannelAnonymizer(ChannelFormatter):
                     new_value = int((sampmm[c] + neg_mean) / 2.)
                     current[c] = max(min_sample, new_value)
 
-            samples[i-len(self._mm):i] = current
-            i = i + len(self._mm)
+            samples[i:i+len(self._mm)] = current
 
     # -----------------------------------------------------------------------
 
@@ -209,14 +209,14 @@ class ChannelAnonymizer(ChannelFormatter):
         :return: (list of int)
 
         """
-        coeff_pos = self.__avg_pos_mm / pos_avg_amp
-        coeff_neg = self.__avg_neg_mm / neg_avg_amp
+        coeff_pos = pos_avg_amp / self.__avg_pos_mm
+        coeff_neg = neg_avg_amp / self.__avg_neg_mm
         mm_amp = list()
         for c, value in enumerate(self._mm):
             if value > 0:
-                mm_amp.append(int(self._mm[c] / coeff_pos))
+                mm_amp.append(int(self._mm[c] * coeff_pos))
             else:
-                mm_amp.append(int(self._mm[c] / coeff_neg))
+                mm_amp.append(int(self._mm[c] * coeff_neg))
 
         return mm_amp
 

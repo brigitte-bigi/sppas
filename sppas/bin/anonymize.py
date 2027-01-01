@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -147,7 +147,7 @@ def get_args_from_cmd(parameters, ann_step_idx):
         metavar=".ext",
         default=parameters.get_output_extension("AUDIO"),
         choices=sppasFiles.get_outformat_extensions("AUDIO"),
-        help='Output video file extension. One of: {:s}'
+        help='Output audio file extension. One of: {:s}'
              ''.format(" ".join(sppasFiles.get_outformat_extensions("AUDIO"))))
 
     # Add arguments from the options of the annotation
@@ -225,6 +225,9 @@ def anonymize():
         # Perform the annotation on a single file
         # ---------------------------------------
 
+        # The files are the ones of the user: their names have no expected pattern
+        for key in ("inputpattern", "inputpattern2", "inputpattern3"):
+            parameters.set_option_value(ann_step_idx, key, "")
         ann.fix_options(parameters.get_options(ann_step_idx))
 
         files = [args.i]

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -66,10 +66,6 @@ from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTrsRW
-from sppas.src.annotations import sppasTextNorm
-from sppas.src.annotations import sppasPhon
-from sppas.src.annotations import sppasAlign
-from sppas.src.annotations.RMS.irms import IntervalsRMS
 
 from ..baseannot import sppasBaseAnnotation
 from ..annotationsexc import AnnotationOptionError
@@ -77,6 +73,10 @@ from ..searchtier import sppasFindTier
 from ..annotationsexc import NoTierInputError
 from ..annotationsexc import EmptyOutputError
 from ..autils import sppasFiles
+from ..Align import sppasAlign
+from ..Phon import sppasPhon
+from ..RMS import IntervalsRMS
+from ..TextNorm import sppasTextNorm
 from .segtojson import FormatTrsSeg
 
 # ---------------------------------------------------------------------------
@@ -108,7 +108,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
         :param log: (sppasLog) Human-readable logs.
 
         """
-        super(sppasSpeechSeg, self).__init__("SpeechSeg.json", log)
+        super(sppasSpeechSeg, self).__init__("speechseg.json", log)
         self.__ann_norm = sppasTextNorm(log)
         self.__ann_norm.set_occ_dur(False)
         self.__ann_phon = sppasPhon(log)
@@ -148,7 +148,10 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
         Available options are:
 
-            - duration
+            - inputpattern, outputpattern
+            - predictsil
+            - intensity
+            - json
 
         :param options: (sppasOption)
 
@@ -180,7 +183,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
         :param value: (bool) False by default because experimental.
 
         """
-        self._options["predictsp"] = bool(value)
+        self._options["predictsil"] = bool(value)
 
     # -----------------------------------------------------------------------
 
@@ -233,9 +236,8 @@ class sppasSpeechSeg(sppasBaseAnnotation):
             tier_phna, tier_toka, tier_pron = self.__ann_align.convert(tier_phon, tier_std_tokens, tier_faked_tokens, audio_file, workdir)
             tier_phna.set_media(tier_iputrs.get_media())
             tier_toka.set_media(tier_iputrs.get_media())
-        except:
+        finally:
             shutil.rmtree(workdir)
-            raise
 
         audio_speech = audioopy.aio.open(audio_file)
         idx = audio_speech.extract_channel()
@@ -304,8 +306,6 @@ class sppasSpeechSeg(sppasBaseAnnotation):
             rms = labels[0].get_best().get_typed_content()
             if rms == 0:
                 continue
-            if rms == max(all_values):
-                continue
 
             if rms < avg-stdev:
                 # Lower than usual: between 0 and (avg-stdev). Score is 1, 2 or 3
@@ -313,9 +313,9 @@ class sppasSpeechSeg(sppasBaseAnnotation):
                 if rms < third:
                     ann.set_labels([sppasLabel(sppasTag(score+1, "int"))])
                 elif rms > 2*third:
-                    ann.set_labels([sppasLabel(sppasTag(score+2, "int"))])
-                else:
                     ann.set_labels([sppasLabel(sppasTag(score+3, "int"))])
+                else:
+                    ann.set_labels([sppasLabel(sppasTag(score+2, "int"))])
 
             elif rms > avg+stdev:
                 # Higher than usual: between (avg+stdev) and max. Score is 7, 8 or 9
@@ -391,17 +391,17 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
         """
         # Get the tier and the channel
-        ext = self.get_input_extensions()[0]
-        audio_ext = ext[0]
+        ext = self.get_input_extensions()
+        audio_ext = [e.lower() for e in ext[0]]
+        annot_ext = [e.lower() for e in ext[1]]
         audio_filename = None
         tier = None
-        annot_ext = self.get_input_extensions()[1]
 
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
-            if audio_filename is None and fe in audio_ext:
+            if audio_filename is None and fe.lower() in audio_ext:
                 audio_filename = filename
-            if tier is None and fe in annot_ext[0]:
+            if tier is None and fe.lower() in annot_ext:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
                 tier = sppasFindTier.transcription(trs_input)
@@ -428,6 +428,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
         # Normalize the output if the option is enabled
         if self._options['json'] is True:
             # Fill in a data structure from the objects
+            self.__seg_output.reset()
             self.__seg_output.trs_to_data_norm(trs)
             if output_file is not None:
                 # Write the resulting dictionary into a JSON file
@@ -450,9 +451,9 @@ class sppasSpeechSeg(sppasBaseAnnotation):
     def run(self, input_files, output=None):
         """Run the automatic annotation process on an input.
 
-        :param input_files: (list of str) Time-aligned tokens
+        :param input_files: (list of str) Audio, time-aligned transcription
         :param output: (str) the output name - either filename or basename
-        :returns: (sppasTranscription or saved filename or dict)
+        :returns: (sppasTranscription or dict or list with the saved filename)
 
         """
         # Get the phonemes tier to be time-aligned
@@ -463,10 +464,12 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
         # Save in a file
         if len(trs_output) > 0:
-            if self._options['json'] is True:
-                output_file = self.fix_out_file_json_ext(output)
-            else:
-                output_file = self.fix_out_file_ext(output)
+            output_file = None
+            if output is not None:
+                if self._options['json'] is True:
+                    output_file = self.fix_out_file_json_ext(output)
+                else:
+                    output_file = self.fix_out_file_ext(output)
             return self.save_trs(trs_output, output_file)
         else:
             raise EmptyOutputError
@@ -476,18 +479,20 @@ class sppasSpeechSeg(sppasBaseAnnotation):
     def fix_out_file_json_ext(self, output):
         """Return the output with an appropriate JSON file extension.
 
-        If the output has already an extension, it is changed.
+        If the output has already the extension of an annotated file, it is
+        changed. Any other dot is a part of the name.
 
         :param output: (str) Base name or filename
         :return: (str) filename
 
         """
-        _, fe = os.path.splitext(output)
-        if len(fe) == 0:
-            # No extension in the output.
-            output = output + ".json"
+        fn, fe = os.path.splitext(output)
+        known_ext = [e.lower() for e in sppasFiles.get_outformat_extensions("ANNOT")]
+        known_ext.append(".json")
+        if fe.lower() in known_ext:
+            output = fn + ".json"
         else:
-            output = output.replace(fe, ".json")
+            output = output + ".json"
 
         # If output exists, it is overridden
         if os.path.exists(output) and self.logfile is not None:

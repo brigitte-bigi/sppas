@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -58,6 +58,7 @@ from .TGA import sppasTGA
 from .IVA import sppasIVA
 from .Anonym import sppasAnonym
 from .SpeechToText import sppasSpeechToText
+from .SpeechSeg import sppasSpeechSeg
 
 # INTERACTIONS
 from .OtherRepet import sppasOtherRepet

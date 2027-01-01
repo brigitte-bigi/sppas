@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -84,6 +84,8 @@ class sppasVideoAnonymizer():
     def ianonymize(self, segments, output):
         """Anonymize faces of the video into the given time intervals (in seconds).
 
+        The part of an interval after the end of the video is ignored.
+
         :param segments: (list of tuples) List of (start time, end time) time values
 
         """
@@ -106,6 +108,10 @@ class sppasVideoAnonymizer():
             # Turn time values into index of frame
             sbf = int(sbt * self._video.get_framerate())
             sef = int(round(set * self._video.get_framerate(), 0))
+
+            # An image is written only once, and none is after the end of the video
+            sbf = min(max(sbf, prev), self._video.get_nframes())
+            sef = min(max(sef, sbf), self._video.get_nframes())
 
             # A non-anonymized segment in the hole
             if sbf > prev:
