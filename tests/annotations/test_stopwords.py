@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,12 +39,21 @@
 
 """
 
+import os
+import shutil
+
+from sppas.core.coreutils import IOExtensionError
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTrsRW
+from sppas.src.annotations.annotationsexc import EmptyInputError
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.annotationsexc import TooSmallInputError
 from sppas.src.annotations.StopWords.sppasstpwds import sppasStopWords
 from sppas.src.annotations.StopWords.stpwds import StopWords
 
@@ -58,11 +67,20 @@ class StopWordsTestCase(FolderTestCase):
 
     def setUp(self):
         super(StopWordsTestCase, self).setUp()
-        self.tier = sppasTier("tokens")
-        for i, text in enumerate(("le chat euh", "le chien #", "le rat noir", "le", "un loup")):
-            self.tier.create_annotation(
+        self.tier = self.create_tier("le chat euh", "le chien #", "le rat noir", "le", "un loup")
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def create_tier(*texts):
+        """Return a tier with an annotation for each text, and a label for each token."""
+        tier = sppasTier("TokensAlign")
+        for i, text in enumerate(texts):
+            tier.create_annotation(
                 sppasLocation(sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))),
                 [sppasLabel(sppasTag(token)) for token in text.split()])
+
+        return tier
 
 # ---------------------------------------------------------------------------
 
@@ -119,6 +137,108 @@ class TestStopWords(StopWordsTestCase):
         self.assertEqual(1, stops.evaluate(self.tier, merge=False))
         self.assertEqual(["le"], sorted(stops))
 
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_published_speaker(self):
+        """A word of the speaker AB of the publication is a stop-word if it occurs more than 15 times.
+
+        The speaker AB has a vocabulary of 874 words, and 6642 occurrences.
+
+        """
+        texts = ["fifteen " * 15, "sixteen " * 16, "frequent " * 5740]
+        texts.extend(["word{:d}".format(i) for i in range(871)])
+        stops = StopWords()
+        stops.evaluate(self.create_tier(*texts))
+        self.assertEqual(874, stops.get_v())
+        self.assertEqual(["frequent", "sixteen"], sorted(stops))
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_ignores_the_case(self):
+        """The occurrences of a token are counted together, except if the list is case-sensitive."""
+        tier = self.create_tier("Le chat", "le chien", "LE rat", "un loup")
+        stops = StopWords()
+        self.assertEqual(1, stops.evaluate(tier))
+        self.assertEqual(["le"], sorted(stops))
+        self.assertEqual(6, stops.get_v())
+
+        stops = StopWords(case_sensitive=True)
+        self.assertEqual(0, stops.evaluate(tier))
+        self.assertEqual(8, stops.get_v())
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_ignores_the_empty_labels(self):
+        """An empty label is not a token."""
+        for ann in self.tier:
+            ann.append_label(sppasLabel(sppasTag("")))
+        stops = StopWords()
+        self.assertEqual(1, stops.evaluate(self.tier))
+        self.assertEqual(["le"], sorted(stops))
+        self.assertEqual(8, stops.get_v())
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_ignores_the_symbols(self):
+        """A symbol of an orthographic transcription is not a token."""
+        for symbol in ("#", "+", "@", "*", "dummy"):
+            for ann in self.tier:
+                ann.append_label(sppasLabel(sppasTag(symbol)))
+        stops = StopWords()
+        self.assertEqual(1, stops.evaluate(self.tier))
+        self.assertEqual(["le"], sorted(stops))
+        self.assertEqual(8, stops.get_v())
+
+        # They have no result
+        result = sppasStopWords().make_stp_tier(self.tier)
+        self.assertEqual([3, 2, 3, 1, 2], [len(ann.get_labels()) for ann in result])
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_symbols_of_phonemes(self):
+        """The symbols which are specific to the phonemes are tokens: they are English words."""
+        tier = self.create_tier("the", "laugh", "the", "noise", "the", "sil", "the", "sp")
+        stops = StopWords()
+        self.assertEqual(1, stops.evaluate(tier))
+        self.assertEqual(["the"], sorted(stops))
+        self.assertEqual(5, stops.get_v())
+
+        result = sppasStopWords().make_stp_tier(tier)
+        self.assertEqual([1] * 8, [len(ann.get_labels()) for ann in result])
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_number_of_tokens(self):
+        """The minimum is a number of tokens, and it is not required if alpha is 0."""
+        stops = StopWords()
+        self.assertEqual(1, stops.evaluate(self.create_tier("le chat le chien le rat un loup")))
+
+        with self.assertRaises(TooSmallInputError):
+            stops.evaluate(self.create_tier("le", "chat", "le", "chien", "#"))
+
+        stops.set_alpha(0.)
+        self.assertEqual(0, stops.evaluate(self.create_tier("le", "chat", "le", "chien")))
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_added_entries(self):
+        """A token which is already in the list is not an added one."""
+        stops = StopWords()
+        stops.add("le")
+        self.assertEqual(0, stops.evaluate(self.tier))
+        self.assertEqual(["le"], sorted(stops))
+
+    # -----------------------------------------------------------------------
+
+    def test_evaluate_without_tokens(self):
+        """There is no tier, no annotation, or no token."""
+        stops = StopWords()
+        with self.assertRaises(EmptyInputError):
+            stops.evaluate(None)
+        with self.assertRaises(EmptyInputError):
+            stops.evaluate(self.create_tier())
+        self.assertEqual(0, stops.evaluate(self.create_tier("#", "+", "", "#", "#", "#")))
+
 # ---------------------------------------------------------------------------
 
 
@@ -147,3 +267,47 @@ class TestsppasStopWords(StopWordsTestCase):
         # Without a file, there is no error and the previous list is not kept.
         annotator.load_resources(self.path_of("missing.vocab"))
         self.assertEqual(["le", "le", "le", "le"], self.stops(annotator))
+
+    # -----------------------------------------------------------------------
+
+    def write_tier(self, tier, name):
+        """Write a file with the tier, and return its name."""
+        trs = sppasTranscription("trs")
+        trs.append(tier)
+        sppasTrsRW(self.path_of(name)).write(trs)
+
+        return self.path_of(name)
+
+    # -----------------------------------------------------------------------
+
+    def test_run(self):
+        """The result is saved in a file; the extension of the input is in upper or lower case."""
+        filename = self.write_tier(self.tier, "test-palign.xra")
+        upper = self.path_of("UPPER-palign.XRA")
+        shutil.copy(filename, upper)
+        output = self.path_of("test-stops.xra")
+        for name in (filename, upper):
+            self.assertEqual([output], sppasStopWords().run([name], output))
+            tier = sppasTrsRW(output).read().find("IsStopWord")
+            tags = [[label.get_best().get_typed_content() for label in ann.get_labels()] for ann in tier]
+            self.assertEqual([[True, False, False], [True, False], [True, False, False], [True], [False, False]], tags)
+
+    # -----------------------------------------------------------------------
+
+    def test_run_without_tokens(self):
+        """No file is created if there is no token, whatever alpha."""
+        filename = self.write_tier(self.create_tier("#", "+", "", "#", "#", "#"), "test-palign.xra")
+        output = self.path_of("test-stops.xra")
+        for alpha in (0., 0.5):
+            annotator = sppasStopWords()
+            annotator.set_alpha(alpha)
+            with self.assertRaises(EmptyOutputError):
+                annotator.run([filename], output)
+            self.assertFalse(os.path.exists(output))
+
+    # -----------------------------------------------------------------------
+
+    def test_run_unknown_extension(self):
+        """The error is the one of the extension."""
+        with self.assertRaises(IOExtensionError):
+            sppasStopWords().run([self.write("le chat", "test.unknown")])

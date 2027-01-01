@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,6 +44,7 @@ import os
 
 from sppas.core.config import symbols
 from sppas.core.coreutils import sppasUnicode
+from sppas.core.coreutils import IOExtensionError
 
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
@@ -62,6 +63,11 @@ from .stpwds import StopWords
 
 class sppasStopWords(sppasBaseAnnotation):
     """SPPAS integration of the identification of stop words in a tier.
+
+    The tier is the one with the time-aligned tokens of a speaker. The
+    stop-words are the ones of the list of the language, if any, and the ones
+    which are estimated from the tokens of the tier: see StopWords for the
+    definition and its publication.
 
     """
 
@@ -154,14 +160,18 @@ class sppasStopWords(sppasBaseAnnotation):
     def make_stp_tier(self, tier):
         """Return a tier indicating if entries are stop-words.
 
+        The symbols of an orthographic transcription and the empty labels are
+        ignored.
+
         :param tier: (sppasTier)
+        :return: (sppasTier)
 
         """
         # Evaluate the new list of stop words
         stops = self._stops.copy()
         nb = stops.evaluate(tier, merge=True)
         self.logfile.print_message(
-            "Number of stop-words evaluated: {:d}".format(nb),
+            "Number of stop-words added to the list: {:d}".format(nb),
             indent=1)
         self.logfile.print_message(
             "The list contains {:d} stop-words"
@@ -174,12 +184,17 @@ class sppasStopWords(sppasBaseAnnotation):
             new_labels = list()
             for label in ann.get_labels():
                 tag = label.get_best()
+                if tag is None:
+                    continue
+
                 content = tag.get_content()
-                if content not in symbols.all:
-                    stp = stops.is_in(content)
-                    _label = sppasLabel(sppasTag(stp, tag_type="bool"))
-                    _label.set_key(content)
-                    new_labels.append(_label)
+                if len(content) == 0 or content in symbols.ortho:
+                    continue
+
+                stp = stops.is_in(content)
+                _label = sppasLabel(sppasTag(stp, tag_type="bool"))
+                _label.set_key(content)
+                new_labels.append(_label)
 
             stp_tier.create_annotation(ann.get_location().copy(), new_labels)
 
@@ -190,28 +205,37 @@ class sppasStopWords(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def get_inputs(self, input_files):
-        """Return the the tier with aligned tokens.
+        """Return the tier with aligned tokens.
+
+        The files which are not annotated ones are ignored.
 
         :param input_files: (list)
-        :raise: NoTierInputError
+        :raises: IOExtensionError:
+        :raises: NoTierInputError:
         :return: (sppasTier)
 
         """
-        tier = None
-        annot_ext = self.get_input_extensions()
+        extension_error = None
 
         for filename in input_files:
-            fn, fe = os.path.splitext(filename)
-            if tier is None and fe in annot_ext[0]:
+            try:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
-                tier = trs_input.find(self._options['tiername'], case_sensitive=False)
-                if tier is not None:
-                    return tier
+            except IOExtensionError as e:
+                logging.info("Not an annotated file: {:s}.".format(filename))
+                if extension_error is None:
+                    extension_error = e
+                continue
 
-        # Check input tier
+            tier = trs_input.find(self._options['tiername'], case_sensitive=False)
+            if tier is not None:
+                return tier
+
+        # No tier was found
         logging.error("A tier with name {:s} was not found."
                       "".format(self._options['tiername']))
+        if extension_error is not None:
+            raise extension_error
         raise NoTierInputError
 
     # ----------------------------------------------------------------------
@@ -221,7 +245,8 @@ class sppasStopWords(sppasBaseAnnotation):
 
         :param input_files: (list of str) Time-aligned tokens
         :param output: (str) the output file name
-        :returns: (sppasTranscription)
+        :raises: EmptyOutputError:
+        :return: (sppasTranscription)
 
         """
         # Get the tier to be used
@@ -238,8 +263,8 @@ class sppasStopWords(sppasBaseAnnotation):
 
         # Save in a file
         if output is not None:
-            output_file = self.fix_out_file_ext(output)
-            if len(trs_output) > 0:
+            if sppasStopWords.__has_labels(stp_tier) is True:
+                output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)
                 return [output_file]
@@ -247,6 +272,22 @@ class sppasStopWords(sppasBaseAnnotation):
                 raise EmptyOutputError
 
         return trs_output
+
+    # ----------------------------------------------------------------------
+
+    @staticmethod
+    def __has_labels(tier):
+        """Return True if at least one annotation of the tier has a label.
+
+        :param tier: (sppasTier)
+        :return: (bool)
+
+        """
+        for ann in tier:
+            if len(ann.get_labels()) > 0:
+                return True
+
+        return False
 
     # ----------------------------------------------------------------------
 

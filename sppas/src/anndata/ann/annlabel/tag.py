@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -295,10 +295,6 @@ class sppasTag(object):
                     silences.append(symbol)
 
             if self.__tag_content in silences:
-                return True
-
-            # HACK. Exception for the French CID corpus:
-            if self.__tag_content.startswith("gpf_"):
                 return True
 
         return False

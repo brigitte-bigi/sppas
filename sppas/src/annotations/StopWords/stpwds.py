@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,6 +40,7 @@
 
 from sppas.core.config import symbols
 from sppas.core.coreutils import IndexRangeException
+from sppas.core.coreutils import sppasUnicode
 from sppas.src.resources import sppasVocabulary
 from sppas.src.resources import sppasUnigram
 
@@ -52,13 +53,39 @@ from ..annotationsexc import TooSmallInputError
 class StopWords(sppasVocabulary):
     """A vocabulary that can automatically evaluate a list of Stop-Words.
 
+    A word can be relevant in a dialogue and not in another one, and each
+    speaker has their own vocabulary. The list is then estimated from the
+    words of the speaker, if there is enough data. The method is published in:
+
+        | Brigitte Bigi, Roxane Bertrand, Mathilde Guardiola (2014).
+        | Automatic detection of other-repetition occurrences:
+        | application to French conversational speech,
+        | 9th International conference on Language Resources and
+        | Evaluation (LREC), Reykjavik (Iceland), pp. 836-842.
+        | ISBN: 978-2-9517408-8-4.
+
+    The probability of an entry 'w' is its number of occurrences 'N(w)'
+    divided by the number of occurrences of all the words of the speaker:
+
+        | P(w) = N(w) / sum(N(w_i))
+
     An entry 'w' is relevant for the speaker if its probability is less than
     a threshold:
 
         | P(w) <= 1 / (alpha * V)
 
     where 'alpha' is an empirical coefficient and 'V' is the vocabulary
-    size of the speaker.
+    size of the speaker, i.e. the number of different words. An entry which
+    is not relevant is a stop-word. In the publication, the words are lemmas
+    and the best result is the one with alpha=0.5.
+
+    The publication does not mention the following rules of this class:
+
+        - the symbols of an orthographic transcription and the empty labels
+          are not words;
+        - the case of the words is ignored, except if the list is
+          case-sensitive;
+        - a minimum number of words is required.
 
     """
 
@@ -157,33 +184,32 @@ class StopWords(sppasVocabulary):
         """Add entries to the list of stop-words from the content of a tier.
 
         Estimate if a token is relevant: if not it adds it in the stop-list.
+        The symbols of an orthographic transcription and the empty labels are
+        not tokens. A minimum number of tokens is required, except if alpha
+        is 0: no token is added.
 
         :param tier: (sppasTier) A tier with entries to be analyzed.
         :param merge: (bool) Merge with the existing list (if True) or
         delete the existing list and create a new one (if False)
-        :returns: (int) Number of entries added into the list
-        :raises: EmptyInputError, TooSmallInputError
+        :raises: EmptyInputError: There is no tier or it has no annotation
+        :raises: TooSmallInputError: There are not enough tokens in the tier
+        :return: (int) Number of entries added into the list
 
         """
-        if tier is None or tier.is_empty():
+        if tier is None:
+            raise EmptyInputError("")
+        if tier.is_empty() is True:
             raise EmptyInputError(tier.get_name())
-        if len(tier) < StopWords.MIN_ANN_NUMBER:
-            raise TooSmallInputError(tier.get_name())
 
-        # Create the sppasUnigram from the best tag of each label
-        # and put data into a sppasUnigram to estimate frequencies
-        unigram = sppasUnigram()
-        for ann in tier:
-            for label in ann.get_labels():
-                # get the content of the best tag in 'str' type
-                tag = label.get_best()
-                content = tag.get_content()
-                if content not in symbols.all:
-                    unigram.add(content)
+        # Estimate the frequencies of the tokens
+        unigram = self.__create_unigram(tier)
+        nb_tokens = unigram.get_sum()
+        if self.__alpha > 0. and 0 < nb_tokens < StopWords.MIN_ANN_NUMBER:
+            raise TooSmallInputError(tier.get_name())
 
         # Fix values for the estimation of the relevance
         self.__v = len(unigram)
-        if self.__alpha > 0.:
+        if self.__alpha > 0. and self.__v > 0:
             self.__threshold = 1. / (self.__alpha * float(self.__v))
         else:
             self.__threshold = 1.
@@ -192,12 +218,40 @@ class StopWords(sppasVocabulary):
             self.clear()
 
         # Estimate if a token is relevant: if not, add it in the stop-list
-        usum = float(unigram.get_sum())
         nb = 0
         for token in unigram.get_tokens():
-            p_w = float(unigram.get_count(token)) / usum
+            p_w = float(unigram.get_count(token)) / float(nb_tokens)
             if p_w > self.__threshold:
-                self.add(token)
-                nb += 1
+                if self.add(token) is True:
+                    nb += 1
 
         return nb
+
+    # -----------------------------------------------------------------------
+
+    def __create_unigram(self, tier):
+        """Return the tokens of a tier, with their number of occurrences.
+
+        The tokens are in lower case if the list is not case-sensitive.
+
+        :param tier: (sppasTier) A tier with entries to be analyzed.
+        :return: (sppasUnigram)
+
+        """
+        unigram = sppasUnigram()
+        for ann in tier:
+            for label in ann.get_labels():
+                # get the content of the best tag in 'str' type
+                tag = label.get_best()
+                if tag is None:
+                    continue
+
+                content = tag.get_content()
+                if len(content) == 0 or content in symbols.ortho:
+                    continue
+
+                if self.__case_sensitive is False:
+                    content = sppasUnicode(content).to_lower()
+                unigram.add(content)
+
+        return unigram
