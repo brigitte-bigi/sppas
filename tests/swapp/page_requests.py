@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -56,7 +56,9 @@ from __future__ import annotations
 import io
 from html.parser import HTMLParser
 
-from whakerpy.httpd import HTTPDHandlerUtils
+from whakerpy.httpd import HTTPDRequest
+from whakerpy.httpd import RequestHeaders
+from whakerpy.httpd import RequestPath
 
 # ---------------------------------------------------------------------------
 
@@ -302,9 +304,9 @@ def file_request(container: str, task: str, carried: dict, content: bytes) -> di
     _headers = {"Content-Type": "multipart/form-data; boundary=" + BOUNDARY,
                 "Content-Length": str(len(_body)),
                 "Accept": "application/json"}
-    _events, _accept = HTTPDHandlerUtils(_headers, "/page.html").process_post(io.BytesIO(_body))
+    _request = HTTPDRequest("POST", RequestPath("/page.html"), RequestHeaders(_headers), body=io.BytesIO(_body))
 
-    return _events
+    return _request.get_events()
 
 # ---------------------------------------------------------------------------
 

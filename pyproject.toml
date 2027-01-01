@@ -42,7 +42,7 @@
     dependencies = [
         "certifi",
         "AudiooPy >= 1.2, < 2.0",
-        "WhakerPy >= 3.1, < 4.0"
+        "WhakerPy >= 4.0, < 5.0"
     ]
 
 [project.urls]

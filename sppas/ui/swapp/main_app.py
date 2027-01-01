@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,7 +43,8 @@ import threading
 
 from whakerpy.httpd import HTTPDHandler
 from whakerpy.httpd import BaseHTTPDServer
-from whakerpy.httpd import HTTPDHandlerUtils
+from whakerpy.httpd import HTTPDAnswer
+from whakerpy.httpd import HTTPDRequest
 
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasKeyError
@@ -131,7 +132,7 @@ class sppasWebApp:
 
         # -------------------------------------------------------------------
 
-        def _response(self, content, status: int, mime_type: str = None) -> None:
+        def _response(self, content, status: int, mime_type: str = None, headers: list = None) -> None:
             """Override. Answer the error pages of SPPAS.
 
             The 403 of a static file is answered by the framework, before any
@@ -141,13 +142,14 @@ class sppasWebApp:
             :param content: (bytes|iterator) The response content
             :param status: (int) The HTTPD status code of the response
             :param mime_type: (str) The mime type of the file response
+            :param headers: (list) Tuples with the name and the value of each other header
 
             """
             if status == 403:
                 content = swappHTMLTreeError403().serialize().encode("utf-8")
                 mime_type = "text/html"
 
-            super()._response(content, status, mime_type)
+            super()._response(content, status, mime_type, headers)
 
     # ---------------------------------------------------------------------------
 
@@ -176,22 +178,21 @@ class sppasWebApp:
         # OVERRIDE
         # -----------------------------------------------------------------------
 
-        def page_bakery(self, page_name: str, headers: dict, events: dict, has_to_return_data: bool = False) -> tuple:
+        def page_bakery(self, request: HTTPDRequest) -> HTTPDAnswer:
             """Return the page content and response status.
 
             This method should be invoked after a POST request in order to
             take the events into account when baking the HTML page content.
 
-            :param page_name: (str) Requested page name
-            :param headers: (dict) The headers ot the http request
-            :param events: (dict) key=event name, value=event value
-            :param has_to_return_data: (bool) False by default - Boolean to know if the server return data or html page
-            :return: tuple(bytes, HTTPDStatus)
+            :param request: (HTTPDRequest) The request to be answered
+            :raises: RequestBodyError: The body of the request can't be read
+            :return: (HTTPDAnswer) The page or its data
 
             """
+            page_name = request.get_path().get_page_name()
             logging.debug(" <<<<<<<<<<<<<<<<<<<<<<< sppasWebApp.page_bakery() >>>>>>>>>>>>>>>>>>>>>>>>>> ")
             logging.debug("  - page_name: " + page_name)
-            logging.debug("  - events: " + str(events))
+            logging.debug("  - events: " + str(request.get_events()))
 
             # Redirections
             # ------------
@@ -205,7 +206,7 @@ class sppasWebApp:
                 self._pages[page_name] = self.__dispatcher.bake_response(page_name)
 
             # Process received events and bake the given page.
-            return HTTPDHandlerUtils.bakery(self._pages, page_name, headers, events, has_to_return_data)
+            return self._pages.bake(request)
 
     # -----------------------------------------------------------------------
 

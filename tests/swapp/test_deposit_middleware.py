@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -131,13 +131,13 @@ class TestDepositMiddleware(unittest.TestCase):
         """Return the address of the file and what signed it the given seconds ago."""
         moment = time.time() - seconds
         with mock.patch("whakerpy.httpd.hsignedurl.time.time", return_value=moment):
-            return self.signer.sign(self.address, 1800).split("?", 1)
+            return self.signer.sign(self.address).split("?", 1)
 
     # -----------------------------------------------------------------------
 
     def test_a_signed_address_is_served(self):
         """The file is given to whoever holds its signed address."""
-        path, query = self.signer.sign(self.address, 1800).split("?", 1)
+        path, query = self.signer.sign(self.address).split("?", 1)
         self.assertEqual(("200 OK", b"produced"), self.request(path, query))
         self.assertEqual(0, len(self.passed))
 
@@ -147,7 +147,7 @@ class TestDepositMiddleware(unittest.TestCase):
 
     def test_a_wrong_signature_is_not(self):
         """With a signature which is not the one of the address, nothing is served either."""
-        path, query = self.signer.sign(self.address, 1800).split("?", 1)
+        path, query = self.signer.sign(self.address).split("?", 1)
         self.assertEqual(("404 Not Found", b""), self.request(path, query.replace("sig=", "sig=0")))
 
     def test_a_file_of_a_page_which_stays_open(self):

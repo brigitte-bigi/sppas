@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026 Brigitte Bigi
+    Copyright (C) 2011-2027 Brigitte Bigi
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -75,7 +75,7 @@ class swappDepositMiddleware:
         """
         self.__application = application
         self.__signed_url = SignedURL()
-        self.__signed_cfg = self.__signed_url.configure({"signedurl": WebSiteData(json_filename).signed_url})
+        self.__signed_url.configure({"signedurl": WebSiteData(json_filename).signed_url})
 
     # -----------------------------------------------------------------------
 
@@ -120,9 +120,7 @@ class swappDepositMiddleware:
         :return: (bool)
 
         """
-        if self.__signed_cfg["ttl"] is None:
-            return True
-        if self.__signed_url.match_protect(path, self.__signed_cfg.get("protect", [])) is False:
+        if self.__signed_url.match_protect(path) is False:
             return True
 
-        return self.__signed_url.verify(path, query_string, self.__signed_cfg["pagettl"])
+        return self.__signed_url.verify_open_page(path, query_string)
