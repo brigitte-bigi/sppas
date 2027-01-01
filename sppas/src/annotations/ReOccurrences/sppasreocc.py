@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,10 +43,12 @@ import logging
 
 from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasUnicode
+from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 
 from ..annotationsexc import AnnotationOptionError
+from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
@@ -120,13 +122,14 @@ class sppasReOcc(sppasBaseAnnotation):
         A value of 1 means to search only in the next annotation.
 
         :param span: (int) Value between 1 and 20
+        :raises: IndexRangeException: Invalid span value
 
         """
         span = int(span)
         if 0 < span <= self.max_span:
             self._options['span'] = span
         else:
-            raise IndexRangeException(span, 0, self.max_span)
+            raise IndexRangeException(span, 1, self.max_span)
 
     # ----------------------------------------------------------------------
     # The search for re-occurrences is here
@@ -135,28 +138,63 @@ class sppasReOcc(sppasBaseAnnotation):
     def detection(self, tier_spk1, tier_spk2):
         """Search for the re-occurrences of annotations.
 
-        :param tier_spk1: (sppasTier)
-        :param tier_spk2: (sppasTier)
+        A re-occurrence starts after the end of the annotation. If the times
+        are in seconds, it can also start until 40 ms before this end.
+
+        The symbols of an orthographic transcription and the intervals without
+        label are ignored: they are neither a source nor a re-occurrence, and
+        they are not counted in the span.
+
+        :param tier_spk1: (sppasTier) Annotations of the speaker
+        :param tier_spk2: (sppasTier) Annotations of the interlocutor
+        :raises: EmptyInputError: No annotation in the tier of the interlocutor
+        :return: (list of sppasTier) Sources, number of re-occurrences and re-occurrences
 
         """
-        annset = sppasAnnReOccSet()
-        if tier_spk1.is_float():
-            tier_spk1.set_radius(0.04)
-        if tier_spk1.is_float():
-            tier_spk2.set_radius(0.04)
+        if tier_spk2.is_empty() is True:
+            raise EmptyInputError(tier_spk2.get_name())
 
-        end_loc = tier_spk2[-1].get_highest_localization()
+        annset = sppasAnnReOccSet()
+        is_float = isinstance(tier_spk2[-1].get_highest_localization().get_midpoint(), float)
+
+        # Index of the first annotation of spk2 which can be after the current one of spk1
+        first = 0
         for ann1 in tier_spk1:
 
-            # Localization of the end of the current annotation of spk1
+            # Localization of the begin and the end of the current annotation of spk1
+            begin_loc = ann1.get_lowest_localization()
             cur_loc = ann1.get_highest_localization()
+            if is_float is True or isinstance(cur_loc.get_midpoint(), float):
+                begin_loc = sppasPoint(float(begin_loc.get_midpoint()), 0.04)
+                cur_loc = sppasPoint(float(cur_loc.get_midpoint()), 0.04)
 
-            # Search for the annotations of spk2 after this localization
-            all_anns2 = tier_spk2.find(cur_loc, end_loc, overlaps=False)
+            # The annotations of spk2 before the current one are also before the next ones
+            while first < len(tier_spk2) and tier_spk2[first].get_lowest_localization() < begin_loc:
+                first += 1
+
+            # Search for the end of the next N annotations of spk2
+            last_loc = None
+            nb = 0
+            idx = first
+            while idx < len(tier_spk2) and nb < self._options["span"]:
+                ann2 = tier_spk2[idx]
+                ann2_begin = ann2.get_lowest_localization()
+                ann2_end = ann2.get_highest_localization()
+                if ann2_begin >= cur_loc:
+                    if last_loc is None or ann2_end > last_loc:
+                        last_loc = ann2_end
+                    if ann2_begin > cur_loc and len(self.__reocc.get_filled_labels(ann2)) > 0:
+                        nb += 1
+                idx += 1
 
             # Select only the next N annotations of spk2
-            window_size = min(len(all_anns2), self._options["span"])
-            anns2 = all_anns2[:window_size]
+            anns2 = list()
+            if last_loc is not None:
+                for ann2 in tier_spk2.find(cur_loc, last_loc, overlaps=False):
+                    if len(anns2) == self._options["span"]:
+                        break
+                    if len(self.__reocc.get_filled_labels(ann2)) > 0:
+                        anns2.append(ann2)
 
             # Search for the re-occurring labels of annotations
             # -------------------------------------------------
@@ -213,6 +251,9 @@ class sppasReOcc(sppasBaseAnnotation):
 
         :param input_files: (list of list of str) Time-aligned items, Time-aligned items
         :param output: (str) the output name
+        :raises: NoTierInputError: No tier with the expected name
+        :raises: EmptyInputError: No annotation in the tier of the interlocutor
+        :raises: EmptyOutputError: No re-occurrence to save in the output file
         :returns: (sppasTranscription)
 
         """
@@ -230,7 +271,7 @@ class sppasReOcc(sppasBaseAnnotation):
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if len(new_tiers[0]) > 0:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,10 @@
 
 """
 
+from sppas.core.config import symbols
+
+# ---------------------------------------------------------------------------
+
 
 class ReOccurences(object):
     """Manager for a set of re-occurrences annotations.
@@ -51,16 +55,52 @@ class ReOccurences(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def __get_contents(label):
+        """Return the typed content of the tags of a label.
+
+        The empty tags and the symbols of an orthographic transcription are
+        ignored.
+
+        :param label: (sppasLabel)
+        :return: (list)
+
+        """
+        contents = list()
+        for tag, score in label:
+            if tag.is_empty() is False and tag.get_content() not in symbols.ortho:
+                contents.append(tag.get_typed_content())
+
+        return contents
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def get_filled_labels(ann):
+        """Return the labels of an annotation which can re-occur.
+
+        The labels with only empty tags or symbols are ignored.
+
+        :param ann: (sppasAnnotation)
+        :return: (list of sppasLabel)
+
+        """
+        return [label for label in ann.get_labels() if len(ReOccurences.__get_contents(label)) > 0]
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def compare_labels(label1, label2):
         """Compare two labels.
+
+        The empty tags and the symbols are ignored.
 
         :param label1: (sppasLabel)
         :param label2: (sppasLabel)
         :returns: (bool) Number of tags they have in common
 
         """
-        tags1 = [tag.get_typed_content() for tag, score in label1]
-        tags2 = [tag.get_typed_content() for tag, score in label2]
+        tags1 = ReOccurences.__get_contents(label1)
+        tags2 = ReOccurences.__get_contents(label2)
         union = tags1 + tags2
         diff = set(union)
 
@@ -75,18 +115,20 @@ class ReOccurences(object):
         An annotation in anns2 is matching ann1 if all labels of ann1 are
         in ann2. It is not one-to-one: some labels of ann2 could not match
         those of ann1. The re-occurrences are in the order of anns2.
+        The labels with only empty tags or symbols are ignored.
 
         :param ann1: (sppasAnnotation)
         :param anns2: (list of sppasAnnotation)
         :returns: (list of sppasAnnotation)
 
         """
+        labels1 = ReOccurences.get_filled_labels(ann1)
         reocc = list()
         for ann2 in anns2:
 
             # Evaluate if all labels of ann1 are also in ann2
             match = False
-            for label1 in ann1.get_labels():
+            for label1 in labels1:
                 match = False
                 for label2 in ann2.get_labels():
                     equals = ReOccurences.compare_labels(label1, label2)

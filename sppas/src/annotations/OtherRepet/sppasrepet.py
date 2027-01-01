@@ -46,6 +46,7 @@ from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
 
@@ -139,14 +140,13 @@ class sppasOtherRepet(sppasBaseRepet):
     def other_detection(self, inputtier1, inputtier2):
         """Other-Repetition detection.
 
+        An echo starts after the beginning of the source. If the times are in
+        seconds, it can also start until 40 ms before this beginning.
+
         :param inputtier1: (Tier)
         :param inputtier2: (Tier)
 
         """
-        if inputtier1.is_float():
-            inputtier1.set_radius(0.04)
-        if inputtier2.is_float():
-            inputtier2.set_radius(0.04)
         # Use the appropriate stop-list: add un-relevant tokens of the echoing speaker
         stop_words = self._get_speaker_stop_words(inputtier2)
         # Create repeat objects
@@ -179,8 +179,10 @@ class sppasOtherRepet(sppasBaseRepet):
 
             # Create speaker2
             # re-create only if different of the previous step...
-            src_begin = inputtier1[tok_start_src].get_lowest_localization().get_midpoint()
-            echo_begin = inputtier2[tok_start_echo].get_lowest_localization().get_midpoint()
+            src_begin = inputtier1[tok_start_src].get_lowest_localization()
+            if isinstance(src_begin.get_midpoint(), float):
+                src_begin = sppasPoint(src_begin.get_midpoint(), 0.04)
+            echo_begin = inputtier2[tok_start_echo].get_lowest_localization()
             if len(tokens2) == 0 or echo_begin < src_begin:
                 tokens2 = list()
                 nb_breaks = 0
@@ -190,7 +192,7 @@ class sppasOtherRepet(sppasBaseRepet):
                 for i in range(init_tok_start_echo, len(inputtier2)):
                     ann = inputtier2[i]
                     # append tokens only if ann is during or after the beginning of the source
-                    if ann.get_lowest_localization().get_midpoint() >= src_begin:
+                    if ann.get_lowest_localization() >= src_begin:
                         label = serialize_labels(ann.get_labels())
                         if tok_start_echo == -1:
                             tok_start_echo = i

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -209,10 +209,15 @@ def reoccurrences():
             trs = ann.run(inputs)
             for tier in trs:
                 for a in tier:
-                    print("{} {} {:s}".format(
-                        a.get_location().get_best().get_begin().get_midpoint(),
-                        a.get_location().get_best().get_end().get_midpoint(),
-                        serialize_labels(a.get_labels(), separator=" ")))
+                    text = serialize_labels(a.get_labels(), separator=" ")
+                    localization = a.get_location().get_best()
+                    if a.location_is_point() is True:
+                        print("{} {:s}".format(localization.get_midpoint(), text))
+                    else:
+                        print("{} {} {:s}".format(
+                            localization.get_begin().get_midpoint(),
+                            localization.get_end().get_midpoint(),
+                            text))
 
     elif args.W or args.I:
 

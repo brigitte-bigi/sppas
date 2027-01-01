@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -107,17 +107,39 @@ class sppasAnnReOccSet(sppasBaseValueSet):
             # the "values", i.e. the re-occurrences themselves
             for reocc in anns_reocc:
                 label = sppasLabel(sppasTag("R" + str(i)))
-                already = tier_reocc.find(reocc.get_lowest_localization(),
-                                          reocc.get_highest_localization(),
-                                          overlaps=False)
-                if len(already) == 0:
-                    tier_reocc.create_annotation(
-                        reocc.get_location().copy(),
-                        label)
-                else:
-                    already[0].append_label(label)
+                self.__add_reocc(tier_reocc, reocc, label)
 
         return [tier_src, tier_nb, tier_reocc]
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __add_reocc(tier_reocc, reocc, label):
+        """Add a re-occurrence in the tier, or only its label if it already exists.
+
+        The same annotation can be the re-occurrence of several sources: it
+        has then a label for each source.
+
+        :param tier_reocc: (sppasTier) Tier of the re-occurrences
+        :param reocc: (sppasAnnotation) Re-occurrence to add
+        :param label: (sppasLabel) Name of the re-occurrence
+
+        """
+        begin = reocc.get_lowest_localization()
+        end = reocc.get_highest_localization()
+
+        # Some other re-occurrences can overlap this one: the times have to be the same.
+        already = None
+        for ann in tier_reocc.find(begin, end, overlaps=False):
+            if ann.get_lowest_localization().get_midpoint() == begin.get_midpoint() and \
+                    ann.get_highest_localization().get_midpoint() == end.get_midpoint():
+                already = ann
+                break
+
+        if already is None:
+            tier_reocc.create_annotation(reocc.get_location().copy(), label)
+        else:
+            already.append_label(label)
 
     # -----------------------------------------------------------------------
 

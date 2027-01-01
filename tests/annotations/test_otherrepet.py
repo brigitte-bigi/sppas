@@ -134,19 +134,23 @@ class TestOtherRepetRun(FolderTestCase):
 
     # -----------------------------------------------------------------------
 
-    def write_tokens(self, speaker, text):
+    def write_tokens(self, speaker, text, start=0., duration=1.):
         """Write a file with a tier of time-aligned tokens, and return its name.
 
         :param speaker: (str) Name of the speaker
         :param text: (str) Tokens, separated by a whitespace
+        :param start: (float) Beginning of the first token
+        :param duration: (float) Duration of each token
         :return: (str)
 
         """
         trs = sppasTranscription(speaker)
         tier = trs.create_tier("TokensAlign")
         for i, token in enumerate(text.split()):
+            begin = round(start + i * duration, 3)
+            end = round(start + (i + 1) * duration, 3)
             tier.create_annotation(
-                sppasLocation(sppasInterval(sppasPoint(float(i)), sppasPoint(float(i + 1)))),
+                sppasLocation(sppasInterval(sppasPoint(begin), sppasPoint(end))),
                 sppasLabel(sppasTag(token)))
         filename = self.path_of(speaker + "-palign.xra")
         sppasTrsRW(filename).write(trs)
@@ -286,6 +290,28 @@ class TestOtherRepetRun(FolderTestCase):
                 self.detect(tokens.replace("#", symbol), tokens)
             with self.assertRaises(ValueError):
                 self.detect(tokens, tokens.replace("#", symbol))
+
+    # -----------------------------------------------------------------------
+
+    def test_radius(self):
+        """An echo can start until 40 ms before the beginning of the source."""
+        self.repet.set_alpha(0.)
+        source = self.write_tokens("source", "chat noir #", start=1.)
+        for start, expected in ((1.2, ["chat noir"]), (1., ["chat noir"]), (0.97, ["chat noir"]), (0.95, [])):
+            echo = self.write_tokens("echo", "chat noir #", start=start)
+            trs = self.repet.run(([source], [echo]))
+            with self.subTest(start=start):
+                self.assertEqual(expected, self.contents(trs.find("OR-SrcStrain")))
+
+    # -----------------------------------------------------------------------
+
+    def test_radius_with_short_tokens(self):
+        """The duration of a token can be less than the radius."""
+        self.repet.set_alpha(0.)
+        source = self.write_tokens("source", "chat noir #", start=1., duration=0.03)
+        echo = self.write_tokens("echo", "chat noir #", start=2., duration=0.03)
+        trs = self.repet.run(([source], [echo]))
+        self.assertEqual(["chat noir"], self.contents(trs.find("OR-SrcStrain")))
 
     # -----------------------------------------------------------------------
 
