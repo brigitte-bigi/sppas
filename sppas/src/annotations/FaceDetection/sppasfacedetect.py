@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -46,6 +46,7 @@ import traceback
 from sppas.core.config import cfg
 from sppas.core.config import annots
 from sppas.core.coreutils import sppasEnableFeatureError
+from sppas.core.coreutils import sppasTrash
 
 from sppas.src.imgdata import image_extensions
 from sppas.src.imgdata import sppasImage
@@ -93,6 +94,7 @@ class sppasFaceDetection(sppasBaseAnnotation):
 
         # Face detection in a video -- actually in all images of a video
         self.__fdv = VideoFaceDetection(self.__fdi)
+        self.__fdv.set_portrait(self._options["portrait"])
         self.__video_writer = sppasCoordsVideoWriter(self.__img_writer)
 
     # -----------------------------------------------------------------------
@@ -184,7 +186,6 @@ class sppasFaceDetection(sppasBaseAnnotation):
         """
         value = int(value)
         self.__fdv.set_filter_best(value)
-        self.__fdi.filter_best(value)
         self._options["nbest"] = value
 
     # -----------------------------------------------------------------------
@@ -196,8 +197,10 @@ class sppasFaceDetection(sppasBaseAnnotation):
 
         """
         value = float(value)
+        # A higher score than the default one of the detectors is applied only
+        # when their results are combined, because the scores are added
+        self.__fdi.set_min_score(min(value, ImageFaceDetection.DEFAULT_MIN_SCORE))
         self.__fdv.set_filter_confidence(value)
-        self.__fdi.filter_confidence(value)
         self._options["score"] = value
 
     # -----------------------------------------------------------------------
@@ -231,7 +234,9 @@ class sppasFaceDetection(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def set_img_crop(self, value=True):
-        """Create an image/video for each detected person.
+        """Create an image for each detected person.
+
+        The cropped images of a video are saved in a folder.
 
         :param value: (bool) Crop the images
 
@@ -239,6 +244,7 @@ class sppasFaceDetection(sppasBaseAnnotation):
         value = bool(value)
         self.__video_writer.set_options(crop=value)
         self._options["crop"] = value
+        self.__enable_out_folder()
 
     # -----------------------------------------------------------------------
 
@@ -282,8 +288,14 @@ class sppasFaceDetection(sppasBaseAnnotation):
         :param out_folder: (bool) Create a folder with image files when detecting
 
         """
-        self.__video_writer.set_options(folder=out_folder)
-        self._options["folder"] = out_folder
+        self._options["folder"] = bool(out_folder)
+        self.__enable_out_folder()
+
+    # -----------------------------------------------------------------------
+
+    def __enable_out_folder(self):
+        """Create a folder if it is requested or if the images are cropped."""
+        self.__video_writer.set_options(folder=self._options["folder"] or self._options["crop"])
 
     # -----------------------------------------------------------------------
 
@@ -345,6 +357,12 @@ class sppasFaceDetection(sppasBaseAnnotation):
         # Search for coordinates of faces
         self.__fdi.detect(image)
 
+        # Apply the same filters as the ones of a video to keep the better ones
+        nbest = self.__fdv.get_filter_best()
+        if nbest > 0:
+            self.__fdi.filter_best(nbest)
+        self.__fdi.filter_confidence(self.__fdv.get_filter_confidence())
+
         # Make the output list of coordinates
         if self._options["portrait"] is True:
             try:
@@ -359,10 +377,31 @@ class sppasFaceDetection(sppasBaseAnnotation):
         # and/or a list of images (face or portrait) in a folder
         if output is not None:
             output_file = self.fix_out_file_ext(output, out_format="IMAGE")
+            self.__put_coords_into_trash(output_file)
             new_files = self.__img_writer.write(image, coords, output_file, self.get_output_pattern())
             return new_files
 
         return coords
+
+    # -----------------------------------------------------------------------
+
+    def __put_coords_into_trash(self, output_file):
+        """Put the existing file of coordinates of an image into the trash.
+
+        The writer of images appends the coordinates to an existing file.
+
+        :param output_file: (str) The output name for the image
+
+        """
+        file_ext = ".xra"
+        if self.__img_writer.options.get_csv_output() is True:
+            file_ext = ".csv"
+
+        coords_file = os.path.splitext(output_file)[0] + file_ext
+        if os.path.exists(coords_file) is True:
+            trash_name = sppasTrash().put_file_into(coords_file)
+            logging.warning("A file with name {:s} is already existing. It is moved into the Trash of SPPAS "
+                            "with name: {:s}".format(coords_file, trash_name))
 
     # -----------------------------------------------------------------------
 
@@ -409,6 +448,10 @@ class sppasFaceDetection(sppasBaseAnnotation):
                 result = self.__fdv.video_face_detect(media_file, self.__video_writer, output)
             except:
                 print(traceback.format_exc())
+                # The coordinates of this video are not complete: they must
+                # not be written when the writer is closed
+                self.__video_writer = sppasCoordsVideoWriter(self.__img_writer)
+                self.__enable_out_folder()
                 raise
             self.__video_writer.close()
 

@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -221,8 +221,8 @@ def faceidentity():
             result = ann.run([args.i, args.c])
             for i, r in enumerate(result):
                 print("Image {:d}:".format(i))
-                for c in r:
-                    print(c)
+                for identifier, c in r:
+                    print("{:s}: {!s:s}".format(identifier, c))
 
     elif args.W or args.I:
 

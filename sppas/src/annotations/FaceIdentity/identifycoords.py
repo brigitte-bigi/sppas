@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -45,6 +45,7 @@ import os
 
 from sppas.core.coreutils import sppasError
 from sppas.core.coreutils import IntervalRangeException
+from sppas.core.coreutils import NegativeValueError
 from sppas.src.calculus import symbols_to_items
 from sppas.src.calculus import tansey_linear_regression
 from sppas.src.calculus import linear_fct
@@ -56,6 +57,7 @@ from sppas.src.imgdata import sppasImagesSimilarity
 from sppas.src.videodata import sppasCoordsVideoReader
 from sppas.src.videodata import sppasVideoWriter
 
+from ..annotationsexc import EmptyOutputError
 from .kidsbuffer import sppasKidsVideoBuffer
 from .kidswriter import sppasKidsVideoWriter
 
@@ -98,7 +100,7 @@ class VideoCoordsIdentification(object):
        It results in an identity assignment to each detected face or not if
        the face is not matching a kid.
     -> Remove un-relevant isolated detected coords and fill in holes of
-       relevant missing ones.
+       relevant missing ones, if there are at most 4 missing images.
     -> Use rules to remove un-relevant detected face kids (rare and/or scattered)
     -> Remove the un-identified coords in each image of the buffer
 
@@ -107,6 +109,7 @@ class VideoCoordsIdentification(object):
     """
 
     NUMBER_OF_FACE_KID_IMAGES = 20
+    MAX_MISSING_IMAGES = 4
 
     # Threshold values
     MIN_FACE_DETECTION_CONFIDENCE = 0.9
@@ -129,6 +132,9 @@ class VideoCoordsIdentification(object):
 
         # Number of images in the ImagesFIFO() to train the recognition system
         self.__nb_fr_img = VideoCoordsIdentification.NUMBER_OF_FACE_KID_IMAGES
+
+        # Maximum number of consecutive images without detection to be filled in
+        self.__max_missing = VideoCoordsIdentification.MAX_MISSING_IMAGES
 
         # Threshold values
         self.__min_face_score = VideoCoordsIdentification.MIN_FACE_DETECTION_CONFIDENCE
@@ -171,15 +177,33 @@ class VideoCoordsIdentification(object):
     def set_nb_images_recognizer(self, value):
         """Number of images to store to train a recognizer of a kid.
 
-        Default value is 20. Value must range (0; 100).
+        Default value is 20. Value must range (0; 50).
 
         :param value: (int) Number of image to represent a kid
 
         """
         value = int(value)
-        if value < 0 or value > 100:
-            raise IntervalRangeException(value, 0, 100)
+        if value < 0 or value > 50:
+            raise IntervalRangeException(value, 0, 50)
         self.__nb_fr_img = value
+
+    # -----------------------------------------------------------------------
+
+    def set_max_missing_images(self, value):
+        """Maximum number of consecutive images without detection to fill in.
+
+        The coordinates of a person are estimated in these images only if this
+        person is detected at a similar place before and after them.
+        Default value is 4. With 0, the coordinates are never estimated.
+
+        :param value: (int) Number of images
+        :raises: NegativeValueError: The value is negative
+
+        """
+        value = int(value)
+        if value < 0:
+            raise NegativeValueError(value)
+        self.__max_missing = value
 
     # -----------------------------------------------------------------------
 
@@ -267,10 +291,32 @@ class VideoCoordsIdentification(object):
         :param output: (str) The output name for the folder
         :param pattern: (str) Optional output pattern
 
-        :return: (list)
+        :return: (list) Names of the created files or, without output, a list \
+        for each image with the identifier and the coordinates of each person
 
         """
         self.invalidate()
+        try:
+            return self.__identify_video(video, coords_filename, video_writer, output, pattern)
+        finally:
+            # Release the video stream, even if the identification failed:
+            # another video can be opened
+            self._video_buffer.close()
+            self._video_buffer.reset()
+
+    # -----------------------------------------------------------------------
+
+    def __identify_video(self, video, coords_filename, video_writer, output, pattern):
+        """Open the video, get coords then cluster, identify and write results.
+
+        :param video: (str) Video filename
+        :param coords_filename: (str) Filename with the coords (CSV or XRA)
+        :param video_writer: (sppasKidsVideoWriter)
+        :param output: (str) The output name for the folder
+        :param pattern: (str) Output pattern
+        :return: (list) See video_identity()
+
+        """
         # Open the video stream
         self._video_buffer.open(video)
         if video_writer is not None:
@@ -281,33 +327,24 @@ class VideoCoordsIdentification(object):
         coords = br.coords
         nframes = self._video_buffer.get_nframes()
         if len(coords) != nframes:
-            # Release the video stream
-            self._video_buffer.close()
-            self._video_buffer.reset()
             raise sppasError(MSG_ERROR_MISMATCH.format(len(coords), nframes))
 
         # Cluster coords into kids and remove duplicated kids
         self.__first_pass_clustering(coords)
-        if output is not None:
-            # write the stored images of each kid in the output folder
-            self.__kidsim.write(output)
 
         # Associate each coord to a kid or remove it if no kid matches
         self.__kidsim.train_recognizer()
         coords, idents = self.__second_pass_identification(coords)
 
+        if output is not None:
+            known = self.__kidsim.get_known_identifiers()
+            if any(identifier in known for image_ids in idents for identifier in image_ids) is False:
+                raise EmptyOutputError
+            # write the stored images of each kid in the output folder
+            self.__kidsim.write(output)
+
         # Smooth coordinates and save into files
-        # result is the list of created file names
-        result = self.__third_pass_smoothing(coords, idents, video_writer, output, pattern)
-
-        # Release the video stream
-        self._video_buffer.close()
-        self._video_buffer.reset()
-
-        if output is not None and video_writer is not None:
-            return result
-
-        return self.__kidsim.get_known_identifiers()
+        return self.__third_pass_smoothing(coords, idents, video_writer, output, pattern)
 
     # -----------------------------------------------------------------------
 
@@ -329,10 +366,11 @@ class VideoCoordsIdentification(object):
             logging.info(" ... buffer number {:d}".format(nb+1))
             read_next = self._video_buffer.next()
 
-            # fill-in the buffer with coords
+            # fill-in the buffer with coords, except the ones outside the image
             for buf_idx, image in enumerate(self._video_buffer):
-                all_idx_coords = coords[i+buf_idx]
-                self._video_buffer.set_coordinates(buf_idx, all_idx_coords)
+                if image is not None:
+                    coords[i+buf_idx] = self.__select_coords(coords[i+buf_idx], image)
+                self._video_buffer.set_coordinates(buf_idx, coords[i+buf_idx])
 
             # cluster the coords to set the identities
             self.__cluster_buffer()
@@ -349,7 +387,7 @@ class VideoCoordsIdentification(object):
         remove_ids = list()
         for kid in self.__kidsim:
             nb = self.__kidsim.get_nb_images(kid)
-            if (nb*3) < VideoCoordsIdentification.NUMBER_OF_FACE_KID_IMAGES:
+            if (nb*3) < self.__nb_fr_img:
                 remove_ids.append(kid)
                 logging.info(" ... identity {:s} is removed because it doesn't "
                              "have enough reference images: {:d}.".format(kid, nb))
@@ -357,6 +395,22 @@ class VideoCoordsIdentification(object):
             self.__kidsim.remove_identifier(pid)
 
         logging.info(" ... Know identities are: {:s}".format(str([kid for kid in self.__kidsim])))
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __select_coords(coords, image):
+        """Return the coordinates with at least a part inside the image.
+
+        :param coords: (list of sppasCoords)
+        :param image: (sppasImage)
+        :return: (list of sppasCoords)
+
+        """
+        selected = [c for c in coords if c.x < image.width and c.y < image.height and c.w > 0 and c.h > 0]
+        if len(selected) < len(coords):
+            logging.warning("Ignored {:d} coordinates outside the image.".format(len(coords) - len(selected)))
+        return selected
 
     # -----------------------------------------------------------------------
 
@@ -449,12 +503,79 @@ class VideoCoordsIdentification(object):
             i += len(self._video_buffer)
 
         assert len(coords) == len(revised_coords)
+
+        # Fill in the holes between two buffers
+        for kid in self.__kidsim:
+            self.__fill_missing(kid, revised_coords, idents)
+
         return revised_coords, idents
 
     # -----------------------------------------------------------------------
 
+    def __fill_missing(self, kid, coords, idents):
+        """Add the coordinates of a person in the images without detection.
+
+        :param kid: (str) Identifier of the person
+        :param coords: (list of list of sppasCoords) Coordinates in each image
+        :param idents: (list of list of str) Identifiers of the coords
+
+        """
+        last = None
+        for i in range(len(idents)):
+            if kid in idents[i]:
+                if last is not None:
+                    coord_prev = coords[last][idents[last].index(kid)]
+                    coord_cur = coords[i][idents[i].index(kid)]
+                    missing = self.__estimate_missing(coord_prev, coord_cur, i - last - 1)
+                    for j, c in enumerate(missing):
+                        coords[last + 1 + j].append(c)
+                        idents[last + 1 + j].append(kid)
+                last = i
+
+    # -----------------------------------------------------------------------
+
+    def __estimate_missing(self, coord_prev, coord_cur, nb_images):
+        """Return the coordinates of a person between two detections.
+
+        :param coord_prev: (sppasCoords) The last detection
+        :param coord_cur: (sppasCoords) The next detection
+        :param nb_images: (int) Number of images without detection between them
+        :return: (list of sppasCoords) One for each image, or an empty list \
+        if there are too many images or if the detections are not similar
+
+        """
+        if nb_images == 0 or nb_images > self.__max_missing:
+            return list()
+
+        # Check if it's really the same person
+        cc = sppasCoordsCompare(coord_prev, coord_cur)
+        if cc.compare_coords() <= 0.5:
+            return list()
+
+        confidence = coord_prev.intermediate(coord_cur).get_confidence()
+        estimated = list()
+        for i in range(1, nb_images + 1):
+            x = coord_prev.x + ((coord_cur.x - coord_prev.x) * i // (nb_images + 1))
+            y = coord_prev.y + ((coord_cur.y - coord_prev.y) * i // (nb_images + 1))
+            w = coord_prev.w + ((coord_cur.w - coord_prev.w) * i // (nb_images + 1))
+            h = coord_prev.h + ((coord_cur.h - coord_prev.h) * i // (nb_images + 1))
+            estimated.append(sppasCoords(x, y, w, h, confidence))
+
+        return estimated
+
+    # -----------------------------------------------------------------------
+
     def __third_pass_smoothing(self, coords, idents, video_writer, output, pattern):
-        """Smooth and save coords of the persons in the whole video."""
+        """Smooth and save coords of the persons in the whole video.
+
+        :param coords: (list of list of sppasCoords)
+        :param idents: (list of list of str) Identifiers of the coords
+        :param video_writer: (sppasKidsVideoWriter)
+        :param output: (str) The output name
+        :param pattern: (str) Output pattern
+        :return: (list) See video_identity()
+
+        """
         logging.info("System 3rd pass: Smooth and save the identified persons")
 
         read_next = True    # reached the end of the video or not
@@ -466,7 +587,8 @@ class VideoCoordsIdentification(object):
         self._video_buffer.set_buffer_size(3 * int(self._video_buffer.get_framerate()))
         kids_video_writers, kids_video_buffers = self.create_kids_writers_buffers(video_writer)
 
-        previous_buffer = sppasKidsVideoBuffer(size=self._video_buffer.get_buffer_size()-1)
+        # The size of the buffer is 1 if the video has only one image
+        previous_buffer = sppasKidsVideoBuffer(size=max(1, self._video_buffer.get_buffer_size()-1))
         prev_start = self._video_buffer.get_buffer_size() - previous_buffer.get_buffer_size()
         prev_end = self._video_buffer.get_buffer_size()
         copied_buffer = sppasKidsVideoBuffer(size=self._video_buffer.get_buffer_size())
@@ -492,16 +614,23 @@ class VideoCoordsIdentification(object):
             self.__smooth_buffer(previous_buffer)
 
             # save the current results: created file names
-            if output is not None:
-                if video_writer is not None:
-                    # Write each kid individually: a few holes will be filled in
-                    if self._out_ident is True:
-                        for kid in self.__kidsim:
-                            new_files = self.__export_kid(output, pattern, kid, kids_video_buffers[kid], kids_video_writers[kid])
-                            result.extend(new_files)
-                    # Write all-in-ones
-                    new_files = video_writer.write(self._video_buffer, output, pattern)
-                    result.extend(new_files)
+            if output is not None and video_writer is not None:
+                new_files = list()
+                # Write each kid individually
+                if self._out_ident is True:
+                    for kid in self.__kidsim:
+                        new_files.extend(self.__export_kid(
+                            output, pattern, kid, kids_video_buffers[kid], kids_video_writers[kid]))
+                # Write all-in-ones
+                new_files.extend(video_writer.write(self._video_buffer, output, pattern))
+                # The same files are written for each buffer
+                for filename in new_files:
+                    if filename not in result:
+                        result.append(filename)
+            else:
+                for img_idx in range(len(self._video_buffer)):
+                    result.append(list(zip(self._video_buffer.get_ids(img_idx),
+                                           self._video_buffer.get_coordinates(img_idx))))
 
             nb += 1
             i += len(self._video_buffer)
@@ -515,7 +644,7 @@ class VideoCoordsIdentification(object):
                 p = p + 1
 
         # really write the XRA files (if xra option enabled)
-        for kid in self.__kidsim:
+        for kid in kids_video_writers:
             kids_video_writers[kid].close()
         return result
 
@@ -533,10 +662,11 @@ class VideoCoordsIdentification(object):
             else:
                 c = coord.portrait(image)
 
-            # Shift at left or right
+            # Shift at left or right, until the border of the image
             if self._shift != 0:
-                shift_value = c.x * self._shift // 100
-                c.shift(x_value=shift_value, y_value=0, image=image)
+                shift_value = int(c.w * self._shift / 100.)
+                max_x = max(0, image.width - c.w)
+                c.x = min(max_x, max(0, c.x + shift_value))
 
             portraits.append(c)
         return portraits
@@ -552,6 +682,9 @@ class VideoCoordsIdentification(object):
         # Browse the buffer to search for new identifiers.
         for i in range(len(self._video_buffer)):
             image = self._video_buffer[i]
+            if image is None:
+                # This image of the video can't be read
+                continue
             coords_i = self._video_buffer.get_coordinates(i)
 
             for f, c in enumerate(coords_i):
@@ -630,19 +763,23 @@ class VideoCoordsIdentification(object):
             for img_idx in range(len(self._video_buffer)):
                 all_coords = self._video_buffer.get_coordinates(img_idx)
                 all_ids = self._video_buffer.get_ids(img_idx)
-                if kid_id in all_ids:
-                    kid_idx = all_ids.index(kid_id)
-                    c = all_coords[kid_idx]
-                    if c is not None:
-                        px.append(c.x)
-                        py.append(c.y)
-                        pw.append(c.w)
-                        ph.append(c.h)
-                        if len(px) > previous_buffer.get_buffer_size():
-                            px.pop(0)
-                            py.pop(0)
-                            pw.pop(0)
-                            ph.pop(0)
+                if kid_id not in all_ids:
+                    # The coordinates are smoothed but none of them is added
+                    continue
+
+                c = all_coords[all_ids.index(kid_id)]
+                if c is None:
+                    continue
+
+                px.append(c.x)
+                py.append(c.y)
+                pw.append(c.w)
+                ph.append(c.h)
+                if len(px) > previous_buffer.get_buffer_size():
+                    px.pop(0)
+                    py.pop(0)
+                    pw.pop(0)
+                    ph.pop(0)
 
                 if len(px) > 2:
                     ppx = list()
@@ -653,34 +790,18 @@ class VideoCoordsIdentification(object):
                     bx, ax = tansey_linear_regression(ppx)
                     by, ay = tansey_linear_regression(ppy)
                     idx = len(px) - 1
-                    x = int(linear_fct(idx, ax, bx))
-                    y = int(linear_fct(idx, ay, by))
-                    w = fmean(pw)
-                    h = fmean(ph)
-
-                    if kid_id in all_ids:
-                        kid_idx = all_ids.index(kid_id)
-                        c = all_coords[kid_idx]
-                        if c is not None:
-                            c.x = max(0, x)
-                            c.y = max(0, y)
-                            c.w = max(0, w)
-                            c.h = max(0, h)
-
-                    else:
-                        # The kid does not have coordinates for this image, so
-                        # the linearly estimated one are set.
-                        c = sppasCoords(max(0, x), max(0, y), max(0, w), max(0, h), 0.)
-                        ci = self._video_buffer.append_coordinate(img_idx, c)
-                        self._video_buffer.set_id(img_idx, ci, kid_id)
-                        logging.debug("Added coords {} for {} at {}".format(c, kid_id, img_idx))
+                    c.x = max(0, int(linear_fct(idx, ax, bx)))
+                    c.y = max(0, int(linear_fct(idx, ay, by)))
+                    c.w = max(0, fmean(pw))
+                    c.h = max(0, fmean(ph))
 
     # -----------------------------------------------------------------------
 
     def __export_kid(self, output, pattern, kid, kid_buffer, kid_writer):
         """Export the buffer into video/csv of each kid.
 
-        Fill in some holes of the kid.
+        If the kid is not detected in an image, its last portrait area is
+        exported with a black frame, but without coordinates.
 
         """
         w = kid_writer.get_output_width()
@@ -692,6 +813,10 @@ class VideoCoordsIdentification(object):
         # Fill in the kids buffer with the cropped images
         for img_idx in range(len(self._video_buffer)):
             image = self._video_buffer[img_idx]
+            if image is None:
+                # This image of the video can't be read
+                kid_buffer.append(sppasImage(0).blank_image(w, h))
+                continue
             all_coords = self._video_buffer.get_coordinates(img_idx)
             portraits = self.__coords_to_portrait(all_coords, image)
             all_ids = self._video_buffer.get_ids(img_idx)
@@ -701,12 +826,8 @@ class VideoCoordsIdentification(object):
                 kid_last_portrait = portraits[kid_idx]
                 kid_last_coords = all_coords[kid_idx].copy()
             elif kid_last_portrait is not None:
-                # The kid is not detected in this image.
-                # we'll back-up on its last detected coordinates...
-                logging.debug("Added coords {} for id {}".format(kid_last_portrait, kid))
-                cidx = self._video_buffer.append_coordinate(img_idx, kid_last_coords)
-                self._video_buffer.set_id(img_idx, cidx, kid)
-                kid_last_coords.set_confidence(0.)
+                # The kid is not detected in this image: it must be visible
+                image = self.__add_black_frame(image, kid_last_portrait)
 
             # extract the image portrait and the coordinates
             if kid_last_portrait is None:
@@ -716,13 +837,19 @@ class VideoCoordsIdentification(object):
                 kid_buffer.set_ids(img_idx, [])
             else:
                 try:
-                    kid_img, kid_img_coords = self.__transpose_to_portrait(image, kid_last_coords, kid_last_portrait, w, h)
+                    # The coords in the image are not changed: they can be used for the next ones
+                    kid_img, kid_img_coords = self.__transpose_to_portrait(
+                        image, kid_last_coords.copy(), kid_last_portrait, w, h)
                 except:
                     kid_img = sppasImage(0).blank_image(w, h)
                     kid_img_coords = kid_last_coords
                 kid_buffer.append(kid_img)
-                kid_buffer.set_coordinates(img_idx, [kid_img_coords])
-                kid_buffer.set_ids(img_idx, [kid])
+                if kid in all_ids:
+                    kid_buffer.set_coordinates(img_idx, [kid_img_coords])
+                    kid_buffer.set_ids(img_idx, [kid])
+                else:
+                    kid_buffer.set_coordinates(img_idx, [])
+                    kid_buffer.set_ids(img_idx, [])
 
         # Save to video/csv/img files
         pathname = os.path.dirname(output)
@@ -730,6 +857,28 @@ class VideoCoordsIdentification(object):
         new_files = kid_writer.write(kid_buffer, os.path.join(pathname, filename))
 
         return new_files
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __add_black_frame(image, portrait_coords):
+        """Return a copy of the image with a black frame inside the portrait.
+
+        The width of the frame is 10 percent of the one of the portrait.
+
+        :param image: (sppasImage)
+        :param portrait_coords: (sppasCoords) Coordinates of the portrait in the image
+        :return: (sppasImage)
+
+        """
+        # Only the part of the portrait which is in the image is exported
+        area = portrait_coords.copy()
+        area.w = min(area.w, image.width - area.x)
+        area.h = min(area.h, image.height - area.y)
+
+        # Half of the line is drawn outside the area
+        thickness = max(2, area.w // 5)
+        return image.isurround([area], color=(0, 0, 0), thickness=thickness)
 
     # -----------------------------------------------------------------------
 
@@ -815,7 +964,10 @@ class VideoCoordsIdentification(object):
     # -----------------------------------------------------------------------
 
     def _dissociate_or_fill_isolated(self, kid):
-        """Remove the coordinates of a kid in an isolated image.
+        """Fill in the holes of a kid and remove its isolated coordinates.
+
+        When a kid is not detected in a few images, but it is detected before
+        and after them, its coordinates are estimated.
 
         When a kid is detected at an image i-1 but not at both
         image i and image i-2, cancel its link to the coordinates.
@@ -823,6 +975,20 @@ class VideoCoordsIdentification(object):
         A kid can't appear furtively nor disappear!!!
 
         """
+        # Add the kid in the images without detection
+        last = None
+        for i in range(len(self._video_buffer)):
+            if kid in self._video_buffer.get_ids(i):
+                if last is not None:
+                    coord_prev = self._video_buffer.get_id_coordinate(last, kid)
+                    coord_cur = self._video_buffer.get_id_coordinate(i, kid)
+                    missing = self.__estimate_missing(coord_prev, coord_cur, i - last - 1)
+                    for j, c in enumerate(missing):
+                        nc_idx = self._video_buffer.append_coordinate(last + 1 + j, c)
+                        # and obviously add the id in the buffer
+                        self._video_buffer.set_id(last + 1 + j, nc_idx, kid)
+                last = i
+
         here = [False, False, False]
 
         # For each image of the buffer
@@ -830,20 +996,7 @@ class VideoCoordsIdentification(object):
             # Get detected identifiers in this image
             all_ids = self._video_buffer.get_ids(i)
             if kid in all_ids:
-                # the kid is detected at i and i-2 but wasn't at i-1
                 here[2] = True
-                if i > 1 and here[0] is True and here[1] is False:
-                    # check if there wasn't a detection/identification problem
-                    coord_prev = self._video_buffer.get_id_coordinate(i-2, kid)
-                    coord_cur = self._video_buffer.get_id_coordinate(i, kid)
-                    cc = sppasCoordsCompare(coord_prev, coord_cur)
-                    # at i-2 and at i, it's seems it's really the same kid
-                    if cc.compare_coords() > 0.5:
-                        # add the kid at i-1
-                        c = coord_prev.intermediate(coord_cur)
-                        nc_idx = self._video_buffer.append_coordinate(i-1, c)
-                        # and obviously add the id in the buffer
-                        self._video_buffer.set_id(i-1, nc_idx, kid)
 
             else:
                 # the kid is not detected at i, and it wasn't at
@@ -972,14 +1125,13 @@ class VideoCoordsIdentification(object):
                 score = 0.
                 # Priority is given to coords similarity.
                 # Coords are not matching enough. Rescue with the image similarities.
-                img = image.icrop(c)
-                # in case of invalid coords, the image is shape (0, 0, 3)
-                if img.width * img.height > 0:
-                    identity, score = self.__kidsim.identify(image=img, coords=None)
+                # There is no image if the one of the video can't be read.
+                if image is not None:
+                    identity, score = self.__kidsim.identify(image=image.icrop(c), coords=None)
                     # logging.debug("    {} => id={}, score={} with recognizer"
                     #               "".format(c, identity, score))
-                    if identity is None:
-                        identity, score = self.__kidsim.identify(image=None, coords=c)
+                if identity is None:
+                    identity, score = self.__kidsim.identify(image=None, coords=c)
                     #    logging.debug("     {} => id={}, score={} with coords"
                     #                  "".format(c, identity, score))
 
@@ -1025,7 +1177,7 @@ class VideoCoordsIdentification(object):
 
         image = self._video_buffer[image_index]
         img_kid = image.icrop(coords_i[coords_index])
-        kid = self.__kidsim.create_identifier()
+        kid = self.__kidsim.create_identifier(self.__nb_fr_img)
         self.__kidsim.add_image(kid, img_kid, reference=True)
         self.__kidsim.set_ref_coords(kid, coords_i[coords_index])
 

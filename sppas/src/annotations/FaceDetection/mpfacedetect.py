@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,7 +51,8 @@ from sppas.core.coreutils import sppasError
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.src.imgdata import sppasCoords
 from sppas.src.imgdata import sppasImage
-from sppas.src.imgdata import BaseObjectsDetector
+
+from .basefacedetector import BaseFaceDetector
 
 try:
     import numpy
@@ -65,7 +66,7 @@ except (ModuleNotFoundError, ImportError):
 # ---------------------------------------------------------------------------
 
 
-class MediaPipeFaceDetector(BaseObjectsDetector):
+class MediaPipeFaceDetector(BaseFaceDetector):
     """Detect faces in an image with MediaPipe Tasks.
 
     The MediaPipe Face Detector processes an RGB image and returns a list
@@ -100,7 +101,7 @@ class MediaPipeFaceDetector(BaseObjectsDetector):
         :raises: sppasError: The detector failed to be re-instantiated.
 
         """
-        BaseObjectsDetector.set_min_score(self, value)
+        BaseFaceDetector.set_min_score(self, value)
         if self._detector is not None:
             self._set_detector(self.__model)
 
@@ -150,7 +151,7 @@ class MediaPipeFaceDetector(BaseObjectsDetector):
 
         if len(results.detections) == 0:
             return False
-        self._coords = MediaPipeFaceDetector.mp_results_to_coords(results)
+        self._append_faces(MediaPipeFaceDetector.mp_results_to_coords(results), image)
 
         return len(self._coords) > 0
 
@@ -161,7 +162,8 @@ class MediaPipeFaceDetector(BaseObjectsDetector):
         """Convert the given results into a list of coordinates.
 
         The face coordinates are adjusted in order to be consistent with
-        the other face detection systems.
+        the other face detection systems. They can be outside the image: x
+        and y are negative if the face starts before its borders.
 
         :param results: (FaceDetectorResult) Result of the MediaPipe face detector.
         :return: (list) List of sppasCoords of the detected objects.
@@ -176,13 +178,11 @@ class MediaPipeFaceDetector(BaseObjectsDetector):
             # Compared to the other detectors, the bounding box is very
             # large around the face. It is lowered for consistency reasons.
             box = face.bounding_box
-            x_coord = max(0, int(box.origin_x))
-            y_coord = max(0, int(box.origin_y))
+            x_coord = int(box.origin_x)
+            y_coord = int(box.origin_y)
             w_coord = int(float(box.width) * 0.7)
             h_coord = int(float(box.height) * 0.8)
             x_coord += int(0.2 * float(w_coord))
 
-            coord = sppasCoords(x_coord, y_coord, w_coord, h_coord)
-            coord.set_confidence(score)
-            coords.append(coord)
+            coords.append(sppasCoords(x_coord, y_coord, w_coord, h_coord, score, unsigned=False))
         return coords

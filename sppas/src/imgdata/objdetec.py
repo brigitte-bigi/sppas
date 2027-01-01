@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -965,6 +965,20 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
     # -----------------------------------------------------------------------
 
+    def set_min_score(self, value: float) -> None:
+        """Override. Set the minimum score, for all the detectors too.
+
+        :param value: (float) Value ranging [0., 1.]
+        :raise: ValueError
+
+        """
+        BaseObjectsDetector.set_min_score(self, value)
+        if self._detector is not None:
+            for detector in self._detector:
+                detector.set_min_score(self.get_min_score())
+
+    # -----------------------------------------------------------------------
+
     def get_nb_recognizers(self) -> int:
         """Return the number of initialized object recognizers."""
         if self._detector is None:
@@ -1053,6 +1067,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
         Calling this method invalidates the existing detectors.
         All instantiated detectors are enabled by default.
+        The min score is the same for all the detectors.
         The min ratio is divided by the number of detectors.
 
         :param model: (str) Default required model filename
@@ -1063,6 +1078,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
         # Key = detector instance / Value = tuple(name, enabled)
         self._detector = dict()
         detector = self.create_recognizer_from_extension(model)
+        detector.set_min_score(self.get_min_score())
         detector.load_model(model)
         detector_name = os.path.basename(model)
         self._detector[detector] = (detector_name, True)
@@ -1070,6 +1086,7 @@ class sppasImageObjectDetection(BaseObjectsDetector):
         for filename in args:
             try:
                 detector = self.create_recognizer_from_extension(filename)
+                detector.set_min_score(self.get_min_score())
                 detector.load_model(filename)
                 detector_name = os.path.basename(filename)
                 self._detector[detector] = (detector_name, True)
@@ -1151,21 +1168,26 @@ class sppasImageObjectDetection(BaseObjectsDetector):
 
         # Reduce the list of detected objects by selecting overlapping
         # objects and adjust their scores:
-        #    - add confidence score to the one we keep and
+        #    - add confidence score to the one we keep: the best one and
         #    - cancel confidence score of the one we remove
         for i, coord in enumerate(detected):
+            # a cancelled coord can't cancel the other ones
+            if coord.get_confidence() == 0.:
+                continue
             # does this coord is overlapping some other ones?
             for j, other in enumerate(detected):
+                # the previous ones have a better score, and
                 # if we did not already cancelled the other coordinates
-                if other.get_confidence() == 0. or i == j:
+                if other.get_confidence() == 0. or j <= i:
                     continue
                 # if i and j are overlapping
                 if coord.intersection_area(other) > 0:
                     # how much are they overlapping?
                     area_o, area_s = coord.overlap(other)
                     # reject j object if more than 50% of its area is
-                    # overlapping i. (normally i has a better score)
-                    if area_o > overlap:
+                    # overlapping i, or if more than 50% of the area of i
+                    # is overlapping j. (i has a better score)
+                    if area_o > overlap or area_s > overlap:
                         c = min(1., other.get_confidence() + coord.get_confidence())
                         coord.set_confidence(c)
                         other.set_confidence(0.)

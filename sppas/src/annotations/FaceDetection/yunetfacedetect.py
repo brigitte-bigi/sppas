@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,12 +51,13 @@ import cv2
 from sppas.core.coreutils import sppasError
 from sppas.src.imgdata import sppasCoords
 from sppas.src.imgdata import sppasImage
-from sppas.src.imgdata import BaseObjectsDetector
+
+from .basefacedetector import BaseFaceDetector
 
 # ---------------------------------------------------------------------------
 
 
-class YuNetFaceDetector(BaseObjectsDetector):
+class YuNetFaceDetector(BaseFaceDetector):
     """Detect faces in an image with the OpenCV YuNet detector.
 
     The detector is instantiated from its ".onnx" model file, loaded,
@@ -70,6 +71,19 @@ class YuNetFaceDetector(BaseObjectsDetector):
         """Create a new YuNetFaceDetector instance."""
         super(YuNetFaceDetector, self).__init__()
         self._extension = ".onnx"
+
+    # -----------------------------------------------------------------------
+
+    def set_min_score(self, value):
+        """Override. Set the minimum score of a detected object to consider it.
+
+        :param value: (float) Value ranging [0., 1.]
+        :raises: ValueError: Invalid given value.
+
+        """
+        BaseFaceDetector.set_min_score(self, value)
+        if self._detector is not None:
+            self._detector.setScoreThreshold(self.get_min_score())
 
     # -----------------------------------------------------------------------
 
@@ -118,9 +132,10 @@ class YuNetFaceDetector(BaseObjectsDetector):
 
         # Each row of the results is made of 15 values: the (x, y, w, h)
         # of the face box, then the (x, y) of 5 landmarks, then the score.
+        coords = list()
         for face in faces:
-            x_coord = max(0, int(face[0]))
-            y_coord = max(0, int(face[1]))
+            x_coord = int(face[0])
+            y_coord = int(face[1])
             w_coord = int(face[2])
             h_coord = int(face[3])
             # Compared to the other detectors, YuNet scores are high,
@@ -131,8 +146,7 @@ class YuNetFaceDetector(BaseObjectsDetector):
             score = float(face[14])
             score = min(1., score * score)
 
-            coord = sppasCoords(x_coord, y_coord, w_coord, h_coord)
-            coord.set_confidence(score)
-            self._coords.append(coord)
+            coords.append(sppasCoords(x_coord, y_coord, w_coord, h_coord, score, unsigned=False))
 
+        self._append_faces(coords, image)
         return len(self._coords) > 0

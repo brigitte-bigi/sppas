@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,10 +38,20 @@
 
 """
 
+import contextlib
+import io
 import os
+import types
 import unittest
 
+import numpy
+
+from sppas.core.config import cfg
 from sppas.core.config import paths
+from sppas.src.anndata import sppasTrsRW
+from sppas.src.annotations import sppasParam
+from sppas.src.annotations.FaceDetection import sppasFaceDetection
+from sppas.src.imgdata import BaseObjectsDetector
 from sppas.src.imgdata import sppasCoords
 from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasCoordsImageWriter
@@ -53,6 +63,9 @@ from sppas.src.imgdata import NeuralNetTensorFlowDetector
 from sppas.src.annotations.FaceDetection.imgfacedetect import ImageFaceDetection
 from sppas.src.annotations.FaceDetection.mpfacedetect import MediaPipeFaceDetector
 from sppas.src.annotations.FaceDetection.yunetfacedetect import YuNetFaceDetector
+from tests.resources.folder_case import FolderTestCase
+from tests.videodata.test_video import create_video
+from tests.videodata.test_video import use_trash
 
 # ---------------------------------------------------------------------------
 
@@ -720,3 +733,281 @@ class TestFaceDetection(unittest.TestCase):
         fn = os.path.join(MANUAL_CHECK_OUT, "montage-faces-all.png")
         w.write(img, coords, fn)
         self.assertEqual(4, len(fd))  # Mickey Mouse is detected
+
+# ---------------------------------------------------------------------------
+
+
+class FixedFaceDetector(BaseObjectsDetector):
+    """Detect the same faces in all the images, without any model."""
+
+    def __init__(self, faces, failure=0):
+        """Create a new instance.
+
+        :param faces: (list) x, y, w, h and score of each face
+        :param failure: (int) Number of the image for which the detection fails, 0 for none
+
+        """
+        super(FixedFaceDetector, self).__init__()
+        self._detector = True
+        self.__faces = faces
+        self.__failure = failure
+        self.__nb_images = 0
+
+    def _detection(self, image):
+        self.__nb_images += 1
+        if self.__nb_images == self.__failure:
+            raise RuntimeError("The detection failed.")
+        self._coords = [sppasCoords(*face) for face in self.__faces]
+
+# ---------------------------------------------------------------------------
+
+
+class TestFacesInImageBorders(unittest.TestCase):
+    """Test the detectors dedicated to the faces, without any model."""
+
+    def setUp(self):
+        self.image = sppasImage(input_array=numpy.full((1000, 1000, 3), 120, numpy.uint8))
+
+    # -----------------------------------------------------------------------
+
+    def detect_with_yunet(self, x, y, w, h):
+        """Return the coordinates if YuNet detects a face at the given ones."""
+        detector = YuNetFaceDetector()
+        faces = numpy.array([[x, y, w, h] + [0] * 10 + [0.9]], dtype=numpy.float32)
+        detector._detector = types.SimpleNamespace(setInputSize=lambda size: None, detect=lambda image: (1, faces))
+        detector.detect(self.image)
+        return [(c.x, c.y, c.w, c.h) for c in detector]
+
+    # -----------------------------------------------------------------------
+
+    def detect_with_mediapipe(self, x, y, w, h):
+        """Return the coordinates if MediaPipe detects a face at the given ones."""
+        detector = MediaPipeFaceDetector()
+        box = types.SimpleNamespace(origin_x=x, origin_y=y, width=w, height=h)
+        face = types.SimpleNamespace(categories=[types.SimpleNamespace(score=0.8)], bounding_box=box)
+        detector._detector = types.SimpleNamespace(detect=lambda image: types.SimpleNamespace(detections=[face]))
+        detector.detect(self.image)
+        return [(c.x, c.y, c.w, c.h) for c in detector]
+
+    # -----------------------------------------------------------------------
+
+    def test_yunet(self):
+        for face, expected in (((300, 400, 100, 120), [(300, 400, 100, 120)]),
+                               ((-40, 300, 100, 120), [(0, 300, 60, 120)]),
+                               ((300, -20, 100, 120), [(300, 0, 100, 100)]),
+                               ((920, 910, 100, 120), [(920, 910, 80, 90)]),
+                               ((-200, 300, 100, 120), [])):
+            with self.subTest(face=face):
+                self.assertEqual(expected, self.detect_with_yunet(*face))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.skipIf(cfg.feature_installed("mediapipe") is False, "mediapipe is not installed")
+    def test_mediapipe(self):
+        # The detected box is always lowered: 70% of its width and 80% of its height
+        for face, expected in (((300, 400, 200, 200), [(328, 400, 140, 160)]),
+                               ((-100, 300, 200, 200), [(0, 300, 68, 160)]),
+                               ((300, -60, 200, 200), [(328, 0, 140, 100)]),
+                               ((880, 900, 200, 200), [(908, 900, 92, 100)]),
+                               ((-300, 300, 200, 200), [])):
+            with self.subTest(face=face):
+                self.assertEqual(expected, self.detect_with_mediapipe(*face))
+
+    # -----------------------------------------------------------------------
+
+    def test_min_ratio(self):
+        """A face which is too small compared to the image is ignored."""
+        self.assertEqual([], self.detect_with_yunet(500, 500, 10, 10))
+        self.assertEqual([], self.detect_with_yunet(500, 500, 100, 10))
+        self.assertEqual(1, len(self.detect_with_yunet(500, 500, 60, 60)))
+        if cfg.feature_installed("mediapipe") is True:
+            self.assertEqual([], self.detect_with_mediapipe(500, 500, 20, 20))
+
+    # -----------------------------------------------------------------------
+
+    def test_min_score_of_yunet(self):
+        """The minimum score can be changed when the model is loaded."""
+        scores = list()
+        detector = YuNetFaceDetector()
+        detector.set_min_score(0.3)
+        detector._detector = types.SimpleNamespace(setScoreThreshold=scores.append)
+        detector.set_min_score(0.1)
+        self.assertEqual([0.1], scores)
+
+# ---------------------------------------------------------------------------
+
+
+class TestFaceDetectionRun(FolderTestCase):
+    """Test the annotation of an image and of a video, without any model."""
+
+    IMAGE_FACES = [(100, 300, 100, 100, 0.9), (700, 300, 100, 100, 0.5)]
+    VIDEO_FACES = [(20, 60, 20, 20, 0.9), (220, 60, 20, 20, 0.5)]
+
+    def setUp(self):
+        super(TestFaceDetectionRun, self).setUp()
+        self.addCleanup(cfg.set_feature, "facedetect", cfg.feature_installed("facedetect"))
+        cfg.set_feature("facedetect", True)
+        use_trash(self, self.path_of("trash"))
+
+        self.image = self.path_of("picture.png")
+        sppasImage(input_array=numpy.full((1000, 1000, 3), 120, numpy.uint8)).write(self.image)
+        self.video = self.path_of("speaker.mp4")
+        create_video(self.video, 10, 320, 200)
+        self.output = self.path_of("result")
+
+    # -----------------------------------------------------------------------
+
+    def create_annotation(self, detector, options=None):
+        """Return the annotation with the given detector.
+
+        :param detector: (FixedFaceDetector)
+        :param options: (dict) Options which don't have their default value, None to fix none of the options
+
+        """
+        ann = sppasFaceDetection()
+        ann._sppasFaceDetection__fdi._detector = {detector: ("fixed", True)}
+        if options is not None:
+            parameters = sppasParam(["facedetect.json"])
+            index = parameters.activate_annotation("facedetect")
+            for key in options:
+                parameters.set_option_value(index, key, options[key])
+            ann.fix_options(parameters.get_options(index))
+        return ann
+
+    # -----------------------------------------------------------------------
+
+    def get_nb_annotations(self, name):
+        """Return the number of annotations of a file with coordinates."""
+        return len(sppasTrsRW(self.path_of(name)).read()[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_options_with_image(self):
+        """The options to select the faces are applied to an image."""
+        for options, expected in (({}, [0.9, 0.5]), ({"nbest": 1}, [0.9]), ({"nbest": 5}, [0.9, 0.5]),
+                                  ({"nbest": -1}, [0.9, 0.5]), ({"score": 0.7}, [0.9])):
+            with self.subTest(options=options):
+                ann = self.create_annotation(FixedFaceDetector(self.IMAGE_FACES), options)
+                self.assertEqual(expected, [c.get_confidence() for c in ann.run([self.image])])
+
+    # -----------------------------------------------------------------------
+
+    def test_options_with_video(self):
+        """The maximum number of faces is not fixed if it is 0 or negative."""
+        for nbest, expected in ((-1, [0.9, 0.5]), (0, [0.9, 0.5]), (1, [0.9])):
+            with self.subTest(nbest=nbest):
+                ann = self.create_annotation(FixedFaceDetector(self.VIDEO_FACES), {"nbest": nbest})
+                result = ann.run([self.video])
+                self.assertEqual(10, len(result))
+                for coords in result:
+                    self.assertEqual(expected, [c.get_confidence() for c in coords])
+
+    # -----------------------------------------------------------------------
+
+    def test_low_score(self):
+        """A score lower than the default one of the detectors is applied."""
+        for score, expected in ((0.2, [0.9, 0.25]), (0.28, [0.9]), (0.1, [0.9, 0.25])):
+            with self.subTest(score=score):
+                ann = self.create_annotation(FixedFaceDetector(
+                    [(100, 300, 100, 100, 0.9), (700, 300, 100, 100, 0.25)]), {"score": score})
+                self.assertEqual(expected, [c.get_confidence() for c in ann.run([self.image])])
+                ann = self.create_annotation(FixedFaceDetector(
+                    [(20, 60, 20, 20, 0.9), (220, 60, 20, 20, 0.25)]), {"score": score})
+                self.assertEqual(expected, [c.get_confidence() for c in ann.run([self.video])[0]])
+
+    # -----------------------------------------------------------------------
+
+    def test_faces_with_the_same_portrait(self):
+        """The best face is kept if several ones have the same portrait."""
+        image = sppasImage(input_array=numpy.full((200, 200, 3), 120, numpy.uint8))
+        detector = ImageFaceDetection()
+        detector._detector = {FixedFaceDetector([(0, 50, 60, 60, 0.9), (40, 50, 60, 60, 0.5)]): ("fixed", True)}
+        detector.detect(image)
+        self.assertEqual([(0, 50, 60, 60)], list(detector))
+        self.assertEqual(0.9, detector[0].get_confidence())
+
+    # -----------------------------------------------------------------------
+
+    def test_score_with_overlapping_portraits(self):
+        """The faces are sorted by their score, the one of the portraits."""
+        faces = [(800, 400, 80, 80, 0.7), (300, 400, 100, 100, 0.5), (340, 480, 100, 100, 0.4)]
+        for options, expected in (({}, [(300, 400, 100, 100), (800, 400, 80, 80)]),
+                                  ({"nbest": 1}, [(300, 400, 100, 100)]),
+                                  ({"score": 0.8}, [(300, 400, 100, 100)])):
+            with self.subTest(options=options):
+                ann = self.create_annotation(FixedFaceDetector(faces), options)
+                result = ann.run([self.image])
+                self.assertEqual(expected, result)
+                self.assertAlmostEqual(0.9, result[0].get_confidence())
+
+    # -----------------------------------------------------------------------
+
+    def test_width(self):
+        """Only the cropped images are resized."""
+        ann = self.create_annotation(FixedFaceDetector(self.IMAGE_FACES), {"crop": True, "width": 50})
+        files = ann.run([self.image], self.output)
+        self.assertEqual(4, len(files))
+        self.assertEqual([(1000, 1000), (50, 50), (50, 50)], [sppasImage(filename=f).size() for f in files[1:]])
+
+    # -----------------------------------------------------------------------
+
+    def test_crop_video(self):
+        """The cropped images of a video are saved, with the option folder or not."""
+        for folder in (False, True):
+            with self.subTest(folder=folder):
+                output = self.path_of("result{}".format(folder))
+                ann = self.create_annotation(FixedFaceDetector(self.VIDEO_FACES),
+                                             {"crop": True, "folder": folder, "tag": False})
+                ann.run([self.video], output)
+                cropped = os.listdir(os.path.join(output, "000000"))
+                self.assertEqual(20, len(cropped))
+                image = sppasImage(filename=os.path.join(output, "000000", sorted(cropped)[0]))
+                self.assertEqual((20, 20), image.size())
+
+        # No folder is created if nothing has to be saved in it
+        ann = self.create_annotation(FixedFaceDetector(self.VIDEO_FACES), {})
+        ann.run([self.video], self.output)
+        self.assertFalse(os.path.exists(self.output))
+
+    # -----------------------------------------------------------------------
+
+    def test_same_image_twice(self):
+        """The result replaces the previous one, which is put into the trash."""
+        for i in range(2):
+            ann = self.create_annotation(FixedFaceDetector(self.IMAGE_FACES), {})
+            ann.run([self.image], self.output)
+            self.assertEqual(1, self.get_nb_annotations("result.xra"))
+        self.assertEqual(1, len(os.listdir(self.path_of("trash"))))
+
+        for i in range(2):
+            ann = self.create_annotation(FixedFaceDetector(self.IMAGE_FACES), {"csv": True})
+            ann.run([self.image], self.output)
+            self.assertEqual(2, len(self.read("result.csv").splitlines()))
+        self.assertEqual(2, len(os.listdir(self.path_of("trash"))))
+
+    # -----------------------------------------------------------------------
+
+    def test_video_after_a_failure(self):
+        """The failure of a video has no effect on the next one."""
+        create_video(self.path_of("long.mp4"), 300, 320, 200)
+        detector = FixedFaceDetector(self.VIDEO_FACES, failure=290)
+        ann = self.create_annotation(detector, {"folder": True})
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(RuntimeError):
+                ann.run([self.path_of("long.mp4")], self.path_of("failed"))
+
+        # The images of the first buffer were written before the failure
+        self.assertTrue(os.path.exists(self.path_of("failed.mp4")))
+
+        ann.run([self.video], self.output)
+        self.assertEqual(10, self.get_nb_annotations("result.xra"))
+        self.assertTrue(os.path.isdir(self.output))
+        self.assertFalse(os.path.exists(self.path_of("failed.xra")))
+
+    # -----------------------------------------------------------------------
+
+    def test_default_portrait(self):
+        """The result is the face, not the portrait, if no option is fixed."""
+        ann = self.create_annotation(FixedFaceDetector(self.VIDEO_FACES))
+        for coords in ann.run([self.video]):
+            self.assertEqual([(20, 60, 20, 20), (220, 60, 20, 20)], [(c.x, c.y, c.w, c.h) for c in coords])

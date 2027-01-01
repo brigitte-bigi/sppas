@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -386,9 +386,8 @@ class TestWriterOptions(unittest.TestCase):
         w = sppasCoordsImageWriter()
         w.set_options(csv=False, xra=False, tag=True, crop=True, width=50, height=20)
         files = w.write(self.img, self.coords, os.path.join(self.temp, "a.png"))
-        self.assertEqual(3, len(files))
-        for f in files:
-            self.assertEqual((50, 20), sppasImage(filename=f).size())
+        # Only the cropped images are resized, not the tagged one
+        self.assertEqual([(100, 80), (50, 20), (50, 20)], [sppasImage(filename=f).size() for f in files])
 
     # -----------------------------------------------------------------------
 

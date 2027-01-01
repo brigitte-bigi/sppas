@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -57,7 +57,7 @@ if cfg.feature_installed("video") is False:
         def __init__(self, *args, **kwargs):
             raise sppasEnableFeatureError("video")
 
-    class VideoPersonIdentity(object):
+    class VideoCoordsIdentification(object):
         def __init__(self):
             raise sppasEnableFeatureError("video")
 

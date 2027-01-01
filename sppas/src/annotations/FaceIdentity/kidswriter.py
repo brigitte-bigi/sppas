@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -252,7 +252,7 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
         colors = self._get_ids_colors(ids)
 
         # Draw the coords & ids on a copy of the original image
-        img = self._img_writer.tag_image(image, coords)
+        img = self._img_writer.tag_image(image, coords, colors)
         self._text_image(img, coords, ids, colors)
 
         # Tag and write the image

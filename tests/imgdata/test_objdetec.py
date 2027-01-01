@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -387,6 +387,44 @@ class TestSeveralDetectors(unittest.TestCase):
         detector.detect(create_image())
         self.assertEqual(1, len(detector))
         self.assertAlmostEqual(0.7, detector[0].get_confidence())
+
+    # -----------------------------------------------------------------------
+
+    def test_overlapped_best(self):
+        """The coordinates are the ones of the best object."""
+        best, second, third = (sppasCoords(10, 10, 40, 40, 0.5), sppasCoords(14, 12, 40, 40, 0.4),
+                               sppasCoords(18, 14, 40, 40, 0.3))
+        large = sppasCoords(5, 5, 70, 70, 0.4)
+        for coords in ((best, second), (second, best), (best, large), (large, best),
+                       (best, second, third), (third, second, best), (second, best, third)):
+            with self.subTest(coords=[str(c) for c in coords]):
+                detector = self.create(*coords)
+                detector.detect(create_image())
+                self.assertEqual([(10, 10, 40, 40)], list(detector))
+                expected = sum(c.get_confidence() for c in coords) / (len(coords) - 1)
+                self.assertAlmostEqual(expected, detector[0].get_confidence())
+
+    # -----------------------------------------------------------------------
+
+    def test_overlapped_by_an_ignored_one(self):
+        """An object which is ignored has no effect on the other ones."""
+        detector = self.create(sppasCoords(10, 10, 40, 40, 0.9), sppasCoords(25, 10, 40, 40, 0.8),
+                               sppasCoords(40, 10, 40, 40, 0.7))
+        detector.detect(create_image())
+        self.assertEqual([(10, 10, 40, 40), (40, 10, 40, 40)], list(detector))
+
+    # -----------------------------------------------------------------------
+
+    def test_min_score(self):
+        """The minimum score is the one of all the detectors."""
+        detector = self.create(sppasCoords(1, 1, 40, 40, 0.5), sppasCoords(50, 50, 40, 40, 0.25))
+        detector.detect(create_image())
+        self.assertEqual(1, len(detector))
+        detector.set_min_score(0.2)
+        detector.detect(create_image())
+        self.assertEqual([0.5, 0.25], [c.get_confidence() for c in detector])
+        with self.assertRaises(IntervalRangeException):
+            detector.set_min_score(-0.1)
 
     # -----------------------------------------------------------------------
 

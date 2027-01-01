@@ -244,6 +244,9 @@ msgstr "Aucune ancre trouvée entre {:.3f} s et {:.3f} s : {!s:s}"
 msgid ":INFO 1330: "
 msgstr "Rien à anonymiser : aucun label de la tier {tiername} ne correspond à la règle « {rule} »."
 
+msgid ":INFO 1332: "
+msgstr "Personne n'a été identifié dans la vidéo."
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------

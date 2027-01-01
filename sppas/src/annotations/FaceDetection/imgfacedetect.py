@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026
+    Copyright (C) 2011-2027
       Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
@@ -122,7 +122,9 @@ class ImageFaceDetection(sppasImageObjectDetection):
         backup_coords = dict()
         for coord in self._coords:
             portrait = coord.portrait(image)
-            backup_coords[portrait] = coord
+            # The best face is the first one if several have the same portrait
+            if portrait not in backup_coords:
+                backup_coords[portrait] = coord
 
         # Replace the original coords by the portrait
         self._coords = list(backup_coords.keys())
@@ -132,10 +134,12 @@ class ImageFaceDetection(sppasImageObjectDetection):
         self.filter_overlapped(overlap=60., norm_score=False)
         self.sort_by_score()
 
-        # re-assign the normal size
+        # re-assign the normal size, with the score of the portrait: the ones
+        # of the overlapping portraits were added to it
         new_coords = list()
         for portrait_coord in self._coords:
             normal_coord = backup_coords[portrait_coord]
+            normal_coord.set_confidence(portrait_coord.get_confidence())
             new_coords.append(normal_coord)
 
         self._coords = new_coords

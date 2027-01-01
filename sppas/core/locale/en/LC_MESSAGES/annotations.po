@@ -246,6 +246,9 @@ msgstr "No anchors found between time {:.3f} and time {:.3f}: {!s:s}"
 msgid ":INFO 1330: "
 msgstr "Nothing to anonymize: no label of the tier {tiername} matches the rule '{rule}'."
 
+msgid ":INFO 1332: "
+msgstr "No person was identified in the video."
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------

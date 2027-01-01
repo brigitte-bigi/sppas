@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -68,7 +68,7 @@ class ImageCoordsWriterOptions(object):
     - write coordinates in an XRA file;
     - write the image with coordinates tagged by a square;
     - write a set of cropped images in a folder;
-    - can force all saved images to be resized
+    - can force all cropped images to be resized
 
     """
 
@@ -356,7 +356,7 @@ class sppasCoordsImageWriter(object):
         Write the given image in the given filename.
         Parts of the image can be extracted in separate image files and/or
         surrounded on the given image.
-        Output images can be resized.
+        The extracted parts can be resized.
 
         """
         # Initialize the options manager
@@ -595,6 +595,8 @@ class sppasCoordsImageWriter(object):
     def write_tagged_img(self, image: sppasImage, coords: list, out_img_name: str) -> sppasImage:
         """Tag and save the images with colored squares at given coords.
 
+        The image is not resized: only the cropped ones are.
+
         :param image: (sppasImage) The image to write
         :param coords: (list or list of list of sppasCoords) The coordinates of objects
         :param out_img_name: (str) The filename of the output image file
@@ -603,12 +605,7 @@ class sppasCoordsImageWriter(object):
         # Tag the images with squares at the coords
         img = self.tag_image(image, coords)
 
-        # Resize the image, if requested
-        if self.options.get_width() > 0 or self.options.get_height() > 0:
-            img = img.iresize(self.options.get_width(),
-                              self.options.get_height())
-
-        # Save the tagged/resized image
+        # Save the tagged image
         img.write(out_img_name)
         return img
 

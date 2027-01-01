@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2024  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -104,7 +104,7 @@ class VideoFaceDetection(object):
     def set_filter_best(self, value=-1):
         """Force to detect at max the given number of faces.
 
-        :param value: (int) Number of faces to detect or -1 to not force.
+        :param value: (int) Number of faces to detect, 0 or -1 to not force.
 
         """
         value = int(value)
@@ -135,11 +135,29 @@ class VideoFaceDetection(object):
         :return: (list) The coordinates of all detected faces on all images
 
         """
-        # Open the video stream
-        self._video_buffer.open(video)
-        self._video_buffer.seek_buffer(0)
-        video_writer.set_fps(self._video_buffer.get_framerate())
+        try:
+            # Open the video stream
+            self._video_buffer.open(video)
+            self._video_buffer.seek_buffer(0)
+            video_writer.set_fps(self._video_buffer.get_framerate())
 
+            return self.__detect_all_buffers(video_writer, output)
+        finally:
+            # Release the video stream, even if the detection failed: another
+            # video can be opened
+            self._video_buffer.close()
+            self._video_buffer.reset()
+
+    # -----------------------------------------------------------------------
+
+    def __detect_all_buffers(self, video_writer, output):
+        """Detect faces and write results of all the buffers of the video.
+
+        :param video_writer: (sppasCoordsVideoWriter)
+        :param output: (str) The output name for the folder and/or the video
+        :return: (list) File names or the coordinates of faces on all images
+
+        """
         # Browse the video using the buffer of images
         result = list()
         read_next = True
@@ -163,10 +181,6 @@ class VideoFaceDetection(object):
                 for i in range(len(self._video_buffer)):
                     faces = self._video_buffer.get_coordinates(i)
                     result.append(faces)
-
-        # Release the video stream
-        self._video_buffer.close()
-        self._video_buffer.reset()
 
         return result
 
@@ -204,7 +218,7 @@ class VideoFaceDetection(object):
             self.__fd.detect(image)
 
             # Apply filters to keep the better ones
-            if self.__nbest != 0:
+            if self.__nbest > 0:
                 self.__fd.filter_best(self.__nbest)
             self.__fd.filter_confidence(self.__confidence)
 

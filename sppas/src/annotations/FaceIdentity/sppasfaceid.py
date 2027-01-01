@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,7 +43,12 @@ import os
 import logging
 import traceback
 
+from sppas.core.config import annots
+from sppas.core.coreutils import info
+from sppas.src.imgdata import sppasCoordsImageWriter
+
 from ..annotationsexc import AnnotationOptionError
+from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
 from ..autils import sppasFiles
 from ..annotationsexc import NoInputError
@@ -70,7 +75,8 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
         super(sppasFaceIdentifier, self).__init__("faceidentity.json", log)
 
         # The objects to store the input data and the results
-        self.__video_writer = sppasKidsVideoWriter()
+        self.__img_writer = sppasCoordsImageWriter()
+        self.__video_writer = sppasKidsVideoWriter(self.__img_writer)
 
         # The annotator
         self.__pfv = VideoCoordsIdentification()
@@ -105,6 +111,9 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
             elif key == "nbfrimg":
                 self.set_nb_images_recognizer(opt.get_value())
+
+            elif key == "maxmissing":
+                self.set_max_missing_images(opt.get_value())
 
             elif key == "ident":
                 self.set_ident_export(opt.get_value())
@@ -201,13 +210,28 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
     def set_nb_images_recognizer(self, value):
         """Number of images to store to train a recognizer of a kid.
 
-        Default value is 20. Value must range (0; 100).
+        Default value is 20. Value must range (0; 50).
 
         :param value: (int) Number of image to represent a kid
 
         """
         self.__pfv.set_nb_images_recognizer(value)
         self._options["nbfrimg"] = value
+
+    # -----------------------------------------------------------------------
+
+    def set_max_missing_images(self, value):
+        """Maximum number of consecutive images without detection to fill in.
+
+        The coordinates of a person are estimated in these images only if this
+        person is detected at a similar place before and after them.
+        Default value is 4. With 0, the coordinates are never estimated.
+
+        :param value: (int) Number of images
+
+        """
+        self.__pfv.set_max_missing_images(value)
+        self._options["maxmissing"] = value
 
     # -----------------------------------------------------------------------
 
@@ -267,8 +291,14 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
         :param out_folder: (bool) Create a folder with image files when detecting
 
         """
-        self.__video_writer.set_options(folder=out_folder)
-        self._options["folder"] = out_folder
+        self._options["folder"] = bool(out_folder)
+        self.__enable_out_folder()
+
+    # -----------------------------------------------------------------------
+
+    def __enable_out_folder(self):
+        """Create a folder if it is requested or if the images are cropped."""
+        self.__video_writer.set_options(folder=self._options["folder"] or self._options["crop"])
 
     # -----------------------------------------------------------------------
 
@@ -284,13 +314,17 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def set_img_crop(self, value=True):
-        """Create an image/video for each detected person.
+        """Create an image for each detected person.
+
+        The cropped images are saved in a folder.
 
         :param value: (bool) Crop the images
 
         """
+        value = bool(value)
         self.__video_writer.set_options(crop=value)
         self._options["crop"] = value
+        self.__enable_out_folder()
 
     # -----------------------------------------------------------------------
 
@@ -354,8 +388,10 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
         :param input_files: (list of str) (video ) Video file, CSV file with coords of faces
         :param output: (str) the output base name for files
-        :returns: (list) Either the list of list of detected faces or the list
-        of all created files.
+        :raises: NoInputError: No video or no file with the coordinates
+        :raises: EmptyOutputError: Nobody is identified, no file is created
+        :returns: (list) The list of all created files or, without output, a list
+        for each image with the identifier and the coordinates of each person.
 
         """
         # Get and open the video filename from the input
@@ -363,14 +399,22 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
         self.__video_writer.set_video_extension(self._out_extensions["VIDEO"])
 
         # Assign a person identity to the faces
-        if output.endswith(self.get_output_pattern()):
-            output = output[:-len(self.get_output_pattern())]
+        pattern = self.get_output_pattern()
+        if output is not None and len(pattern) > 0 and output.endswith(pattern):
+            output = output[:-len(pattern)]
 
         try:
-            result = self.__pfv.video_identity(video_file, annot_file, self.__video_writer, output)
+            result = self.__pfv.video_identity(video_file, annot_file, self.__video_writer, output, pattern)
+        except EmptyOutputError:
+            self.logfile.print_message(info(1332, "annotations"), indent=2, status=annots.warning)
+            raise
         except:
             import traceback
             logging.critical(traceback.format_exc())
+            # The coordinates of this video are not complete: they must not be
+            # written when the writer is closed
+            self.__video_writer = sppasKidsVideoWriter(self.__img_writer)
+            self.__enable_out_folder()
             raise
         self.__video_writer.close()
 

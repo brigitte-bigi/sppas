@@ -69,6 +69,12 @@
       "text": "Number of images to store to train an identity recognizer."
     },
     {
+      "id": "maxmissing",
+      "type": "int",
+      "value": 4,
+      "text": "Maximum number of consecutive images in which the missing detection of a person is filled in (0=no)"
+    },
+    {
       "id": "ident",
       "type": "bool",
       "value": true,
