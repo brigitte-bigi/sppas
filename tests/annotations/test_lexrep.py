@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,9 +39,19 @@
 
 """
 
+import contextlib
+import io
+import os
+import shutil
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
+from sppas.bin.spklexrep import spklexrep
 from sppas.src.anndata.aio.aioutils import serialize_labels
+from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
@@ -49,6 +59,8 @@ from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasInterval
 
+from sppas.src.annotations.annotationsexc import EmptyOutputError
+from sppas.src.annotations.param import sppasParam
 from sppas.src.annotations.SelfRepet.datastructs import DataSpeaker
 from sppas.src.annotations.SpkLexRep.sppaslexrep import sppasLexRep
 from sppas.src.annotations.SpkLexRep.sppaslexrep import LexReprise
@@ -202,23 +214,20 @@ class test_sppasLexRep(unittest.TestCase):
         dataspk1 = ["bonjour", "moi", "ca", "va", "bien", "#", "et", "toi", "ca", "ok", "#"]
         dataspk2 = ["oui", "toi", "#", "comment", "ca", "#", "va"]
         lexvar = sppasLexRep()
-        lexvar.set_span(3)
+        lexvar.set_span(5)
         lexvar.set_span_duration(10)
         winspk1 = lexvar.windowing(dataspk1)
         winspk2 = lexvar.windowing(dataspk2)
 
         # in one way
         sources = lexvar._detect_all_sources(winspk1, winspk2)
-        self.assertEqual(3, len(sources))
+        self.assertEqual(2, len(sources))
 
         self.assertTrue((2, 1) in sources)
         self.assertEqual("ca va", serialize_labels(sources[0].get_labels(), " "))
 
-        self.assertTrue((7, 0) in sources)
-        self.assertEqual("toi", serialize_labels(sources[1].get_labels(), " "))
-
-        self.assertTrue((8, 0) in sources)
-        self.assertEqual("ca", serialize_labels(sources[2].get_labels(), " "))
+        self.assertTrue((7, 1) in sources)
+        self.assertEqual("toi ca", serialize_labels(sources[1].get_labels(), " "))
 
         # in the other way
         sources = lexvar._detect_all_sources(winspk2, winspk1)
@@ -307,3 +316,231 @@ class test_sppasLexRep(unittest.TestCase):
         self.assertEqual(t2.get_name(), "LexRepContent-2")
         self.assertEqual("ca va bien", serialize_labels(t1[0].get_labels(), " "))
         self.assertEqual("ca va bien", serialize_labels(t2[0].get_labels(), " "))
+
+# ---------------------------------------------------------------------------
+
+
+class TestRunLexRep(unittest.TestCase):
+    """The lexical reprises of two files of a speaker."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="test_lexrep_")
+        self.output = os.path.join(self.folder, "result.xra")
+
+    def tearDown(self):
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    # -----------------------------------------------------------------------
+
+    def write(self, name, content):
+        """Write a text file, and return its name."""
+        filename = os.path.join(self.folder, name)
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(content)
+        return filename
+
+    # -----------------------------------------------------------------------
+
+    def write_tokens(self, name, text):
+        """Write a file with an interval of 0.2 seconds for each token.
+
+        The alternatives of a token are separated by "|".
+
+        :return: (str) Name of the file
+
+        """
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier("TokensAlign")
+        for i, token in enumerate(text.split()):
+            tier.create_annotation(
+                sppasLocation(sppasInterval(sppasPoint(i * 0.2), sppasPoint((i + 1) * 0.2))),
+                sppasLabel([sppasTag(alternative) for alternative in token.split("|")]))
+        filename = os.path.join(self.folder, name)
+        sppasTrsRW(filename).write(trs)
+        return filename
+
+    # -----------------------------------------------------------------------
+
+    def inputs(self, text1, text2):
+        """Return the input files with the given tokens."""
+        return [self.write_tokens("file1.xra", text1)], [self.write_tokens("file2.xra", text2)]
+
+    # -----------------------------------------------------------------------
+
+    def contents(self, trs, name):
+        """Return the text of each annotation of a tier (list of str)."""
+        return [serialize_labels(ann.get_labels(), separator=" ") for ann in trs.find(name)]
+
+    # -----------------------------------------------------------------------
+
+    def annotation(self, **options):
+        """Return the annotation, with the given values of its options."""
+        parameters = sppasParam(["lexrep.json"])
+        for key in options:
+            parameters.set_option_value(0, key, options[key])
+        lexrep = sppasLexRep()
+        lexrep.fix_options(parameters.get_options(0))
+        return lexrep
+
+    # -----------------------------------------------------------------------
+
+    def test_symbols(self):
+        """Only the symbols of an orthographic transcription are not tokens."""
+        lexrep = self.annotation(stopwords="False")
+        trs = lexrep.run(self.inputs("the laugh # noise + stops", "the @ laugh noise * here"))
+        self.assertEqual(["the laugh noise"], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual(["the laugh noise"], self.contents(trs, "LexRepContent-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_alternatives(self):
+        """Each alternative of a token is examined with the next tokens."""
+        lexrep = self.annotation(stopwords="False")
+        for other in ("ses chats", "ces chats"):
+            trs = lexrep.run(self.inputs("ses|ces chats", other))
+            self.assertEqual([other], self.contents(trs, "LexRepContent-1"))
+            self.assertEqual([other], self.contents(trs, "LexRepContent-2"))
+
+        # An alternative is not followed by another one of the same token
+        trs = lexrep.run(self.inputs("ses|ces chats", "ses ces"))
+        self.assertEqual(["ses"], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual(["ses", "ces"], self.contents(trs, "LexRepContent-2"))
+
+        # Both files have alternatives
+        trs = lexrep.run(self.inputs("ses|ces chats noirs", "ces|c'est chats|chat blancs"))
+        self.assertEqual(["ces chats"], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual(["ces chats"], self.contents(trs, "LexRepContent-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_relevance_of_alternatives(self):
+        """The repeated alternative has to be relevant, not the other ones."""
+        lexrep = self.annotation(stopwords="False")
+        lexrep.load_resources(self.write("list.stp", "ces\n"), lang="fra")
+
+        trs = lexrep.run(self.inputs("ses|ces chats", "ces chiens"))
+        self.assertEqual([], self.contents(trs, "LexRepContent-1"))
+        trs = lexrep.run(self.inputs("ses|ces chats", "ses chiens"))
+        self.assertEqual(["ses"], self.contents(trs, "LexRepContent-1"))
+
+    # -----------------------------------------------------------------------
+
+    def test_several_labels(self):
+        """The reprises of the labels of an annotation are in the same annotation."""
+        lexrep = self.annotation(stopwords="False")
+        trs = sppasTranscription("trs")
+        tier = trs.create_tier("TokensAlign")
+        tier.create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(0.2))),
+            [sppasLabel(sppasTag("bon")), sppasLabel(sppasTag("jour"))])
+        filename = os.path.join(self.folder, "labels.xra")
+        sppasTrsRW(filename).write(trs)
+
+        # The tokens of the other file are never in the same window
+        other = self.write_tokens("other.xra", "bon " + "x " * 20 + "jour")
+        trs = lexrep.run(([filename], [other]))
+        self.assertEqual(["bon jour"], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual(["bon", "jour"], self.contents(trs, "LexRepContent-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_option_stopwords(self):
+        """The stop-words of the speaker are estimated only if the option is enabled."""
+        inputs = self.inputs("le le le chat le le dort ici", "le le le chien le le mange bien")
+
+        trs = self.annotation(stopwords="True").run(inputs)
+        self.assertEqual(["le le le"], self.contents(trs, "LexRepContent-1")[:1])
+        stops = [ann.get_best_tag().get_typed_content() for ann in trs.find("StopWord-1")]
+        self.assertEqual([True, True, True, False, True, True, False, False], stops)
+        stops = [ann.get_best_tag().get_typed_content() for ann in trs.find("StopWord-2")]
+        self.assertEqual([True, True, True, False, True, True, False, False], stops)
+
+        trs = self.annotation(stopwords="False").run(inputs)
+        self.assertIsNone(trs.find("StopWord-1"))
+        self.assertIsNone(trs.find("StopWord-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_estimated_stopwords_are_not_relevant(self):
+        """A single estimated stop-word is not a lexical reprise."""
+        inputs = self.inputs("le chat le dort le ici le", "le chien le mange le bien le")
+
+        trs = self.annotation(stopwords="False").run(inputs)
+        self.assertEqual(["le", "le", "le", "le"], self.contents(trs, "LexRepContent-1"))
+
+        trs = self.annotation(stopwords="True").run(inputs)
+        self.assertEqual([], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual([], self.contents(trs, "LexRepContent-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_option_alpha(self):
+        """The coefficient changes the estimated stop-words."""
+        inputs = self.inputs("le chat le dort ici bien", "le chien le mange ici bien")
+        expected = {"0.5": [False] * 6, "1.0": [True, False, True, False, False, False]}
+        for alpha in expected:
+            trs = self.annotation(alpha=alpha).run(inputs)
+            stops = [ann.get_best_tag().get_typed_content() for ann in trs.find("StopWord-1")]
+            self.assertEqual(expected[alpha], stops)
+
+    # -----------------------------------------------------------------------
+
+    def test_replacements(self):
+        """The reprises are searched in the tokens of the replacement list."""
+        stop_list = self.write("list.stp", "il\nje\n")
+        self.write("list.lem", "dort dormir\ndors dormir\n")
+        lexrep = self.annotation(stopwords="False")
+        lexrep.load_resources(stop_list, lang="fra")
+
+        trs = lexrep.run(self.inputs("il dort", "je dors"))
+        self.assertEqual(["il", "dormir"], self.contents(trs, "TokenStrain-1"))
+        self.assertEqual(["je", "dormir"], self.contents(trs, "TokenStrain-2"))
+        self.assertEqual(["dormir"], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual(["dormir"], self.contents(trs, "LexRepContent-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_without_reprise(self):
+        """No file is created if there is no lexical reprise."""
+        for stopwords in ("True", "False"):
+            with self.assertRaises(EmptyOutputError):
+                self.annotation(stopwords=stopwords).run(self.inputs("a b c d e", "f g h i j"), self.output)
+            self.assertFalse(os.path.exists(self.output))
+
+    # -----------------------------------------------------------------------
+
+    def run_program(self, *arguments):
+        """Return what the program prints, to annotate the files with the given arguments."""
+        printed = io.StringIO()
+        file1, file2 = self.inputs("bonjour ça va bien toi", "salut oui ça va bien")
+        command = ["spklexrep.py", "-i", file1[0], "-s", file2[0]]
+        with patch.object(sys, "argv", command + list(arguments)):
+            with contextlib.redirect_stdout(printed):
+                spklexrep()
+        return printed.getvalue()
+
+    # -----------------------------------------------------------------------
+
+    def test_program_with_output(self):
+        """The program creates the output file."""
+        self.run_program("-r", self.write("list.stp", "le\n"), "-o", self.output)
+        trs = sppasTrsRW(self.output).read()
+        self.assertEqual(["ça va bien"], self.contents(trs, "LexRepContent-1"))
+        self.assertEqual(["ça va bien"], self.contents(trs, "LexRepContent-2"))
+
+    # -----------------------------------------------------------------------
+
+    def test_program_without_output(self):
+        """The program prints all the tokens of a reprise."""
+        printed = self.run_program("-r", self.write("list.stp", "le\n"))
+        self.assertEqual(2, printed.count("ça va bien"))
+
+    # -----------------------------------------------------------------------
+
+    def test_program_without_stop_list(self):
+        """The list of stop-words is required."""
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            with self.assertRaises(SystemExit):
+                self.run_program()
+        self.assertIn("option -r is required with option -i", errors.getvalue())

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,8 +38,10 @@
 
 """
 
+import itertools
 import logging
 
+from sppas.core.config import symbols
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
@@ -47,6 +49,8 @@ from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata.anndataexc import TierAddError
+from sppas.src.anndata.aio.aioutils import format_label
 from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from ..SelfRepet.datastructs import DataSpeaker
@@ -199,12 +203,17 @@ class sppasLexRep(sppasBaseRepet):
         if value < 0.1 or value > 2.:
             raise Exception("Invalid alpha value")
         self._options['alpha'] = float(value)
+        super(sppasLexRep, self).set_alpha(self._options['alpha'])
 
     # -----------------------------------------------------------------------
 
     @staticmethod
     def tier_to_list(tier, loc=False):
         """Create a list with the tokens contained in a tier.
+
+        The symbols of an orthographic transcription and the empty tags are
+        not tokens. A label with alternative tags is a single token, with the
+        "{|}" system. Example: "{ses|ces}".
 
         :param tier: (sppasTier)
         :param loc: (bool) if true create the corresponding list of sppasLocation()
@@ -216,11 +225,19 @@ class sppasLexRep(sppasBaseRepet):
 
         for ann in tier:
             for label in ann.get_labels():
+                tokens = list()
                 for tag, score in label:
-                    if tag.is_speech():
-                        content.append(tag.get_content())
-                        if loc is True:
-                            localiz.append(ann.get_location())
+                    token = tag.get_content()
+                    if len(token) > 0 and token not in symbols.ortho:
+                        tokens.append(token)
+
+                if len(tokens) > 0:
+                    if len(tokens) == 1:
+                        content.append(tokens[0])
+                    else:
+                        content.append("{" + "|".join(tokens) + "}")
+                    if loc is True:
+                        localiz.append(ann.get_location())
 
         return content, localiz
 
@@ -288,6 +305,28 @@ class sppasLexRep(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def _get_sequences(dataspk):
+        """Return all the sequences of tokens of a window.
+
+        There is one sequence for each combination of the alternative tokens.
+        Example: "{ses|ces} chats" is either "ses chats" or "ces chats".
+
+        :param dataspk: (DataSpeaker) Entries of a window
+        :return: (list of DataSpeaker)
+
+        """
+        alternatives = list()
+        for entry in dataspk:
+            if entry.startswith("{") is True and entry.endswith("}") is True:
+                alternatives.append([tag.get_content() for tag, score in format_label(entry)])
+            else:
+                alternatives.append([entry])
+
+        return [DataSpeaker(tokens) for tokens in itertools.product(*alternatives)]
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def _add_source(sources, win_idx, end, dataspk):
         """Add the source in the list of sources."""
         # store the repeated sequence in our list of sources
@@ -302,6 +341,9 @@ class sppasLexRep(sppasBaseRepet):
     def _detect_all_sources(self, win_spk1, win_spk2):
         """Return all reprises of speaker1 in speaker2.
 
+        All the sequences of tokens of a window are examined. The content of
+        a source is the one of the sequence which is repeated.
+
         :return: (dict) dict of sources
 
         - key: (index_start, index_end)
@@ -309,34 +351,36 @@ class sppasLexRep(sppasBaseRepet):
 
         """
         sources = list()
+        all_sequences2 = [sppasLexRep._get_sequences(data_spk2) for data_spk2 in win_spk2]
 
         # index of the end-token of the longest detected source in the previous window
         prev_max_index = -1
         # for each window on data of speaker 1, spk_widx1=index of the window1
         spk1_widx = 0
         while spk1_widx < len(win_spk1):
-            data_spk1 = win_spk1[spk1_widx]
+            sequences1 = sppasLexRep._get_sequences(win_spk1[spk1_widx])
 
             max_index = -1
+            max_sequence = None
             # for each window on data of speaker 2
             spk2_widx = 0
             while spk2_widx < len(win_spk2):
-                data_spk2 = win_spk2[spk2_widx]
-
-                # get the index of the longest selected sequence of tokens
-                spk2_echo_idx = self._get_longest_selected(data_spk1, data_spk2)
-                if spk2_echo_idx > -1 and (spk1_widx+spk2_echo_idx) > prev_max_index:
-                    if spk2_echo_idx > max_index:
-                        max_index = spk2_echo_idx
-                        if max_index == self._options["span"]:
-                            break
+                for data_spk1, data_spk2 in itertools.product(sequences1, all_sequences2[spk2_widx]):
+                    # get the index of the longest selected sequence of tokens
+                    spk2_echo_idx = self._get_longest_selected(data_spk1, data_spk2)
+                    if spk2_echo_idx > -1 and (spk1_widx+spk2_echo_idx) > prev_max_index:
+                        if spk2_echo_idx > max_index:
+                            max_index = spk2_echo_idx
+                            max_sequence = data_spk1
+                if max_index == self._options["span"]:
+                    break
                 spk2_widx += 1
 
             if max_index > -1:
                 sppasLexRep._add_source(sources,
                                         win_idx=spk1_widx,
                                         end=max_index,
-                                        dataspk=data_spk1)
+                                        dataspk=max_sequence)
                 prev_max_index = spk1_widx + max_index
 
             # Index of the next speaker1 window to analyze
@@ -374,7 +418,12 @@ class sppasLexRep(sppasBaseRepet):
             location = sppasLocation(sppasInterval(begin_point, end_point))
 
             # Add the annotation into the source tier
-            tier_content.create_annotation(location, lexreprise.get_labels())
+            try:
+                tier_content.create_annotation(location, lexreprise.get_labels())
+            except TierAddError:
+                # Several sources are in the same annotation if it has several labels
+                for label in lexreprise.get_labels():
+                    sppasBaseRepet._add_echo(tier_content, location, label)
 
         return tier_content
 
@@ -421,8 +470,13 @@ class sppasLexRep(sppasBaseRepet):
     def lexical_variation_detect(self, tier1, tier2):
         """Detect the lexical variations between 2 tiers.
 
+        The relevance of a token depends on the stop-words of the tier in
+        which it is repeated.
+
         :param tier1: (sppasTier)
         :param tier2: (sppasTier)
+        :raises: EmptyInputError: No token in a tier, if the option 'stopwords' is enabled
+        :raises: TooSmallInputError: Not enough tokens in a tier to estimate the stop-words
 
         """
         # getting all the unicode tokens from the first tier + the localization
@@ -435,7 +489,9 @@ class sppasLexRep(sppasBaseRepet):
 
         # detect all possible sources and store them in a dict with
         # key=(start, end) and value=occ.
+        self.__rules = OtherRules(self._get_speaker_stop_words(tier2))
         sources1 = self._detect_all_sources(window_list1, window_list2)
+        self.__rules = OtherRules(self._get_speaker_stop_words(tier1))
         sources2 = self._detect_all_sources(window_list2, window_list1)
 
         # create result tiers from the sources
@@ -490,11 +546,19 @@ class sppasLexRep(sppasBaseRepet):
 
         :param input_files: (list of list of str) time-aligned tokens of 2 files
         :param output: (str) the output file name
+        :raises: NoTierInputError: No tier with time-aligned tokens
+        :raises: EmptyInputError: No token in a tier, if the option 'stopwords' is enabled
+        :raises: TooSmallInputError: Not enough tokens in a tier to estimate the stop-words
+        :raises: EmptyOutputError: No lexical reprise to save in the output file
         :returns: (sppasTranscription)
 
         """
         # Get the tier to be used
         tier_tokens_src, tier_tokens_echo = self.get_inputs(input_files)
+
+        # Replace the tokens, if a replacement list is loaded
+        tier_tokens_src = self.make_word_strain(tier_tokens_src)
+        tier_tokens_echo = self.make_word_strain(tier_tokens_echo)
 
         # Reprise Automatic Detection - i.e. a repeated passage of lexical entries
         tier1, tier2 = self.lexical_variation_detect(tier_tokens_src, tier_tokens_echo)
@@ -508,7 +572,7 @@ class sppasLexRep(sppasBaseRepet):
             tier_tokens_src.set_name(tier_tokens_src.get_name() + "-1")
             trs_output.append(tier_tokens_src)
         if self._options['stopwords'] is True:
-            stopwords1 = self.make_stop_words(tier_tokens_src)
+            stopwords1 = self.make_stop_words(tier_tokens_src, self._get_speaker_stop_words(tier_tokens_echo))
             stopwords1.set_name(stopwords1.get_name() + "-1")
             trs_output.append(stopwords1)
         trs_output.append(tier1)
@@ -517,14 +581,14 @@ class sppasLexRep(sppasBaseRepet):
             tier_tokens_echo.set_name(tier_tokens_echo.get_name() + "-2")
             trs_output.append(tier_tokens_echo)
         if self._options['stopwords'] is True:
-            stopwords2 = self.make_stop_words(tier_tokens_echo)
+            stopwords2 = self.make_stop_words(tier_tokens_echo, self._get_speaker_stop_words(tier_tokens_src))
             stopwords2.set_name(stopwords2.get_name() + "-2")
             trs_output.append(stopwords2)
         trs_output.append(tier2)
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if len(tier1) + len(tier2) > 0:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)

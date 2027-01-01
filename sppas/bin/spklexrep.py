@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -50,6 +50,7 @@ sys.path.append(SPPAS)
 
 from sppas.core.config import sg
 from sppas.core.config import lgs
+from sppas.src.anndata import serialize_labels
 from sppas.src.annotations import sppasAnnotationsManager
 from sppas.src.annotations import sppasLexRep
 from sppas.src.annotations import sppasParam
@@ -105,7 +106,7 @@ def get_args_from_cmd(parameters, ann_step_idx):
         "-l",
         metavar="lang",
         choices=parameters.get_langlist(ann_step_idx),
-        help='Language code (iso8859-3). One of: {:s}.'
+        help='Language code (iso639-3). One of: {:s}.'
              ''.format(" ".join(parameters.get_langlist(ann_step_idx))))
 
     group_wkp.add_argument(
@@ -136,7 +137,7 @@ def get_args_from_cmd(parameters, ann_step_idx):
     group_io.add_argument(
         "-o",
         metavar="file",
-        help='Output file name with other-repetitions.')
+        help='Output file name with lexical reprises.')
 
     group_io.add_argument(
         "-r",
@@ -178,6 +179,8 @@ def get_args_from_cmd(parameters, ann_step_idx):
 
     if args.i and not args.s:
         parser.error("option -s is required with option -i")
+    if args.i is not None and args.r is None:
+        parser.error("option -r is required with option -i")
     if not args.i and (args.W or args.I) and not args.l:
         parser.error("option -l is required with option -I or -W")
 
@@ -224,17 +227,19 @@ def spklexrep():
         ann = sppasLexRep()
         ann.load_resources(args.r)
         ann.fix_options(parameters.get_options(ann_step_idx))
+
+        inputs = ([args.i], [args.s])
         if args.o:
-            ann.run([args.i, args.s], output=args.o)
+            ann.run(inputs, output=args.o)
         else:
-            trs = ann.run([args.i, args.s])
+            trs = ann.run(inputs)
 
             for tier in trs:
                 for a in tier:
                     print("{} {} {:s}".format(
                         a.get_location().get_best().get_begin().get_midpoint(),
                         a.get_location().get_best().get_end().get_midpoint(),
-                        a.get_best_tag().get_content()))
+                        serialize_labels(a.get_labels(), separator=" ")))
 
     elif args.W or args.I:
 
