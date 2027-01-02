@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -125,14 +125,15 @@ class OpenCVFaceMark(BaseFaceMark):
         try:
             # Detect facial landmarks from the image with the face-marker
             marked, landmarks = self._detector.fit(image, rects)
-            # Get the 68 lists of numpy arrays with (x,y) values
-            points = landmarks[0][0]
-            if marked is True and len(points) == len(self._sights):
-                # Convert the list of numpy arrays into a list of tuples
-                for i in range(len(points)):
-                    x, y = points[i]
-                    self._sights.set_sight(i, round(x), round(y))
-                return True
+            if marked is True:
+                # Get the 68 lists of numpy arrays with (x,y) values
+                points = landmarks[0][0]
+                if len(points) == len(self._sights):
+                    # Convert the list of numpy arrays into a list of tuples
+                    for i in range(len(points)):
+                        x, y = points[i]
+                        self._sights.set_sight(i, round(x), round(y))
+                    return True
         except cv2.error as e:
             logging.error("Landmark detection failed with error: "
                           "{}".format(str(e)))

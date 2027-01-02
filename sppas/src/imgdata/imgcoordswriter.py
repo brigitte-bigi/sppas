@@ -41,9 +41,11 @@
 
 from __future__ import annotations
 from random import randint
+import logging
 import mimetypes
 import os
 
+from sppas.core.coreutils import sppasTrash
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.anndata import sppasXRA
 from sppas.src.anndata import sppasMedia
@@ -433,6 +435,26 @@ class sppasCoordsImageWriter(object):
             self.options.set_width(width)
         if height is not None:
             self.options.set_height(height)
+
+    # -----------------------------------------------------------------------
+
+    def put_coords_into_trash(self, out_img_name: str) -> None:
+        """Put the existing file of coordinates of an image into the trash.
+
+        The coordinates are appended to an existing file when they are written.
+
+        :param out_img_name: (str) The filename of the output image file
+
+        """
+        file_ext = ".xra"
+        if self.options.get_csv_output() is True:
+            file_ext = ".csv"
+
+        coords_file = os.path.splitext(out_img_name)[0] + file_ext
+        if os.path.exists(coords_file) is True:
+            trash_name = sppasTrash().put_file_into(coords_file)
+            logging.warning("A file with name {:s} is already existing. It is moved into the Trash of SPPAS "
+                            "with name: {:s}".format(coords_file, trash_name))
 
     # -----------------------------------------------------------------------
 

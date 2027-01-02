@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -114,6 +114,12 @@ def get_args_from_cmd(parameters, ann_step_idx):
         metavar="file",
         help='Output base name.')
 
+    group_io.add_argument(
+        "-r",
+        metavar="model",
+        action='append',
+        help='Hand and pose landmarker model names (append)')
+
     group_wkp = parser.add_argument_group('Files (auto):')
 
     group_wkp.add_argument(
@@ -164,6 +170,9 @@ def get_args_from_cmd(parameters, ann_step_idx):
     if args.i and args.I:
         parser.error("argument -I: not allowed with argument -i")
 
+    if args.i and not args.r:
+        parser.error("option -r is required with option -i")
+
     return args
 
 # ---------------------------------------------------------------------------
@@ -206,15 +215,21 @@ def handpose():
         # Perform the annotation on a single file
         # ---------------------------------------
         ann = sppasHandPose(log=None)
-        ann.load_resources()
+        ann.load_resources(*args.r)
         ann.fix_options(parameters.get_options(ann_step_idx))
 
         if args.o:
             ann.run([args.i], output=args.o)
         else:
-            coords = ann.run([args.i])
-            for c in coords:
-                print(c)
+            result = ann.run([args.i])
+            for i, r in enumerate(result):
+                if isinstance(r, list) is True:
+                    # An image of a video, with the sights of each hand
+                    print("Image {:d}:".format(i))
+                    for sights in r:
+                        print(sights)
+                else:
+                    print(r)
 
     elif args.W or args.I:
 

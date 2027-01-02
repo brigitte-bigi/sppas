@@ -249,6 +249,12 @@ msgstr "Nothing to anonymize: no label of the tier {tiername} matches the rule '
 msgid ":INFO 1332: "
 msgstr "No person was identified in the video."
 
+msgid ":INFO 1334: "
+msgstr "No sight was found on the faces."
+
+msgid ":INFO 1336: "
+msgstr "No hand was found."
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------

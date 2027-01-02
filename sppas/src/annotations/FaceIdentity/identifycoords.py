@@ -736,6 +736,9 @@ class VideoCoordsIdentification(object):
     def __smooth_buffer(self, previous_buffer):
         """Smooth the coords of detected persons.
 
+        When a person is missing in an image, the next ones are smoothed without
+        the coords of the images before: the person can be at another place.
+
         :param previous_buffer: (sppasKidsVideoBuffer) The previous buffer
 
         """
@@ -756,6 +759,11 @@ class VideoCoordsIdentification(object):
                         py.append(c.y)
                         pw.append(c.w)
                         ph.append(c.h)
+                else:
+                    px.clear()
+                    py.clear()
+                    pw.clear()
+                    ph.clear()
 
             # linear regression to fix the equation of the line representing
             # as close as possible the (x,y) coords of the kid.
@@ -765,6 +773,10 @@ class VideoCoordsIdentification(object):
                 all_ids = self._video_buffer.get_ids(img_idx)
                 if kid_id not in all_ids:
                     # The coordinates are smoothed but none of them is added
+                    px.clear()
+                    py.clear()
+                    pw.clear()
+                    ph.clear()
                     continue
 
                 c = all_coords[all_ids.index(kid_id)]

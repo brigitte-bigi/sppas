@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -121,6 +121,18 @@ class ImageFaceLandmark(BaseFaceMark):
             self.__basic = BasicFaceMark()
         else:
             self.__basic = None
+
+    # -----------------------------------------------------------------------
+
+    def is_inside(self, image, coords) -> bool:
+        """Return True if at least a part of the face is inside the image.
+
+        :param image: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords) Coordinates of the face in the image
+        :return: (bool)
+
+        """
+        return self._full_image_coords(image).intersection_area(coords) > 0
 
     # -----------------------------------------------------------------------
     # Automatic detection of the landmark points

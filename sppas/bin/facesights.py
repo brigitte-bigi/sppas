@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -227,9 +227,15 @@ def facesights():
         if args.o:
             ann.run([args.i, args.c], output=args.o)
         else:
-            coords = ann.run([args.i, args.c])
-            for c in coords:
-                print(c)
+            result = ann.run([args.i, args.c])
+            for i, r in enumerate(result):
+                if isinstance(r, list) is True:
+                    # An image of a video, with the sights of each face
+                    print("Image {:d}:".format(i))
+                    for identifier, sights in r:
+                        print("{:s}: {!s:s}".format(identifier, sights))
+                else:
+                    print(r)
 
     elif args.W or args.I:
 

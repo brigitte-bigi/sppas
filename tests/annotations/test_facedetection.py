@@ -41,6 +41,7 @@
 import contextlib
 import io
 import os
+import shutil
 import types
 import unittest
 
@@ -879,6 +880,18 @@ class TestFaceDetectionRun(FolderTestCase):
     def get_nb_annotations(self, name):
         """Return the number of annotations of a file with coordinates."""
         return len(sppasTrsRW(self.path_of(name)).read()[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_extension_in_upper_case(self):
+        for filename, name, faces in ((self.video, "speaker.MP4", self.VIDEO_FACES),
+                                      (self.video, "speaker.Mp4", self.VIDEO_FACES),
+                                      (self.image, "picture.PnG", self.IMAGE_FACES)):
+            with self.subTest(name=name):
+                shutil.copy(filename, self.path_of("copy"))
+                os.rename(self.path_of("copy"), self.path_of(name))
+                result = self.create_annotation(FixedFaceDetector(faces)).run([self.path_of(name)])
+                self.assertGreater(len(result), 0)
 
     # -----------------------------------------------------------------------
 

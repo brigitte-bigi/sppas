@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,7 +42,9 @@
 import logging
 import os
 
+from sppas.core.config import annots
 from sppas.core.config import cfg
+from sppas.core.coreutils import info
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.core.coreutils import sppasError
 from sppas.src.imgdata import sppasImage
@@ -51,6 +53,7 @@ from sppas.src.imgdata import sppasCoordsReader
 from sppas.src.videodata import video_extensions
 
 from ..annotationsexc import AnnotationOptionError
+from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoInputError
 from ..baseannot import sppasBaseAnnotation
 from ..autils import sppasFiles
@@ -95,7 +98,8 @@ class sppasFaceSights(sppasBaseAnnotation):
 
         # Face sights detection on a video
         self.__flv = VideoFaceLandmark(self.__fli)
-        self.__video_writer = sppasKidsSightsVideoWriter(self.__img_writer)
+        self.__video_img_writer = sppasFaceSightsImageWriter()
+        self.__video_writer = sppasKidsSightsVideoWriter(self.__video_img_writer)
 
     # -----------------------------------------------------------------------
 
@@ -156,9 +160,11 @@ class sppasFaceSights(sppasBaseAnnotation):
 
         """
         out_csv = bool(out_csv)
+        self.__img_writer.set_options(csv=out_csv)
         self.__video_writer.set_options(csv=out_csv)
         self._options["csv"] = out_csv
 
+        self.__img_writer.set_options(xra=not out_csv)
         self.__video_writer.set_options(xra=not out_csv)
         self._options["xra"] = not out_csv
 
@@ -174,6 +180,7 @@ class sppasFaceSights(sppasBaseAnnotation):
         self.__img_writer.set_options(tag=value)
         self.__video_writer.set_options(tag=value)
         self._options["tag"] = value
+        self.__enable_out_folder()
 
     # -----------------------------------------------------------------------
 
@@ -183,14 +190,29 @@ class sppasFaceSights(sppasBaseAnnotation):
         :param out_folder: (bool) Create a folder with image files when detecting
 
         """
-        out_folder = bool(out_folder)
-        self.__video_writer.set_options(folder=out_folder)
-        self._options["folder"] = out_folder
+        self._options["folder"] = bool(out_folder)
+        self.__enable_out_folder()
+
+    # -----------------------------------------------------------------------
+
+    def __enable_out_folder(self):
+        """Create a folder only if there are images to save.
+
+        They are the tagged images, if the folder is requested, and the
+        cropped ones.
+
+        """
+        tag_folder = self._options["folder"] and self._options["tag"]
+        self.__video_writer.set_options(folder=tag_folder or self._options["crop"])
 
     # -----------------------------------------------------------------------
 
     def set_img_crop(self, value=True):
-        """Create an image/video for each detected person.
+        """Create an image for each detected person.
+
+        If the input is a video, the cropped images are saved in a folder.
+        If it is an image, the sights are not enough to crop: the writer
+        needs the coordinates of the face, see __write_face().
 
         :param value: (bool) Crop the images
 
@@ -198,6 +220,7 @@ class sppasFaceSights(sppasBaseAnnotation):
         value = bool(value)
         self.__video_writer.set_options(crop=value)
         self._options["crop"] = value
+        self.__enable_out_folder()
 
     # -----------------------------------------------------------------------
 
@@ -207,6 +230,7 @@ class sppasFaceSights(sppasBaseAnnotation):
         :param value: (int) Number of pixels
 
         """
+        self.__img_writer.set_options(width=value)
         self.__video_writer.set_options(width=value)
         self._options["width"] = value
 
@@ -218,6 +242,7 @@ class sppasFaceSights(sppasBaseAnnotation):
         :param value: (int) Number of pixel
 
         """
+        self.__img_writer.set_options(height=value)
         self.__video_writer.set_options(height=value)
         self._options["height"] = value
 
@@ -231,7 +256,7 @@ class sppasFaceSights(sppasBaseAnnotation):
         :param image_file: (str) Image filename
         :param annot_faces: (str) CSV/XRA filename
         :param output: (str) The output name for the image
-
+        :raises: EmptyOutputError: No sights to save in the output files
         :return: (list) the sights of all detected faces or created filenames
 
         """
@@ -252,16 +277,23 @@ class sppasFaceSights(sppasBaseAnnotation):
                 sppasError(ERR_NO_FACE)
 
         all_sights = list()
+        all_faces = list()
         for face_coord in coords:
+            if self.__fli.is_inside(image, face_coord) is False:
+                logging.warning("Ignored a face outside the image: {!s:s}.".format(face_coord))
+                continue
             # Search for the sights
             success = self.__fli.detect_sights(image, face_coord)
             if success is True:
                 # Get the output list of sights
                 sights = self.__fli.get_sights()
                 all_sights.append(sights)
+                all_faces.append(face_coord)
 
         # Save result as a list of sights (csv) and/or a tagged image
         if output is not None:
+            if len(all_sights) == 0:
+                raise EmptyOutputError
             new_files = list()
             output_file = self.fix_out_file_ext(output, out_format="IMAGE")
             if len(all_sights) > 1:
@@ -274,15 +306,36 @@ class sppasFaceSights(sppasBaseAnnotation):
                         # the output_file is already including the pattern
                         fn = fn[:len(fn) - len(pattern)]
                     out_name = "{:s}_{:d}{:s}{:s}".format(fn, i + 1, pattern, fe)
-                    _files = self.__img_writer.write(image, [sights], out_name)
+                    _files = self.__write_face(image, all_faces[i], sights, out_name)
                     new_files.extend(_files)
 
             else:
-                new_files = self.__img_writer.write(image, all_sights, output_file)
+                new_files = self.__write_face(image, all_faces[0], all_sights[0], output_file)
 
             return new_files
 
         return all_sights
+
+    # -----------------------------------------------------------------------
+
+    def __write_face(self, image, face_coord, sights, output_file):
+        """Write the sights of a face of an image, and its cropped image.
+
+        :param image: (sppasImage)
+        :param face_coord: (sppasCoords) Coordinates of the face in the image
+        :param sights: (sppasSights) Sights of the face
+        :param output_file: (str) The output name for the image
+        :return: (list) Created filenames
+
+        """
+        self.__img_writer.put_coords_into_trash(output_file)
+        new_files = self.__img_writer.write(image, [sights], output_file)
+        if self._options["crop"] is True:
+            img = self.__img_writer.tag_image(image, [sights])
+            new_files.extend(self.__img_writer.write_cropped_img(
+                img, [face_coord], output_file, self.get_output_pattern()))
+
+        return new_files
 
     # -----------------------------------------------------------------------
 
@@ -301,7 +354,7 @@ class sppasFaceSights(sppasBaseAnnotation):
         annot = None
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
-            if media is None and fe in media_ext:
+            if media is None and fe.lower() in media_ext:
                 # The video or the image is found.
                 media = filename
             elif annot is None and fe.lower() in annot_ext:
@@ -324,28 +377,44 @@ class sppasFaceSights(sppasBaseAnnotation):
 
         :param input_files: (list of str) Input file is an image or a video
         :param output: (str) the output file name
-        :returns: (list of points or filenames) detected sights or created filenames
+        :raises: NoInputError: No image, no video or no file with the faces
+        :raises: EmptyOutputError: No sights are found, no file is created
+        :returns: (list of points or filenames) detected sights or created filenames.
+        The sights of a video are a list for each image, with the identifier
+        and the sights of each face.
 
         """
         media_file, annot_file = self.get_inputs(input_files)
 
         # Input is either a video or an image
         fn, ext = os.path.splitext(media_file)
+        ext = ext.lower()
         self.__video_writer.set_image_extension(self._out_extensions["IMAGE"])
         self.__video_writer.set_video_extension(self._out_extensions["VIDEO"])
 
         result_files = list()
-        if ext in video_extensions:
-            try:
-                result_files = self.__flv.video_face_sights(media_file, annot_file, self.__video_writer, output)
-                self.__video_writer.close()
-            except:
-                import traceback
-                print(traceback.format_exc())
-                raise
+        try:
+            if ext in video_extensions:
+                try:
+                    result_files = self.__flv.video_face_sights(media_file, annot_file, self.__video_writer, output)
+                    self.__video_writer.close()
+                except EmptyOutputError:
+                    raise
+                except:
+                    import traceback
+                    print(traceback.format_exc())
+                    # The sights of this video are not complete: they must not
+                    # be written when the writer is closed
+                    self.__video_writer = sppasKidsSightsVideoWriter(self.__video_img_writer)
+                    self.__enable_out_folder()
+                    raise
 
-        if ext in image_extensions:
-            result_files = self.image_face_sights(media_file, annot_file, output)
+            if ext in image_extensions:
+                result_files = self.image_face_sights(media_file, annot_file, output)
+
+        except EmptyOutputError:
+            self.logfile.print_message(info(1334, "annotations"), indent=2, status=annots.warning)
+            raise
 
         return result_files
 

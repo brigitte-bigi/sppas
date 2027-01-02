@@ -46,7 +46,6 @@ import traceback
 from sppas.core.config import cfg
 from sppas.core.config import annots
 from sppas.core.coreutils import sppasEnableFeatureError
-from sppas.core.coreutils import sppasTrash
 
 from sppas.src.imgdata import image_extensions
 from sppas.src.imgdata import sppasImage
@@ -377,31 +376,11 @@ class sppasFaceDetection(sppasBaseAnnotation):
         # and/or a list of images (face or portrait) in a folder
         if output is not None:
             output_file = self.fix_out_file_ext(output, out_format="IMAGE")
-            self.__put_coords_into_trash(output_file)
+            self.__img_writer.put_coords_into_trash(output_file)
             new_files = self.__img_writer.write(image, coords, output_file, self.get_output_pattern())
             return new_files
 
         return coords
-
-    # -----------------------------------------------------------------------
-
-    def __put_coords_into_trash(self, output_file):
-        """Put the existing file of coordinates of an image into the trash.
-
-        The writer of images appends the coordinates to an existing file.
-
-        :param output_file: (str) The output name for the image
-
-        """
-        file_ext = ".xra"
-        if self.__img_writer.options.get_csv_output() is True:
-            file_ext = ".csv"
-
-        coords_file = os.path.splitext(output_file)[0] + file_ext
-        if os.path.exists(coords_file) is True:
-            trash_name = sppasTrash().put_file_into(coords_file)
-            logging.warning("A file with name {:s} is already existing. It is moved into the Trash of SPPAS "
-                            "with name: {:s}".format(coords_file, trash_name))
 
     # -----------------------------------------------------------------------
 
@@ -417,7 +396,7 @@ class sppasFaceDetection(sppasBaseAnnotation):
         media = None
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
-            if media is None and fe in media_ext[0]:
+            if media is None and fe.lower() in media_ext[0]:
                 return filename
 
         logging.error("Neither a video nor an image was found.")
@@ -441,6 +420,7 @@ class sppasFaceDetection(sppasBaseAnnotation):
         self.__video_writer.close()
 
         fn, ext = os.path.splitext(media_file)
+        ext = ext.lower()
         result = list()
 
         if ext in video_extensions:

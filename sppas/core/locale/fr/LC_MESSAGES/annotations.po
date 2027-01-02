@@ -247,6 +247,12 @@ msgstr "Rien à anonymiser : aucun label de la tier {tiername} ne correspond à 
 msgid ":INFO 1332: "
 msgstr "Personne n'a été identifié dans la vidéo."
 
+msgid ":INFO 1334: "
+msgstr "Aucun point n'a été trouvé sur les visages."
+
+msgid ":INFO 1336: "
+msgstr "Aucune main n'a été trouvée."
+
 # -----------------------------------------
 # :ERRORS:
 # -----------------------------------------

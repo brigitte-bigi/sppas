@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,6 +43,8 @@ import logging
 
 from sppas.core.coreutils import sppasError
 from sppas.src.videodata import sppasSightsVideoBuffer
+
+from ..annotationsexc import EmptyOutputError
 
 from .mphanddetect import MediaPipeHandPoseDetector
 
@@ -150,10 +152,30 @@ class VideoHandPoseDetector(object):
         """Browse the video, detect hands then detect sights and write results.
 
         :param video: (str) Video filename
-        :param video_writer: ()
+        :param video_writer: (sppasSightsVideoWriter)
         :param output: (str) The output name for the folder and/or the video
+        :raises: EmptyOutputError: No hands to save in the output files
+        :return: (list) Names of the created files or, without output, a list \
+        for each image with the sights of each hand
 
-        :return: (list) The list of filenames or none
+        """
+        try:
+            return self.__detect_video(video, video_writer, output)
+        finally:
+            # Release the video stream, even if the detection failed:
+            # another video can be opened
+            self._video_buffer.close()
+            self._video_buffer.reset()
+
+    # -----------------------------------------------------------------------
+
+    def __detect_video(self, video, video_writer, output):
+        """Open the video, detect hands and write results.
+
+        :param video: (str) Video filename
+        :param video_writer: (sppasSightsVideoWriter)
+        :param output: (str) The output name for the folder and/or the video
+        :return: (list) See video_hand_sights()
 
         """
         # Open the video stream
@@ -168,6 +190,10 @@ class VideoHandPoseDetector(object):
         read_next = True
         nb = 0
         i = 0
+        # Nothing is written as long as no hands are found
+        has_hands = output is None or video_writer is None
+        # Number of buffers without hands, at the beginning of the video
+        nb_empty = 0
 
         while read_next is True:
             # fill-in the buffer with 'size'-images of the video
@@ -175,24 +201,48 @@ class VideoHandPoseDetector(object):
             read_next = self._video_buffer.next()
 
             # Detect hand sights on all the images of the current buffer
-            self._detect_buffer()
+            if nb >= nb_empty:
+                self._detect_buffer()
+
+            if has_hands is False:
+                has_hands = self.__buffer_has_hands()
+                if has_hands is False:
+                    nb += 1
+                    continue
+                if nb > 0:
+                    # The hands are found: browse the video again, from its beginning
+                    nb_empty = nb
+                    self._video_buffer.seek_buffer(0)
+                    read_next = True
+                    nb = 0
+                    continue
 
             # save the current results: file names
             if output is not None and video_writer is not None:
-                new_files = video_writer.write(self._video_buffer, output)
-                result_files.extend(new_files)
+                # The same files are written for each buffer
+                for filename in video_writer.write(self._video_buffer, output):
+                    if filename not in result_files:
+                        result_files.append(filename)
 
             nb += 1
             i += len(self._video_buffer)
 
-        # Release the video stream
-        self._video_buffer.close()
-        self._video_buffer.reset()
+        if has_hands is False:
+            raise EmptyOutputError
 
         if output is not None and video_writer is not None:
             return result_files
 
         return self.__all_hands
+
+    # -----------------------------------------------------------------------
+
+    def __buffer_has_hands(self):
+        """Return True if the sights of at least one hand are in the buffer."""
+        for i in range(len(self._video_buffer)):
+            if len(self._video_buffer.get_sights(i)) > 0:
+                return True
+        return False
 
     # -----------------------------------------------------------------------
 
@@ -210,6 +260,8 @@ class VideoHandPoseDetector(object):
         # Find the sights of all hands in each image.
         for i, image in enumerate(self._video_buffer):
             if image is None:
+                # No hands in this image, but it has its index in the result
+                self.__all_hands.append(list())
                 continue
             # Detect hands only, pose only, both.
             with HandPoseMode() as m:
@@ -220,10 +272,16 @@ class VideoHandPoseDetector(object):
                 else:
                     self.__hdi.detect(image)
 
+                # The sights are the ones of the body, or the ones of each hand
+                hands = [hand for hand in self.__hdi]
+                if self.__mode == m.POSE:
+                    hands = list()
+                    pose = self.__hdi.get_pose_sights()
+                    if pose is not None:
+                        hands.append(pose)
+
             # Fill-in the buffer of the current image with the detection
-            hands = list()
-            for hand in self.__hdi:
+            for hand in hands:
                 # Save results into the list of sights of such image
                 self._video_buffer.append_sight(i, hand)
-                hands.append(hand)
             self.__all_hands.append(hands)

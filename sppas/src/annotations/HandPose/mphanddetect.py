@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -349,16 +349,19 @@ class MediaPipeHandPoseDetector(object):
 
             # Make a match between the detected hands from pose and from hand detection
             # for right and left hands
+            matches = [self.__match_pose_with_hands(img, copied_coords[h]) for h in (0, 1)]
+            self.__dissociate_hands(matches, copied_coords)
             success = 0
             for h in (0, 1):
-                hands, coords = self.__match_pose_with_hands(img, copied_coords[h])
+                hands, coords = matches[h]
                 if hands is not None:
                     success += 1
                     copied_hands[h] = hands
                     copied_coords[h] = coords
                     for fh in MediaPipeHandPoseDetector.HANDS:
-                        self._pose.set_sight(MediaPipeHandPoseDetector.HANDS[fh][h],
-                                             hands.x(fh), hands.y(fh))
+                        idx = MediaPipeHandPoseDetector.HANDS[fh][h]
+                        self._pose.set_sight(idx, hands.x(fh), hands.y(fh),
+                                             self._pose.z(idx), self._pose.score(idx))
 
             self._hands = copied_hands
             self._coords = copied_coords
@@ -517,7 +520,7 @@ class MediaPipeHandPoseDetector(object):
 
         # Convert detections of each hand into a list of sppasSights
         if len(results.hand_landmarks) > 0:
-            for hand in results.hand_landmarks:
+            for hand_idx, hand in enumerate(results.hand_landmarks):
                 sights = sppasSights(nb=21)
                 for i in range(len(hand)):
                     # the x- and y- coordinates are normalized screen coordinates
@@ -535,6 +538,8 @@ class MediaPipeHandPoseDetector(object):
                         sights.set_sight(i, x_coord, y_coord, z_coord)
                 self._hands.append(sights)
                 coords = self._fix_hand_coords(sights)
+                if hand_idx < len(results.handedness) and len(results.handedness[hand_idx]) > 0:
+                    coords.set_confidence(results.handedness[hand_idx][0].score)
                 self._coords.append(coords)
 
             if handtype != HandTypes().BOTH:
@@ -592,9 +597,11 @@ class MediaPipeHandPoseDetector(object):
             pose_marks = results.pose_landmarks[0]
             self._pose = sppasSights(nb=len(pose_marks))
             for i, mark in enumerate(pose_marks):
-                # the x- and y- coordinates are normalized screen coordinates
-                x_coord = max(0, int(mark.x * float(w)))
-                y_coord = max(0, int(mark.y * float(h)))
+                # the x- and y- coordinates are normalized screen coordinates.
+                # A part of the body can be outside the image: its sights are
+                # at the border.
+                x_coord = min(w - 1, max(0, int(mark.x * float(w))))
+                y_coord = min(h - 1, max(0, int(mark.y * float(h))))
                 if self.__mesh_mode is False:
                     self._pose.set_sight(i, x_coord, y_coord)
                 else:
@@ -654,25 +661,22 @@ class MediaPipeHandPoseDetector(object):
             # crop the original image to get a larger hand area
             zoomed_coords = coords.copy()
             maxi = -1
+            self._hands = list()
+            self._coords = list()
             try:
                 self._adjust_hand_coords(zoomed_coords, image)
                 # detect the hands in the cropped part
                 success = self._detect_hands(image.icrop(zoomed_coords))
                 if success is False:
                     success = self._detect_hands(image.icrop(zoomed_coords), rescue=True)
+                # re-adjust (x,y) because we cropped the image...
+                self.__shift_hands(zoomed_coords.x, zoomed_coords.y)
                 maxi = self.get_best_overlapping_hand_idx(coords)
             except IntervalRangeException as e:
                 logging.warning(str(e))
             if maxi != -1:
                 new_hand_sights = self._hands[maxi].copy()
-                # re-adjust (x,y) because we cropped the image...
-                for i, sight in enumerate(new_hand_sights):
-                    x, y, z, s = sight
-                    x += zoomed_coords.x
-                    y += zoomed_coords.y
-                    new_hand_sights.set_sight(i, x, y, z, s)
-                new_coords = self._fix_hand_coords(new_hand_sights)
-                new_coords.set_confidence(self._coords[maxi].get_confidence())
+                new_coords = self._coords[maxi].copy()
                 logging.debug("  - a hand is matching (cropping)")
             else:
                 logging.debug("  - no hand is matching among the {:d} detected"
@@ -683,6 +687,62 @@ class MediaPipeHandPoseDetector(object):
             self._coords = copy_coords
 
         return new_hand_sights, new_coords
+
+    # -----------------------------------------------------------------------
+
+    def __dissociate_hands(self, matches, pose_coords):
+        """Assign a detected hand either to the right hand or to the left one.
+
+        If the same hand is matching both, it is the one with the largest
+        overlapping area with the hand of the pose. The other one is matching
+        another detected hand, if any.
+
+        :param matches: (list of (sppasSights, sppasCoords)) Right and left hands, (None, None) if no match
+        :param pose_coords: (list of sppasCoords) Right and left hands of the pose
+
+        """
+        if matches[0][0] is None or matches[1][0] is None:
+            return
+        if self.__same_sights(matches[0][0], matches[1][0]) is False:
+            return
+
+        areas = [pose_coords[h].intersection_area(matches[h][1]) for h in (0, 1)]
+        other = 1
+        if areas[1] > areas[0]:
+            other = 0
+        assigned = matches[other][0]
+
+        matches[other] = (None, None)
+        overlapping_area = 0
+        for sights, coords in zip(self._hands, self._coords):
+            intersect = pose_coords[other].intersection_area(coords)
+            if intersect > overlapping_area and self.__same_sights(sights, assigned) is False:
+                matches[other] = (sights.copy(), coords.copy())
+                overlapping_area = intersect
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __same_sights(sights1, sights2):
+        """Return True if both sights are at the same place."""
+        return sights1.get_x() == sights2.get_x() and sights1.get_y() == sights2.get_y()
+
+    # -----------------------------------------------------------------------
+
+    def __shift_hands(self, shift_x, shift_y):
+        """Shift the sights and the coordinates of all the detected hands.
+
+        :param shift_x: (int) Value to be added on the x-axis
+        :param shift_y: (int) Value to be added on the y-axis
+
+        """
+        for hand_idx, sights in enumerate(self._hands):
+            for i, sight in enumerate(sights):
+                x, y, z, s = sight
+                sights.set_sight(i, x + shift_x, y + shift_y, z, s)
+            coords = self._fix_hand_coords(sights)
+            coords.set_confidence(self._coords[hand_idx].get_confidence())
+            self._coords[hand_idx] = coords
 
     # -----------------------------------------------------------------------
 

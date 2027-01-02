@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -45,6 +45,7 @@ from sppas.core.coreutils import sppasError
 from sppas.src.calculus import tansey_linear_regression
 from sppas.src.calculus import linear_fct
 
+from ..annotationsexc import EmptyOutputError
 from ..FaceIdentity import sppasKidsVideoReader
 
 from .sightsbuffer import sppasKidsSightsVideoBuffer
@@ -87,16 +88,38 @@ class VideoFaceLandmark(object):
 
         :param video: (str) Video filename
         :param faces_filename: (str) Filename with the coords of all faces
-        :param video_writer: ()
+        :param video_writer: (sppasKidsSightsVideoWriter)
         :param output: (str) The output name for the folder and/or the video
-
-        :return: (list) The coordinates of all detected sights on all images
+        :raises: sppasError: No recognizer, or no faces
+        :raises: EmptyOutputError: No sights to save in the output files
+        :return: (list) Names of the created files or, without output, a list \
+        for each image with the identifier and the sights of each face
 
         """
         # The detection system isn't ready
         if self.__fl.get_nb_recognizers() == 0:
             raise sppasError("A landmark recognizer must be initialized first")
 
+        try:
+            return self.__detect_video(video, faces_filename, video_writer, output)
+        finally:
+            # Release the video stream, even if the detection failed:
+            # another video can be opened
+            self._video_buffer.close()
+            self._video_buffer.reset()
+
+    # -----------------------------------------------------------------------
+
+    def __detect_video(self, video, faces_filename, video_writer, output):
+        """Open the video, get faces then detect sights and write results.
+
+        :param video: (str) Video filename
+        :param faces_filename: (str) Filename with the coords of all faces
+        :param video_writer: (sppasKidsSightsVideoWriter)
+        :param output: (str) The output name for the folder and/or the video
+        :return: (list) See video_face_sights()
+
+        """
         # Open the video stream
         self._video_buffer.open(video)
         self._video_buffer.set_buffer_size(self._video_buffer.get_framerate())
@@ -121,9 +144,6 @@ class VideoFaceLandmark(object):
                 ids_buffer = br.ids
 
         if coords_buffer is None and self.__fd is None:
-            # Release the video stream
-            self._video_buffer.close()
-            self._video_buffer.reset()
             raise sppasError("Face sights estimation requires faces or a "
                              "face detection system. None of them was declared.")
 
@@ -133,7 +153,9 @@ class VideoFaceLandmark(object):
         read_next = True
         nb = 0
         i = 0
-        previous_buffer = sppasKidsSightsVideoBuffer(size=self._video_buffer.get_buffer_size()//4)
+        # Nothing is written as long as no sights are found
+        has_sights = output is None or video_writer is None
+        previous_buffer = sppasKidsSightsVideoBuffer(size=max(1, self._video_buffer.get_buffer_size()//4))
         prev_start = self._video_buffer.get_buffer_size() - previous_buffer.get_buffer_size()
         prev_end = self._video_buffer.get_buffer_size()
         while read_next is True:
@@ -153,13 +175,37 @@ class VideoFaceLandmark(object):
                 # estimate face coordinates from the FD system
                 self._detect_buffer()
 
+            if has_sights is False:
+                has_sights = self.__buffer_has_sights()
+                if has_sights is False:
+                    nb += 1
+                    i += len(self._video_buffer)
+                    continue
+                if i > 0:
+                    # The sights are found: browse the video again, from its beginning
+                    self._video_buffer.seek_buffer(0)
+                    read_next = True
+                    nb = 0
+                    i = 0
+                    continue
+
             # Smooth the sights to provide shaking
             self.__smooth_buffer(previous_buffer)
 
             # save the current results: file names
             if output is not None and video_writer is not None:
-                new_files = video_writer.write(self._video_buffer, output)
-                result_files.extend(new_files)
+                # The same files are written for each buffer
+                for filename in video_writer.write(self._video_buffer, output):
+                    if filename not in result_files:
+                        result_files.append(filename)
+            else:
+                for img_idx in range(len(self._video_buffer)):
+                    image_sights = list()
+                    for face_id, sights in zip(self._video_buffer.get_ids(img_idx),
+                                               self._video_buffer.get_sights(img_idx)):
+                        if sights is not None:
+                            image_sights.append((face_id, sights))
+                    result_files.append(image_sights)
 
             nb += 1
             i += len(self._video_buffer)
@@ -176,11 +222,20 @@ class VideoFaceLandmark(object):
                         previous_buffer.set_sight(p, face_idx, sights)
                 p = p + 1
 
-        # Release the video stream
-        self._video_buffer.close()
-        self._video_buffer.reset()
+        if has_sights is False:
+            raise EmptyOutputError
 
         return result_files
+
+    # -----------------------------------------------------------------------
+
+    def __buffer_has_sights(self):
+        """Return True if the sights of at least one face are in the buffer."""
+        for i in range(len(self._video_buffer)):
+            for sights in self._video_buffer.get_sights(i):
+                if sights is not None:
+                    return True
+        return False
 
     # -----------------------------------------------------------------------
 
@@ -208,6 +263,9 @@ class VideoFaceLandmark(object):
                 else:
                     faces_ids = ids[i]
 
+            if image is not None:
+                faces, faces_ids = self.__select_faces(image, faces, faces_ids)
+
             self._video_buffer.set_coordinates(i, faces)
             self._video_buffer.set_ids(i, faces_ids)
 
@@ -225,8 +283,35 @@ class VideoFaceLandmark(object):
 
     # -----------------------------------------------------------------------
 
+    def __select_faces(self, image, faces, faces_ids):
+        """Return the faces with at least a part inside the image.
+
+        :param image: (sppasImage)
+        :param faces: (list of sppasCoords) Coordinates of the faces
+        :param faces_ids: (list of str) Identifiers of the faces
+        :return: (list, list) Coordinates and identifiers
+
+        """
+        selected = list()
+        selected_ids = list()
+        for face_coord, face_id in zip(faces, faces_ids):
+            if self.__fl.is_inside(image, face_coord) is True:
+                selected.append(face_coord)
+                selected_ids.append(face_id)
+            else:
+                logging.warning("Ignored a face outside the image: {!s:s}.".format(face_coord))
+
+        return selected, selected_ids
+
+    # -----------------------------------------------------------------------
+
     def __smooth_buffer(self, previous_buffer):
-        """Smooth the sights through the images."""
+        """Smooth the sights through the images.
+
+        When a face is missing in an image, the next ones are smoothed without
+        the sights of the images before: the face can be at another place.
+
+        """
         # Update the list of all known face identifiers
         for ids in self._video_buffer.get_ids():
             for face_id in ids:
@@ -271,7 +356,11 @@ class VideoFaceLandmark(object):
                 pz = list()
                 # Add the sights of the previous buffer to estimate the linear interpolation
                 for pimg_idx in range(previous_buffer.get_buffer_size()):
-                    if all_previous_sights[pimg_idx] is not None and len(all_previous_sights[pimg_idx]) > 0:
+                    if face_id not in previous_buffer.get_ids(pimg_idx):
+                        px.clear()
+                        py.clear()
+                        pz.clear()
+                    elif all_previous_sights[pimg_idx] is not None and len(all_previous_sights[pimg_idx]) > 0:
                         px.append(all_previous_sights[pimg_idx].x(sight_idx))
                         py.append(all_previous_sights[pimg_idx].y(sight_idx))
                         z = all_previous_sights[pimg_idx].z(sight_idx)
@@ -279,7 +368,11 @@ class VideoFaceLandmark(object):
                             pz.append(z)
 
                 for img_idx in range(len(self._video_buffer)):
-                    if face_id in self._video_buffer.get_ids(img_idx):
+                    if face_id not in self._video_buffer.get_ids(img_idx):
+                        px.clear()
+                        py.clear()
+                        pz.clear()
+                    else:
                         # Add the sights of the current image to estimate the linear interpolation
                         if all_sights[img_idx] is not None and len(all_sights[img_idx]) > 0:
                             px.append(all_sights[img_idx].x(sight_idx))

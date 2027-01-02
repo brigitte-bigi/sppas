@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,11 +43,13 @@ import logging
 import os
 
 from sppas.core.config import annots
+from sppas.core.coreutils import info
 from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import image_extensions
 from sppas.src.videodata import video_extensions
 
 from ..annotationsexc import AnnotationOptionError
+from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoInputError
 from ..baseannot import sppasBaseAnnotation
 from ..autils import sppasFiles
@@ -189,6 +191,7 @@ class sppasHandPose(sppasBaseAnnotation):
         self.__img_writer.set_options(tag=value)
         self.__video_writer.set_options(tag=value)
         self._options["tag"] = value
+        self.__enable_out_folder()
 
     # -----------------------------------------------------------------------
 
@@ -198,9 +201,14 @@ class sppasHandPose(sppasBaseAnnotation):
         :param out_folder: (bool) Create a folder with image files when detecting
 
         """
-        out_folder = bool(out_folder)
-        self.__video_writer.set_options(folder=out_folder)
-        self._options["folder"] = out_folder
+        self._options["folder"] = bool(out_folder)
+        self.__enable_out_folder()
+
+    # ----------------------------------------------------------------------
+
+    def __enable_out_folder(self):
+        """Create a folder only if it is requested and if the images are tagged."""
+        self.__video_writer.set_options(folder=self._options["folder"] and self._options["tag"])
 
     # ----------------------------------------------------------------------
     # Apply the annotation on a given file
@@ -211,7 +219,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
         :param image_file: (str) Image filename
         :param output: (str) The output name for the image
-
+        :raises: EmptyOutputError: No hands to save in the output files
         :return: (list of list) the sights of all detected hands or created filenames
 
         """
@@ -224,33 +232,38 @@ class sppasHandPose(sppasBaseAnnotation):
             if self._options["pose"] is False:
                 success = self.__hdi.detect_hands(image)
             else:
-                success = self.__hdi.detect(image)
+                # The hands are the ones of the pose if they are not detected
+                success = self.__hdi.detect(image) != -1
 
             if success is True:
                 if self.logfile:
-                    self.logfile.print_message("{:d} hands found".format(len(self.__hdi), indent=2, status=annots.info))
+                    self.logfile.print_message("{:d} hands found".format(len(self.__hdi)),
+                                               indent=2, status=annots.info)
                 # Get the output list of sights
                 for hand_idx in range(len(self.__hdi)):
                     sights = self.__hdi.get_hand_sights(hand_idx)
                     all_hands.append(sights)
-            else:
+            elif output is None:
                 if self.logfile:
                     self.logfile.print_message("No hand found", indent=2, status=annots.info)
 
         # Search for the pose only
         if self._options["hand"] is False and self._options["pose"] is True:
-            success = self.__hdi.detect_poses(image)
+            success = self.__hdi.detect_pose(image)
             if success is True:
                 # Get the output list of sights
                 sights = self.__hdi.get_pose_sights()
                 all_hands.append(sights)
-            else:
+            elif output is None:
                 if self.logfile:
                     self.logfile.print_message("No hand found", indent=2, status=annots.info)
 
         # Save result as a list of sights (csv) and/or a tagged image
-        if output is not None and len(all_hands) > 0:
+        if output is not None:
+            if len(all_hands) == 0:
+                raise EmptyOutputError
             output_file = self.fix_out_file_ext(output, out_format="IMAGE")
+            self.__img_writer.put_coords_into_trash(output_file)
             new_files = self.__img_writer.write(image, all_hands, output_file, pattern="")
             return new_files
 
@@ -263,6 +276,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
         :param video_file: (str) Video filename
         :param output: (str) The output name for the video
+        :raises: EmptyOutputError: No hands to save in the output files
         :return: (list of list) the sights of all detected hands or created filenames
 
         """
@@ -297,7 +311,7 @@ class sppasHandPose(sppasBaseAnnotation):
         media = None
         for filename in input_files:
             _, fe = os.path.splitext(filename)
-            if media is None and fe in media_ext:
+            if media is None and fe.lower() in media_ext:
                 # The video or the image is found.
                 media = filename
 
@@ -314,6 +328,8 @@ class sppasHandPose(sppasBaseAnnotation):
 
         :param input_files: (list of str) Input file is an image or a video
         :param output: (str) the output file name
+        :raises: NoInputError: No image and no video
+        :raises: EmptyOutputError: No hands are found, no file is created
         :return: (list of points or filenames) detected sights of hands or created filenames
 
         """
@@ -321,26 +337,40 @@ class sppasHandPose(sppasBaseAnnotation):
 
         # Input is either a video or an image
         _, ext = os.path.splitext(media_file)
+        ext = ext.lower()
         self.__video_writer.set_image_extension(self._out_extensions["IMAGE"])
         self.__video_writer.set_video_extension(self._out_extensions["VIDEO"])
 
         result_files = list()
-        if ext in video_extensions:
-            try:
-                result_files = self.video_hand_sights(media_file, output)
-                self.__video_writer.close()
-            except:
-                import traceback
-                print(traceback.format_exc())
-                raise
+        try:
+            if ext in video_extensions:
+                try:
+                    result_files = self.video_hand_sights(media_file, output)
+                    self.__video_writer.close()
+                except EmptyOutputError:
+                    raise
+                except:
+                    import traceback
+                    print(traceback.format_exc())
+                    # The sights of this video are not complete: they must not
+                    # be written when the writer is closed
+                    self.__video_writer = sppasSightsVideoWriter(self.__img_writer)
+                    self.__enable_out_folder()
+                    raise
 
-        if ext in image_extensions:
-            try:
-                result_files = self.image_hand_sights(media_file, output)
-            except:
-                import traceback
-                print(traceback.format_exc())
-                raise
+            if ext in image_extensions:
+                try:
+                    result_files = self.image_hand_sights(media_file, output)
+                except EmptyOutputError:
+                    raise
+                except:
+                    import traceback
+                    print(traceback.format_exc())
+                    raise
+
+        except EmptyOutputError:
+            self.logfile.print_message(info(1336, "annotations"), indent=2, status=annots.warning)
+            raise
 
         return result_files
 

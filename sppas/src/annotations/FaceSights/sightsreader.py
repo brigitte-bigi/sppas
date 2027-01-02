@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2022  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -101,9 +101,10 @@ class sppasSightsVideoReader(object):
             lines = csv.readlines()
 
         if len(lines) > 0:
-            frame = -1
+            # the first image has number 1
+            frame = 0
             for line in lines:
-                columns = line.split(separator)
+                columns = line.rstrip("\n").split(separator)
 
                 # this is a new image, not a new face in the previous image
                 if int(columns[0]) != frame:
@@ -116,7 +117,8 @@ class sppasSightsVideoReader(object):
                         self.midpoints.append(None)
                         self.radius.append(None)
                         frame += 1
-                        logging.warning("Missing sights at frame {:d}".format(frame))
+                        if frame < new_frame:
+                            logging.warning("Missing sights at frame {:d}".format(frame))
                     # The midpoint of the new image, but no radius.
                     self.midpoints[-1] = float(columns[2])
 
@@ -137,10 +139,9 @@ class sppasSightsVideoReader(object):
                         for i in range(8, 8+nb):
                             x = int(columns[i])
                             y = int(columns[i+nb])
-                            if len(columns) > (8+(2*nb)):
+                            score = None
+                            if len(columns) >= (8+(3*nb)) and columns[i+(2*nb)] != "none":
                                 score = float(columns[i+(2*nb)])
-                            else:
-                                score = None
                             s.set_sight(i-8, x, y, z, score)
 
                         self.sights[len(self.sights) - 1].append(s)
@@ -185,7 +186,7 @@ class sppasSightsVideoReader(object):
                 self.sights.append(list())
                 # Append the midpoint time value of each image in the hole.
                 # Use the radius of the current ann which is supposed the same for all images
-                self.midpoints.append(loc.get_radius() + (image_idx * (1. / fps)))
+                self.midpoints.append(loc.get_radius() + (i * (1. / fps)))
                 self.radius.append(loc.get_radius())
                 logging.warning("Missing sights at index {:d} - midpoint={}".format(i, self.midpoints[-1]))
 
@@ -194,14 +195,13 @@ class sppasSightsVideoReader(object):
             self.radius.append(loc.get_radius())
 
             # fill in the list of sights at the current image index
+            # it is an empty list if no sights are estimated in this annotation
+            self.sights.append(list())
+            self.ids.append(list())
             prev_kid = ""
             six = 0
             s = sppasSights(nb=68)
-            if len(ann.get_labels()) == 0:
-                # no sights estimated in this annotation
-                self.sights.append(list())
-                self.ids.append(list())
-            else:
+            if len(ann.get_labels()) > 0:
                 for i, label in enumerate(ann.get_labels()):
                     label_key = label.get_key()
                     if label_key is None:
@@ -212,8 +212,6 @@ class sppasSightsVideoReader(object):
                         # The label key contains the kid and the sight index
                         kid = label_key.split("_")[0]
                     if kid != prev_kid:
-                        self.sights.append(list())
-                        self.ids.append(list())
                         prev_kid = kid
                         s = sppasSights(nb=68)
                         self.sights[-1].append(s)

@@ -365,7 +365,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
         annot = None
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
-            if media is None and fe in media_ext:
+            if media is None and fe.lower() in media_ext:
                 # The video or the image is found.
                 media = filename
             elif annot is None and fe.lower() in annot_ext:

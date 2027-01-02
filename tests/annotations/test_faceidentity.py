@@ -59,6 +59,7 @@ from sppas.core.coreutils import sppasError
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.FaceIdentity import sppasFaceIdentifier
 from sppas.src.annotations.FaceIdentity import sppasKidsVideoReader
+from sppas.src.annotations.FaceIdentity import VideoCoordsIdentification
 from sppas.src.annotations.annotationsexc import EmptyOutputError
 from sppas.src.imgdata import sppasCoords
 from sppas.src.imgdata import sppasImage
@@ -398,6 +399,43 @@ class TestFaceIdentityRun(FolderTestCase):
         # One reference image is enough to identify a person
         self.create_annotation({"nbfrimg": 2}).run(self.write_inputs(1), self.output)
         self.assertEqual([{"id001": self.LEFT, "id002": self.RIGHT}], self.read_persons())
+
+    # -----------------------------------------------------------------------
+
+    def test_person_who_comes_back(self):
+        """The coordinates are not smoothed with the ones of the previous place."""
+        inputs = self.write_inputs(80, left=list(range(30)) + list(range(40, 80)))
+        lines = list()
+        for line in self.read("speaker-face.csv").splitlines():
+            if int(line.split(";")[0]) > 40:
+                line = line.replace("100;100;60;60", "300;100;60;60")
+            lines.append(line)
+        self.write("\n".join(lines) + "\n", "speaker-face.csv")
+
+        identify = VideoCoordsIdentification._set_identity_by_similarity
+
+        def identify_by_place(identification):
+            """The person is the same one at both places."""
+            identify(identification)
+            video_buffer = identification._video_buffer
+            for i in range(len(video_buffer)):
+                for j, c in enumerate(video_buffer.get_coordinates(i)):
+                    video_buffer.set_id(i, j, "id002" if c.x == self.RIGHT[0] else "id001")
+
+        with patch.object(VideoCoordsIdentification, "_set_identity_by_similarity", identify_by_place):
+            self.create_annotation({}).run(inputs, self.output)
+        positions = [persons["id001"][0] if "id001" in persons else None for persons in self.read_persons()]
+        self.assertEqual([100] * 30 + [None] * 10 + [300] * 40, positions)
+
+    # -----------------------------------------------------------------------
+
+    def test_extension_in_upper_case(self):
+        inputs = self.write_inputs(20)
+        for name in ("speaker.MP4", "speaker.Mp4"):
+            with self.subTest(name=name):
+                os.rename(inputs[0], self.path_of(name))
+                inputs[0] = self.path_of(name)
+                self.assertEqual(6, len(self.create_annotation({}).run(inputs, self.output)))
 
     # -----------------------------------------------------------------------
 

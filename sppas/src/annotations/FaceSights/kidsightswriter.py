@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -120,7 +120,10 @@ class sppasKidsSightsVideoWriter(sppasCoordsVideoWriter):
                 fd.write("{:d}{:s}".format(frame_idx + 1, sep))
                 fd.write("{}{:s}".format(ids[j], sep))
                 fd.write("{:.3f}{:s}".format(radius + (float(frame_idx) / self._fps), sep))
-                fd.write("1{:s}".format(sep))
+                if j < len(sights) and sights[j] is not None:
+                    fd.write("1{:s}".format(sep))
+                else:
+                    fd.write("0{:s}".format(sep))
                 fd.write("{:d}{:s}".format(buffer_idx+1, sep))
                 fd.write("{:d}{:s}".format(idx, sep))
                 if j < len(sights):
@@ -171,7 +174,6 @@ class sppasKidsSightsVideoWriter(sppasCoordsVideoWriter):
             logging.info("Tag option is not enabled. Nothing to do.")
             return new_files
 
-        all_colors = self._img_writer.get_colors()
         iter_images = video_buffer.__iter__()
         image = None
         for i in range(video_buffer.__len__()):
@@ -195,20 +197,7 @@ class sppasKidsSightsVideoWriter(sppasCoordsVideoWriter):
                 new_files.append(fn)
 
             # fix the colors of these coords and sights
-            colors = list()
-            for person_id in person_ids:
-                if person_id not in self.__person_colors:
-                    # get a new color
-                    idx = len(self.__person_colors)
-                    n = len(all_colors['r'])
-                    # Get the idx-th color
-                    r = all_colors['r'][idx % n]
-                    g = all_colors['g'][idx % n]
-                    b = all_colors['b'][idx % n]
-                    rgb = (r, g, b)
-                    self.__person_colors[person_id] = rgb
-                # append the color for this person
-                colors.append(self.__person_colors[person_id])
+            colors = self.__get_ids_colors(person_ids)
 
             # Tag&write the image with squares at the coords,
             # with circled for sights and a rectangle with the name
@@ -222,6 +211,33 @@ class sppasKidsSightsVideoWriter(sppasCoordsVideoWriter):
                 self._tag_video_writer.write(image)
 
         return new_files
+
+    # -----------------------------------------------------------------------
+
+    def __get_ids_colors(self, person_ids):
+        """Return the color of each person, always the same in the whole video.
+
+        :param person_ids: (list of str) Identifiers of the persons of an image
+        :return: (list of tuple) A (r,g,b) color for each identifier
+
+        """
+        all_colors = self._img_writer.get_colors()
+        colors = list()
+        for person_id in person_ids:
+            if person_id not in self.__person_colors:
+                # get a new color
+                idx = len(self.__person_colors)
+                n = len(all_colors['r'])
+                # Get the idx-th color
+                r = all_colors['r'][idx % n]
+                g = all_colors['g'][idx % n]
+                b = all_colors['b'][idx % n]
+                rgb = (r, g, b)
+                self.__person_colors[person_id] = rgb
+            # append the color for this person
+            colors.append(self.__person_colors[person_id])
+
+        return colors
 
     # -----------------------------------------------------------------------
 
@@ -239,19 +255,27 @@ class sppasKidsSightsVideoWriter(sppasCoordsVideoWriter):
         # Get the list of coordinates stored for the i-th image
         coords = video_buffer.get_coordinates(idx)
         sights = video_buffer.get_sights(idx)
+        person_ids = video_buffer.get_ids(idx)
+        colors = self.__get_ids_colors(person_ids)
 
-        # Draw the sights on a copy of the original image
-        img = self._img_writer.tag_image(image, sights)
-
-        # Tag and write the image
+        # Tag and write the image, like in the video
         if self._img_writer.options.tag is True:
+            tagged = self._img_writer.tag_image(image, coords, colors)
+            for j, s in enumerate(sights):
+                tagged = self._img_writer.tag_image(tagged, s, [colors[j]])
+            self._text_image(tagged, coords, person_ids, colors)
             # Save the image
             out_iname = os.path.join(folder, img_name + self._image_ext)
-            img.write(out_iname)
+            tagged.write(out_iname)
             new_files.append(out_iname)
 
         # Crop the image and write cropped parts
         if self._img_writer.options.crop is True:
+            # Draw the sights on a copy of the original image
+            img = image
+            for j, s in enumerate(sights):
+                img = self._img_writer.tag_image(img, s, [colors[j]])
+
             # Browse through the coords to crop the image
             for j, c in enumerate(coords):
 
