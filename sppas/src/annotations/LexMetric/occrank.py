@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -75,13 +75,35 @@ class OccRank(object):
         self.__unigram = sppasUnigram()
         for ann in self.__tier:
             for label in ann.get_labels():
-                if self.__alt is True:
-                    for tag, score in label:
-                        self.__unigram.add(tag.get_content())
-                else:
-                    tag = label.get_best()
-                    if tag is not None:
-                        self.__unigram.add(tag.get_content())
+                for tag, score in self.__get_tags(label):
+                    self.__unigram.add(tag.get_content())
+
+    # -----------------------------------------------------------------------
+
+    def __get_tags(self, label):
+        """Return the tags to be counted: an empty text is not an item.
+
+        :param label: (sppasLabel)
+        :return: (list of (sppasTag, score)) All the tags or only the best one
+
+        """
+        tags = list()
+        if self.__alt is True:
+            tags = [(tag, score) for tag, score in label]
+        elif label.get_best() is not None:
+            tags = [(label.get_best(), None)]
+
+        return [(tag, score) for tag, score in tags if len(tag.get_content()) > 0]
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __has_tag(labels):
+        """Return True if at least one of the labels has a tag."""
+        for label in labels:
+            if label.is_tagged() is True:
+                return True
+        return False
 
     # -----------------------------------------------------------------------
 
@@ -119,24 +141,13 @@ class OccRank(object):
             location = ann.get_location().copy()
             labels = list()
             for label in ann.get_labels():
-                if self.__alt is True:
-                    occ_label = sppasLabel(tag=None)
-                    for tag, score in label:
-                        content = tag.get_content()
-                        occ = self.__unigram.get_count(content)
-                        occ_label.append(sppasTag(occ, "int"), score)
-                    labels.append(occ_label)
+                occ_label = sppasLabel(tag=None)
+                for tag, score in self.__get_tags(label):
+                    occ = self.__unigram.get_count(tag.get_content())
+                    occ_label.append(sppasTag(occ, "int"), score)
+                labels.append(occ_label)
 
-                else:
-                    tag = label.get_best()
-                    if tag is None:
-                        labels.append(sppasLabel(None))
-                    else:
-                        content = tag.get_content()
-                        occ = self.__unigram.get_count(content)
-                        labels.append(sppasLabel(sppasTag(occ, "int")))
-
-            if len(labels) > 0:
+            if self.__has_tag(labels) is True:
                 new_tier.create_annotation(location, labels)
 
         return new_tier
@@ -159,26 +170,15 @@ class OccRank(object):
             location = ann.get_location().copy()
             labels = list()
             for label in ann.get_labels():
-                if self.__alt is True:
-                    rank_label = sppasLabel(tag=None)
-                    for tag, score in label:
-                        content = tag.get_content()
-                        unigram.add(content)
-                        occ = unigram.get_count(content)
-                        rank_label.append(sppasTag(occ, "int"), score)
-                    labels.append(rank_label)
+                rank_label = sppasLabel(tag=None)
+                for tag, score in self.__get_tags(label):
+                    content = tag.get_content()
+                    unigram.add(content)
+                    occ = unigram.get_count(content)
+                    rank_label.append(sppasTag(occ, "int"), score)
+                labels.append(rank_label)
 
-                else:
-                    tag = label.get_best()
-                    if tag is None:
-                        labels.append(sppasLabel(None))
-                    else:
-                        content = tag.get_content()
-                        unigram.add(content)
-                        occ = unigram.get_count(content)
-                        labels.append(sppasLabel(sppasTag(occ, "int")))
-
-            if len(labels) > 0:
+            if self.__has_tag(labels) is True:
                 new_tier.create_annotation(location, labels)
 
         return new_tier

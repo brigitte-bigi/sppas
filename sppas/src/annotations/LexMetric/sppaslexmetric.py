@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -44,10 +44,12 @@ import logging
 from sppas.core.coreutils import sppasUnicode
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 
 from ..annotationsexc import NoTierInputError
+from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
 from ..annotationsexc import AnnotationOptionError
@@ -70,7 +72,8 @@ class sppasLexMetric(sppasBaseAnnotation):
         super(sppasLexMetric, self).__init__("lexmetric.json", log)
 
         # List of the tags to create segments
-        self._separators = ['#', '+', 'dummy']
+        self._separators = list()
+        self.set_segments_separators(self._options['separators'])
 
     # -----------------------------------------------------------------------
 
@@ -129,6 +132,7 @@ class sppasLexMetric(sppasBaseAnnotation):
         """
         sp = sppasUnicode(entry)
         tg = sp.to_strip()
+        self._options['separators'] = tg
         if len(tg) > 0:
             self._separators = tg.split()
         else:
@@ -141,15 +145,19 @@ class sppasLexMetric(sppasBaseAnnotation):
     def tier_to_segment_occ(self, input_tier):
         """Create segment intervals and eval the number of occurrences.
 
+        Without separators, each annotation with a label is a segment.
+
         :param input_tier: (sppasTier)
-        :returns: (sppasTier)
+        :returns: (sppasTier, sppasTier) Number of annotations and number of labels
 
         """
         if len(self._separators) > 0:
             occ_ann = input_tier.export_to_intervals(self._separators)
         else:
-            occ_ann = input_tier.copy()
-            occ_ann.gen_id()
+            occ_ann = sppasTier("segments")
+            for ann in input_tier:
+                if ann.label_is_filled() is True:
+                    occ_ann.create_annotation(ann.get_location().copy())
         occ_ann.set_name("LM-OccAnnInSegments")
 
         occ_lab = occ_ann.copy()
@@ -162,7 +170,10 @@ class sppasLexMetric(sppasBaseAnnotation):
 
             nbl = 0
             for a in values_anns:
-                nbl += len(a.get_labels())
+                for label in a.get_labels():
+                    tag = label.get_best()
+                    if tag is not None and len(tag.get_content()) > 0:
+                        nbl += 1
             tg2.set_labels([sppasLabel(sppasTag(str(nbl), "int"))])
 
         return occ_ann, occ_lab
@@ -195,14 +206,19 @@ class sppasLexMetric(sppasBaseAnnotation):
 
         :param input_files: (list of str) Time-aligned tokens, or other
         :param output: (str) the output file name
+        :raises: NoTierInputError: The tier is not in the files
+        :raises: EmptyInputError: The tier has no annotation
+        :raises: EmptyOutputError: No label to be counted, no file is created
         :returns: (sppasTranscription)
 
         """
         # Get the tier to be used
         tier = self.get_input_tier(input_files)
+        if tier.is_empty() is True:
+            raise EmptyInputError(name=tier.get_name())
 
         # Evaluate
-        ocrk = OccRank(tier)
+        ocrk = OccRank(tier, self._options['alt'])
         occ_tier = ocrk.occ()
         rank_tier = ocrk.rank()
         sgmt_occ_ann_tier, sgmt_occ_lab_tier = self.tier_to_segment_occ(tier)
@@ -217,7 +233,7 @@ class sppasLexMetric(sppasBaseAnnotation):
 
         # Save in a file
         if output is not None:
-            if len(trs_output) > 0:
+            if occ_tier.is_empty() is False:
                 output_file = self.fix_out_file_ext(output)
                 parser = sppasTrsRW(output_file)
                 parser.write(trs_output)
