@@ -39,10 +39,15 @@
 
 """
 
+import contextlib
+import io
 import json
 import os
+import sys
 import unittest
+from unittest.mock import patch
 
+from sppas.bin.lexmetric import lexmetric
 from sppas.core.config import paths
 from sppas.src.anndata import sppasCtrlVocab
 from sppas.src.anndata import sppasInterval
@@ -220,6 +225,18 @@ class TestOccRank(unittest.TestCase):
                     self.assertEqual(expected, values)
                     self.assertFalse(result[2].get_labels()[0].is_tagged())
 
+    def test_symbols(self):
+        """... Test with the symbols of an orthographic transcription, which are not items."""
+        tier = sppasTier("")
+        for i, text in enumerate(("noise", "#", "+", "noise", "*", "#")):
+            tier.create_annotation(sppasLocation(sppasPoint(i)), sppasLabel(sppasTag(text)))
+        for alt in (True, False):
+            with self.subTest(alt=alt):
+                ocrk = OccRank(tier, alt=alt)
+                for result, expected in ((ocrk.occ(), [2, 2]), (ocrk.rank(), [1, 2])):
+                    self.assertEqual([0, 3], [ann.get_lowest_localization().get_midpoint() for ann in result])
+                    self.assertEqual(expected, [ann.get_best_tag().get_typed_content() for ann in result])
+
 # ---------------------------------------------------------------------------
 
 
@@ -318,6 +335,49 @@ class TestLexMetricRun(FolderTestCase):
         ann = self.create_annotation(separators=" #  X ")
         self.assertEqual("# X", ann.get_option("separators"))
         self.assertEqual([(0, 2, 2), (3, 6, 3)], self.get_segments(ann.run(self.write_tier(self.TOKENS))))
+
+    # -----------------------------------------------------------------------
+
+    def test_separators_of_numbers(self):
+        """A separator is compared to the text of a label, whatever its type."""
+        for tag_type, values, separator in (("int", (1, 1, 2, 1), "2"), ("float", (1.5, 1.5, 2.5, 1.5), "2.5"),
+                                            ("bool", (True, True, False, True), "False")):
+            with self.subTest(tag_type=tag_type):
+                inputs = self.write_tier([sppasLabel(sppasTag(value, tag_type)) for value in values])
+                trs = self.create_annotation(separators=separator).run(inputs)
+                self.assertEqual([(0, 2, 2), (3, 4, 1)], self.get_segments(trs))
+
+    # -----------------------------------------------------------------------
+
+    def test_tier_of_points(self):
+        """There's no segment in a tier with points."""
+        trs = sppasTranscription("tokens")
+        tier = trs.create_tier("TokensAlign")
+        for i, text in enumerate(self.TOKENS):
+            tier.create_annotation(sppasLocation(sppasPoint(i)), sppasLabel(sppasTag(text)))
+        filename = self.path_of("speaker-palign.xra")
+        sppasTrsRW(filename).write(trs)
+        for separators in ("#", ""):
+            with self.subTest(separators=separators):
+                result = self.create_annotation(separators=separators).run([filename])
+                self.assertEqual(["LM-Occ-TokensAlign", "LM-Rank-TokensAlign"], [t.get_name() for t in result])
+                self.assertEqual(4, len(result[0]))
+
+    # -----------------------------------------------------------------------
+
+    def test_script(self):
+        """The result is either saved in a file or printed."""
+        inputs = self.write_tier([sppasLabel([sppasTag("the"), sppasTag("cat")], [0.8, 0.2]), "#", "cat"])
+        arguments = ["lexmetric.py", "-i", inputs[0], "--alt", "False"]
+        with patch.object(sys, "argv", arguments + ["-o", self.path_of("speaker-lexm")]):
+            lexmetric()
+        trs = sppasTrsRW(self.path_of("speaker-lexm.xra")).read()
+        self.assertEqual([(0, 1, 1), (2, 3, 1)], self.get_segments(trs, "LM-Occ-TokensAlign"))
+
+        printed = io.StringIO()
+        with patch.object(sys, "argv", arguments), contextlib.redirect_stdout(printed):
+            lexmetric()
+        self.assertEqual(["LM-Occ-TokensAlign", "0 1 1", "2 3 1"], printed.getvalue().splitlines()[:3])
 
     # -----------------------------------------------------------------------
 

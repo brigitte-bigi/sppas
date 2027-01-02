@@ -12,7 +12,7 @@ speech recordings, as well as tools for working with annotated data.
 - Documentation: <https://brigitte-bigi.github.io/sppas/>
 - SPPAS software: <https://sppas.org/>
 - License: AGPL-3.0-or-later
-- Copyright (C) 2011-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France
+- Copyright (C) 2011-2027 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France
 
 
 ## How SPPAS software can be helpful?
@@ -100,7 +100,7 @@ $ sppasseg -w audio.wav -l eng -e .TextGrid
 Each automatic annotation has its own command, named after its script of
 `sppas/bin/` with the `sppas` prefix: `sppasnormalize`, `sppasphonetize`,
 `sppasalignment`, `sppassyllabify`, `sppasmomel`, `sppasintsint`,
-`sppassearchipus`, `sppasfillipus`, `sppasrms`, `sppasiva`, `sppastga`,
+`sppassearchipus`, `sppasfillipus`, `sppasrms`, `sppasiva`, `sppastga`, `sppaslexmetric`,
 `sppasstopwords`, `sppasselfrepetition`, `sppasotherrepetition`,
 `sppasreoccurrences`, `sppasspklexrep`, `sppasoverlaps`, `sppasformants`,
 `sppasvowelfilter`, `sppasanonymize`, `sppasstt`, `sppasfacedetection`, `sppasfacesights`,

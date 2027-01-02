@@ -34,6 +34,23 @@ not the changes themselves.
    and it should contain only one class. Example: `worker_on_something.py`. Abbreviations are 
    allowed. Example: `worker_on_sth.py`.
 
+### Object-Oriented Programming
+
+The reference is: Grady Booch et al., *Object-Oriented Analysis and Design with Applications*,
+3rd edition, Addison-Wesley, 2007.
+
+A class defines a type of object. It is never a container for functions or constants.
+
+1. An object has a state: private attributes, assigned in the constructor.
+
+2. Its methods read or modify this state. If there is no state, there is no object:
+   do not write a class.
+
+3. A value needed by an object is an attribute of this object, not a constant.
+   Constants are for messages only, and are never declared in a class.
+
+4. Do not write static methods.
+
 ### Formatting
 
 - Special characters like page break must be avoided.
@@ -103,6 +120,20 @@ not mentioned below, please refer to the base.
 >>> if not greeting:
 >>>    pass
 ```
+
+### Web User Interface (swapp)
+
+In `sppas/ui/swapp`, a strict Model-View-Controller is required, in its "Passive View" variant:
+
+1. The model holds the data. It knows neither the view nor the controller.
+
+2. The view displays the values it receives. It never reads the model nor any state of
+   the application, and it takes no decision.
+
+3. The controller is the only one to know both. It handles the user events, updates
+   the model, then gives the values to the view.
+
+4. The model, the view and the controller are three classes, in three files.
 
 ### Documentation Strings
 
@@ -182,11 +213,11 @@ document their purpose, parameters, and return values.
 
 ### Coding Rules
 
-- **Use Object-Oriented Programming**: Encapsulate functionality in classes or modules. Avoid global variables.
+- **Use Object-Oriented Programming**: Apply the rules of the "Object-Oriented Programming" section. Avoid global variables.
 - **Consistent Naming Convention**: 
   - Classes: PascalCase (e.g., `class DataManager`).
   - Functions, variables, and methods: camelCase (e.g., `fetchData`).
-  - Constants: UPPER_SNAKE_CASE (e.g., `DEFAULT_TIMEOUT`).
+  - Constants: UPPER_SNAKE_CASE (e.g., `MSG_HELLO`).
 - **Max Line Length**: Limit all lines to 119 characters.
 - **Comments**: Write concise comments in American English. Explain the "why," not the "how."
 - **Error Handling**: Provide feedback when objects or elements are not found. 
@@ -237,7 +268,7 @@ if (input === null) {
 - Use 4 spaces for indentation.
 - Use single quotes (') unless double quotes are required.
 - End statements with semicolons (;).
-- Avoid hardcoding; use constants or configuration variables.
+- Avoid hardcoding: use attributes of the object.
 - Favor modular design with ES6 modules.
 - Handle errors gracefully using try...catch blocks.
 - Reuse code with generic, well-tested utilities.

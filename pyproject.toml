@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 #
 # Filename: pyproject.toml
-# Copyright: Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+# Copyright: Copyright (C) 2011-2027  Brigitte Bigi, CNRS
 # License: AGPL, v3
 # Summary: Tom's Obvious Minimal Language - for sppas library
 #
@@ -80,6 +80,7 @@
     sppasstt = "sppas.bin.stt:stt"
     sppassyllabify = "sppas.bin.syllabify:syllabify"
     sppastga = "sppas.bin.tga:tga"
+    sppaslexmetric = "sppas.bin.lexmetric:lexmetric"
     sppastrsconvert = "sppas.bin.trsconvert:trsconvert"
     sppastrsmerge = "sppas.bin.trsmerge:trsmerge"
     sppasvowelfilter = "sppas.bin.vowelfilter:vowelfilter"

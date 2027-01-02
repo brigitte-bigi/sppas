@@ -39,6 +39,7 @@
 
 """
 
+from sppas.core.config import symbols
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
@@ -81,7 +82,10 @@ class OccRank(object):
     # -----------------------------------------------------------------------
 
     def __get_tags(self, label):
-        """Return the tags to be counted: an empty text is not an item.
+        """Return the tags to be counted.
+
+        Neither an empty text nor a symbol of an orthographic transcription
+        is an item.
 
         :param label: (sppasLabel)
         :return: (list of (sppasTag, score)) All the tags or only the best one
@@ -93,7 +97,13 @@ class OccRank(object):
         elif label.get_best() is not None:
             tags = [(label.get_best(), None)]
 
-        return [(tag, score) for tag, score in tags if len(tag.get_content()) > 0]
+        items = list()
+        for tag, score in tags:
+            content = tag.get_content()
+            if len(content) > 0 and content not in symbols.ortho:
+                items.append((tag, score))
+
+        return items
 
     # -----------------------------------------------------------------------
 

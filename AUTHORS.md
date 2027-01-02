@@ -1,6 +1,6 @@
 ```
 -------------------------------------------------------------------------
-            Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+            Copyright (C) 2011-2027  Brigitte Bigi, CNRS
         Laboratoire Parole et Langage, Aix-en-Provence, France
 -------------------------------------------------------------------------
 ```
@@ -21,7 +21,7 @@ of contributing authors.
 
 ## Main author, contributor, maintainer, developer:
 
-* 2011-2026: Brigitte Bigi - <https://sppas.org/bigi/>
+* 2011-2027: Brigitte Bigi - <https://sppas.org/bigi/>
 
 
 ## Contributors:

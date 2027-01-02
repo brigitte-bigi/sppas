@@ -152,7 +152,7 @@ class sppasLexMetric(sppasBaseAnnotation):
 
         """
         if len(self._separators) > 0:
-            occ_ann = input_tier.export_to_intervals(self._separators)
+            occ_ann = input_tier.export_to_intervals(self.__get_typed_separators(input_tier))
         else:
             occ_ann = sppasTier("segments")
             for ann in input_tier:
@@ -177,6 +177,26 @@ class sppasLexMetric(sppasBaseAnnotation):
             tg2.set_labels([sppasLabel(sppasTag(str(nbl), "int"))])
 
         return occ_ann, occ_lab
+
+    # ----------------------------------------------------------------------
+
+    def __get_typed_separators(self, tier):
+        """Return the separators, and their values in the type of the labels.
+
+        :param tier: (sppasTier) A tier with texts, numbers or booleans
+        :return: (list)
+
+        """
+        separators = list(self._separators)
+        for ann in tier:
+            for label in ann.get_labels():
+                tag = label.get_best()
+                if tag is not None and tag.get_content() in self._separators:
+                    value = tag.get_typed_content()
+                    if value not in separators:
+                        separators.append(value)
+
+        return separators
 
     # ----------------------------------------------------------------------
 
@@ -221,15 +241,18 @@ class sppasLexMetric(sppasBaseAnnotation):
         ocrk = OccRank(tier, self._options['alt'])
         occ_tier = ocrk.occ()
         rank_tier = ocrk.rank()
-        sgmt_occ_ann_tier, sgmt_occ_lab_tier = self.tier_to_segment_occ(tier)
 
         # Create the transcription result
         trs_output = sppasTranscription(self.name)
         trs_output.set_meta('token_lexmetric_result_of', input_files[0])
         trs_output.append(occ_tier)
         trs_output.append(rank_tier)
-        trs_output.append(sgmt_occ_ann_tier)
-        trs_output.append(sgmt_occ_lab_tier)
+
+        # A segment is an interval: it can't be created from points
+        if tier.is_point() is False:
+            sgmt_occ_ann_tier, sgmt_occ_lab_tier = self.tier_to_segment_occ(tier)
+            trs_output.append(sgmt_occ_ann_tier)
+            trs_output.append(sgmt_occ_lab_tier)
 
         # Save in a file
         if output is not None:
