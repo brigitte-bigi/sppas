@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,6 +43,8 @@ single person.
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
 
@@ -51,17 +53,35 @@ from sppas.core.coreutils import sppasEnableFeatureError
 if cfg.feature_installed("video") is False:
 
     class sppasHandPose(object):
-        def __init__(self, *args, **kwargs):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, *args, **kwargs) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class MediaPipeHandPoseDetector(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasHandsSightsImageWriter(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 else:
@@ -70,12 +90,24 @@ else:
     if cfg.feature_installed("mediapipe") is False:
 
         class sppasHandPose(object):
-            def __init__(self, *args, **kwargs):
+            """Replace the class if the feature is not installed."""
+            def __init__(self, *args, **kwargs) -> None:
+                """Raise the error of the missing feature.
+
+                :raises: sppasEnableFeatureError: The feature is not installed
+
+                """
                 raise sppasEnableFeatureError("mediapipe")
 
 
         class MediaPipeHandPoseDetector(object):
-            def __init__(self):
+            """Replace the class if the feature is not installed."""
+            def __init__(self) -> None:
+                """Raise the error of the missing feature.
+
+                :raises: sppasEnableFeatureError: The feature is not installed
+
+                """
                 raise sppasEnableFeatureError("mediapipe")
 
     else:

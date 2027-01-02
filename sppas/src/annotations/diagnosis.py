@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import audioopy
 
@@ -86,13 +87,13 @@ class sppasDiagnosis:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def check_file(filename):
+    def check_file(filename: str) -> tuple:
         """Check file of any type: audio or image or annotated file.
 
         The extension of the filename is used to know the type of the file.
 
         :param filename: (str) name of the input file to diagnose.
-        :return: tuple(status identifier, message)
+        :return: (tuple) status identifier, message
 
         """
         if os.path.exists(filename) is False:
@@ -118,7 +119,7 @@ class sppasDiagnosis:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def check_audio_file(filename):
+    def check_audio_file(filename: str) -> tuple:
         """Check an audio file.
 
         Are verified:
@@ -130,7 +131,7 @@ class sppasDiagnosis:
             5. the filename (warning).
 
         :param filename: (str) name of the input file
-        :return: tuple with (status identifier, message)
+        :return: (tuple) status identifier, message
 
         """
         status = annots.ok
@@ -196,7 +197,7 @@ class sppasDiagnosis:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def check_trs_file(filename):
+    def check_trs_file(filename: str) -> tuple:
         """Check an annotated file.
 
         Are verified:
@@ -205,8 +206,8 @@ class sppasDiagnosis:
             2. the file encoding (error);
             3. the filename (warning).
 
-        :param filename: (string) name of the input file
-        :returns: tuple with (status identifier, message)
+        :param filename: (str) name of the input file
+        :return: (tuple) status identifier, message
 
         """
         status = annots.ok
@@ -239,15 +240,15 @@ class sppasDiagnosis:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def check_img_file(filename):
+    def check_img_file(filename: str) -> tuple:
         """Check an image file.
 
         Are verified:
 
             opencv can open the file
 
-        :param filename: (string) name of the input file
-        :returns: tuple with (status identifier, message)
+        :param filename: (str) name of the input file
+        :return: (tuple) status identifier, message
 
         """
         if cfg.feature_installed("video") is False:
@@ -262,15 +263,15 @@ class sppasDiagnosis:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def check_video_file(filename):
+    def check_video_file(filename: str) -> tuple:
         """Check a video file.
 
         Are verified:
 
             opencv can open the file
 
-        :param filename: (string) name of the input file
-        :returns: tuple with (status identifier, message)
+        :param filename: (str) name of the input file
+        :return: (tuple) status identifier, message
 
         """
         try:

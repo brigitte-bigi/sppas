@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import IOExtensionError
@@ -54,6 +55,7 @@ from sppas.src.anndata.anndataexc import AnnDataEqError
 from ..annotationsexc import EmptyInputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..autils import sppasFiles
 
@@ -67,10 +69,10 @@ class sppasIntsint(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasIntsint, self).__init__("intsint.json", log)
@@ -81,11 +83,12 @@ class sppasIntsint(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def tier_to_anchors(momel_tier):
-        """Initialize INTSINT attributes from a Tier with anchors.
+    def tier_to_anchors(momel_tier: sppasTier) -> list:
+        """Return the anchors of a tier.
 
         :param momel_tier: (sppasTier) A PointTier with float values.
-        :returns: List of tuples (time, f0 value)
+        :raises: AnnDataTypeError: A label or a localization is not a number
+        :return: (list of tuple) List of (time, f0 value)
 
         """
         targets = list()
@@ -114,11 +117,13 @@ class sppasIntsint(sppasBaseAnnotation):
     # -------------------------------------------------------------------
 
     @staticmethod
-    def tones_to_tier(tones, anchors_tier):
+    def tones_to_tier(tones: list, anchors_tier: sppasTier) -> sppasTier:
         """Convert the INTSINT result into a tier.
 
-        :param tones: (list)
-        :param anchors_tier: (sppasTier)
+        :param tones: (list of str) The tone of each anchor
+        :param anchors_tier: (sppasTier) The tier with the anchors
+        :raises: AnnDataEqError: Not the same number of tones and anchors
+        :return: (sppasTier)
 
         """
         if len(tones) != len(anchors_tier):
@@ -137,13 +142,14 @@ class sppasIntsint(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> sppasTier:
         """Return the tier with Momel anchors.
 
-        :param input_files: (list)
-        :raise: IOExtensionError
-        :raise: NoTierInputError
-        :raise: EmptyInputError
+        :param input_files: (list of str) Names of the annotated files
+        :raises: IOExtensionError: No tier, and a file is not supported
+        :raises: NoTierInputError: No tier with anchors
+        :raises: EmptyInputError: The tier has no annotation
+        :raises: AnnDataTypeError: The tier is not a tier of points (sppasTier) Tier of type Point
         :return: (sppasTier) Tier of type Point
 
         """
@@ -190,12 +196,12 @@ class sppasIntsint(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Momel anchors
-        :param output: (str) the output file name
-        :return: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to be annotated.
@@ -223,21 +229,25 @@ class sppasIntsint(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-intsint")
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
+    def get_input_extensions() -> list:
         """Extensions that the annotation expects for its input filename.
 
         INTSINT requires momel anchors which can either be stored in
         a TextGrid file or in a PitchTier file. They can't be in a .hz file:
         it contains the pitch values.
 
-        :return: (list of list)
+        :return: (list of list of str)
 
         """
         extensions = sppasFiles.get_informat_extensions("ANNOT")

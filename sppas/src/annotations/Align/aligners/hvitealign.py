@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 http://htk.eng.cam.ac.uk/links/asr_tool.shtml
 
 """
+from __future__ import annotations
 import os
 from subprocess import Popen, PIPE, STDOUT
 
@@ -56,7 +57,7 @@ class HviteAligner(BaseAligner):
 
     """
 
-    def __init__(self, model_dir=None):
+    def __init__(self, model_dir: str | None = None) -> None:
         """Create a HViteAligner instance.
 
         This class allows to align one inter-pausal unit with with the
@@ -69,7 +70,7 @@ class HviteAligner(BaseAligner):
             - a paragraph...
         no longer than a few seconds.
 
-        :param model_dir: (str) Name of the directory of the acoustic model
+        :param model_dir: (str|None) Name of the directory of the acoustic model
 
         """
         super(HviteAligner, self).__init__(model_dir)
@@ -80,7 +81,7 @@ class HviteAligner(BaseAligner):
 
     # -----------------------------------------------------------------------
 
-    def gen_dependencies(self, grammar_name, dict_name):
+    def gen_dependencies(self, grammar_name: str, dict_name: str) -> None:
         """Generate the dependencies (grammar, dictionary) for HVite.
 
         :param grammar_name: (str) the file name of the tokens
@@ -107,7 +108,7 @@ class HviteAligner(BaseAligner):
 
     # -----------------------------------------------------------------------
 
-    def run_hvite(self, inputwav, outputalign):
+    def run_hvite(self, inputwav: str, outputalign: str) -> str:
         """Perform the speech segmentation.
 
         Call the system command `HVite`.
@@ -117,6 +118,10 @@ class HviteAligner(BaseAligner):
 
         :param inputwav: (str) audio input file name
         :param outputalign: (str) the output file name
+        :raises: IOError: No acoustic model
+        :raises: OSError: HVite is not installed or its command failed
+        :raises: Exception: HVite did not create the output file
+        :return: (str) A message of `HVite`
 
         """
         if self._model is None:
@@ -195,7 +200,7 @@ class HviteAligner(BaseAligner):
 
     # -----------------------------------------------------------------------
 
-    def run_alignment(self, input_wav, output_align):
+    def run_alignment(self, input_wav: str, output_align: str) -> str:
         """Execute the external program `HVite` to align.
 
         Given audio file must match the ones we used to train the acoustic
@@ -204,7 +209,7 @@ class HviteAligner(BaseAligner):
         :param input_wav: (str) audio input file name
         :param output_align: (str) the output file name
 
-        :returns: (str) An empty string.
+        :return: (str) An empty string.
 
         """
         output_align = output_align + "." + self._outext

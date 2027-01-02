@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -727,6 +727,18 @@ class TestTextNormOptions(unittest.TestCase):
         tn = sppasTextNorm()
         tier = tn.get_inputs([input_file])
         self.assertEqual(tier.get_name(), "transcription")
+
+    # -----------------------------------------------------------------------
+
+    def test_get_inputs_extension_in_upper_case(self):
+        """Test of finding the input tier, whatever the case of the extension."""
+
+        trs = sppasTrsRW(TestTextNormOptions.create_input_file()).read()
+        for extension in (".XRA", ".TextGrid", ".textgrid"):
+            with self.subTest(extension=extension):
+                filename = os.path.join(TEMP, "upper" + extension)
+                sppasTrsRW(filename).write(trs)
+                self.assertEqual("transcription", sppasTextNorm().get_inputs([filename]).get_name())
 
     # -----------------------------------------------------------------------
 

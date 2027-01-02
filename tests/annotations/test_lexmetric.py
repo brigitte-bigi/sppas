@@ -240,6 +240,17 @@ class TestOccRank(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+class TestLexMetricPackage(unittest.TestCase):
+
+    def test_import_all(self):
+        """... Test the names which are exported by the package."""
+        names = dict()
+        exec("from sppas.src.annotations.LexMetric import *", names)
+        self.assertIs(sppasLexMetric, names["sppasLexMetric"])
+
+# ---------------------------------------------------------------------------
+
+
 class TestLexMetricRun(FolderTestCase):
     """Test the annotation of a file."""
 

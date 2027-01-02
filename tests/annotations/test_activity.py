@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -99,6 +99,15 @@ class TestActivity(FolderTestCase):
         for s in symbols.all:
             a.append_activity(s, symbols.all[s])
         self.assertEqual(len(a), len(symbols.all))
+
+    # -----------------------------------------------------------------------
+
+    def test_extension_in_upper_case(self):
+        for extension in (".XRA", ".TextGrid", ".textgrid"):
+            with self.subTest(extension=extension):
+                self.assertEqual([(0., 1., "speech")], self.activities([sppasLabel(sppasTag("a"))], extension))
+
+    # -----------------------------------------------------------------------
 
     def test_get_tier(self):
         a = Activity()

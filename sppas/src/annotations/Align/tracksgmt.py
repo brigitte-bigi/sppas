@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 
 from sppas.core.config import sg
@@ -45,6 +46,7 @@ from sppas.core.coreutils import info
 from sppas.core.coreutils import sppasUnicode
 
 from .aligners import sppasAligners
+from .aligners.basealigner import BaseAligner
 
 # ---------------------------------------------------------------------------
 
@@ -75,19 +77,21 @@ class TrackSegmenter(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, model=None, aligner_name=DEFAULT_ALIGNER):
+    def __init__(self, model: str | None = None, aligner_name: str = DEFAULT_ALIGNER) -> None:
         """Create a TrackSegmenter instance.
-
-        :param model: (str) Name of the directory of the acoustic model.
-        :param aligner_name: (str) The identifier name of the aligner.
 
         It is expected that the AC model contains at least a file with name
         "hmmdefs", and a file with name "monophones" for HVite command.
         It can also contain:
+
             - tiedlist file;
             - monophones.repl file;
             - config file.
+
         Any other file will be ignored.
+
+        :param model: (str|None) Name of the directory of the acoustic model.
+        :param aligner_name: (str) The identifier name of the aligner.
 
         """
         # The acoustic model directory
@@ -107,7 +111,7 @@ class TrackSegmenter(object):
 
     # -----------------------------------------------------------------------
 
-    def set_model(self, model):
+    def set_model(self, model: str) -> None:
         """Fix an acoustic model to perform time-alignment.
 
         :param model: (str) Name of the directory of the acoustic model.
@@ -120,49 +124,67 @@ class TrackSegmenter(object):
 
     # -----------------------------------------------------------------------
 
-    def set_aligner(self, aligner_name):
+    def set_aligner(self, aligner_name: str) -> None:
         """Fix the name of the aligner, one of aligners.ALIGNERS_TYPES.
 
         :param aligner_name: (str) Case-insensitive name of an aligner system.
+        :raises: KeyError: Unknown aligner name
 
         """
         self._instantiate_aligner(aligner_name)
 
     # -----------------------------------------------------------------------
 
-    def get_aligner_name(self):
-        """Return the name of the instantiated aligner."""
+    def get_aligner_name(self) -> str:
+        """Return the name of the instantiated aligner.
+
+        :return: (str)
+
+        """
         return self._aligner.name()
 
     # -----------------------------------------------------------------------
 
-    def get_aligner_ext(self):
-        """Return the output file extension the aligner will use."""
+    def get_aligner_ext(self) -> str:
+        """Return the output file extension the aligner will use.
+
+        :return: (str)
+
+        """
         return self._aligner.outext()
 
     # -----------------------------------------------------------------------
 
-    def set_aligner_ext(self, ext):
-        """Fix the output file extension the aligner will use."""
+    def set_aligner_ext(self, ext: str) -> None:
+        """Fix the output file extension the aligner will use.
+
+        :param ext: (str) One of the extensions of the aligner
+
+        """
         self._aligner.set_outext(ext)
 
     # -----------------------------------------------------------------------
 
-    def get_model_dirname(self):
-        """Return the model directory name."""
+    def get_model_dirname(self) -> str | None:
+        """Return the model directory name.
+
+        :return: (str|None)
+
+        """
         return self._model_dir
 
     # -----------------------------------------------------------------------
 
-    def segment(self, audio, phon_name, token_name, align_name):
+    def segment(self, audio: str | float | None, phon_name: str | None, token_name: str | None,
+                align_name: str) -> str:
         """Call an aligner to perform speech segmentation and manage errors.
 
         :param audio: (str|float|None) the audio file name of an IPU or its duration or None
-        :param phon_name: (str) file name with the phonetization
-        :param token_name: (str) file name with the tokenization
+        :param phon_name: (str|None) file name with the phonetization
+        :param token_name: (str|None) file name with the tokenization
         :param align_name: (str) file name to save the result WITHOUT ext.
         :raises: IOError: Audio file does not exist
-        :return: A message of the aligner in case of any problem, or
+        :return: (str) A message of the aligner in case of any problem, or
         an empty string if success.
 
         """
@@ -209,15 +231,24 @@ class TrackSegmenter(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _instantiate_aligner(self, name):
-        """Instantiate self._aligner to the appropriate Aligner system."""
+    def _instantiate_aligner(self, name: str) -> None:
+        """Instantiate self._aligner to the appropriate Aligner system.
+
+        :param name: (str) Case-insensitive name of an aligner system.
+
+        """
         self._aligner = TrackSegmenter.aligners.instantiate(
             self._model_dir, name)
 
     # -----------------------------------------------------------------------
 
-    def _readline(self, filename):
-        """Return the first line of a file as a unicode formatted string."""
+    def _readline(self, filename: str) -> str:
+        """Return the first line of a file as a unicode formatted string.
+
+        :param filename: (str) Name of the file to read
+        :return: (str) An empty string if the file can't be read
+
+        """
         line = ""
         try:
             with open(filename, 'r', encoding=sg.__encoding__, newline="") as fp:

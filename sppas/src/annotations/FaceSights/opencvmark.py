@@ -52,6 +52,7 @@ implementations of landmark detection based on three different papers:
 
 """
 
+from __future__ import annotations
 import os
 import logging
 import cv2
@@ -60,6 +61,8 @@ import numpy
 from sppas.core.coreutils import sppasError
 from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import IOExtensionError
+from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasImage
 
 from .basemark import BaseFaceMark
 
@@ -73,11 +76,13 @@ class OpenCVFaceMark(BaseFaceMark):
 
     """
 
-    def __init__(self, model):
+    def __init__(self, model: str) -> None:
         """Initialize the face detection and recognizer from model files.
 
         :param model: (str) Filename of a recognizer model (Kazemi, LBF, AAM).
-        :raise: IOError, IOExtensionError, Exception
+        :raises: sppasIOError: The model file does not exist
+        :raises: IOExtensionError: The extension is not the one of a model
+        :raises: sppasError: The model can't be loaded
 
         """
         super(OpenCVFaceMark, self).__init__()
@@ -109,11 +114,11 @@ class OpenCVFaceMark(BaseFaceMark):
 
     # -----------------------------------------------------------------------
 
-    def _detect(self, image, coords):
+    def _detect(self, image: sppasImage, coords: sppasCoords | None) -> bool:
         """Detect sights on an image with the coords of the face.
 
-        :param image: (sppasImage or numpy.ndarray) The image to be processed.
-        :param coords: (sppasCoords) Coordinates of the face in the image or None for the full image
+        :param image: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords|None) Coordinates of the face in the image or None for the full image
         :return: (bool) True if sights were estimated properly
 
         """

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2025  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -53,10 +53,10 @@ class AudioPreprocessor:
 
     """
 
-    def __init__(self, signal: np.array | str | None = None, sample_rate: int = 16000, *args, **kwargs):
+    def __init__(self, signal: np.ndarray | str | None = None, sample_rate: int = 16000, *args, **kwargs) -> None:
         """Initialize the preprocessor.
 
-        :param signal: (np.array|None) Full 1-D audio signal or None.
+        :param signal: (np.ndarray|str|None) Full 1-D audio signal, or a filename, or None.
         :param sample_rate: (int) Sampling rate of the signal in Hz.
         :raises: TypeError: If signal is not a NumPy array.
         :raises: ValueError: If signal is not mono or sample_rate invalid.
@@ -80,13 +80,13 @@ class AudioPreprocessor:
     # -----------------------------------------------------------------------
 
 
-    def extract_segment(self, start_time: float, end_time: float, win_dur: float = 0.025) -> np.array:
+    def extract_segment(self, start_time: float, end_time: float, win_dur: float = 0.025) -> np.ndarray:
         """Return a centered segment around the annotation.
 
         :param start_time: (float) Start time of the annotation.
         :param end_time: (float) End time of the annotation.
         :param win_dur: (float) Window duration in seconds (default: 25ms).
-        :return: (array) Segment of the signal.
+        :return: (np.ndarray) Segment of the signal.
 
         """
         center = (start_time + end_time) / 2
@@ -97,10 +97,10 @@ class AudioPreprocessor:
     # -----------------------------------------------------------------------
 
 
-    def rms(self, segment: np.array) -> float:
+    def rms(self, segment: np.ndarray) -> float:
         """Compute the root mean square of the given segment.
 
-        :param segment: (array) A slice of the signal.
+        :param segment: (np.ndarray) A slice of the signal.
         :return: (float) RMS energy value.
         """
         return float(np.sqrt(np.mean(np.square(segment))))

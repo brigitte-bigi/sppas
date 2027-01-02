@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,7 +38,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.src.resources.vocab import sppasVocabulary
+from .datastructs import DataSpeaker
 
 # ----------------------------------------------------------------------------
 
@@ -51,21 +54,21 @@ class SelfRules(object):
     proposed for other-repetitions:
 
         - Rule 1: A source is accepted if it contains one or more relevant
-        token. Relevance depends on the speaker producing the echo;
+          token. Relevance depends on the speaker producing the echo;
         - Rule 2: A source which contains at least K tokens is accepted
-        if the repetition is strict.
+          if the repetition is strict.
 
-    Rule number 1 need to fix a clear definition of the relevance of a
+    Rule number 1 needs to fix a clear definition of the relevance of a
     token. Un-relevant tokens are then stored in a stop-list.
     The stop-list also should contain very frequent tokens in the given
     language like adjectives, pronouns, etc.
 
     """
 
-    def __init__(self, stop_list=None):
+    def __init__(self, stop_list: sppasVocabulary | list | None = None) -> None:
         """Create a SelfRules instance.
 
-        :param stop_list: (sppasVocabulary or list) Un-relevant tokens.
+        :param stop_list: (sppasVocabulary|list|None) Un-relevant tokens.
 
         """
         self.__stoplist = sppasVocabulary()
@@ -78,7 +81,7 @@ class SelfRules(object):
 
     # -----------------------------------------------------------------------
 
-    def is_relevant(self, idx, speaker):
+    def is_relevant(self, idx: int, speaker: DataSpeaker) -> bool:
         """Ask for the entry of a speaker to be relevant or not.
 
         An entry is considered relevant if:
@@ -86,9 +89,10 @@ class SelfRules(object):
             1. It is not a silence, a pause, a laugh, dummy or a noise;
             2. It is not in the stop-list.
 
-        :param idx: (str) Index of the data to be checked
+        :param idx: (int) Index of the data to be checked
         :param speaker: (DataSpeaker) All the data
-        :returns: (bool)
+        :raises: IndexRangeException: The index is not the one of an entry
+        :return: (bool)
 
         """
         word = speaker.is_word(idx)
@@ -98,13 +102,13 @@ class SelfRules(object):
 
     # -----------------------------------------------------------------------
 
-    def count_relevant_tokens(self, start, end, speaker):
+    def count_relevant_tokens(self, start: int, end: int, speaker: DataSpeaker) -> int:
         """Count the number of relevant words from start to end (included).
 
         :param start: (int) Index to start to count
         :param end: (int) Index to stop to count
         :param speaker: (DataSpeaker) All the data
-        :returns: (int)
+        :return: (int)
 
         """
         return len([True for i in range(start, end + 1)
@@ -112,7 +116,7 @@ class SelfRules(object):
 
     # -----------------------------------------------------------------------
 
-    def rule_one_token(self, current, speaker):
+    def rule_one_token(self, current: int, speaker: DataSpeaker) -> bool:
         """Check whether one token is a self-repetition or not.
 
         Rules are:
@@ -122,7 +126,7 @@ class SelfRules(object):
 
         :param current: (int) Index of the token to check
         :param speaker: (DataSpeaker) All the data
-        :returns: (bool)
+        :return: (bool)
 
         """
         # is it a relevant token?
@@ -140,7 +144,7 @@ class SelfRules(object):
 
     # -----------------------------------------------------------------------
 
-    def rule_syntagme(self, start, end, speaker):
+    def rule_syntagme(self, start: int, end: int, speaker: DataSpeaker) -> bool:
         """Apply rule 1 to decide if selection is a repetition or not.
 
         Rule 1: The selection of tokens of speaker 1 must contain at least
@@ -149,7 +153,7 @@ class SelfRules(object):
         :param start: (int) Index to start the selection
         :param end: (int) Index to stop the selection
         :param speaker: (DataSpeaker) All the data
-        :returns: (bool)
+        :return: (bool)
 
         """
         return self.count_relevant_tokens(start, end, speaker) > 0

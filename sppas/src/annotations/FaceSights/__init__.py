@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,8 +41,11 @@ This package requires 'video' feature, for opencv and numpy dependencies.
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
+from ..report import sppasAnnReport
 
 
 if cfg.feature_installed("video") is True:
@@ -64,32 +67,68 @@ else:
     # -----------------------------------------------------------------------
 
     class ImageFaceLandmark(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasFaceSightsImageWriter(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasKidsSightsVideoBuffer(object):
-        def __init__(self, video=None, size=-1):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, video: str | None = None, size: int = -1) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasKidsSightsVideoWriter(object):
-        def __init__(self, image_writer=None):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, image_writer: sppasFaceSightsImageWriter | None = None) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasSightsVideoReader(object):
-        def __init__(self, input_file, csv_separator=";"):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, input_file: str, csv_separator: str = ";") -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasFaceSights(object):
-        def __init__(self, log=None):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, log: sppasAnnReport | None = None) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 

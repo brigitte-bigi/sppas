@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 
 class sppasLangISO:
     """Language name definition.
@@ -54,7 +56,7 @@ class sppasLangISO:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def without_whitespace(lang):
+    def without_whitespace(lang: str) -> bool:
         """Return true if 'lang' is not using whitespace.
 
         Mandarin Chinese or Japanese languages return True, but English
@@ -62,7 +64,7 @@ class sppasLangISO:
 
         :param lang: (str) iso639-3 language code or a string starting with
             such code, like "yue" or "yue-chars" for example.
-        :returns: (bool)
+        :return: (bool)
 
         """
         for l in sppasLangISO.lang_list:

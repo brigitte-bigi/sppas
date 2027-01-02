@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import mimetypes
 import os
 import cv2
@@ -67,7 +68,7 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new sppasSightsImageWriter instance.
 
         Write the given image in the given filename.
@@ -80,7 +81,7 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_csv_coords(self, coords, out_csv_name, img_name=""):
+    def write_csv_coords(self, coords: list, out_csv_name: str, img_name: str = "") -> None:
         """Write or append a list of coordinates/sights in a CSV file.
 
         - index of the coords in the image
@@ -88,7 +89,7 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
         - x, y, w, h
         - image name
 
-        :param coords: (sppasCoords) The coordinates of objects
+        :param coords: (list) The coordinates or the sights of objects, or a list of them for each object
         :param out_csv_name: (str) The filename of the CSV file to write
         :param img_name: (str) The filename of the image
 
@@ -116,13 +117,15 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_coords(self, fd, coords, sep=";", write_success=True):
+    def write_coords(self, fd, coords: sppasSights | sppasCoords | None, sep: str = ";",
+                     write_success: bool = True) -> int:
         """Write sights of all hands in the given stream.
 
         :param fd: (Stream) File descriptor, String descriptor, stdout, etc
-        :param coords: (sppasSights) sppasSights to write.
-        :param sep: (char) CSV separator
+        :param coords: (sppasSights|sppasCoords|None) sppasSights to write.
+        :param sep: (str) CSV separator
         :param write_success: (bool) Write 0 or 1 in the 1st column
+        :return: (int) 1 if sights or coordinates are written, 0 if not
 
         """
         if coords is None:
@@ -174,12 +177,13 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def tag_coords(self, img, coords, pen_width, colors=list()):
+    def tag_coords(self, img: sppasImage, coords: list, pen_width: int, colors: list = list()) -> sppasImage:
         """Override. Tag image for the given coords or sights.
 
         :param img: (sppasImage) The image to write
-        :param coords: (list of sppasCoords OR list(list of sppasCoords)) The coordinates of objects
-        :param colors: List of (r,g,b) Tuple with RGB int values
+        :param coords: (list) The coordinates or the sights of objects, or a list of them for each object
+        :param pen_width: (int) Thickness of the squares
+        :param colors: (list of tuple) List of (r,g,b) int values
         :return: (sppasImage)
 
         """
@@ -211,10 +215,14 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __tag_coords(self, img, coords_list, pen_width, color):
-        """Really tag the coords...
+    def __tag_coords(self, img: sppasImage, coords_list: list, pen_width: int, color: tuple) -> sppasImage:
+        """Draw a square at each of the coordinates, with their score.
 
-        Each coord has a different color.
+        :param img: (sppasImage) The image
+        :param coords_list: (list of sppasCoords) The coordinates of an object
+        :param pen_width: (int) Thickness of the squares
+        :param color: (tuple) The (r,g,b) color
+        :return: (sppasImage) A copy of the image with the squares
 
         """
         for i, c in enumerate(coords_list):
@@ -224,10 +232,13 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __tag_sights(self, img, sights_list, rgb):
-        """Really tag the sights...
+    def __tag_sights(self, img: sppasImage, sights_list: list, rgb: tuple) -> sppasImage:
+        """Draw the sights and the lines of the hands or of the body.
 
-        Each hand has a different color.
+        :param img: (sppasImage) The image, modified in-place
+        :param sights_list: (list of sppasSights)
+        :param rgb: (tuple) The (r,g,b) color of the sights
+        :return: (sppasImage) The tagged image
 
         """
         if img.channel == 4:
@@ -261,8 +272,17 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __draw_lines_hand(self, img, sights, color, thickness):
+    def __draw_lines_hand(self, img: numpy.ndarray, sights: list, color: tuple, thickness: int) -> numpy.ndarray:
         # draw fingers
+        """Draw the lines of the fingers and the contour of a hand.
+
+        :param img: (numpy.ndarray) The image, modified in-place
+        :param sights: (list of sppasCoords) The 21 sights of a hand
+        :param color: (tuple) The color of the lines
+        :param thickness: (int) Thickness of the sights, the one of the lines is estimated from it
+        :return: (numpy.ndarray) The image with the lines
+
+        """
         pts = list()
         for i in range(1, 5):
             pts.append([sights[i].x, sights[i].y])
@@ -298,8 +318,17 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __draw_lines_pose(self, img, sights, color, thickness):
+    def __draw_lines_pose(self, img: numpy.ndarray, sights: list, color: tuple, thickness: int) -> numpy.ndarray:
         # lips
+        """Draw the lines of the lips, the arms, the body and the legs.
+
+        :param img: (numpy.ndarray) The image, modified in-place
+        :param sights: (list of sppasCoords) The 33 sights of a body
+        :param color: (tuple) The color of the lines
+        :param thickness: (int) Thickness of the sights, the one of the lines is estimated from it
+        :return: (numpy.ndarray) The image with the lines
+
+        """
         pts = list()
         pts.append([sights[9].x, sights[9].y])
         pts.append([sights[10].x, sights[10].y])
@@ -346,7 +375,14 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __eval_thickness_from_sights(self, sights, percent=10):
+    def __eval_thickness_from_sights(self, sights: sppasSights, percent: int = 10) -> int:
+        """Estimate the thickness to draw the sights from the size of their area.
+
+        :param sights: (sppasSights)
+        :param percent: (int) Divisor of the width and the height of the area
+        :return: (int) Value in range [4; 50]
+
+        """
         all_x = sights.get_x()
         all_y = sights.get_y()
         min_x = min(all_x)
@@ -361,19 +397,31 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __draw_polyline(self, image, pts, is_closed=False, color=(128, 128, 128), thickness=2):
+    def __draw_polyline(self, image: numpy.ndarray, pts: list, is_closed: bool = False, color: tuple = (128, 128,
+                        128), thickness: int = 2) -> numpy.ndarray:
+        """Draw a line between each point and the next one.
+
+        :param image: (numpy.ndarray) The image, modified in-place
+        :param pts: (list) List of [x, y]
+        :param is_closed: (bool) Draw a line between the last point and the first one
+        :param color: (tuple) The color of the line
+        :param thickness: (int) Thickness of the line
+        :return: (numpy.ndarray) The image with the lines
+
+        """
         pts = numpy.array(pts, numpy.int32)
         pts = pts.reshape((-1, 1, 2))
         return cv2.polylines(image, [pts], is_closed, color, thickness)
 
     # -----------------------------------------------------------------------
 
-    def write_xra_coords(self, coords, out_xra_name, img_name=""):
+    def write_xra_coords(self, coords: list | tuple | None, out_xra_name: str, img_name: str = "") -> None:
         """Write or append sights in an XRA file.
 
-        :param coords: (sppasSights) The sights of objects
+        :param coords: (list|tuple|None) The sights or the coordinates of objects
         :param out_xra_name: (str) The filename of the XRA file to write
         :param img_name: (str) The filename of the image
+        :raises: TypeError: The sights are not in a list nor a tuple
 
         """
         if coords is None:
@@ -399,30 +447,21 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
             media = sppasMedia(img_name, mime_type=mime_type)
             trs = sppasXRA("ImageCoordinates")
 
-        # test data structure
-        is_list_of_list = False
-        for idx in range(len(coords)):
-            all_sights = coords[idx]
-            if isinstance(all_sights, (list, tuple)) is False:
-                is_list_of_list = False
-        if is_list_of_list is False:
-            coords = [coords]
+        # All the given sights are in the same tier
+        loc = sppasPoint(1)
+        tier = trs.find(tiername + "0")
+        if tier is not None:
+            last_point = tier.get_last_point()
+            loc = sppasPoint(last_point.get_midpoint() + 1)
+        else:
+            tier = sppasTier(tiername + "0")
+            tier.set_media(media)
+            trs.append(tier)
 
-        for idx in range(len(coords)):
-            loc = sppasPoint(1)
-            tier = trs.find(tiername + str(idx))
-            if tier is not None:
-                last_point = tier.get_last_point()
-                loc = sppasPoint(last_point.get_midpoint() + 1)
-            else:
-                tier = sppasTier(tiername + str(idx))
-                tier.set_media(media)
-                trs.append(tier)
-
-            # Create the annotation representing the given list
-            labels = self.__create_labels(coords[idx])
-            ann = tier.create_annotation(sppasLocation(loc), labels)
-            ann.set_meta("image_name", img_name)
+        # Create the annotation representing the given list
+        labels = self.__create_labels(coords)
+        ann = tier.create_annotation(sppasLocation(loc), labels)
+        ann.set_meta("image_name", img_name)
 
         # Override the XRA file
         trs.write(out_xra_name)
@@ -430,7 +469,7 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_sight_label(sight, key):
+    def create_sight_label(sight: tuple, key: str) -> sppasLabel:
         """Return the label which represents a sight.
 
         :param sight: (tuple) x, y, z and score. Both z and score can be None.
@@ -450,8 +489,14 @@ class sppasHandsSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __create_labels(self, c):
-        """Create labels from coords or list of coords."""
+    def __create_labels(self, c: list) -> list:
+        """Create labels from coords or list of coords.
+
+        :param c: (list) List of sppasCoords, of sppasSights, or of lists of them
+        :raises: TypeError: An item is neither a sppasCoords nor a sppasSights
+        :return: (list of sppasLabel)
+
+        """
         if len(c) == 0:
             return list()
 

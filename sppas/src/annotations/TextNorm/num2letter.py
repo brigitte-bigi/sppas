@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,6 +42,8 @@ normalization system.
 Num2Letter conversion is language-specific.
 
 """
+
+from __future__ import annotations
 
 from sppas.core.coreutils import u
 
@@ -94,7 +96,7 @@ class sppasNum(object):
     ZERO['pol'] = u("zerowej")
     ZERO['por'] = u("zero")
 
-    def __init__(self, lang="und"):
+    def __init__(self, lang: str = "und") -> None:
         """Create a new sppasNum instance.
 
         :param lang: (str) the language code in ISO639-3 (fra, eng, spa,
@@ -107,7 +109,7 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def set_lang(self, lang):
+    def set_lang(self, lang: str) -> None:
         """Set the language.
 
         :param lang: (str) the language code in ISO639-3.
@@ -119,8 +121,12 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def get_lang(self):
-        """Return the current language code."""
+    def get_lang(self) -> str:
+        """Return the current language code.
+
+        :return: (str) Code in ISO639-3
+
+        """
 
         return self._lang
 
@@ -128,10 +134,10 @@ class sppasNum(object):
     # Number 0
     # -------------------------------------------------------------------------
 
-    def zero(self):
-        """Convert the zero number.
+    def zero(self) -> str:
+        """Return the written form of the number zero.
 
-        :param number: (int) the number to convert to letters.
+        :return: (str)
 
         """
         return sppasNum.ZERO[self._lang]
@@ -140,7 +146,13 @@ class sppasNum(object):
     # Numbers from 1 to 9
     # -------------------------------------------------------------------------
 
-    def __unite_khm(self, number):
+    def __unite_khm(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Khmer.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("ប្រាំបួន ")
@@ -166,7 +178,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_por(self, number):
+    def __unite_por(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Portuguese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("nove")
@@ -192,7 +210,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_spa(self, number):
+    def __unite_spa(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Spanish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("nueve")
@@ -218,7 +242,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_vie(self, number):
+    def __unite_vie(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Vietnamese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("chín")
@@ -244,7 +274,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_cmn(self, number):
+    def __unite_cmn(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Chinese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("九")
@@ -270,7 +306,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_fra(self, number):
+    def __unite_fra(self, number: int) -> str:
+        """Convert a number from 0 to 9 into French.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("neuf")
@@ -296,7 +338,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_ita(self, number):
+    def __unite_ita(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Italian.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("nove")
@@ -322,7 +370,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_eng(self, number):
+    def __unite_eng(self, number: int) -> str:
+        """Convert a number from 0 to 9 into English.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("nine")
@@ -348,7 +402,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __unite_pol(self, number):
+    def __unite_pol(self, number: int) -> str:
+        """Convert a number from 0 to 9 into Polish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         _r = ""
         if number == 9:
             _r = u("września")
@@ -374,10 +434,12 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def unite(self, number):
+    def unite(self, number: int) -> str:
         """Convert a number from 0 to 9.
 
-        :param number: (int) the number to convert to letters.
+        :param number: (int) Number to convert
+        :raises: ValueError: The language is unknown
+        :return: (str) Written form of the number
 
         """
         if self._lang == "khm":
@@ -408,7 +470,13 @@ class sppasNum(object):
     # Numbers from 10 to 99
     # -------------------------------------------------------------------------
 
-    def __dizaine_pol(self, number):
+    def __dizaine_pol(self, number: int) -> str:
+        """Convert a number lower than 100 into Polish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 10:
             return self.unite(number)
         if number < 22:
@@ -450,7 +518,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __dizaine_por(self, number):
+    def __dizaine_por(self, number: int) -> str:
+        """Convert a number lower than 100 into Portuguese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 10:
             return self.unite(number)
         if number < 20:
@@ -497,7 +571,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __dizaine_spa(self, number):
+    def __dizaine_spa(self, number: int) -> str:
+        """Convert a number lower than 100 into Spanish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 10:
             return self.unite(number)
         if number == 10:
@@ -562,7 +642,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __dizaine_cmn(self, number):
+    def __dizaine_cmn(self, number: int) -> str:
+        """Convert a number lower than 100 into Chinese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 10:
             _str = self.unite(number)
         elif 10 <= number < 100:
@@ -574,7 +660,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __dizaine_fra(self, number):
+    def __dizaine_fra(self, number: int) -> str:
+        """Convert a number lower than 100 into French.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if 90 <= number <= 99:
             _str = u("quatre-vingt-") + self.dizaine(number-80)
         elif 80 <= number <= 89:
@@ -641,7 +733,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __dizaine_eng(self, number):
+    def __dizaine_eng(self, number: int) -> str:
+        """Convert a number lower than 100 into English.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if 90 < number <= 99:
             _str = u("ninety-") + self.dizaine(number-90)
         elif number == 90:
@@ -702,7 +800,13 @@ class sppasNum(object):
     
     # -------------------------------------------------------------------------
 
-    def __dizaine_ita(self,number):
+    def __dizaine_ita(self,number: int) -> str:
+        """Convert a number lower than 100 into Italian.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number == 91 or number == 98:
             _str = u("novant") + self.dizaine(number-90).strip() + " "
         elif 90 < number <= 99:
@@ -769,11 +873,13 @@ class sppasNum(object):
     
     # -------------------------------------------------------------------------
 
-    def dizaine(self, number):
-        """Convert a number from 10 to 99.
-        
-        :param number: (int)
-        
+    def dizaine(self, number: int) -> str:
+        """Convert a number from 0 to 99.
+
+        :param number: (int) Number to convert
+        :raises: Exception: The language is unknown
+        :return: (str) Written form of the number
+
         """
         if self._lang == "spa":
             return self.__dizaine_spa(number)
@@ -800,7 +906,13 @@ class sppasNum(object):
     # Numbers from 100 to 999
     # -------------------------------------------------------------------------
 
-    def __centaine_por(self, number):
+    def __centaine_por(self, number: int) -> str:
+        """Convert a number lower than 1000 into Portuguese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
         if number == 100:
@@ -831,7 +943,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __centaine_spa(self, number):
+    def __centaine_spa(self, number: int) -> str:
+        """Convert a number lower than 1000 into Spanish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
         if number == 100:
@@ -855,7 +973,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __centaine_cmn(self, number):
+    def __centaine_cmn(self, number: int) -> str:
+        """Convert a number lower than 1000 into Chinese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
         if number >= 100 and number < 1000:
@@ -869,7 +993,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __centaine_fra(self, number):
+    def __centaine_fra(self, number: int) -> str:
+        """Convert a number lower than 1000 into French.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
         if number == 100:
@@ -882,7 +1012,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __centaine_ita(self, number):
+    def __centaine_ita(self, number: int) -> str:
+        """Convert a number lower than 1000 into Italian.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
         if number == 100:
@@ -895,7 +1031,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __centaine_eng(self, number):
+    def __centaine_eng(self, number: int) -> str:
+        """Convert a number lower than 1000 into English.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
         n = number / 100
@@ -908,7 +1050,13 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def __centaine_pol(self, number):
+    def __centaine_pol(self, number: int) -> str:
+        """Convert a number lower than 1000 into Polish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100:
             return self.dizaine(number)
 
@@ -951,10 +1099,12 @@ class sppasNum(object):
 
     # -------------------------------------------------------------------------
 
-    def centaine(self, number):
-        """Convert a number from 100 to 999.
+    def centaine(self, number: int) -> str:
+        """Convert a number from 0 to 999.
 
-        :param number: (int)
+        :param number: (int) Number to convert
+        :raises: Exception: The language is unknown
+        :return: (str) Written form of the number
 
         """
         if self._lang == "spa":
@@ -983,7 +1133,13 @@ class sppasNum(object):
     # Numbers from more than 999
     # -------------------------------------------------------------------------
 
-    def __milliers_por(self, number):
+    def __milliers_por(self, number: int) -> str:
+        """Convert a number lower than a million into Portuguese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1000,7 +1156,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliers_spa(self, number):
+    def __milliers_spa(self, number: int) -> str:
+        """Convert a number lower than a million into Spanish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1017,7 +1179,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millier_cmn(self, number):
+    def __millier_cmn(self, number: int) -> str:
+        """Convert a number lower than 10000 into Chinese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1033,7 +1201,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliers_cmn(self, number):
+    def __milliers_cmn(self, number: int) -> str:
+        """Convert a number lower than a hundred of millions into Chinese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 10000:
             return self.__millier_cmn(number)
 
@@ -1050,7 +1224,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliers_fra(self, number):
+    def __milliers_fra(self, number: int) -> str:
+        """Convert a number lower than a million into French.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1084,7 +1264,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliers_ita(self,number):
+    def __milliers_ita(self,number: int) -> str:
+        """Convert a number lower than a million into Italian.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1118,7 +1304,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliers_eng(self, number):
+    def __milliers_eng(self, number: int) -> str:
+        """Convert a number lower than a million into English.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1132,7 +1324,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliers_pol(self, number):
+    def __milliers_pol(self, number: int) -> str:
+        """Convert a number lower than a million into Polish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000:
             return self.centaine(number)
 
@@ -1148,10 +1346,12 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def milliers(self, number):
-        """Convert a number from 1000 to 9999.
+    def milliers(self, number: int) -> str:
+        """Convert a number lower than a million.
 
-        :param number: (int)
+        :param number: (int) Number to convert
+        :raises: Exception: The language is unknown
+        :return: (str) Written form of the number
 
         """
         if self._lang == "spa":
@@ -1176,7 +1376,13 @@ class sppasNum(object):
     # -------------------------------------------------------------------------
     # -----------------------------------------------------------------------
 
-    def __millions_por(self, number):
+    def __millions_por(self, number: int) -> str:
+        """Convert a number lower than a billion into Portuguese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000:
             return self.milliers(number)
 
@@ -1193,7 +1399,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millions_spa(self, number):
+    def __millions_spa(self, number: int) -> str:
+        """Convert a number lower than a billion into Spanish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000:
             return self.milliers(number)
 
@@ -1210,7 +1422,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millions_cmn(self, number):
+    def __millions_cmn(self, number: int) -> str:
+        """Convert any number into Chinese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 100000000:
             return self.__milliers_cmn(number)
 
@@ -1226,7 +1444,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millions_fra(self,number):
+    def __millions_fra(self,number: int) -> str:
+        """Convert a number lower than a billion into French.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000:
             return self.milliers(number)
 
@@ -1240,7 +1464,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millions_ita(self,number):
+    def __millions_ita(self,number: int) -> str:
+        """Convert a number lower than a billion into Italian.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000:
             return self.milliers(number)
 
@@ -1254,7 +1484,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millions_eng(self, number):
+    def __millions_eng(self, number: int) -> str:
+        """Convert a number lower than a billion into English.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000:
             return self.milliers(number)
 
@@ -1268,7 +1504,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __millions_pol(self, number):
+    def __millions_pol(self, number: int) -> str:
+        """Convert a number lower than a billion into Polish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000:
             return self.milliers(number)
 
@@ -1282,9 +1524,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def millions(self,number):
-        """
-        Convert a number from 1000 to 1000000.
+    def millions(self,number: int) -> str:
+        """Convert a number lower than a billion.
+
+        :param number: (int) Number to convert
+        :raises: Exception: The language is unknown
+        :return: (str) Written form of the number
+
         """
         if self._lang == "spa":
             return self.__millions_spa(number)
@@ -1308,7 +1554,13 @@ class sppasNum(object):
     # -------------------------------------------------------------------------
     # -----------------------------------------------------------------------
 
-    def __milliards_spa(self, number):
+    def __milliards_spa(self, number: int) -> str:
+        """Convert any number into Spanish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000000:
             return self.millions(number)
         n = number / 1000000000
@@ -1321,7 +1573,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliards_fra(self, number):
+    def __milliards_fra(self, number: int) -> str:
+        """Convert any number into French.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000000:
             return self.millions(number)
 
@@ -1335,7 +1593,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliards_ita(self, number):
+    def __milliards_ita(self, number: int) -> str:
+        """Convert any number into Italian.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000000:
             _str = self.millions(number)
 
@@ -1352,7 +1616,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliards_eng(self, number):
+    def __milliards_eng(self, number: int) -> str:
+        """Convert any number into English.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000000:
             return self.millions(number)
 
@@ -1366,7 +1636,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliards_pol(self, number):
+    def __milliards_pol(self, number: int) -> str:
+        """Convert any number into Polish.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000000:
             return self.millions(number)
 
@@ -1380,7 +1656,13 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __milliards_por(self, number):
+    def __milliards_por(self, number: int) -> str:
+        """Convert any number into Portuguese.
+
+        :param number: (int) Number to convert
+        :return: (str) Written form of the number
+
+        """
         if number < 1000000000:
             return self.millions(number)
 
@@ -1388,8 +1670,15 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def __convert(self, number):
+    def __convert(self, number: int) -> str:
 
+        """Convert any number into the current language.
+
+        :param number: (int) Number to convert
+        :raises: ValueError: The language is unknown
+        :return: (str) Written form of the number
+
+        """
         if self._lang == "spa":
             return self.__milliards_spa(number)
 
@@ -1418,12 +1707,14 @@ class sppasNum(object):
 
     # -----------------------------------------------------------------------
 
-    def convert(self, number):
-        """Convert a number to a string. Example: 23 => twenty-three
+    def convert(self, number: int | str) -> str:
+        """Convert a number to a string.
 
-        :param number: (int) A numerical representation
-        :returns: string corresponding to the given number
-        :raises: ValueError
+        Example: 23 => twenty-three
+
+        :param number: (int|str) A numerical representation
+        :raises: ValueError: The language is unknown or it is not a positive integer
+        :return: (str) Written form of the number, its words separated by a whitespace
 
         """
         if self._lang not in sppasNum.LANGUAGES:

@@ -39,15 +39,20 @@
 
 """
 
+from __future__ import annotations
 import os
 
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
+from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasAnnotation
 from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasCoordsImageWriter
 from sppas.src.videodata import sppasCoordsVideoWriter
+from .kidsbuffer import sppasKidsVideoBuffer
 
 # ---------------------------------------------------------------------------
 
@@ -57,8 +62,10 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
 
     """
 
-    def __init__(self, image_writer=None):
+    def __init__(self, image_writer: sppasCoordsImageWriter | None = None) -> None:
         """Create a new instance.
+
+        :param image_writer: (sppasCoordsImageWriter|None) The writer of the images
 
         """
         super(sppasKidsVideoWriter, self).__init__()
@@ -74,7 +81,7 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_coords(self, fd, video_buffer, buffer_idx, idx):
+    def write_coords(self, fd, video_buffer: sppasKidsVideoBuffer, buffer_idx: int, idx: int) -> None:
         """Override to write the coords AND ids into the stream.
 
         - frame number
@@ -87,9 +94,9 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
          - x, y, w, h,
 
         :param fd: (Stream) File descriptor, String descriptor, stdout, etc
-        :param video_buffer: (sppasCoordsVideoBuffer)
+        :param video_buffer: (sppasKidsVideoBuffer) Images, coords and identifiers
         :param buffer_idx: (int) Buffer number
-        :param idx: (int) An integer to write
+        :param idx: (int) Index of the image in the buffer
 
         """
         sep = self._img_writer.get_csv_sep()
@@ -136,7 +143,17 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_xra_ann(self, tier, video_buffer, buffer_idx, idx):
+    def write_xra_ann(self, tier: sppasTier, video_buffer: sppasKidsVideoBuffer, buffer_idx: int,
+                      idx: int) -> sppasAnnotation:
+        """Override to write the coords AND ids into an annotation of the tier.
+
+        :param tier: (sppasTier) The tier in which the annotation is created
+        :param video_buffer: (sppasKidsVideoBuffer) Images, coords and identifiers
+        :param buffer_idx: (int) Buffer number
+        :param idx: (int) Index of the image in the buffer
+        :return: (sppasAnnotation) The created annotation
+
+        """
         labels = list()
         # Get the list of coordinates stored for the i-th image
         coords = video_buffer.get_coordinates(idx)
@@ -160,13 +177,13 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_video(self, video_buffer, out_name, pattern):
+    def write_video(self, video_buffer: sppasKidsVideoBuffer, out_name: str, pattern: str) -> list:
         """Save the result in video format.
 
-        :param video_buffer: (sppasImage) The image to write
+        :param video_buffer: (sppasKidsVideoBuffer) Images, coords and identifiers
         :param out_name: (str) The filename of the output video file
         :param pattern: (str) Pattern to add to cropped video filename(s)
-        :return: list of newly created video file names
+        :return: (list of str) Names of the newly created video files
 
         """
         new_files = list()
@@ -213,8 +230,13 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def _get_ids_colors(self, ids):
-        """Return the colors corresponding to the given list of ids."""
+    def _get_ids_colors(self, ids: list) -> list:
+        """Return the colors corresponding to the given list of ids.
+
+        :param ids: (list of str) Identifiers of the persons
+        :return: (list of tuple) A (r,g,b) color for each identifier
+
+        """
         all_colors = self._img_writer.get_colors()
         colors = list()
         for pid in ids:
@@ -235,16 +257,35 @@ class sppasKidsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def _text_image(self, img, coords, texts, colors):
-        """Put texts at top of given coords with given colors."""
+    def _text_image(self, img: sppasImage, coords: list, texts: list, colors: list) -> None:
+        """Put texts at top of given coords with given colors.
+
+        :param img: (sppasImage) The image, modified in-place
+        :param coords: (list of sppasCoords)
+        :param texts: (list of str) A text for each coord
+        :param colors: (list of tuple) A (r,g,b) color for each coord
+
+        """
         for coord, text, color in zip(coords, texts, colors):
             c = sppasCoords(coord.x, coord.y, coord.w, coord.h // 5)
             img.surround_coord(c, color, -4, text)
 
     # -----------------------------------------------------------------------
 
-    def _tag_and_crop(self, video_buffer, image, idx, img_name, folder, pattern):
+    def _tag_and_crop(self, video_buffer: sppasKidsVideoBuffer, image: sppasImage, idx: int, img_name: str,
+                      folder: str, pattern: str) -> list:
 
+        """Override to tag and crop an image with the coords AND ids.
+
+        :param video_buffer: (sppasKidsVideoBuffer) Images, coords and identifiers
+        :param image: (sppasImage) The image to tag and to crop
+        :param idx: (int) Index of the image in the buffer
+        :param img_name: (str) Name of the image file, without its extension
+        :param folder: (str) Folder to save the images
+        :param pattern: (str) Pattern to add to the names of the cropped images
+        :return: (list of str) Names of the created image files
+
+        """
         new_files = list()
         # Get the list of coordinates stored for the i-th image
         coords = video_buffer.get_coordinates(idx)

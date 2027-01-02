@@ -38,7 +38,12 @@
 
 """
 
+from __future__ import annotations
+
+from sppas.src.resources import sppasVocabulary
+
 from ..SelfRepet.rules import SelfRules
+from ..SelfRepet.datastructs import DataSpeaker
 
 # ----------------------------------------------------------------------------
 
@@ -51,31 +56,31 @@ class OtherRules(SelfRules):
     proposed for other-repetitions:
 
         - Rule 1: A source is accepted if it contains one or more relevant
-        token. Relevance depends on the speaker producing the echo;
+          token. Relevance depends on the speaker producing the echo;
         - Rule 2: A source which contains at least K tokens is accepted
-        if the repetition is strict.
+          if the repetition is strict.
 
-    Rule number 1 need to fix a clear definition of the relevance of a
+    Rule number 1 needs to fix a clear definition of the relevance of a
     token. Un-relevant tokens are then stored in a stop-list.
     The stop-list also should contain very frequent tokens in the given
     language like adjectives, pronouns, etc.
 
     """
 
-    def __init__(self, stop_list=None):
+    def __init__(self, stop_list: sppasVocabulary | list | None = None) -> None:
         """Create an OtherRules instance.
 
-        :param stop_list: (sppasVocabulary or list) Un-relevant tokens.
+        :param stop_list: (sppasVocabulary|list|None) Un-relevant tokens.
 
         """
         super(OtherRules, self).__init__(stop_list)
 
     # -----------------------------------------------------------------------
 
-    def rule_strict(self, start, end, speaker1, speaker2):
+    def rule_strict(self, start: int, end: int, speaker1: DataSpeaker, speaker2: DataSpeaker) -> bool:
         """Apply rule 2 to decide if selection is a repetition or not.
 
-        Rule 2: The selection is a repetition if it respects at least one of
+        Rule 2: The selection is a repetition if it respects all
         the following criteria:
 
             - selection contains at least 3 tokens;
@@ -84,9 +89,9 @@ class OtherRules(SelfRules):
 
         :param start: (int) Index to start the selection
         :param end: (int) Index to stop the selection
-        :param speaker1: (DataSpeaker) All the data
-        :param speaker2: (DataSpeaker) All the data
-        :returns: (bool)
+        :param speaker1: (DataSpeaker) All the data of the source
+        :param speaker2: (DataSpeaker) All the data of the echo
+        :return: (bool)
 
         """
         # At least 3 tokens are acceptable

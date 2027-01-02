@@ -50,6 +50,7 @@ from sppas.bin.facesights import facesights
 from sppas.core.config import cfg
 from sppas.core.config import paths
 from sppas.core.coreutils import info
+from sppas.core.coreutils import sppasError
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.annotations import sppasParam
 from sppas.src.annotations.annotationsexc import EmptyOutputError
@@ -682,6 +683,19 @@ class TestFaceSightsRun(FolderTestCase):
                 self.create_annotation({}).run(inputs, self.output)
                 noses = [image.get("id100") for image in self.read_noses()]
                 self.assertEqual([self.LEFT + self.NOSE] * nb + [None] * 5 + [self.RIGHT + self.NOSE] * 20, noses)
+
+    # ------------------------------------------------------------------------
+
+    def test_image_without_coordinates(self):
+        """The error is raised if the coordinates of the faces can't be read."""
+        ann = self.create_annotation({})
+        for faces in ("", "these;are;not;coordinates\n"):
+            with self.subTest(faces=faces):
+                image, _ = self.write_image([self.LEFT])
+                inputs = [image, self.write(faces, "picture-ident.csv")]
+                with self.assertRaises(sppasError) as context:
+                    ann.run(inputs, self.output)
+                self.assertIn("No face detected", str(context.exception))
 
     # ------------------------------------------------------------------------
 

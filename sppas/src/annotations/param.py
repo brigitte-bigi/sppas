@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -68,10 +68,10 @@ class annotationParam(object):
 
     """
 
-    def __init__(self, filename=None):
+    def __init__(self, filename: str | None = None) -> None:
         """Create a new annotationParam instance.
 
-        :param filename: (str) Annotation configuration file
+        :param filename: (str|None) Annotation configuration file
 
         """
         # An identifier to represent this annotation
@@ -106,10 +106,11 @@ class annotationParam(object):
 
     # ------------------------------------------------------------------------
 
-    def parse(self, filename):
+    def parse(self, filename: str) -> None:
         """Parse a configuration file to fill members.
 
-        :param filename: (str) Annotation configuration file (.ini)
+        :param filename: (str) Annotation configuration file (.json)
+        :raises: IOError: The file does not exist, or it is not a JSON file
 
         """
         if filename.endswith('.json'):
@@ -167,14 +168,14 @@ class annotationParam(object):
     # Setters
     # -----------------------------------------------------------------------
 
-    def set_activate(self, activate):
+    def set_activate(self, activate: bool) -> bool:
         """Enable the annotation but only if this annotation is valid.
 
         The annotation can't be enabled if its language was refused, until
         another one is accepted: see set_lang().
 
         :param activate: (bool) Enable or disable the annotation
-        :returns: (bool) enabled or disabled
+        :return: (bool) enabled or disabled
 
         """
         self.__enabled = activate
@@ -185,7 +186,7 @@ class annotationParam(object):
 
     # -----------------------------------------------------------------------
 
-    def set_lang(self, lang, forced=False):
+    def set_lang(self, lang: str, forced: bool = False) -> bool:
         """Set the language of the annotation, if this latter is accepted.
 
         The annotation is disabled if the language is refused. Nothing is
@@ -212,68 +213,113 @@ class annotationParam(object):
     # Getters
     # -----------------------------------------------------------------------
 
-    def get_key(self):
-        """Return the identifier of the annotation (str)."""
+    def get_key(self) -> str | None:
+        """Return the identifier of the annotation.
+
+        :return: (str|None) None if no configuration file was parsed
+
+        """
         return self.__key
 
     # -----------------------------------------------------------------------
 
-    def get_name(self):
-        """Return the name of the annotation (str)."""
+    def get_name(self) -> str:
+        """Return the name of the annotation.
+
+        :return: (str)
+
+        """
         return self.__name
 
     # -----------------------------------------------------------------------
 
-    def get_devel(self):
-        """Return the percentage of development (some kind of progress)."""
+    def get_devel(self) -> int:
+        """Return the percentage of development (some kind of progress).
+
+        :return: (int)
+
+        """
         return self.__devel
 
     # -----------------------------------------------------------------------
 
-    def get_types(self):
-        """Return the list of types the annotation can support (list of str)."""
+    def get_types(self) -> list:
+        """Return the types the annotation can support.
+
+        :return: (list of str)
+
+        """
         return self.__types
 
     # -----------------------------------------------------------------------
 
-    def get_descr(self):
-        """Return the description of the annotation (str)."""
+    def get_descr(self) -> str:
+        """Return the description of the annotation.
+
+        :return: (str)
+
+        """
         return self.__descr
 
     # -----------------------------------------------------------------------
 
-    def get_activate(self):
-        """Return the activation status of the annotation (bool)."""
+    def get_activate(self) -> bool:
+        """Return the activation status of the annotation.
+
+        :return: (bool)
+
+        """
         return self.__enabled
 
     # -----------------------------------------------------------------------
 
-    def get_api(self):
-        """Return the name of the class to instantiate to perform this annotation."""
+    def get_api(self) -> str | None:
+        """Return the name of the class to instantiate to perform this annotation.
+
+        :return: (str|None) None if the annotation has no class
+
+        """
         return self.__api
 
     # -----------------------------------------------------------------------
 
-    def get_reference_identifiers(self):
-        """Return the list of identifiers of the references."""
+    def get_reference_identifiers(self) -> list:
+        """Return the list of identifiers of the references.
+
+        :return: (list of str)
+
+        """
         return list(self.__refs.keys())
 
     # -----------------------------------------------------------------------
 
-    def get_reference_url(self, id_ref):
-        """Return the url of a given reference or an empty string."""
+    def get_reference_url(self, id_ref: str) -> str:
+        """Return the url of a given reference or an empty string.
+
+        :param id_ref: (str) Identifier of a reference
+        :return: (str)
+
+        """
         return self.__refs.get(id_ref, "")
 
     # -----------------------------------------------------------------------
 
     def get_required_annotations(self) -> list:
-        """Return the keys of the annotations this annotation requires (list of str)."""
+        """Return the keys of the annotations this annotation requires.
+
+        :return: (list of str)
+
+        """
         return list(self.__required_annotations)
 
     # -----------------------------------------------------------------------
 
-    def get_lang(self):
-        """Return the language or an empty string or None."""
+    def get_lang(self) -> str | None:
+        """Return the language or an empty string or None.
+
+        :return: (str|None) None if the annotation does not require a language
+
+        """
         if len(self.__resources) > 0:
             for r in self.__resources:
                 if r.is_lang_resource():
@@ -284,46 +330,68 @@ class annotationParam(object):
 
     # -----------------------------------------------------------------------
 
-    def get_langlist(self):
-        """Return the list of available languages (list of str)."""
+    def get_langlist(self) -> list:
+        """Return the list of available languages.
+
+        :return: (list of str)
+
+        """
         if len(self.__resources) > 0:
             return self.__resources[0].get_langlist()
         return []
 
     # -----------------------------------------------------------------------
 
-    def get_langresource(self):
-        """Return the list of language resources."""
+    def get_langresource(self) -> list:
+        """Return the list of language resources.
+
+        :return: (list)
+
+        """
         return [r.get_langresource() for r in self.__resources]
 
     # -----------------------------------------------------------------------
 
-    def get_options(self):
-        """Return the list of options of the annotation."""
+    def get_options(self) -> list:
+        """Return the list of options of the annotation.
+
+        :return: (list of sppasOption)
+
+        """
         return self.__options
 
     # -----------------------------------------------------------------------
 
-    def get_option(self, step):
-        """Return the step-th option."""
+    def get_option(self, step: int) -> sppasOption:
+        """Return the step-th option.
+
+        :param step: (int) Index of the option
+        :return: (sppasOption)
+
+        """
         return self.__options[step]
 
     # -----------------------------------------------------------------------
 
-    def get_option_by_key(self, key):
-        """Return an option from its key."""
+    def get_option_by_key(self, key: str) -> sppasOption | None:
+        """Return an option from its key.
+
+        :param key: (str) Identifier of the option
+        :return: (sppasOption|None) None if there is no option with this key
+
+        """
         for opt in self.__options:
             if key == opt.get_key():
                 return opt
 
     # -----------------------------------------------------------------------
 
-    def set_option_value(self, key, value):
+    def set_option_value(self, key: str, value: object) -> None:
         """Change value of an option.
 
         :param key: (str) Identifier of the option
         :param value: (any) New value for the option
-        :raises: KeyError
+        :raises: KeyError: Unknown option
 
         """
         # the option is already in the list, change its value
@@ -346,7 +414,7 @@ class sppasParam(object):
 
     """
 
-    def __init__(self, annotation_keys: list | None = None):
+    def __init__(self, annotation_keys: list | None = None) -> None:
         """Create a new sppasParam instance with default values.
 
         :param annotation_keys: (list) List of annotations to load. None=ALL.
@@ -517,10 +585,10 @@ class sppasParam(object):
     # Procedure Outcome Report file name
     # -----------------------------------------------------------------------
 
-    def set_report_filename(self, filename: str) -> None:
+    def set_report_filename(self, filename: str | None) -> None:
         """Fix the name of the file to save the report of the annotations.
 
-        :param filename: (str) Filename for the Procedure Outcome Report
+        :param filename: (str|None) Filename for the Procedure Outcome Report
 
         """
         self._report = filename

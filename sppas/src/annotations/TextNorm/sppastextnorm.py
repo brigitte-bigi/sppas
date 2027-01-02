@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 
@@ -51,10 +52,12 @@ from sppas.src.resources import sppasVocabulary
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasAnnotation
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyInputError
@@ -67,13 +70,15 @@ from .tiernorm import TierNormalizer
 
 
 class sppasTextNorm(sppasBaseAnnotation):
-    """Text normalization automatic annotation.
+    """SPPAS integration of the Text Normalization automatic annotation.
+
+    Turn the orthographic transcription into tokens.
 
     """
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a sppasTextNorm instance without any linguistic resources.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasTextNorm, self).__init__("textnorm.json", log)
@@ -81,13 +86,13 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, vocab_filename, lang="und", **kwargs):
+    def load_resources(self, vocab_filename: str, lang: str = "und", **kwargs) -> None:
         """Fix the list of words of a given language.
 
         It allows a better tokenization, and enables the language-dependent
         modules like num2letters.
 
-        :param vocab_filename: (str) File with the orthographic transcription
+        :param vocab_filename: (str) File with the list of words
         :param lang: (str) the language code
 
         """
@@ -131,15 +136,20 @@ class sppasTextNorm(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
-        """Fix all options. Available options are:
+    def fix_options(self, options: list) -> None:
+        """Fix all options.
+
+        Available options are:
 
             - faked
             - std
             - custom
+            - occ_dur
+            - tok_speech
             - tiername
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -171,7 +181,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, value: str):
+    def set_tiername(self, value: str) -> None:
         """Fix the input tier name.
 
         :param value: (str) Name of the tier to be normalized.
@@ -181,7 +191,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_faked(self, value):
+    def set_faked(self, value: bool) -> None:
         """Fix the faked option.
 
         :param value: (bool) Create a faked tokenization
@@ -191,7 +201,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_std(self, value):
+    def set_std(self, value: bool) -> None:
         """Fix the std option.
 
         :param value: (bool) Create a standard tokenization
@@ -201,7 +211,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_custom(self, value):
+    def set_custom(self, value: bool) -> None:
         """Fix the custom option.
 
         :param value: (bool) Create a customized tokenization
@@ -211,7 +221,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_occ_dur(self, value):
+    def set_occ_dur(self, value: bool) -> None:
         """Fix the occurrences and duration tiers generation option.
 
         :param value: (bool) Create a tier with nb of tokens and duration
@@ -221,7 +231,7 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_tok_not_sil(self, value):
+    def set_tok_not_sil(self, value: bool) -> None:
         """Fix the token is speech tiers generation option.
 
         :param value: (bool) nb of tokens estimated without not-events ones
@@ -233,14 +243,16 @@ class sppasTextNorm(sppasBaseAnnotation):
     # Methods to tokenize series of data
     # -----------------------------------------------------------------------
 
-    def convert(self, tier):
+    def convert(self, tier: sppasTier) -> tuple:
         """Text normalization of all labels of a tier.
 
+        The tiers are named "Tokens", "Tokens-Std" and "Tokens-Custom". A tier is
+        None if its option is disabled.
+
         :param tier: (sppasTier) the orthographic transcription (standard or EOT)
-        :returns: A tuple with 3 tiers named:
-            - "Tokens-Faked",
-            - "Tokens-Std",
-            - "Tokens-Custom"
+        :raises: IOError: No given tier
+        :raises: EmptyInputError: No annotation in the tier
+        :return: (tuple) The tiers with the faked, standard and customized tokens
 
         """
         if tier is None:
@@ -274,10 +286,11 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # ------------------------------------------------------------------------
 
-    def occ_dur(self, tier):
-        """Create a tier with labels and duration of each annotation.
+    def occ_dur(self, tier: sppasTier) -> tuple:
+        """Create two tiers with the nb of labels and the duration of annotations.
 
-        :param tier:
+        :param tier: (sppasTier) the tokens
+        :return: (sppasTier, sppasTier) The numbers of labels, the durations
 
         """
         occ = sppasTier('Occ%s' % tier.get_name())
@@ -307,11 +320,11 @@ class sppasTextNorm(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the tier with aligned tokens.
+    def get_inputs(self, input_files: list) -> sppasTier:
+        """Return the tier with the orthographic transcription.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
+        :param input_files: (list of str) Names of the annotated files
+        :raises: NoTierInputError: No tier with an orthographic transcription
         :return: (sppasTier)
 
         """
@@ -319,13 +332,13 @@ class sppasTextNorm(sppasBaseAnnotation):
         if "tiername" in self._options and len(self._options['tiername']) > 0:
             tier_name = self._options['tiername']
         tier = None
-        annot_ext = self.get_input_extensions()
+        annot_ext = [e.lower() for e in self.get_input_extensions()[0]]
 
         for filename in input_files:
             if filename is None:
                 continue
             fn, fe = os.path.splitext(filename)
-            if tier is None and fe in annot_ext[0]:
+            if tier is None and fe.lower() in annot_ext:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
                 tier = sppasFindTier.transcription(trs_input, tier_name)
@@ -341,12 +354,12 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) orthographic transcription
-        :param output: (str) the output file name
-        :returns: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get input tier to tokenize
@@ -389,20 +402,23 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-token")
 
     # -----------------------------------------------------------------------
     # Private: some workers...
     # -----------------------------------------------------------------------
 
-    def __force_align_tiers(self, std_tier, faked_tier):
-        """Force standard spelling and faked spelling to share the same
-        number of tokens.
+    def __force_align_tiers(self, std_tier: sppasTier, faked_tier: sppasTier) -> None:
+        """Force standard and faked spellings to share the same number of tokens.
 
-        :param std_tier: (sppasTier)
-        :param faked_tier: (sppasTier)
+        :param std_tier: (sppasTier) the standard tokens
+        :param faked_tier: (sppasTier) the faked tokens, modified
 
         """
         if self._options['std'] is False:
@@ -429,7 +445,7 @@ class sppasTextNorm(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __labels_to_text(ann):
+    def __labels_to_text(ann: sppasAnnotation) -> str:
         """Return the tokens of an annotation, separated by a whitespace.
 
         :param ann: (sppasAnnotation) Each label is a token
@@ -449,10 +465,10 @@ class sppasTextNorm(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __set_text_to_labels(ann, text):
+    def __set_text_to_labels(ann: sppasAnnotation, text: str) -> None:
         """Set the labels of an annotation: one for each token of the text.
 
-        :param ann: (sppasAnnotation)
+        :param ann: (sppasAnnotation) Its labels are replaced
         :param text: (str) Tokens separated by a whitespace
         :raises: ValueError: The variants of a token are mixed with another one
 
@@ -471,12 +487,13 @@ class sppasTextNorm(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __align_tiers(self, std, faked):
+    def __align_tiers(self, std: str, faked: str) -> tuple:
         """Align standard spelling tokens with faked spelling tokens.
 
-        :param std: (str)
-        :param faked: (str)
-        :returns: a tuple of std and faked
+        :param std: (str) Tokens separated by a whitespace
+        :param faked: (str) Tokens separated by a whitespace
+        :raises: ValueError: Not the same number of tokens
+        :return: (str, str) std and faked
 
         """
         stds = std.split()

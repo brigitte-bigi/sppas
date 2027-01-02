@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -49,6 +49,7 @@ model files.
 
 """
 
+from __future__ import annotations
 import logging
 import numpy
 import os
@@ -58,6 +59,8 @@ from sppas.core.coreutils import sppasError
 from sppas.core.coreutils import sppasIOError
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.src.imgdata import sppasSights
+from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasImage
 
 from .basemark import BaseFaceMark
 
@@ -79,12 +82,12 @@ class MediaPipeFaceMesh(BaseFaceMark):
 
     """
 
-    def __init__(self, model):
+    def __init__(self, model: str) -> None:
         """Create a new MediaPipeFaceMesh instance.
 
         :param model: (str) Filename of the ".task" model file.
         :raises: sppasEnableFeatureError: mediapipe is not installed.
-        :raises: IOError: The model file does not exist.
+        :raises: sppasIOError: The model file does not exist.
         :raises: sppasError: The detector failed to be instantiated.
 
         """
@@ -101,7 +104,7 @@ class MediaPipeFaceMesh(BaseFaceMark):
 
     # -----------------------------------------------------------------------
 
-    def enable_mesh(self, value=True):
+    def enable_mesh(self, value: bool = True) -> None:
         """Enable the mesh mode.
 
         :param value: (bool) True to store all the 468 detected values
@@ -111,15 +114,19 @@ class MediaPipeFaceMesh(BaseFaceMark):
 
     # -----------------------------------------------------------------------
 
-    def get_mesh(self):
-        """Return all the 468 sight values or None."""
+    def get_mesh(self) -> sppasSights | None:
+        """Return all the 468 sight values or None.
+
+        :return: (sppasSights|None) None if the mesh mode is not enabled or if nothing is detected
+
+        """
         if self.__mesh is None:
             return None
         return self.__mesh.copy()
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Initialize the detector with the given model file.
 
         :param model: (str) Filename of the ".task" model file.
@@ -142,21 +149,21 @@ class MediaPipeFaceMesh(BaseFaceMark):
     # Automatic detection of the landmark points
     # -----------------------------------------------------------------------
 
-    def invalidate(self):
+    def invalidate(self) -> None:
         """Invalidate current list of sight values."""
         self._sights.reset()
         self.__mesh = None
 
     # -----------------------------------------------------------------------
 
-    def _detect(self, image, coords):
+    def _detect(self, image: sppasImage, coords: sppasCoords | None) -> bool:
         """Detect sights on an image with the coords of the face.
 
         The resulting sppasSights() is internally stored.
         Get access with an iterator or getters.
 
-        :param image: (sppasImage or numpy.ndarray) The image to be processed.
-        :param coords: Ignored.
+        :param image: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords|None) Ignored.
         :return: (bool) True if sights were estimated properly
 
         """
@@ -197,12 +204,12 @@ class MediaPipeFaceMesh(BaseFaceMark):
 
     # -----------------------------------------------------------------------
 
-    def _mesh_to_sights(self):
+    def _mesh_to_sights(self) -> sppasSights:
         """Return the sights to represent a face in 2D.
 
         The indexes on the face are matching the regular ones of Face Landmark.
 
-        :return: (Sights) selected 68 sight values
+        :return: (sppasSights) Selected 68 sight values
 
         """
         sights = sppasSights(nb=68)

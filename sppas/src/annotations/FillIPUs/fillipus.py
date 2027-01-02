@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,7 +39,9 @@
 
 """
 
+from __future__ import annotations
 from audioopy.ipus import SearchForIPUs
+from audioopy.channel import Channel
 from sppas.core.config import symbols
 
 # ---------------------------------------------------------------------------
@@ -52,15 +54,18 @@ SIL_ORTHO = list(symbols.ortho.keys())[list(symbols.ortho.values()).index("silen
 class FillIPUs(SearchForIPUs):
     """Search for IPUs and fill in the IPUs with a transcription.
 
+    The volume threshold and the minimum durations are adjusted until the
+    number of IPUs is the expected one.
+
     """
 
-    def __init__(self, channel, units):
-        """Instantiate.
-
-        :param channel: (Channel)
-        :param units: (list of str) All units to fill.
+    def __init__(self, channel: Channel, units: list) -> None:
+        """Create a new FillIPUs instance.
 
         The given units can be either ipus+silences or ipus only.
+
+        :param channel: (Channel) Input audio channel
+        :param units: (list of str) All units to fill.
 
         """
         super(FillIPUs, self).__init__(channel)
@@ -69,7 +74,7 @@ class FillIPUs(SearchForIPUs):
 
     # -----------------------------------------------------------------------
 
-    def __check_boundaries(self, tracks):
+    def __check_boundaries(self, tracks: list) -> bool:
         """Check if silences at start and end are as expected.
 
         :param tracks: (list of tuples) Positions (from, to), in frames
@@ -100,10 +105,10 @@ class FillIPUs(SearchForIPUs):
 
     # -----------------------------------------------------------------------
 
-    def _split_into_vol(self):
+    def _split_into_vol(self) -> int:
         """Try various volume values when estimating silences.
 
-        This method expect to find the right number of ipus and silences.
+        This method expects to find the right number of ipus and silences.
         It automatically adjusts the member vol_threshold.
 
         :return: (int) number of ipus really found
@@ -163,15 +168,15 @@ class FillIPUs(SearchForIPUs):
 
     # -----------------------------------------------------------------------
 
-    def fix_threshold_durations(self):
+    def fix_threshold_durations(self) -> int:
         """Search appropriate parameters to match the units and the channel.
 
         Try various volume values, pause durations and silence duration to
         search silences then tracks. Stops when the number of tracks
         automatically found is matching the number of given units.
 
-        :return: (int) nb tracks
         :raises: Exception: Audio undefined
+        :return: (int) Number of tracks
 
         """
         if self._channel is None:

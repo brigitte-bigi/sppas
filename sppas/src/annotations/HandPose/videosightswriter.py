@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,12 +39,17 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasAnnotation
+from sppas.src.imgdata import sppasImage
 from sppas.src.videodata import sppasCoordsVideoWriter
+from sppas.src.videodata import sppasSightsVideoBuffer
 
 from .imgsightswriter import sppasHandsSightsImageWriter
 
@@ -58,8 +63,10 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
 
     """
 
-    def __init__(self, image_writer=None):
+    def __init__(self, image_writer: sppasHandsSightsImageWriter | None = None) -> None:
         """Create a new instance.
+
+        :param image_writer: (sppasHandsSightsImageWriter|None) The writer of the images
 
         """
         super(sppasSightsVideoWriter, self).__init__()
@@ -72,7 +79,7 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_coords(self, fd, video_buffer, buffer_idx, idx):
+    def write_coords(self, fd, video_buffer: sppasSightsVideoBuffer, buffer_idx: int, idx: int) -> None:
         """Override to write the sights into the stream instead of coords.
 
         - frame number
@@ -84,12 +91,12 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
         - the nb of sights:
         - the nb x values
         - the nb y values
-        - eventually, the nb confidence scores
+        - eventually, the nb z values
 
         :param fd: (Stream) File descriptor, String descriptor, stdout, etc
-        :param video_buffer: (sppasSightsVideoBuffer)
+        :param video_buffer: (sppasSightsVideoBuffer) Images and sights
         :param buffer_idx: (int) Buffer number
-        :param idx: (int) An integer to write
+        :param idx: (int) Index of the image in the buffer
 
         """
         sep = self._img_writer.get_csv_sep()
@@ -140,7 +147,17 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_xra_ann(self, tier, video_buffer, buffer_idx, idx):
+    def write_xra_ann(self, tier: sppasTier, video_buffer: sppasSightsVideoBuffer, buffer_idx: int,
+                      idx: int) -> sppasAnnotation:
+        """Override to write the sights into an annotation of the tier.
+
+        :param tier: (sppasTier) The tier in which the annotation is created
+        :param video_buffer: (sppasSightsVideoBuffer) Images and sights
+        :param buffer_idx: (int) Buffer number
+        :param idx: (int) Index of the image in the buffer
+        :return: (sppasAnnotation) The created annotation
+
+        """
         labels = list()
         # Get the list of coordinates stored for the i-th image
         hands = video_buffer.get_sights(idx)
@@ -162,13 +179,13 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_video(self, video_buffer, out_name, pattern):
+    def write_video(self, video_buffer: sppasSightsVideoBuffer, out_name: str, pattern: str) -> list:
         """Save the result in video format.
 
-        :param video_buffer: (sppasImage) The image to write
+        :param video_buffer: (sppasSightsVideoBuffer) Images and sights
         :param out_name: (str) The filename of the output video file
         :param pattern: (str) Pattern to add to cropped video filename(s)
-        :return: list of newly created video file names
+        :return: (list of str) Names of the newly created video files
 
         """
         new_files = list()
@@ -202,8 +219,20 @@ class sppasSightsVideoWriter(sppasCoordsVideoWriter):
 
     # -----------------------------------------------------------------------
 
-    def _tag_and_crop(self, video_buffer, image, idx, img_name, folder, pattern):
+    def _tag_and_crop(self, video_buffer: sppasSightsVideoBuffer, image: sppasImage, idx: int, img_name: str,
+                      folder: str, pattern: str) -> list:
 
+        """Override to tag an image with the sights. It is not cropped.
+
+        :param video_buffer: (sppasSightsVideoBuffer) Images and sights
+        :param image: (sppasImage) The image to tag
+        :param idx: (int) Index of the image in the buffer
+        :param img_name: (str) Name of the image file, without its extension
+        :param folder: (str) Folder to save the image
+        :param pattern: (str) Unused
+        :return: (list of str) Names of the created image files
+
+        """
         new_files = list()
         # Get the list of sights stored for the i-th image
         sights = video_buffer.get_sights(idx)

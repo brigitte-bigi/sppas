@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,8 +39,11 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
+
+from sppas.src.anndata import sppasPoint
 
 try:
     # python 3
@@ -56,8 +59,12 @@ except:
 class ParseCut(HTMLParser):
     """Parse a cut string with an HTML-style syntax."""
 
-    def reset(self):
-        """Override to add custom members."""
+    def reset(self) -> None:
+        """Override to add custom members.
+
+        :return: None
+
+        """
         HTMLParser.reset(self)
         self.cut_from = None
         self.cut_to = None
@@ -66,7 +73,7 @@ class ParseCut(HTMLParser):
     # -----------------------------------------------------------------------
 
     # Defining what the methods should output when called by HTMLParser.
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list) -> None:
         """Override.
 
         It seems that the parser does not properly parse some tags. For example,
@@ -78,6 +85,9 @@ class ParseCut(HTMLParser):
         if not, the "/" is appended to the last value - here: 1458.333/
 
         To be more robust, this method is trying to deal with this problem.
+
+        :param tag: (str) Name of the HTML element
+        :param attrs: (list) Tuples (name, value) of the attributes of the element
 
         """
         # Only parse the 'cut' tag.
@@ -111,11 +121,11 @@ class ParseCut(HTMLParser):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def to_seconds(value, unit=None):
+    def to_seconds(value: str, unit: str | None = None) -> float:
         """Convert from/to values into seconds.
 
-        :param value: (int, float) A time value
-        :param unit: (str) Either "ms", "sec", or None for "HH:MM:sec.ms
+        :param value: (str) A time value
+        :param unit: (str|None) Either "ms", "sec", or None for "HH:MM:sec.ms
         :return: (float) Time value in seconds
 
         """
@@ -134,21 +144,22 @@ class TextCutParser:
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a text parser."""
         self.__parser = ParseCut()
 
     # -----------------------------------------------------------------------
 
-    def parse_cut(self, text, begin=None, end=None):
+    def parse_cut(self, text: str, begin: sppasPoint | float | int | None = None,
+                  end: sppasPoint | float | int | None = None) -> list:
         """Return the list of cuts of the best tag of a label.
 
         Caution: Recursion is used...
 
-        :param text: (str)
-        :param begin: (float, in or None)
-        :param end: (float, int or None)
-        :return: List of tuple(text,from,to) in seconds
+        :param text: (str) The text, with or without cut elements
+        :param begin: (sppasPoint|float|int|None) Start time of the text
+        :param end: (sppasPoint|float|int|None) End time of the text
+        :return: (list) Tuples (text, from, to) in seconds. Empty list if there is no cut.
 
         """
         cuts = list()
@@ -174,14 +185,15 @@ class TextCutParser:
 
     # -----------------------------------------------------------------------
 
-    def parse_cut_htmltag(self, text):
-        """Return start time and end time in seconds from a cut tag.
+    def parse_cut_htmltag(self, text: str) -> tuple:
+        """Return start time and end time in seconds, and the event of a cut tag.
 
-        Example: With the text '<cut unit="ms" s="633" e="1233"/>', this
-        method returns (0.633, 1.233).
+        Example: With the text '<cut unit="ms" from="633" to="1233"/>', this
+        method returns (0.633, 1.233, "dummy").
 
         :param text: (str) An HTML element "<cut from="XX:XX" to="YY:YY.234"/>
-        :return: tuple(float, float)
+        :raises: Exception: The element has no start time or no end time
+        :return: (float, float, str) Start time, end time and name of the event
 
         """
         self.__parser.reset()

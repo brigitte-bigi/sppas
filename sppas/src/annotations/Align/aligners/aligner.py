@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,7 +38,10 @@
 
 """
 
+from __future__ import annotations
+
 from .basicalign import BasicAligner
+from .basealigner import BaseAligner
 from .juliusalign import JuliusAligner
 from .hvitealign import HviteAligner
 
@@ -55,7 +58,7 @@ class sppasAligners(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasAligners to manage the aligners supported by SPPAS."""
         self._aligners = dict()
         for a in aligners:
@@ -63,30 +66,43 @@ class sppasAligners(object):
 
     # ---------------------------------------------------------------------------
 
-    def get(self):
-        """Return a dictionary of aligners (key=name, value=instance)."""
+    def get(self) -> dict:
+        """Return a dictionary of aligners (key=name, value=class).
+
+        :return: (dict)
+
+        """
         return self._aligners
 
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def default_aligner_name():
-        """Return the name of the default aligner."""
+    def default_aligner_name() -> str:
+        """Return the name of the default aligner.
+
+        :return: (str)
+
+        """
         return BasicAligner().name()
 
     # ---------------------------------------------------------------------------
 
-    def names(self):
-        """Return the list of aligner names."""
+    def names(self) -> tuple:
+        """Return the list of aligner names.
+
+        :return: (tuple of str)
+
+        """
         return tuple(self._aligners.keys())
 
     # ---------------------------------------------------------------------------
 
-    def classes(self, aligner_name=None):
+    def classes(self, aligner_name: str | None = None) -> type | tuple:
         """Return the list of aligner classes.
 
-        :param aligner_name: (str) A specific aligner
-        :returns: BasicAligner, or a list if no aligner name is given
+        :param aligner_name: (str|None) A specific aligner
+        :raises: KeyError: Unknown aligner name
+        :return: (type|tuple) One class, or all of them if no aligner name is given
 
         """
         if aligner_name is not None:
@@ -97,11 +113,12 @@ class sppasAligners(object):
 
     # ---------------------------------------------------------------------------
 
-    def extensions(self, aligner_name=None):
+    def extensions(self, aligner_name: str | None = None) -> list | dict:
         """Return the list of supported extensions of each aligner.
 
-        :param aligner_name: (str) A specific aligner
-        :returns: list of str, or a dict of list if no aligner name is given
+        :param aligner_name: (str|None) A specific aligner
+        :raises: KeyError: Unknown aligner name
+        :return: (list|dict) One list, or a dict of list if no aligner name is given
 
         """
         if aligner_name is not None:
@@ -115,11 +132,12 @@ class sppasAligners(object):
 
     # ---------------------------------------------------------------------------
 
-    def default_extension(self, aligner_name=None):
+    def default_extension(self, aligner_name: str | None = None) -> str | dict:
         """Return the default extension of each aligner.
 
-        :param aligner_name: (str) A specific aligner
-        :returns: str, or a dict of str if no aligner name is given
+        :param aligner_name: (str|None) A specific aligner
+        :raises: KeyError: Unknown aligner name
+        :return: (str|dict) One extension, or a dict of str if no aligner name is given
 
         """
         if aligner_name is not None:
@@ -133,11 +151,12 @@ class sppasAligners(object):
 
     # ---------------------------------------------------------------------------
 
-    def check(self, aligner_name):
+    def check(self, aligner_name: str) -> str:
         """Check whether the aligner name is known or not.
 
         :param aligner_name: (str) Name of the aligner.
-        :returns: formatted alignername
+        :raises: KeyError: Unknown aligner name
+        :return: (str) The name in lower case
 
         """
         a = aligner_name.lower().strip()
@@ -148,14 +167,14 @@ class sppasAligners(object):
 
     # ---------------------------------------------------------------------------
 
-    def instantiate(self, model_dir=None, aligner_name="basic"):
+    def instantiate(self, model_dir: str | None = None, aligner_name: str = "basic") -> BaseAligner:
         """Instantiate an aligner to the appropriate system from its name.
 
-        If an error occurred, the basic aligner is returned.
-
-        :param model_dir: (str) Directory of the acoustic model
+        :param model_dir: (str|None) Directory of the acoustic model
         :param aligner_name: (str) Name of the aligner
-        :returns: an Aligner instance.
+        :raises: KeyError: Unknown aligner name
+        :raises: IOError: The directory of the model does not exist
+        :return: (BaseAligner)
 
         """
         a = self.check(aligner_name)

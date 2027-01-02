@@ -38,7 +38,12 @@
 
 """
 
+from __future__ import annotations
+
+from sppas.src.resources import sppasVocabulary
+
 from .datastructs import DataRepetition
+from .datastructs import DataSpeaker
 from .rules import SelfRules
 
 # ----------------------------------------------------------------------------
@@ -73,10 +78,10 @@ class SelfRepetition(DataRepetition):
 
     """
 
-    def __init__(self, stop_list=None):
-        """Create a new SelfRepetitions instance.
+    def __init__(self, stop_list: sppasVocabulary | list | None = None) -> None:
+        """Create a new SelfRepetition instance.
 
-        :param stop_list: (StopWords) List of un-relevant tokens.
+        :param stop_list: (sppasVocabulary|list|None) List of un-relevant tokens.
 
         """
         super(SelfRepetition, self).__init__()
@@ -86,7 +91,7 @@ class SelfRepetition(DataRepetition):
     # Detect sources
     # -----------------------------------------------------------------------
 
-    def detect(self, speaker, limit=10):
+    def detect(self, speaker: DataSpeaker, limit: int = 10) -> None:
         """Search for the first self-repetition in tokens.
 
         :param speaker: (DataSpeaker) All the data of speaker
@@ -112,12 +117,12 @@ class SelfRepetition(DataRepetition):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_longest(current, speaker):
+    def get_longest(current: int, speaker: DataSpeaker) -> int:
         """Return the index of the last token of the longest repeated string.
 
         :param current: (int) Current index in entries of speaker data
         :param speaker: (DataSpeaker) All the data of speaker
-        :returns: (int) Index or -1
+        :return: (int) Index or -1
 
         """
         last_token = -1
@@ -138,12 +143,13 @@ class SelfRepetition(DataRepetition):
 
     # -----------------------------------------------------------------------
 
-    def select(self, start, end, speaker):
-        """Append (or not) a self-repetition.
+    def select(self, start: int, end: int, speaker: DataSpeaker) -> int:
+        """Set the source and its echos, if the repetition is selected by the rules.
 
         :param start: (int) start index of the entry of the source (speaker)
         :param end: (int) end index of the entry of the source (speaker)
         :param speaker: (DataSpeaker) Entries of speaker
+        :return: (int) Index of the entry at which the search has to continue
 
         """
         source_len = end - start
@@ -168,15 +174,14 @@ class SelfRepetition(DataRepetition):
     # Search for echos (for a given source)
     # -----------------------------------------------------------------------
 
-    def find_echos(self, start, end, speaker):
-        """Find all echos of a source.
+    def find_echos(self, start: int, end: int, speaker: DataSpeaker) -> None:
+        """Find all echos of a source, and add them to this repetition.
 
         An echo which is included in another one of this source is ignored.
 
         :param start: (int) start index of the entry of the source (speaker)
         :param end: (int) end index of the entry of the source (speaker)
         :param speaker: (DataSpeaker) All data of speaker
-        :returns: DataRepetition()
 
         """
         # Find all repeated tokens of each token of the source
@@ -210,16 +215,16 @@ class SelfRepetition(DataRepetition):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_longest_repeated(start, repeats, speaker):
+    def __get_longest_repeated(start: int, repeats: list, speaker: DataSpeaker) -> list:
         """Select the longest echo from start position in repeats.
 
         The tokens of an echo are consecutive. Only an entry which is not a
         word, like a silence, can be skipped: never a word.
 
         :param start: (int) Index of a token of the source in repeats
-        :param repeats: (list) Indexes of the repetitions of each token of the source
+        :param repeats: (list of list of int) Indexes of the repetitions of each token of the source
         :param speaker: (DataSpeaker) All data of speaker
-        :return: (list) Sorted indexes of the tokens of the echo
+        :return: (list of int) Sorted indexes of the tokens of the echo
 
         """
         path_repeats = []

@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import re
 
 from sppas.core.config import symbols
@@ -56,13 +57,14 @@ class DataRepetition(object):
 
     """
 
-    def __init__(self, s1=None, s2=None, r1=None, r2=None):
+    def __init__(self, s1: int | None = None, s2: int | None = None, r1: int | None = None,
+                 r2: int | None = None) -> None:
         """Create a DataRepetition data structure.
 
-        :param s1: start position of the source.
-        :param s2: end position of the source.
-        :param r1: start position of an echo
-        :param r2: end position of an echo
+        :param s1: (int|None) start position of the source.
+        :param s2: (int|None) end position of the source.
+        :param r1: (int|None) start position of an echo
+        :param r2: (int|None) end position of an echo
 
         """
         self.__source = None
@@ -74,22 +76,23 @@ class DataRepetition(object):
 
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Fix the source to None and the echos to an empty list."""
         self.__source = None
         self.__echos = list()
 
     # -----------------------------------------------------------------------
 
-    def set_source(self, start, end):
+    def set_source(self, start: int | None, end: int | None) -> None:
         """Set the position of the source.
 
         Setting the position of the source automatically resets the echos
         because it's not correct to change the source of existing echos.
 
-        :param start: Start position of the source
-        :param end: End position of the source
-        :raises: ValueError, IndexError
+        :param start: (int|None) Start position of the source, or None for no source
+        :param end: (int|None) End position of the source, or None for no source
+        :raises: RangeBoundsException: The start position is after the end one
+        :raises: ValueError: A position is negative
 
         """
         if start is None or end is None:
@@ -108,24 +111,35 @@ class DataRepetition(object):
 
     # -----------------------------------------------------------------------
 
-    def get_source(self):
-        """Return the tuple (start, end) of the source."""
+    def get_source(self) -> tuple | None:
+        """Return the tuple (start, end) of the source.
+
+        :return: (tuple|None) None if there is no source
+
+        """
         return self.__source
 
     # -----------------------------------------------------------------------
 
-    def get_echos(self):
-        """Return the list of echos."""
+    def get_echos(self) -> list:
+        """Return the list of echos.
+
+        :return: (list of tuple) The (start, end) positions of each echo
+
+        """
         return self.__echos
 
     # -----------------------------------------------------------------------
 
-    def add_echo(self, start, end):
+    def add_echo(self, start: int | None, end: int | None) -> int:
         """Add an entry in the list of echos.
 
-        :param start: Start position of the echo.
-        :param end: End position of the source.
-        :raises: ValueError
+        :param start: (int|None) Start position of the echo.
+        :param end: (int|None) End position of the echo.
+        :raises: Exception: There is no source
+        :raises: RangeBoundsException: The start position is after the end one
+        :raises: ValueError: A position is negative
+        :return: (int) Number of added echos: 0 if a position is None or if the echo is already in the list
 
         """
         if self.__source is None:
@@ -148,11 +162,11 @@ class DataRepetition(object):
 
     # -----------------------------------------------------------------------
 
-    def _add_echos(self, echos):
+    def _add_echos(self, echos: list) -> None:
         """Add entries in the list of echos, except the ones included in a longer one.
 
-        :param echos: (list) Start and end positions of the echos of the source
-        :raises: ValueError
+        :param echos: (list of tuple) Start and end positions of the echos of the source
+        :raises: ValueError: A position is negative
 
         """
         for echo in echos:
@@ -168,7 +182,8 @@ class DataRepetition(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Print the source and the echos, then return an empty string."""
         if self.__source is not None and len(self.__source) * len(self.__echos) > 0:
             print("source: ({:d}, {:d})"
                   "".format(self.__source[0], self.__source[1]))
@@ -187,10 +202,10 @@ class Entry(object):
 
     """
 
-    def __init__(self, entry):
+    def __init__(self, entry: str | None) -> None:
         """Create an Entry instance.
 
-        :param entry: (str, unicode)
+        :param entry: (str|None) The entry to store
 
         """
         self.__entry = None
@@ -198,16 +213,20 @@ class Entry(object):
 
     # -----------------------------------------------------------------------
 
-    def get(self):
-        """Return the formatted unicode entry."""
+    def get(self) -> str:
+        """Return the formatted unicode entry.
+
+        :return: (str)
+
+        """
         return self.__entry
 
     # -----------------------------------------------------------------------
 
-    def set(self, entry):
+    def set(self, entry: str | None) -> None:
         """Fix the entry.
 
-        :param entry: (str, unicode) entry to store.
+        :param entry: (str|None) The entry to store, None for an empty one
 
         """
         if entry is None:
@@ -220,7 +239,7 @@ class Entry(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def __clean(self):
+    def __clean(self) -> None:
         """Remove some punctuations (they can be due to the EOT)."""
         self.__entry = re.sub("\\~$", "", self.__entry)
         self.__entry = re.sub("\\-+$", "", self.__entry)
@@ -237,10 +256,10 @@ class DataSpeaker(object):
 
     """
 
-    def __init__(self, tokens):
+    def __init__(self, tokens: list | tuple) -> None:
         """Create a DataSpeaker instance.
 
-        :param tokens: (list) List of tokens.
+        :param tokens: (list|tuple of str) List of tokens.
 
         """
         self.__entries = list()
@@ -249,7 +268,7 @@ class DataSpeaker(object):
 
     # -----------------------------------------------------------------------
 
-    def is_word(self, idx):
+    def is_word(self, idx: int) -> bool:
         """Return true if the entry at the given index is a word.
 
         An empty entry is not a word.
@@ -258,8 +277,8 @@ class DataSpeaker(object):
 
         Return False if the given index is wrong.
 
-        :param idx: (int) Index of the entry to get
-        :returns: (bool)
+        :param idx: (int) Index of the entry to check
+        :return: (bool)
 
         """
         if idx < 0:
@@ -279,12 +298,12 @@ class DataSpeaker(object):
 
     # -----------------------------------------------------------------------
 
-    def get_next_word(self, current):
+    def get_next_word(self, current: int) -> int:
         """Ask for the index of the next word in entries.
 
-        :param current (int) Current position to search for the next word
-        :returns: (int) Index of the next word or -1 if no next word can
-        be found.
+        :param current: (int) Current position to search for the next word
+        :raises: IndexRangeException: The current position is not the one of an entry
+        :return: (int) Index of the next word or -1 if no next word can be found.
 
         """
         # check if current is a correct value
@@ -301,13 +320,13 @@ class DataSpeaker(object):
 
     # -----------------------------------------------------------------------
 
-    def is_word_repeated(self, current, other_current, other_speaker):
+    def is_word_repeated(self, current: int, other_current: int, other_speaker: DataSpeaker) -> int:
         """Ask for a token to be a repeated word.
 
         :param current: (int) From index, in current speaker
         :param other_current: (int) From index, in the other speaker
         :param other_speaker: (DataSpeaker) Data of the other speaker
-        :returns: index of the echo or -1
+        :return: (int) Index of the echo or -1
 
         """
         # Does the current entry is a word?
@@ -329,13 +348,12 @@ class DataSpeaker(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def __get_entry(self, idx):
+    def __get_entry(self, idx: int) -> str:
         """Return the formatted "token" at the given index.
 
-        Raise exception if index is wrong.
-
         :param idx: (int) Index of the entry to get
-        :returns: (str) unicode formatted entry
+        :raises: IndexRangeException: The index is not the one of an entry
+        :return: (str) unicode formatted entry
 
         """
         if idx < 0:
@@ -349,15 +367,24 @@ class DataSpeaker(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the entries, separated by a space."""
         return " ".join([e for e in self.__entries])
 
     def __iter__(self):
+        """Iterate over the entries."""
         for a in self.__entries:
             yield a
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int) -> str:
+        """Return the entry at the given index.
+
+        :param i: (int) Index of the entry to get
+        :return: (str)
+
+        """
         return self.__get_entry(i)
 
-    def __len__(self):
+    def __len__(self) -> int:
+        """Return the number of entries."""
         return len(self.__entries)

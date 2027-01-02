@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import re
 
 from sppas.core.config import symbols
@@ -83,11 +84,11 @@ class sppasDictPhonetizer(object):
 
     """
 
-    def __init__(self, pdict, maptable=None):
+    def __init__(self, pdict: sppasDictPron | None, maptable: sppasMapping | None = None) -> None:
         """Create a sppasDictPhonetizer instance.
 
-        :param pdict: (sppasDictPron) The pronunciation dictionary.
-        :param maptable: (Mapping) A mapping table for phones.
+        :param pdict: (sppasDictPron|None) The pronunciation dictionary.
+        :param maptable: (sppasMapping|None) A mapping table for phones.
 
         """
         self._pdict = None
@@ -101,18 +102,22 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_dict_filename(self):
+    def get_dict_filename(self) -> str:
+        """Return the name of the file of the dictionary.
+
+        :return: (str)
+
+        """
         if self._pdict is None:
             return ""
         return self._pdict.get_filename()
 
     # -----------------------------------------------------------------------
 
-    def get_unkstamp(self):
+    def get_unkstamp(self) -> str:
         """Return the unknown words stamp.
 
-        If the default symbol is not in the pronunciation dictionary, this
-        method returns "sil".
+        :return: (str)
 
         """
         if self._pdict is not None:
@@ -122,10 +127,11 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_dict(self, pron_dict):
+    def set_dict(self, pron_dict: sppasDictPron | None) -> None:
         """Set the pronunciation dictionary.
 
-        :param pron_dict: (sppasDictPron) The pronunciation dictionary.
+        :param pron_dict: (sppasDictPron|None) None to use an empty dictionary.
+        :raises: TypeError: The given parameter is not a sppasDictPron
 
         """
         if pron_dict is None:
@@ -140,10 +146,11 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_maptable(self, map_table):
+    def set_maptable(self, map_table: sppasMapping | None) -> None:
         """Set the mapping table dictionary.
 
-        :param map_table: (Mapping) The mapping table dictionary.
+        :param map_table: (sppasMapping|None) None to use an empty table.
+        :raises: TypeError: The given parameter is not a sppasMapping
 
         """
         if map_table is not None:
@@ -157,10 +164,10 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_unk_variants(self, value):
+    def set_unk_variants(self, value: int) -> None:
         """Fix the maximum number of variants for unknown entries.
 
-        :param value: (int) If v is set to 0, all variants will be returned.
+        :param value: (int) If value is set to 0, all variants will be returned.
 
         """
         self._phonunk.set_variants(value)
@@ -168,15 +175,14 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_phon_entry(self, entry):
+    def get_phon_entry(self, entry: str) -> str:
         """Return the phonetization of an entry.
 
         Unknown entries are not automatically phonetized.
         This is a pure dictionary-based method.
 
         :param entry: (str) The entry to be phonetized.
-        :return: A string with the phonetization of the given entry or
-        the unknown symbol.
+        :return: (str) The phonetization of the given entry or the unknown symbol.
 
         """
         entry = sppasUnicode(entry).to_strip()
@@ -212,7 +218,7 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_phon_tokens(self, tokens, phonunk=True):
+    def get_phon_tokens(self, tokens: list, phonunk: bool = True) -> list:
         """Return the phonetization of a list of tokens, with the status.
 
         Unknown entries are automatically phonetized if `phonunk` is set
@@ -220,9 +226,9 @@ class sppasDictPhonetizer(object):
 
         TODO: EOT is not fully supported.
 
-        :param tokens: (list) The list of tokens to be phonetized.
+        :param tokens: (list of str) The list of tokens to be phonetized.
         :param phonunk: (bool) Phonetize unknown words (or not).
-        :return: A list with the tuple (token, phon, status).
+        :return: (list of tuple) List of (token, phon, status). The empty tokens are ignored.
 
         """
         tab = list()
@@ -279,15 +285,14 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def phonetize(self, utterance, phonunk=True, delimiter=" "):
+    def phonetize(self, utterance: str, phonunk: bool = True, delimiter: str = " ") -> str:
         """Return the phonetization of an utterance.
 
         :param utterance: (str) The utterance string to be phonetized.
         :param phonunk: (bool) Phonetize unknown words (or not).
-        :param delimiter: (char) The character to be used to separate entries
-        in the result and which was used in the given utterance.
-
-        :return: A string with the phonetization of the given utterance.
+        :param delimiter: (str) The character which separates the entries, in the utterance and in the result.
+        :raises: TypeError: The delimiter is not a single character
+        :return: (str) The phonetization of the given utterance.
 
         """
         if len(delimiter) > 1:
@@ -305,10 +310,11 @@ class sppasDictPhonetizer(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _map_phonentry(self, phonentry):
+    def _map_phonentry(self, phonentry: str) -> str:
         """Map phonemes of a phonetized entry.
 
         :param phonentry: (str) Phonetization of an entry.
+        :return: (str) The mapped phonetization
 
         """
         if self._map_table.is_empty() is True:
@@ -321,10 +327,11 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def _map_variant(self, phonvariant):
+    def _map_variant(self, phonvariant: str) -> str:
         """Map phonemes of only one variant of a phonetized entry.
 
         :param phonvariant: (str) One phonetization variant of an entry.
+        :return: (str) The mapped variant, which can have several variants
 
         """
         phones = self._map_split_variant(phonvariant)
@@ -353,10 +360,11 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def _map_split_variant(self, phon_variant):
+    def _map_split_variant(self, phon_variant: str) -> list:
         """Return a list of the longest phone sequences.
 
         :param phon_variant: (str) One phonetization variant of an entry.
+        :return: (list of str)
 
         """
         phones = phon_variant.split(separators.phonemes)
@@ -379,8 +387,13 @@ class sppasDictPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def __longestlr(self, tabentry):
-        """Select the longest map of an entry."""
+    def __longestlr(self, tabentry: list) -> int:
+        """Select the longest map of an entry.
+
+        :param tabentry: (list of str) List of phonemes
+        :return: (int) Number of phonemes of the longest sequence of the mapping table, or 1
+
+        """
         i = len(tabentry)
         while i > 0:
             # Find in the map table a substring from 0 to i

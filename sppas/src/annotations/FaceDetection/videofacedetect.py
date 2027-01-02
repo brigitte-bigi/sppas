@@ -39,10 +39,12 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasError
 from sppas.src.videodata import sppasCoordsVideoBuffer
+from sppas.src.videodata import sppasCoordsVideoWriter
 
 from .imgfacedetect import ImageFaceDetection
 
@@ -54,10 +56,11 @@ class VideoFaceDetection(object):
 
     """
 
-    def __init__(self, face_detection):
+    def __init__(self, face_detection: ImageFaceDetection) -> None:
         """Create a new instance.
 
-        :param face_detection: (ImageFaceDetection) FD image system
+        :param face_detection: (ImageFaceDetection) The face detection system of an image
+        :raises: sppasError: The parameter is not an ImageFaceDetection
 
         """
         # The face detection system
@@ -74,13 +77,17 @@ class VideoFaceDetection(object):
 
     # -----------------------------------------------------------------------
 
-    def get_filter_confidence(self):
-        """Return the min scores of faces to detect."""
+    def get_filter_confidence(self) -> float:
+        """Return the min score of the faces to detect.
+
+        :return: (float)
+
+        """
         return self.__confidence
 
     # -----------------------------------------------------------------------
 
-    def set_filter_confidence(self, value=0.2):
+    def set_filter_confidence(self, value: float = 0.2) -> None:
         """Force to detect only the faces with a confidence score > value.
 
         It means that any detected face with a score lesser than the given
@@ -88,20 +95,23 @@ class VideoFaceDetection(object):
         range between 0. and 1.
 
         :param value: (float) Value ranging [0., 1.]
-        :raise: ValueError
 
         """
         self.__confidence = value
 
     # -----------------------------------------------------------------------
 
-    def get_filter_best(self):
-        """Return the max nb of faces to detect."""
+    def get_filter_best(self) -> int:
+        """Return the max number of faces to detect.
+
+        :return: (int) 0 or -1 if it is not forced
+
+        """
         return self.__nbest
 
     # -----------------------------------------------------------------------
 
-    def set_filter_best(self, value=-1):
+    def set_filter_best(self, value: int = -1) -> None:
         """Force to detect at max the given number of faces.
 
         :param value: (int) Number of faces to detect, 0 or -1 to not force.
@@ -112,10 +122,10 @@ class VideoFaceDetection(object):
 
     # -----------------------------------------------------------------------
 
-    def set_portrait(self, value=True):
+    def set_portrait(self, value: bool = True) -> None:
         """Consider the portrait instead of the face.
 
-        :param value: (bool)
+        :param value: (bool) True for the portrait, False for the face
 
         """
         self.__portrait = bool(value)
@@ -124,22 +134,23 @@ class VideoFaceDetection(object):
     # Automatic detection of the faces in a video
     # -----------------------------------------------------------------------
 
-    def video_face_detect(self, video, video_writer=None, output=None):
+    def video_face_detect(self, video: str, video_writer: sppasCoordsVideoWriter | None = None,
+                          output: str | None = None) -> list:
         """Browse the video, detect faces and write results.
 
         :param video: (str) Video filename
-        :param video_writer: ()
-        :param output: (str) The output name for the folder and/or the video
-
+        :param video_writer: (sppasCoordsVideoWriter|None) The writer of the results
+        :param output: (str|None) The output name for the folder and/or the video
         :raises: sppasError: No detection model.
-        :return: (list) The coordinates of all detected faces on all images
+        :return: (list) Names of the created files or, without output, the list of coordinates of each image
 
         """
         try:
             # Open the video stream
             self._video_buffer.open(video)
             self._video_buffer.seek_buffer(0)
-            video_writer.set_fps(self._video_buffer.get_framerate())
+            if video_writer is not None:
+                video_writer.set_fps(self._video_buffer.get_framerate())
 
             return self.__detect_all_buffers(video_writer, output)
         finally:
@@ -150,11 +161,11 @@ class VideoFaceDetection(object):
 
     # -----------------------------------------------------------------------
 
-    def __detect_all_buffers(self, video_writer, output):
+    def __detect_all_buffers(self, video_writer: sppasCoordsVideoWriter | None, output: str | None) -> list:
         """Detect faces and write results of all the buffers of the video.
 
-        :param video_writer: (sppasCoordsVideoWriter)
-        :param output: (str) The output name for the folder and/or the video
+        :param video_writer: (sppasCoordsVideoWriter|None)
+        :param output: (str|None) The output name for the folder and/or the video
         :return: (list) File names or the coordinates of faces on all images
 
         """
@@ -188,13 +199,13 @@ class VideoFaceDetection(object):
     # Work on a buffer...
     # -----------------------------------------------------------------------
 
-    def detect_buffer(self):
+    def detect_buffer(self) -> int:
         """Search for faces in the currently loaded buffer of the video.
 
         Determine the coordinates of all the detected faces of all images.
         They are ranked from the highest score to the lowest one.
 
-        :raises: sppasError if no model was loaded.
+        :raises: sppasError: No model was loaded.
         :return: (int) Number of images
 
         """

@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasUnicode
@@ -52,6 +53,7 @@ from ..annotationsexc import NoTierInputError
 from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..annotationsexc import AnnotationOptionError
 from .occrank import OccRank
 
@@ -61,12 +63,18 @@ from .occrank import OccRank
 class sppasLexMetric(sppasBaseAnnotation):
     """SPPAS integration of the occ and rank estimator.
 
+    The result has a tier with the number of occurrences of each label and
+    a tier with its rank. If the input is a tier of intervals, it also has
+    the number of annotations and the number of labels in each segment. The
+    segments are delimited by the separators, the empty intervals and the
+    holes.
+
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasLexMetric instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasLexMetric, self).__init__("lexmetric.json", log)
@@ -77,10 +85,11 @@ class sppasLexMetric(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: list of sppasOption instances
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -104,27 +113,27 @@ class sppasLexMetric(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_alt(self, alt):
+    def set_alt(self, alt: bool) -> None:
         """Fix the alt option, used to estimate occ and rank.
 
-        :param alt: (bool)
+        :param alt: (bool) Use alternative tags
 
         """
         self._options['alt'] = bool(alt)
 
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, tier_name):
+    def set_tiername(self, tier_name: str) -> None:
         """Fix the tiername option.
 
-        :param tier_name: (str)
+        :param tier_name: (str) Name of the tier to be used, not case-sensitive
 
         """
         self._options['tiername'] = sppasUnicode(tier_name).to_strip()
 
     # -----------------------------------------------------------------------
 
-    def set_segments_separators(self, entry):
+    def set_segments_separators(self, entry: str) -> None:
         """Fix the separators to create segments.
 
         :param entry: (str) Entries separated by whitespace.
@@ -142,13 +151,13 @@ class sppasLexMetric(sppasBaseAnnotation):
     # Annotate
     # ----------------------------------------------------------------------
 
-    def tier_to_segment_occ(self, input_tier):
+    def tier_to_segment_occ(self, input_tier: sppasTier) -> tuple:
         """Create segment intervals and eval the number of occurrences.
 
         Without separators, each annotation with a label is a segment.
 
-        :param input_tier: (sppasTier)
-        :returns: (sppasTier, sppasTier) Number of annotations and number of labels
+        :param input_tier: (sppasTier) A tier with intervals
+        :return: (sppasTier, sppasTier) Number of annotations and number of labels
 
         """
         if len(self._separators) > 0:
@@ -180,7 +189,7 @@ class sppasLexMetric(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def __get_typed_separators(self, tier):
+    def __get_typed_separators(self, tier: sppasTier) -> list:
         """Return the separators, and their values in the type of the labels.
 
         :param tier: (sppasTier) A tier with texts, numbers or booleans
@@ -200,10 +209,12 @@ class sppasLexMetric(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_input_tier(self, input_files):
+    def get_input_tier(self, input_files: list) -> sppasTier:
         """Return the input tier from the inputs.
 
-        :param input_files: (list)
+        :param input_files: (list of str) Names of the files in which the tier is searched for
+        :raises: NoTierInputError: The tier is not in the files
+        :return: (sppasTier) The first tier with the expected name
 
         """
         for filename in input_files:
@@ -221,15 +232,15 @@ class sppasLexMetric(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Time-aligned tokens, or other
-        :param output: (str) the output file name
+        :param output: (str|None) The output file name
         :raises: NoTierInputError: The tier is not in the files
         :raises: EmptyInputError: The tier has no annotation
         :raises: EmptyOutputError: No label to be counted, no file is created
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to be used
@@ -268,6 +279,6 @@ class sppasLexMetric(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename."""
         return self._options.get("outputpattern", "-lexm")

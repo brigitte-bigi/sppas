@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -82,10 +82,10 @@ class FormantsPass(object):
 
     __slots__ = ("__pipeline", "__formants")
 
-    def __init__(self, pipeline: AudioProcessingPipeline, formants: tuple):
+    def __init__(self, pipeline: AudioProcessingPipeline | None, formants: tuple) -> None:
         """Initialize the pass.
 
-        :param pipeline: (AudioProcessingPipeline or None)
+        :param pipeline: (AudioProcessingPipeline|None) None if the signal is not processed
         :param formants: (tuple) Ranks of the estimated formants, i.e. (1, 2)
         :raises: TypeError: The given pipeline is not a valid one.
         :raises: ValueError: No formant is estimated by the pass.
@@ -101,20 +101,32 @@ class FormantsPass(object):
 
     # -----------------------------------------------------------------------
 
-    def get_pipeline(self) -> AudioProcessingPipeline:
-        """Return the audio processing pipeline of the pass."""
+    def get_pipeline(self) -> AudioProcessingPipeline | None:
+        """Return the audio processing pipeline of the pass.
+
+        :return: (AudioProcessingPipeline|None)
+
+        """
         return self.__pipeline
 
     # -----------------------------------------------------------------------
 
     def get_formants(self) -> tuple:
-        """Return the ranks of the formants estimated by the pass."""
+        """Return the ranks of the formants estimated by the pass.
+
+        :return: (tuple of int)
+
+        """
         return self.__formants
 
     # -----------------------------------------------------------------------
 
     def get_sample_rate(self) -> int:
-        """Return the sample rate the signal is analyzed with, or zero."""
+        """Return the sample rate the signal is analyzed with, or zero.
+
+        :return: (int) Sample rate, in Hz
+
+        """
         if self.__pipeline is None:
             return 0
 
@@ -130,10 +142,10 @@ class MethodFormantsEstimator(object):
 
     __slots__ = ("__estimator", "__passes")
 
-    def __init__(self, estimator: object, passes: list):
+    def __init__(self, estimator: type, passes: list) -> None:
         """Initialize the method.
 
-        :param estimator: (object) Instance of formants estimator.
+        :param estimator: (type) Class of a formants estimator.
         :param passes: (list) The FormantsPass instances of the method
         :raises: TypeError: No estimator or an invalid pass is given.
 
@@ -149,20 +161,32 @@ class MethodFormantsEstimator(object):
 
     # -----------------------------------------------------------------------
 
-    def get_estimator(self) -> object:
-        """Return the formants estimator object."""
+    def get_estimator(self) -> type:
+        """Return the class of the formants estimator.
+
+        :return: (type)
+
+        """
         return self.__estimator
 
     # -----------------------------------------------------------------------
 
     def get_passes(self) -> list:
-        """Return the analysis passes of the method."""
+        """Return the analysis passes of the method.
+
+        :return: (list of FormantsPass)
+
+        """
         return self.__passes
 
     # -----------------------------------------------------------------------
 
     def get_formants(self) -> tuple:
-        """Return the sorted ranks of all the formants the method estimates."""
+        """Return the sorted ranks of all the formants the method estimates.
+
+        :return: (tuple of int)
+
+        """
         _formants = list()
         for a_pass in self.__passes:
             for rank in a_pass.get_formants():
@@ -183,7 +207,7 @@ class MethodFormantsFactory(object):
     """
 
     @staticmethod
-    def create_all():
+    def create_all() -> dict:
         """Return all available formants estimation methods.
 
         :return: (dict) Mapping method name → MethodFormantsEstimator instance
@@ -266,7 +290,7 @@ class FormantsEstimator:
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, out_type: str = "center"):
+    def __init__(self, out_type: str = "center") -> None:
         """Initialize formants estimator.
 
         :param out_type: (str) Type of formants output result.
@@ -305,7 +329,7 @@ class FormantsEstimator:
     # Getters dans setters
     # ------------------------------------------------------------------------
 
-    def set_output_type(self, out_type: str = "center"):
+    def set_output_type(self, out_type: str = "center") -> None:
         """Set the output type among the available types.
 
         :param out_type: (str) Type of formants output result.
@@ -317,7 +341,11 @@ class FormantsEstimator:
         self.__out_type = out_type
 
     def get_output_type(self) -> str:
-        """Return the selected type of output."""
+        """Return the selected type of output.
+
+        :return: (str) One of OUTPUT_TYPES
+
+        """
         return self.__out_type
 
     # ------------------------------------------------------------------------
@@ -338,21 +366,29 @@ class FormantsEstimator:
         self.__half_win_dur = float(value) / 2.
 
     def get_half_win_dur(self) -> float:
-        """Return the window duration."""
+        """Return the duration of the whole window.
+
+        :return: (float) Time value, in seconds
+
+        """
         return self.__half_win_dur * 2.
 
     # ------------------------------------------------------------------------
 
-    def get_rms_threshold(self):
-        """Return the RMS threshold value."""
+    def get_rms_threshold(self) -> int:
+        """Return the RMS threshold value.
+
+        :return: (int) 0 for automatic
+
+        """
         return self.__rms_threshold
 
-    def set_rms_threshold(self, value):
+    def set_rms_threshold(self, value: int | float) -> None:
         """Set the RMS threshold value: 0 for automatic.
 
-        :param value: (int) RMS threshold value (0=auto).
-        :raises: TypeError: Given value is not an integer.
-        :raises: ValueError: Given value must be between a positive integer.
+        :param value: (int|float) RMS threshold value (0=auto), converted to int.
+        :raises: TypeError: Given value is not a number.
+        :raises: ValueError: Given value is negative.
 
         """
         if isinstance(value, (int, float)) is False:
@@ -365,7 +401,11 @@ class FormantsEstimator:
     # -----------------------------------------------------------------------
 
     def get_floor_frequency(self) -> float:
-        """Return the minimum frequency to consider."""
+        """Return the minimum frequency to consider.
+
+        :return: (float) Frequency, in Hz
+
+        """
         return self.__floor_frequency
 
     def set_floor_frequency(self, value: float) -> None:
@@ -386,7 +426,11 @@ class FormantsEstimator:
     # -----------------------------------------------------------------------
 
     def get_max_freq(self) -> float:
-        """Return the highest frequency the Praat-based methods analyze."""
+        """Return the highest frequency the Praat-based methods analyze.
+
+        :return: (float) Frequency, in Hz
+
+        """
         return self.__max_freq
 
     def set_max_freq(self, value: float) -> None:
@@ -449,7 +493,11 @@ class FormantsEstimator:
     # ------------------------------------------------------------------------
 
     def get_available_method_names(self) -> tuple:
-        """Return names of the available methods."""
+        """Return names of the available methods.
+
+        :return: (tuple of str)
+
+        """
         return tuple(self.__available_methods.keys())
 
     # -----------------------------------------------------------------------
@@ -586,6 +634,12 @@ class FormantsEstimator:
         of the windows are returned if it is "mean". The mean value of a
         formant is None if it was not estimated in any window.
 
+        :param ann: (sppasAnnotation) Annotation of the phoneme
+        :param phon: (str) The phoneme
+        :param estimators: (dict) Estimators of each enabled method
+        :param audio_pcm: (AudioPCM) The opened audio
+        :param tiers: (dict) Tier of each formant rank
+        :param method_tiers: (dict) Tier of each pair (rank, method name)
         :return: (dict) Mean value of each formant rank
 
         """
@@ -657,7 +711,12 @@ class FormantsEstimator:
     # ----------------------------------------------------------------------------
 
     def __get_first_window_time(self, ann: sppasAnnotation) -> float:
-        """Return the start time of the first window of a phoneme."""
+        """Return the start time of the first window of a phoneme.
+
+        :param ann: (sppasAnnotation) Annotation of the phoneme
+        :return: (float) Time value, in seconds
+
+        """
         start_time, _ = self.__get_segment_times(ann)
         start_phon = ann.get_lowest_localization().get_midpoint()
         too_far = False
@@ -719,7 +778,13 @@ class FormantsEstimator:
     # ----------------------------------------------------------------------------
 
     def __gather_tiers(self, tiers: dict, method_tiers: dict) -> list:
-        """Return all the created tiers, the ones of the methods at the end."""
+        """Return all the created tiers, the ones of the methods at the end.
+
+        :param tiers: (dict) Tier of each formant rank
+        :param method_tiers: (dict) Tier of each pair (rank, method name)
+        :return: (list of sppasTier)
+
+        """
         all_tiers = list()
         for rank in sorted(tiers):
             all_tiers.append(tiers[rank])
@@ -822,7 +887,7 @@ class FormantsEstimator:
     # ----------------------------------------------------------------------------
 
     @staticmethod
-    def __append_annotation(tier: sppasTier, phon: str, location: sppasLocation, values: list):
+    def __append_annotation(tier: sppasTier, phon: str, location: sppasLocation, values: list) -> None:
         """Append annotation to the given location.
 
         The estimated values are the alternative tags of the label. Each of
@@ -830,6 +895,11 @@ class FormantsEstimator:
         scores of two methods sharing a value are summed, so that the score
         of an alternative is how much the methods agree on it. A method which
         didn't estimate the formant has no value: None is not a tag.
+
+        :param tier: (sppasTier) The tier in which the annotation is created
+        :param phon: (str) The phoneme, it is the key of the label
+        :param location: (sppasLocation) Location of the annotation
+        :param values: (list) Value estimated by each method, or None
 
         """
         if len(values) > 0:
@@ -874,7 +944,7 @@ class FormantsEstimator:
     def __auto_min_threshold(self, audio_pcm: audioopy.AudioPCM) -> None:
         """Automatically set the RMS threshold from the first channel.
 
-        :param audio_filename: (AudioPCM) Audio filename
+        :param audio_pcm: (AudioPCM) The opened audio
 
         """
         audio_pcm.extract_channel(0)
@@ -973,17 +1043,17 @@ class FormantsEstimator:
     def __estimate_formants(self,
                             audio: audioopy.AudioPCM,
                             segment: tuple,
-                            estimator_class,
+                            estimator_class: type,
                             pipeline: AudioProcessingPipeline,
-                            formants: tuple = (1, 2)) -> tuple:
+                            formants: tuple = (1, 2)) -> list | None:
         """Estimate formants for a given segment using a specified estimator and pipeline.
 
         :param audio: (AudioPCM) An AudiooPy-compatible object with read_frames/seek.
-        :param segment: A tuple (start_time, end_time) in seconds.
-        :param estimator_class: A formant estimator class (must implement compute()).
-        :param pipeline: An audio preprocessing pipeline instance (must have .run()).
+        :param segment: (tuple) The start time and the end time, in seconds.
+        :param estimator_class: (type) A formant estimator class (must implement compute()).
+        :param pipeline: (AudioProcessingPipeline) An audio preprocessing pipeline instance (must have .run()).
         :param formants: (tuple) Ranks of the formants to be estimated, i.e. (1, 2).
-        :return: A list of formant values (typically [F1, F2]), or None if skipped.
+        :return: (list|None) Formant values (typically [F1, F2]), or None if skipped.
 
         """
         # Load and preprocess the segment

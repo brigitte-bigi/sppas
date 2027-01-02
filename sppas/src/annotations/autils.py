@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import sppasExtensionsSettings
@@ -53,6 +54,12 @@ from sppas.src.videodata import video_extensions
 class sppasFiles:
 
     # All the extensions, for all filetypes
+    """Extensions of the files of the automatic annotations.
+
+    Give the default extension of each format, and the lists of extensions
+    which are supported in input and in output.
+
+    """
     DEFAULT_EXTENSIONS = dict()
     DEFAULT_EXTENSIONS["ANNOT"] = annots.annot_extension
     DEFAULT_EXTENSIONS["ANNOT_ANNOT"] = annots.annot_extension
@@ -68,7 +75,7 @@ class sppasFiles:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_default_extension(filetype_format):
+    def get_default_extension(filetype_format: str) -> str:
         """Return the default extension defined for a given format.
 
         :param filetype_format: (str)
@@ -83,11 +90,11 @@ class sppasFiles:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_informat_extensions(filetype_format):
+    def get_informat_extensions(filetype_format: str) -> list | tuple:
         """Return the list of input extensions a format can support.
 
         :param filetype_format: (str)
-        :return: (list) Extensions, starting with the dot.
+        :return: (list|tuple) Extensions, starting with the dot.
 
         """
         if filetype_format == "ANNOT":
@@ -133,11 +140,11 @@ class sppasFiles:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_outformat_extensions(filetype_format):
+    def get_outformat_extensions(filetype_format: str) -> list | tuple:
         """Return the list of output extensions an out_format can support.
 
         :param filetype_format: (str)
-        :return: (list) Extensions, starting with the dot.
+        :return: (list|tuple) Extensions, starting with the dot.
 
         """
         if filetype_format == "ANNOT":

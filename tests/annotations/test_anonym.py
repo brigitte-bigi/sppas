@@ -49,6 +49,8 @@ import unittest
 import wave
 from unittest.mock import patch
 
+from audioopy.channel import Channel
+
 from sppas.bin.anonymize import anonymize
 from sppas.core.config import annots
 from sppas.src.anndata import sppasCtrlVocab
@@ -60,6 +62,7 @@ from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTrsRW
+from sppas.src.annotations.Anonym.anonymaudio import ChannelAnonymizer
 from sppas.src.annotations.Anonym.sppasanonym import sppasAnonym
 from sppas.src.annotations.annotationsexc import BadInputError
 from sppas.src.annotations.annotationsexc import EmptyInputError
@@ -69,6 +72,30 @@ from sppas.src.videodata import sppasVideoReader
 from tests.resources.folder_case import FolderTestCase
 from tests.videodata.test_video import create_video
 from tests.videodata.test_video import frame_index
+
+# ---------------------------------------------------------------------------
+
+
+class TestChannelAnonymizer(unittest.TestCase):
+    """Test the samples which replace the ones of the channel."""
+
+    def test_same_format(self):
+        """The samples are not converted if the channel has the same format."""
+        anonymizer = ChannelAnonymizer(Channel(16000, 2, b"\x00\x00" * 100))
+        self.assertIs(ChannelAnonymizer.HUM_SAMPLES, anonymizer._mm)
+
+    # -----------------------------------------------------------------------
+
+    def test_other_format(self):
+        """The samples are converted to the sample width or the rate of the channel."""
+        nb_samples = len(ChannelAnonymizer.HUM_SAMPLES)
+
+        anonymizer = ChannelAnonymizer(Channel(16000, 4, b"\x00\x00\x00\x00" * 100))
+        self.assertEqual(nb_samples, len(anonymizer._mm))
+        self.assertGreater(max(anonymizer._mm), 32767)
+
+        anonymizer = ChannelAnonymizer(Channel(32000, 2, b"\x00\x00" * 100))
+        self.assertAlmostEqual(2 * nb_samples, len(anonymizer._mm), delta=2)
 
 # ---------------------------------------------------------------------------
 

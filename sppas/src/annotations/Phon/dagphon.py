@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
     -------------------------------------------------------------------------
 
 """
+from __future__ import annotations
 import re
 
 from sppas.core.config import separators
@@ -50,7 +51,7 @@ class sppasDAGPhonetizer(object):
     """DAG to phonetize unk.
 
     """
-    def __init__(self, variants=4):
+    def __init__(self, variants: int = 4) -> None:
         """Create a sppasDAGPhonetizer instance.
 
         :param variants: (int) Maximum number of variants for phonetizations.
@@ -61,10 +62,11 @@ class sppasDAGPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_variants(self, v):
+    def set_variants(self, v: int) -> None:
         """Fix the maximum number of variants.
 
-        :param v: (int) If v is set to 0, all variants will be returned.
+        :param v: (int) Value in range [0..20]. If v is set to 0, all variants will be returned.
+        :raises: ValueError: The value is not in the range
 
         """
         if v < 0 or v > 20:
@@ -73,10 +75,11 @@ class sppasDAGPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def phon2DAG(self, pron):
+    def phon2DAG(self, pron: str) -> tuple:
         """Convert a phonetization into a DAG.
 
-        :param pron:
+        :param pron: (str) Phonemes separated by a space, with their variants
+        :return: (DAG, list of str) Graph, and the pronunciation of each of its nodes
 
         """
         tabpron = pron.split()
@@ -120,12 +123,12 @@ class sppasDAGPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def DAG2phon(self, graph, pron_graph):
+    def DAG2phon(self, graph: DAG, pron_graph: list) -> dict:
         """Convert a DAG into a dict, including all pronunciation variants.
 
-        :param graph:
-        :param pron_graph:
-        :returns:
+        :param graph: (DAG) The graph of a phonetization
+        :param pron_graph: (list of str) The pronunciation of each node of the graph
+        :return: (dict) Key is a pronunciation, value is its number of phonemes
 
         """
         pathslist = graph.find_all_paths(0, len(graph)-1)
@@ -142,14 +145,18 @@ class sppasDAGPhonetizer(object):
 
     # -----------------------------------------------------------------------
 
-    def decompose(self, pron1, pron2=""):
-        """Create a decomposed phonetization from a string as follow:
+    def decompose(self, pron1: str, pron2: str = "") -> str:
+        """Create a decomposed phonetization from a string.
 
             >>> self.decompose("p1 p2|x2 p3|x3")
             >>> p1-p2-p3|p1-p2-x3|p1-x2-p3|p1-x2-x3
 
         The input string is converted into a DAG, then output corresponds
         to all paths.
+
+        :param pron1: (str) Phonemes separated by a space, with their variants
+        :param pron2: (str) Another phonetization of the same token
+        :return: (str) The pronunciation variants
 
         """
         if len(pron1) == 0 and len(pron2) == 0:

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,9 +38,13 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import symbols
 from sppas.core.coreutils import sppasUnicode
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasAnnotation
+from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasLabel, sppasTag
@@ -53,20 +57,22 @@ from sppas.src.anndata.aio.aioutils import unfill_gaps
 class Activity(object):
     """Create an activity tier from time-aligned tokens.
 
+    The activity of a token is "speech", except if the token is in the
+    dictionary of the non-speech activities.
+
     """
 
-    def __init__(self):
-        """Create a sppasActivity instance with the default symbols."""
+    def __init__(self) -> None:
+        """Create a Activity instance with the default symbols."""
         self._activities = dict()
         self.set_activities()
 
     # -----------------------------------------------------------------------
 
-    def set_activities(self, activities=symbols.all):
+    def set_activities(self, activities: dict = symbols.all) -> None:
         """Fix the dictionary of possible non-speech activities.
 
-        :param activities: (dict) A dictionary of activities.
-        The key is the token; the value is the name of the activity.
+        :param activities: (dict) Key is the token, value is the name of the activity
 
         """
         self._activities = dict()
@@ -78,7 +84,7 @@ class Activity(object):
 
     # -----------------------------------------------------------------------
 
-    def append_activity(self, token, activity):
+    def append_activity(self, token: str, activity: str) -> None:
         """Append a new activity.
 
         :param token: (str) The token of the tier TokensAlign
@@ -96,14 +102,14 @@ class Activity(object):
 
     # -----------------------------------------------------------------------
 
-    def fix_activity(self, annotation):
+    def fix_activity(self, annotation: sppasAnnotation) -> str:
         """Return the activity name of an annotation.
 
         The activity is the one of the best tag of the labels, whatever its
         score. An empty tag is ignored: an annotation with only empty tags
         has no activity, like an annotation without label.
 
-        :param annotation: (sppasAnnotation)
+        :param annotation: (sppasAnnotation) An annotation of the tier with tokens
         :return: (str) Name of the activity or an empty string
 
         """
@@ -119,13 +125,15 @@ class Activity(object):
 
     # -----------------------------------------------------------------------
 
-    def get_tier(self, tokens_tier, tmin, tmax):
+    def get_tier(self, tokens_tier: sppasTier, tmin: sppasPoint | None, tmax: sppasPoint | None) -> sppasTier:
         """Create and return the activity tier.
 
         There is no activity where there is no token.
 
         :param tokens_tier: (sppasTier) a tier with time-aligned tokens
-        :returns: sppasTier
+        :param tmin: (sppasPoint|None) Beginning of the activity tier, or None for the one of the tokens
+        :param tmax: (sppasPoint|None) End of the activity tier, or None for the one of the tokens
+        :return: (sppasTier)
 
         """
         new_tier = sppasTier('Activity')
@@ -191,21 +199,30 @@ class Activity(object):
     # overloads
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the dictionary of activities, as a string."""
         return str(self._activities)
 
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
+        """Return the number of non-speech activities."""
         return len(self._activities)
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, item):
+    def __contains__(self, item: str) -> bool:
+        """Return True if the given token is a non-speech activity.
+
+        :param item: (str)
+        :return: (bool)
+
+        """
         return item in self._activities
 
     # ------------------------------------------------------------------------
 
     def __iter__(self):
+        """Iterate over the tokens of the non-speech activities."""
         for a in self._activities:
             yield a

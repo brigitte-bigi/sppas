@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import traceback
 import sys
@@ -46,10 +47,14 @@ from threading import Thread
 
 from sppas.src.utils import sppasFileUtils
 from sppas.src.wkps import States
+from sppas.src.wkps import FileRoot
+from sppas.src.wkps import sppasWorkspace
 from sppas.src.anndata import sppasTranscription, sppasTrsRW
 
 from .autils import sppasFiles
+from .baseannot import sppasBaseAnnotation
 from .infotier import sppasMetaInfoTier
+from .param import sppasParam
 from .report import sppasAnnReport
 # Import of all annotations integrated into SPPAS
 from .imports import *
@@ -74,7 +79,8 @@ class sppasAnnotationsManager(Thread):
 
     """
 
-    def __init__(self, parameters=None, progress=None, do_merge=False):
+    def __init__(self, parameters: sppasParam | None = None, progress=None,
+                 do_merge: bool = False) -> None:
         """Create a new instance.
 
         Initialize a Thread. When parameters are given, the thread executes
@@ -82,7 +88,7 @@ class sppasAnnotationsManager(Thread):
         executed. Otherwise, the thread has nothing to execute, and
         annotate() executes them in the thread of its caller.
 
-        :param parameters: (sppasParam) The parameters of the annotations to execute in the thread
+        :param parameters: (sppasParam|None) The parameters of the annotations to execute in the thread
         :param progress: (sppasBaseProgress) The progress the thread sets where it stands on
         :param do_merge: (bool) if set to True, a merged file will be created
 
@@ -105,8 +111,12 @@ class sppasAnnotationsManager(Thread):
 
     # -----------------------------------------------------------------------
 
-    def run(self):
-        """Override. Execute the activated annotations, when parameters were given at creation."""
+    def run(self) -> None:
+        """Execute the activated annotations, if parameters were given at creation.
+
+        Override the method of the Thread.
+
+        """
         if self._parameters is not None:
             self.annotate(self._parameters, self._progress)
 
@@ -126,7 +136,7 @@ class sppasAnnotationsManager(Thread):
     # Options of the manager
     # -----------------------------------------------------------------------
 
-    def set_do_merge(self, do_merge):
+    def set_do_merge(self, do_merge: bool) -> None:
         """Fix if the 'annotate' method have to create a merged file or not.
 
         :param do_merge: (bool) if set to True, a merged file will be created
@@ -138,12 +148,15 @@ class sppasAnnotationsManager(Thread):
     # Run annotations
     # ------------------------------------------------------------------------
 
-    def annotate(self, parameters, progress=None):
+    def annotate(self, parameters: sppasParam, progress=None) -> None:
         """Execute the activated annotations.
 
         Get execution information from the 'parameters' object.
         Create a Procedure Outcome Report if a filename is set in the
         parameters.
+
+        :param parameters: (sppasParam) The parameters of the annotations to execute
+        :param progress: (sppasBaseProgress) The progress to set, if any
 
         """
         self._parameters = parameters
@@ -199,7 +212,14 @@ class sppasAnnotationsManager(Thread):
     # Private
     # ------------------------------------------------------------------------
 
-    def __get_instance_name(self, annotation_key):
+    def __get_instance_name(self, annotation_key: str) -> type:
+        """Return the class of an automatic annotation.
+
+        :param annotation_key: (str) Key of an annotation
+        :raises: KeyError: Unknown annotation key
+        :return: (type)
+
+        """
         class_name = None
         for i in range(self._parameters.get_step_numbers()):
             a = self._parameters.get_step(i)
@@ -213,11 +233,11 @@ class sppasAnnotationsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def __create_ann_instance(self, annotation_key):
+    def __create_ann_instance(self, annotation_key: str) -> sppasBaseAnnotation | None:
         """Create and configure an instance of an automatic annotation.
 
         :param annotation_key: (str) Key of an annotation
-        :returns: sppasBaseAnnotation
+        :return: (sppasBaseAnnotation|None) None if the annotation was disabled by an error
 
         """
         # Find the index of this annotation
@@ -250,11 +270,11 @@ class sppasAnnotationsManager(Thread):
 
     # -----------------------------------------------------------------------
 
-    def _fix_ann_options(self, annotation_key, auto_annot):
+    def _fix_ann_options(self, annotation_key: str, auto_annot: sppasBaseAnnotation) -> None:
         """Set the options to an automatic annotation.
 
         :param annotation_key: (str) Key of an annotation
-        :param auto_annot: (BaseAnnotation)
+        :param auto_annot: (sppasBaseAnnotation)
 
         """
         # Find the index of this annotation
@@ -269,10 +289,10 @@ class sppasAnnotationsManager(Thread):
 
     # -----------------------------------------------------------------------
 
-    def _fix_ann_extensions(self, auto_annot):
+    def _fix_ann_extensions(self, auto_annot: sppasBaseAnnotation) -> None:
         """Set the output extensions to an automatic annotation.
 
-        :param auto_annot: (BaseAnnotation)
+        :param auto_annot: (sppasBaseAnnotation)
 
         """
         for out_format in sppasFiles.OUT_FORMATS:
@@ -283,11 +303,11 @@ class sppasAnnotationsManager(Thread):
 
     # -----------------------------------------------------------------------
 
-    def _run_annotation(self, annotation_key):
+    def _run_annotation(self, annotation_key: str) -> int:
         """The generic solution to run any automatic annotation.
 
         :param annotation_key: (str) Key of an annotation
-        :returns: number of files processed successfully
+        :return: (int) number of files processed successfully
 
         """
         # Create the annotation instance
@@ -319,7 +339,7 @@ class sppasAnnotationsManager(Thread):
     # Manage annotations:
     # -----------------------------------------------------------------------
 
-    def _merge(self):
+    def _merge(self) -> None:
         """Merge all annotated files."""
         self._logfile.print_separator()
         self._logfile.print_message("Merge files", indent=0)
@@ -402,14 +422,15 @@ class sppasAnnotationsManager(Thread):
     # Manage files:
     # -----------------------------------------------------------------------
 
-    def get_annot_files(self, annotation):
+    def get_annot_files(self, annotation: sppasBaseAnnotation) -> list:
         """Search for files of the workspace to be annotated by the given ann.
 
         If the annotation requires the files of two roots, both of them must
         have at least one file.
 
-        :param annotation: (sppasBaseAnnot) Annotation instance
-        :returns: List of file names matching patterns and extensions
+        :param annotation: (sppasBaseAnnotation) Annotation instance
+        :raises: TypeError: The patterns are not a list, or not as many as the extensions
+        :return: (list) File names matching patterns and extensions
 
         """
         # Get the list of checked roots of the workspace.
@@ -455,13 +476,12 @@ class sppasAnnotationsManager(Thread):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _get_filename(rootname, extensions):
+    def _get_filename(rootname: str, extensions: list) -> str | None:
         """Return a filename corresponding to one of extensions.
 
-        :param rootname: input file name
-        :param extensions: the list of expected extension
-        :returns: a file name of the first existing file with an expected
-        extension or None
+        :param rootname: (str) input file name
+        :param extensions: (list) the expected extensions
+        :return: (str|None) name of the first existing file with an expected extension
 
         """
         #base_name = os.path.splitext(filename)[0]
@@ -476,8 +496,15 @@ class sppasAnnotationsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def __search_for_files(self, root_id, all_patterns, all_extensions):
-        """Search for the files: 0 or 1 for each defined -pattern.extension."""
+    def __search_for_files(self, root_id: str, all_patterns: list, all_extensions: list) -> list:
+        """Search for the files: 0 or 1 for each defined -pattern.extension.
+
+        :param root_id: (str) Identifier of a root
+        :param all_patterns: (list of str) Patterns of the input files
+        :param all_extensions: (list of list) Extensions of each pattern
+        :return: (list of str) File names
+
+        """
         founded_files = list()
         for pattern, extensions in zip(all_patterns, all_extensions):
             # Create a list with the pattern followed by each possible extension
@@ -495,8 +522,18 @@ class sppasAnnotationsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def __search_for_other_files(self, wkp, root, ann_type, all_patterns, all_extensions):
-        """Search for the files in the references if SPEAKER/INTERACTIONS."""
+    def __search_for_other_files(self, wkp: sppasWorkspace, root: FileRoot, ann_type: str, all_patterns: list,
+                                 all_extensions: list) -> dict:
+        """Search for the files in the references if SPEAKER/INTERACTIONS.
+
+        :param wkp: (sppasWorkspace) The workspace with the files
+        :param root: (FileRoot) The root to get the references
+        :param ann_type: (str) Type of the references: SPEAKER or INTERACTION
+        :param all_patterns: (list of str) Patterns of the input files
+        :param all_extensions: (list of list) Extensions of each pattern
+        :return: (dict) key=identifier of a root, value=list of file names
+
+        """
         other_files = dict()
         for ref in root.get_references():
             if ref.get_type() == ann_type:
@@ -508,8 +545,14 @@ class sppasAnnotationsManager(Thread):
 
     # ------------------------------------------------------------------------
 
-    def __add_trs(self, trs, trs_inputfile):
-        """Add content of trs_inputfile to trs."""
+    def __add_trs(self, trs: sppasTranscription, trs_inputfile: str) -> int:
+        """Add the content of an annotated file to a transcription.
+
+        :param trs: (sppasTranscription) The one to add the tiers and the metadata
+        :param trs_inputfile: (str) Name of the file to read
+        :return: (int) 1, or 0 if the file can't be read
+
+        """
         try:
             parser = sppasTrsRW(trs_inputfile)
             trs_input = parser.read(trs_inputfile)

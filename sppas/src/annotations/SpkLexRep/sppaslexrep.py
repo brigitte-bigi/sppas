@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import itertools
 import logging
 
@@ -59,6 +60,7 @@ from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 from ..searchtier import sppasFindTier
+from ..report import sppasAnnReport
 from ..OtherRepet import OtherRules
 
 # ---------------------------------------------------------------------------
@@ -67,33 +69,63 @@ from ..OtherRepet import OtherRules
 class LexReprise(object):
     """Data structure to store a lexical reprise.
 
+    A reprise is a sequence of tokens of a speaker which is repeated by the
+    other one. It starts at the beginning of a window.
+
     """
 
-    def __init__(self, win_idx, end_idx):
+    def __init__(self, win_idx: int, end_idx: int) -> None:
+        """Create a new LexReprise instance, without content.
+
+        :param win_idx: (int) Index of the window
+        :param end_idx: (int) Index of the last repeated entry in the window
+
+        """
         self.__win_idx = win_idx    # index of the window
         self.__end = end_idx        # index of the last repeated entry in the window
         self.__labels = list()
 
-    def get_start(self):
+    def get_start(self) -> int:
+        """Return the index of the window.
+
+        :return: (int)
+
+        """
         return self.__win_idx
 
-    def get_end(self):
+    def get_end(self) -> int:
+        """Return the index of the last repeated entry in the window.
+
+        :return: (int)
+
+        """
         return self.__end
 
-    def set_content(self, dataspk):
+    def set_content(self, dataspk: DataSpeaker) -> None:
         """Set the labels from the content.
 
-        :param dataspk: (DataSpk) The data content of the window win_idx and end refer to
+        :param dataspk: (DataSpeaker) The data content of the window win_idx and end refer to
 
         """
         for i in range(self.__end + 1):
             tag = sppasTag(dataspk[i])
             self.__labels.append(sppasLabel(tag))
 
-    def get_labels(self):
+    def get_labels(self) -> list:
+        """Return a copy of the labels of the content.
+
+        :return: (list of sppasLabel)
+
+        """
         return [label.copy() for label in self.__labels]
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
+        """Return True if other has the same window and the same end.
+
+        :param other: (LexReprise|list|tuple) A reprise, or its window index and its end index
+        :return: (bool)
+
+        """
         if isinstance(other, (list, tuple)) and len(other) > 1:
             return self.__win_idx == other[0] and self.__end == other[1]
 
@@ -102,10 +134,17 @@ class LexReprise(object):
 
         return False
 
-    def __ne__(self, other):
+    def __ne__(self, other: object) -> bool:
+        """Return True if other has not the same window or the same end.
+
+        :param other: (LexReprise|list|tuple) A reprise, or its window index and its end index
+        :return: (bool)
+
+        """
         return not self.__eq__(other)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the indexes and the content."""
         labels = serialize_labels(self.__labels, separator=" ")
         return str(self.__win_idx)+" "+str(self.__end)+": "+labels
 
@@ -120,13 +159,13 @@ class sppasLexRep(sppasBaseRepet):
     The span window has a duration limit.
 
     """
-    def __init__(self, log=None):
-        """Create a new sppasLexVar instance.
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
+        """Create a new sppasLexRep instance.
 
         Log is used for a better communication of the annotation process and its
         results. If None, logs are redirected to the default logging system.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasLexRep, self).__init__("lexrep.json", log)
@@ -134,10 +173,11 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: list of sppasOption instances
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -162,10 +202,11 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def set_span(self, value):
+    def set_span(self, value: int) -> None:
         """Set the max span, in number of words.
 
-        :param value: (int) Max nb of tokens in a span window.
+        :param value: (int) Max nb of tokens in a span window, in range [5..200]
+        :raises: Exception: The value is not in the range
 
         """
         if value < 5 or value > 200:
@@ -174,30 +215,31 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def set_span_duration(self, value):
+    def set_span_duration(self, value: float | int) -> None:
         """Set the spandur option.
 
-        :param value: (float, int) Max duration of a span window.
+        :param value: (float|int) Max duration of a span window, in seconds
 
         """
         self._options["spandur"] = value
 
     # -----------------------------------------------------------------------
 
-    def set_stopwords(self, value):
+    def set_stopwords(self, value: bool) -> None:
         """Set the stopwords option.
 
-        :param value: (bool) Enable the fact to add estimated stopwords
+        :param value: (bool) True to create the tiers with the stop-words
 
         """
         self._options['stopwords'] = bool(value)
 
     # -----------------------------------------------------------------------
 
-    def set_alpha(self, value):
+    def set_alpha(self, value: float) -> None:
         """Set the alpha option.
 
-        :param value: (float) Coefficient to estimated stopwords
+        :param value: (float) Coefficient to estimate the stop-words, in range [0.1..2.]
+        :raises: Exception: The value is not in the range
 
         """
         if value < 0.1 or value > 2.:
@@ -208,16 +250,16 @@ class sppasLexRep(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def tier_to_list(tier, loc=False):
+    def tier_to_list(tier: sppasTier, loc: bool = False) -> tuple:
         """Create a list with the tokens contained in a tier.
 
         The symbols of an orthographic transcription and the empty tags are
         not tokens. A label with alternative tags is a single token, with the
         "{|}" system. Example: "{ses|ces}".
 
-        :param tier: (sppasTier)
-        :param loc: (bool) if true create the corresponding list of sppasLocation()
-        :returns:  (list, list) list of unicode content and list of location
+        :param tier: (sppasTier) Time-aligned tokens
+        :param loc: (bool) True to get the locations, if not the second list is empty
+        :return: (list, list) list of unicode content and list of sppasLocation
 
         """
         content = list()
@@ -244,7 +286,7 @@ class sppasLexRep(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_longest(speaker1, speaker2):
+    def get_longest(speaker1: DataSpeaker, speaker2: DataSpeaker) -> int:
         """Return the index of the last token of the longest repeated sequence.
 
         No matter if a non-speech event occurs in the middle of the repeated
@@ -254,7 +296,7 @@ class sppasLexRep(sppasBaseRepet):
 
         :param speaker1: (DataSpeaker) Entries of speaker 1
         :param speaker2: (DataSpeaker) Entries of speaker 2
-        :returns: (int) Index or -1
+        :return: (int) Index or -1
 
         """
         last_token = -1
@@ -273,13 +315,13 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def select(self, index1, speaker1, speaker2):
-        """Append (or not) a repetition.
+    def select(self, index1: int, speaker1: DataSpeaker, speaker2: DataSpeaker) -> bool:
+        """Return True if the repetition has to be selected.
 
         :param index1: (int) end index of the entry of the source (speaker1)
         :param speaker1: (DataSpeaker) Entries of speaker 1
         :param speaker2: (DataSpeaker) Entries of speaker 2
-        :returns: (bool)
+        :return: (bool)
 
         """
         # Rule 1: keep any repetition containing at least 1 relevant token
@@ -291,8 +333,14 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def _get_longest_selected(self, data_spk1, data_spk2):
-        """Return the end-index of the longest selected sequence."""
+    def _get_longest_selected(self, data_spk1: DataSpeaker, data_spk2: DataSpeaker) -> int:
+        """Return the end-index of the longest selected sequence.
+
+        :param data_spk1: (DataSpeaker) Entries of speaker 1
+        :param data_spk2: (DataSpeaker) Entries of speaker 2
+        :return: (int) Index or -1
+
+        """
         # get the index of the longest repeated sequence of tokens
         spk2_echo_idx = sppasLexRep.get_longest(data_spk1, data_spk2)
         if spk2_echo_idx != -1:
@@ -305,7 +353,7 @@ class sppasLexRep(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _get_sequences(dataspk):
+    def _get_sequences(dataspk: DataSpeaker) -> list:
         """Return all the sequences of tokens of a window.
 
         There is one sequence for each combination of the alternative tokens.
@@ -327,8 +375,15 @@ class sppasLexRep(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _add_source(sources, win_idx, end, dataspk):
-        """Add the source in the list of sources."""
+    def _add_source(sources: list, win_idx: int, end: int, dataspk: DataSpeaker) -> None:
+        """Add the source in the list of sources, if it is not already in.
+
+        :param sources: (list of LexReprise) The list to be modified
+        :param win_idx: (int) Index of the window
+        :param end: (int) Index of the last repeated entry in the window
+        :param dataspk: (DataSpeaker) The repeated sequence
+
+        """
         # store the repeated sequence in our list of sources
         if (win_idx, end) not in sources:
             # add it in the dict if we found it for the first time
@@ -338,16 +393,15 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def _detect_all_sources(self, win_spk1, win_spk2):
+    def _detect_all_sources(self, win_spk1: list, win_spk2: list) -> list:
         """Return all reprises of speaker1 in speaker2.
 
         All the sequences of tokens of a window are examined. The content of
         a source is the one of the sequence which is repeated.
 
-        :return: (dict) dict of sources
-
-        - key: (index_start, index_end)
-        - value: the number of time the source is repeated
+        :param win_spk1: (list of DataSpeaker) Windows of speaker 1
+        :param win_spk2: (list of DataSpeaker) Windows of speaker 2
+        :return: (list of LexReprise)
 
         """
         sources = list()
@@ -390,19 +444,24 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def _merge_sources(self, sources):
-        """Merge sources if content is the same."""
+    def _merge_sources(self, sources: list) -> list:
+        """Return the given sources.
+
+        :param sources: (list of LexReprise)
+        :return: (list of LexReprise)
+
+        """
         return sources
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_tier(sources, locations):
-        """Create a tier from content end localization lists.
+    def create_tier(sources: list, locations: list) -> sppasTier:
+        """Create a tier from content and localization lists.
 
-        :param sources: (dict) dict of sources -- in fact, the indexes.
-        :param locations: (list) list of location corresponding to the tokens
-        :returns: (sppasTier)
+        :param sources: (list of LexReprise) The reprises of a speaker
+        :param locations: (list of sppasLocation) Locations of the tokens of this speaker
+        :return: (sppasTier)
 
         """
         tier_content = sppasTier("LexRepContent")
@@ -429,12 +488,15 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def windowing(self, content, location=None):
+    def windowing(self, content: list, location: list | None = None) -> list:
         """Return the list of DataSpeaker matching the given content.
 
-        :param content: (list) List of entries
-        :param location: (list) List of locations of the entries
-        :returns: list of DataSpeaker
+        There is one window for each entry, which is its first one. Without
+        location, the duration of the windows is not limited.
+
+        :param content: (list of str) List of entries
+        :param location: (list|None) List of locations of the entries
+        :return: (list of DataSpeaker)
 
         """
         span_tok = self._options["span"]
@@ -467,16 +529,17 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def lexical_variation_detect(self, tier1, tier2):
+    def lexical_variation_detect(self, tier1: sppasTier, tier2: sppasTier) -> tuple:
         """Detect the lexical variations between 2 tiers.
 
         The relevance of a token depends on the stop-words of the tier in
         which it is repeated.
 
-        :param tier1: (sppasTier)
-        :param tier2: (sppasTier)
+        :param tier1: (sppasTier) Time-aligned tokens of speaker 1
+        :param tier2: (sppasTier) Time-aligned tokens of speaker 2
         :raises: EmptyInputError: No token in a tier, if the option 'stopwords' is enabled
         :raises: TooSmallInputError: Not enough tokens in a tier to estimate the stop-words
+        :return: (sppasTier, sppasTier) The reprises of each speaker
 
         """
         # getting all the unicode tokens from the first tier + the localization
@@ -506,12 +569,13 @@ class sppasLexRep(sppasBaseRepet):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list | tuple) -> tuple:
         """Return 2 tiers with aligned tokens.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :return: (sppasTier)
+        :param input_files: (list|tuple) Names of the files of each speaker
+        :raises: Exception: Not exactly two lists of files
+        :raises: NoTierInputError: No tier with time-aligned tokens for a speaker
+        :return: (sppasTier, sppasTier) Speaker 1, speaker 2
 
         """
         if len(input_files) != 2:
@@ -541,16 +605,16 @@ class sppasLexRep(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list | tuple, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
-        :param input_files: (list of list of str) time-aligned tokens of 2 files
-        :param output: (str) the output file name
+        :param input_files: (list|tuple) time-aligned tokens of 2 files
+        :param output: (str|None) The output file name
         :raises: NoTierInputError: No tier with time-aligned tokens
         :raises: EmptyInputError: No token in a tier, if the option 'stopwords' is enabled
         :raises: TooSmallInputError: Not enough tokens in a tier to estimate the stop-words
         :raises: EmptyOutputError: No lexical reprise to save in the output file
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to be used
@@ -602,6 +666,10 @@ class sppasLexRep(sppasBaseRepet):
     # Patterns
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-rms")

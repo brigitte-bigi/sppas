@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -49,6 +49,7 @@ from sppas.core.config import annots
 from sppas.src.resources.dictpron import sppasDictPron
 from sppas.src.resources.mapping import sppasMapping
 from sppas.src.anndata import sppasTrsRW
+from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
@@ -563,6 +564,22 @@ class TestPhonAlternatives(unittest.TestCase):
         self.assertEqual(
             [], [k for k in annotation.get_meta_keys() if k.startswith("phon-")])
         self.assertEqual(None, annotation.get_labels()[0].get_key())
+
+# ---------------------------------------------------------------------------
+
+
+class TestPhonInputs(FolderTestCase):
+    """Test the search for the tier to phonetize."""
+
+    def test_extension_in_upper_case(self):
+        trs = sppasTranscription()
+        trs.create_tier("Tokens").create_annotation(
+            sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))), sppasLabel(sppasTag("chat")))
+        for extension in (".xra", ".XRA", ".TextGrid", ".textgrid"):
+            with self.subTest(extension=extension):
+                filename = self.path_of("sample-token" + extension)
+                sppasTrsRW(filename).write(trs)
+                self.assertEqual("Tokens", sppasPhon().get_inputs([filename]).get_name())
 
 # ---------------------------------------------------------------------------
 

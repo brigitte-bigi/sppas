@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import random
 from audioopy.channel import Channel
 from audioopy.channelformatter import ChannelFormatter
@@ -72,7 +73,7 @@ class ChannelAnonymizer(ChannelFormatter):
                    1055, 1205, 1282, 1299, 1273, 1217, 1140, 1048, 948, 844,
                    740, 640, 546, 460, 380, 296, 197, 70, -81, -241]
 
-    def __init__(self, channel):
+    def __init__(self, channel: Channel) -> None:
         """Create a ChannelAnonymizer instance.
 
         :param channel: (Channel) The channel to work on.
@@ -83,7 +84,7 @@ class ChannelAnonymizer(ChannelFormatter):
 
         # The mm sample is width=2, rate=16000Hz.
         # Re-sample its frames to match the channel width et rate.
-        if channel.get_framerate() != 16000 or channel.get_sampwidth != 2:
+        if channel.get_framerate() != 16000 or channel.get_sampwidth() != 2:
             # Turn samples into frames
             frames = AudioConverter().samples2frames([ChannelAnonymizer.HUM_SAMPLES], 2, nchannels=1)
             # Change sample width of mm
@@ -108,10 +109,11 @@ class ChannelAnonymizer(ChannelFormatter):
 
     # -----------------------------------------------------------------------
 
-    def ianonymize(self, segments):
+    def ianonymize(self, segments: list) -> Channel:
         """Anonymize the channel into the given time intervals (in seconds).
 
-        :param segments: (list of tuples) List of (start time, end time) time values
+        :param segments: (list of tuple) List of (start time, end time) time values
+        :return: (Channel) A new channel, with the anonymized segments
 
         """
         # Frames of the non-anonymized channel
@@ -161,13 +163,12 @@ class ChannelAnonymizer(ChannelFormatter):
 
     # -----------------------------------------------------------------------
 
-    def mm_samples(self, samples):
+    def mm_samples(self, samples: list) -> None:
         """Turn the samples into a sequence of "m" by preserving intensity.
 
         The last samples are turned into the beginning of a "m".
 
-        :param samples: (list of int)
-        :return: (None)
+        :param samples: (list of int) The samples, modified in-place
 
         """
         for i in range(0, len(samples), len(self._mm)):
@@ -201,7 +202,7 @@ class ChannelAnonymizer(ChannelFormatter):
 
     # -----------------------------------------------------------------------
 
-    def mul_mm(self, pos_avg_amp, neg_avg_amp):
+    def mul_mm(self, pos_avg_amp: float, neg_avg_amp: float) -> list:
         """Return "m" samples adapted to the given average amplitudes.
 
         :param pos_avg_amp: (float) Expected average of the positive samples value
@@ -223,12 +224,11 @@ class ChannelAnonymizer(ChannelFormatter):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def noise_samples_by_shuffle1(samples, duration):
+    def noise_samples_by_shuffle1(samples: list, duration: float) -> None:
         """Turn the sample into noises by preserving the intensity.
 
-        :param samples: (list of int)
+        :param samples: (list of int) The samples, modified in-place
         :param duration: (float) Duration of the samples, in seconds.
-        :return: (None)
 
         """
         # 1st pass: multiply intensity by an intensity factor
@@ -251,12 +251,11 @@ class ChannelAnonymizer(ChannelFormatter):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def noise_samples_by_shuffle2(samples, duration):
+    def noise_samples_by_shuffle2(samples: list, duration: float) -> None:
         """Makes anonymized samples by preserving the intensity.
 
-        :param samples: (list of int)
+        :param samples: (list of int) The samples, modified in-place
         :param duration: (float) Duration of the samples, in seconds.
-        :return: (None)
 
         """
         # 1st pass: multiply intensity by an intensity factor

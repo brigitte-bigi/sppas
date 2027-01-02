@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -62,6 +62,7 @@ from sppas.src.annotations.annotationsexc import NoTierInputError
 from sppas.src.annotations.FillIPUs import FillIPUs
 from sppas.src.annotations.FillIPUs import sppasFillIPUs
 from sppas.src.utils.fileutils import sppasFileUtils
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -256,6 +257,22 @@ class TestFillIPUs(unittest.TestCase):
             fp.write("")
         with self.assertRaises(NoTierInputError):
             sppasFillIPUs().run([self.audio, self.text])
+
+# ---------------------------------------------------------------------------
+
+
+class TestFillIPUsInputs(FolderTestCase):
+    """Test of the search for the input files."""
+
+    def test_extension_in_upper_case(self):
+        for audio_ext, text_ext in ((".wav", ".txt"), (".WAV", ".TXT"), (".Wav", ".Txt")):
+            with self.subTest(audio_ext=audio_ext, text_ext=text_ext):
+                audio = self.path_of("sample" + audio_ext)
+                shutil.copy(os.path.join(DATA, "oriana1.wav"), audio)
+                text = self.write("the flight\n", "sample" + text_ext)
+                channel, tier = sppasFillIPUs().get_inputs([audio, text])
+                self.assertEqual(16000, channel.get_framerate())
+                self.assertIn("the flight", [ann.serialize_labels() for ann in tier])
 
 # ---------------------------------------------------------------------------
 

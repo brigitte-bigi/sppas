@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import os.path
 import logging
@@ -55,7 +56,7 @@ class sppasHtkScripts(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasHtkScripts instance."""
         self.configfile = ""
         self.globalfile = ""
@@ -67,7 +68,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_all(self, dirname):
+    def write_all(self, dirname: str) -> None:
         """Write all scripts at once.
 
         Write scripts with their default name, in the given directory.
@@ -87,7 +88,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_global_ded(self, filename):
+    def write_global_ded(self, filename: str) -> None:
         """Write the htk script `global.ded`.
 
         :param filename: (str) Name of the script file.
@@ -105,7 +106,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_mkphones0_led(self, filename):
+    def write_mkphones0_led(self, filename: str) -> None:
         """Write the htk script `mkphones0.led`.
 
         :param filename: (str) Name of the script file.
@@ -123,7 +124,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_mkphones1_led(self, filename):
+    def write_mkphones1_led(self, filename: str) -> None:
         """Write the htk script `mkphones1.led`.
 
         :param filename: (str) Name of the script file.
@@ -140,7 +141,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_mktri_led(self, filename):
+    def write_mktri_led(self, filename: str) -> None:
         """Write the htk script `mktri.led`.
 
         :param filename: (str) Name of the script file.
@@ -158,7 +159,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_maketriphones_ded(self, filename):
+    def write_maketriphones_ded(self, filename: str) -> None:
         """Write the htk script `maketriphones.ded`.
 
         :param filename: (str) Name of the script file.
@@ -176,7 +177,7 @@ class sppasHtkScripts(object):
 
     # -----------------------------------------------------------------------
 
-    def write_sil_hed(self, filename):
+    def write_sil_hed(self, filename: str) -> None:
         """Write the htk script `sil.hed`.
 
         :param filename: (str) Name of the script file.

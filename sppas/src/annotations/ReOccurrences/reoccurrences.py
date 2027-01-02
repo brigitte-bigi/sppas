@@ -39,23 +39,26 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import symbols
+from sppas.src.anndata import sppasAnnotation
+from sppas.src.anndata import sppasLabel
 
 # ---------------------------------------------------------------------------
 
 
 class ReOccurences(object):
-    """Manager for a set of re-occurrences annotations.
+    """Search for the re-occurrences of an annotation in a list of annotations."""
 
-    """
-
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create a new ReOccurences instance."""
         super(ReOccurences, self).__init__()
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_contents(label):
+    def __get_contents(label: sppasLabel) -> list:
         """Return the typed content of the tags of a label.
 
         The empty tags and the symbols of an orthographic transcription are
@@ -75,7 +78,7 @@ class ReOccurences(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_filled_labels(ann):
+    def get_filled_labels(ann: sppasAnnotation) -> list:
         """Return the labels of an annotation which can re-occur.
 
         The labels with only empty tags or symbols are ignored.
@@ -89,14 +92,14 @@ class ReOccurences(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def compare_labels(label1, label2):
+    def compare_labels(label1: sppasLabel, label2: sppasLabel) -> int:
         """Compare two labels.
 
         The empty tags and the symbols are ignored.
 
         :param label1: (sppasLabel)
         :param label2: (sppasLabel)
-        :returns: (bool) Number of tags they have in common
+        :return: (int) Number of tags they have in common
 
         """
         tags1 = ReOccurences.__get_contents(label1)
@@ -109,7 +112,7 @@ class ReOccurences(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def eval(ann1, anns2):
+    def eval(ann1: sppasAnnotation, anns2: list) -> list:
         """Return the list of re-occurrences.
 
         An annotation in anns2 is matching ann1 if all labels of ann1 are
@@ -119,7 +122,7 @@ class ReOccurences(object):
 
         :param ann1: (sppasAnnotation)
         :param anns2: (list of sppasAnnotation)
-        :returns: (list of sppasAnnotation)
+        :return: (list of sppasAnnotation)
 
         """
         labels1 = ReOccurences.get_filled_labels(ann1)

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,7 +38,10 @@
 
 """
 
+from __future__ import annotations
 import logging
+from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasTranscription
 
 # ---------------------------------------------------------------------------
 
@@ -49,7 +52,7 @@ class sppasFindTier:
     """
 
     @staticmethod
-    def ipus(trs):
+    def ipus(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with Inter-Pausal Units.
 
         :param trs: (sppasTranscription)
@@ -67,7 +70,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def transcription(trs, default="transcription"):
+    def transcription(trs: sppasTranscription, default: str = "transcription") -> sppasTier | None:
         """Return the tier with orthographic transcription.
 
         If there is no tier with the default name, another one can be
@@ -93,7 +96,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __other_transcription(trs, default):
+    def __other_transcription(trs: sppasTranscription, default: str) -> sppasTier | None:
         """Return a tier whose name looks like the one of a transcription.
 
         :param trs: (sppasTranscription)
@@ -125,7 +128,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def tokenization(trs, pattern=""):
+    def tokenization(trs: sppasTranscription, pattern: str = "") -> sppasTier | None:
         """Return the tier with tokenization.
 
         In case of EOT, several tiers with tokens are available.
@@ -175,7 +178,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def phonetization(trs):
+    def phonetization(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with phonetization.
 
         :param trs: (sppasTranscription)
@@ -208,10 +211,11 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def aligned_phones(trs):
+    def aligned_phones(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with time-aligned phonemes.
 
-        :param trs: (sppasTier or None)
+        :param trs: (sppasTranscription)
+        :return: (sppasTier|None)
 
         """
         for tier in trs:
@@ -224,10 +228,11 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def aligned_tokens(trs):
+    def aligned_tokens(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with time-aligned tokens.
 
-        :param trs: (sppasTier or None)
+        :param trs: (sppasTranscription)
+        :return: (sppasTier|None)
 
         """
         for tier in trs:
@@ -240,10 +245,11 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def aligned_syllables(trs):
+    def aligned_syllables(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with time-aligned syllables.
 
-        :param trs: (sppasTier or None)
+        :param trs: (sppasTranscription)
+        :return: (sppasTier|None)
 
         """
         for tier in trs:
@@ -264,10 +270,11 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def aligned_lemmas(trs):
+    def aligned_lemmas(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with time-aligned lemmas.
 
-        :param trs: (sppasTier or None)
+        :param trs: (sppasTranscription)
+        :return: (sppasTier|None)
 
         """
         for tier in trs:
@@ -279,7 +286,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def pitch(trs):
+    def pitch(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with pitch values.
 
         :param trs: (sppasTranscription)
@@ -301,7 +308,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def formants(trs, formant_name="F1"):
+    def formants(trs: sppasTranscription, formant_name: str = "F1") -> sppasTier | None:
         """Return the tier with the values of the given formant.
 
         :param trs: (sppasTranscription)
@@ -322,7 +329,7 @@ class sppasFindTier:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def pitch_anchors(trs):
+    def pitch_anchors(trs: sppasTranscription) -> sppasTier | None:
         """Return the tier with pitch anchors, like momel result.
 
         :param trs: (sppasTranscription)

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,7 +39,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import sppasValueError
+from sppas.src.resources import sppasDictRepl
 
 from .num_base import sppasNumBase
 
@@ -48,13 +51,18 @@ from .num_base import sppasNumBase
 
 class sppasNumAsianType(sppasNumBase):
 
+    """Convert numbers into words for the Asian languages.
+
+    They have a word for ten thousand.
+
+    """
     NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
                    20, 30, 40, 50, 60, 70, 80, 90, 100, 1000, 10000)
 
     # ---------------------------------------------------------------------------
 
-    def __init__(self, lang=None, dictionary=None):
-        """Create an instance of sppasNumAsianType
+    def __init__(self, lang: str | None = None, dictionary: sppasDictRepl | None = None) -> None:
+        """Create an instance of sppasNumAsianType.
 
         :param lang: (str) name of the language
         :param dictionary: (sppasDictRepl) The numbers of the language
@@ -68,7 +76,7 @@ class sppasNumAsianType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def _check_lang(self, lang, dictionary):
+    def _check_lang(self, lang: str | None, dictionary: sppasDictRepl | None) -> None:
         """Raise an exception if the language or its dictionary can't be assigned.
 
         :param lang: (str) name of the language
@@ -88,14 +96,14 @@ class sppasNumAsianType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def _tenth_of_thousands(self, number):
-        """Return the "wordified" version of a tenth of a thousand number
+    def _tenth_of_thousands(self, number: int) -> str:
+        """Return the "wordified" version of a tenth of a thousand number.
 
         Returns the word corresponding to the given tenth of a thousand number
         within the current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 10000:
@@ -122,14 +130,14 @@ class sppasNumAsianType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of a hundred of millions number.
 
         The Asian languages do not count in billions: they have a word for a
         hundred of millions.
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100000000:

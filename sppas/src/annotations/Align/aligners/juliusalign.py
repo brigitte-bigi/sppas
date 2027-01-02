@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -63,6 +63,7 @@ project (1997-2000), Continuous Speech Recognition Consortium, Japan (CSRC)
 
 """
 
+from __future__ import annotations
 import os
 from subprocess import Popen, PIPE, STDOUT
 import logging
@@ -127,10 +128,10 @@ class JuliusAligner(BaseAligner):
 
     """
 
-    def __init__(self, model_dir=None):
+    def __init__(self, model_dir: str | None = None) -> None:
         """Create a JuliusAligner instance.
 
-        :param model_dir: (str) Name of the directory of the acoustic model
+        :param model_dir: (str|None) Name of the directory of the acoustic model
 
         """
         super(JuliusAligner, self).__init__(model_dir)
@@ -141,10 +142,11 @@ class JuliusAligner(BaseAligner):
 
     # ------------------------------------------------------------------------
 
-    def set_outext(self, ext):
+    def set_outext(self, ext: str) -> None:
         """Set the extension for output files.
 
         :param ext: (str) Extension for output file name.
+        :raises: ValueError: The extension is not supported
 
         """
         ext = ext.lower()
@@ -156,7 +158,7 @@ class JuliusAligner(BaseAligner):
 
     # -----------------------------------------------------------------------
 
-    def gen_slm_dependencies(self, basename, N=3):
+    def gen_slm_dependencies(self, basename: str, N: int = 3) -> None:
         """Generate the dependencies (slm, dictionary) for julius.
 
         :param basename: (str) base name of the slm and dictionary files
@@ -192,7 +194,7 @@ class JuliusAligner(BaseAligner):
 
     # ------------------------------------------------------------------------
 
-    def gen_grammar_dependencies(self, basename):
+    def gen_grammar_dependencies(self, basename: str) -> None:
         """Generate the dependencies (grammar, dictionary) for julius.
 
         :param basename: (str) base name of the grammar and dictionary files
@@ -234,7 +236,7 @@ class JuliusAligner(BaseAligner):
 
     # ------------------------------------------------------------------------
 
-    def run_julius(self, inputwav, basename, outputalign):
+    def run_julius(self, inputwav: str, basename: str, outputalign: str) -> None:
         """Perform the speech segmentation.
 
         System call to the command `julius`.
@@ -245,6 +247,10 @@ class JuliusAligner(BaseAligner):
         :param inputwav: (str) audio input file name
         :param basename: (str) base name of grammar and dictionary files
         :param outputalign: (str) output file name
+        :raises: IOError: No acoustic model
+        :raises: UnicodeDecodeError: The message of julius can't be decoded
+        :raises: OSError: julius is not installed or its command failed
+        :raises: Exception: julius did not create the output file
 
         """
         if self._model is None:
@@ -317,7 +323,7 @@ class JuliusAligner(BaseAligner):
                 msg = msg[:-1]
         except UnicodeDecodeError:
             logging.error("An error occurred. See the logs.")
-            raise UnicodeDecodeError("An error occurred.")
+            raise
 
         # Julius not installed
         if u("not found") in msg:
@@ -344,7 +350,7 @@ class JuliusAligner(BaseAligner):
 
     # -----------------------------------------------------------------------
 
-    def run_alignment(self, input_wav, output_align, N=3):
+    def run_alignment(self, input_wav: str, output_align: str, N: int = 3) -> str:
         """Execute the external program `julius` to align.
 
         The data related to the unit to time-align need to be previously
@@ -360,7 +366,8 @@ class JuliusAligner(BaseAligner):
         :param output_align: (str) the output file name
         :param N: (int) for N-grams, used only if SLM (i.e. outext=walign)
 
-        :returns: (str) A message of `julius`.
+        :raises: Exception: julius failed to align
+        :return: (str) A message of `julius`.
 
         """
         output_align = output_align + "." + self._outext
@@ -369,7 +376,7 @@ class JuliusAligner(BaseAligner):
         if self._outext == "palign":
             self.gen_grammar_dependencies(basename)
         else:
-            self.gen_slm_dependencies(basename)
+            self.gen_slm_dependencies(basename, N)
 
         self.run_julius(input_wav, basename, output_align)
         lines = BaseAlignersReader.get_lines(output_align)
@@ -428,7 +435,7 @@ class JuliusAligner(BaseAligner):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __has_result(lines):
+    def __has_result(lines: list) -> bool:
         """Return True if the output of Julius contains an alignment.
 
         :param lines: (list) Lines of the output file of Julius

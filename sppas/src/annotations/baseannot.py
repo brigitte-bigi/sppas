@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 import json
@@ -47,6 +48,7 @@ from sppas.core.config import annots
 from sppas.core.config import paths
 from sppas.core.coreutils import info
 from sppas.core.coreutils import sppasExtensionWriteError
+from sppas.src.anndata import sppasTranscription
 from sppas.src.structs import sppasOption
 from sppas.src.utils import sppasFileUtils
 
@@ -63,7 +65,7 @@ class sppasBaseAnnotation(object):
 
     """
 
-    def __init__(self, config, log=None):
+    def __init__(self, config: str, log: sppasAnnReport | None = None) -> None:
         """Base class for any SPPAS automatic annotation.
 
         Load default options/member values from a configuration file.
@@ -73,7 +75,8 @@ class sppasBaseAnnotation(object):
         results. If None, logs are redirected to the default logging system.
 
         :param config: (str) Name of the configuration file (json) with or without its path.
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
+        :raises: IOError: The configuration file does not exist
 
         """
         # Log messages for the user
@@ -101,8 +104,8 @@ class sppasBaseAnnotation(object):
     # Input and output file name and/or file extension
     # -----------------------------------------------------------------------
 
-    def set_default_out_extensions(self):
-        """Return the default output extension of each format.
+    def set_default_out_extensions(self) -> None:
+        """Fix the default output extension of each format.
 
         The default extension of each format is defined in the config.
 
@@ -113,11 +116,12 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def set_out_extension(self, extension, out_format="ANNOT"):
+    def set_out_extension(self, extension: str, out_format: str = "ANNOT") -> None:
         """Set the extension for a specific out format.
 
         :param extension: (str) File extension for created files
         :param out_format: (str) One of ANNOT, IMAGE, VIDEO
+        :raises: sppasExtensionWriteError: The extension is not one of this format
 
         """
         all_ext = sppasFiles.get_outformat_extensions(out_format)
@@ -133,7 +137,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def fix_out_file_ext(self, output, out_format="ANNOT"):
+    def fix_out_file_ext(self, output: str, out_format: str = "ANNOT") -> str:
         """Return the output with an appropriate file extension.
 
         If the output has already an extension, it is not changed.
@@ -158,11 +162,15 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern that the annotation uses for its output filename."""
+    def get_output_pattern(self) -> str:
+        """Pattern that the annotation uses for its output filename.
+
+        :return: (str) Empty if the annotation has no output pattern
+
+        """
         return self._options.get("outputpattern", "")
 
-    def get_input_patterns(self):
+    def get_input_patterns(self) -> list:
         """List of patterns that the annotation expects for the input filenames.
 
         :return: (list of str)
@@ -179,7 +187,7 @@ class sppasBaseAnnotation(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
+    def get_input_extensions() -> list:
         """Extensions that the annotation expects for its input filename.
 
         By default, the extensions are the annotated files. Can be overridden
@@ -208,7 +216,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def get_out_name(self, filename, output_format=""):
+    def get_out_name(self, filename: str, output_format: str = "") -> str:
         """Return the output filename from the input one.
 
         Output filename is created from the given filename, the annotation
@@ -216,7 +224,7 @@ class sppasBaseAnnotation(object):
 
         :param filename: (str) Name of the input file
         :param output_format: (str) Extension of the output file with the dot
-        :returns: (str)
+        :return: (str)
 
         """
         # remove the extension
@@ -232,7 +240,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def get_out_name_old(self, filename, output_format=""):
+    def get_out_name_old(self, filename: str, output_format: str = "") -> str:
         """Return the output filename from the input one.
 
         Output filename is created from the given filename, the annotation
@@ -240,7 +248,7 @@ class sppasBaseAnnotation(object):
 
         :param filename: (str) Name of the input file
         :param output_format: (str) Extension of the output file with the dot
-        :returns: (str)
+        :return: (str)
 
         """
         # remove the extension
@@ -258,15 +266,21 @@ class sppasBaseAnnotation(object):
     # -----------------------------------------------------------------------
 
     def get_config_filename(self) -> str:
-        """Return the name of the JSON configuration file."""
+        """Return the name of the JSON configuration file.
+
+        :return: (str)
+
+        """
         return self.__filename
 
     # -----------------------------------------------------------------------
     # Shared methods to fix options and to annotate
     # -----------------------------------------------------------------------
 
-    def __load(self):
+    def __load(self) -> None:
         """Fix members from a configuration file.
+
+        :raises: IOError: The configuration file does not exist
 
         """
         if os.path.exists(self.__filename) is False:
@@ -296,11 +310,12 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def get_option(self, key):
+    def get_option(self, key: str) -> object:
         """Return the option value of a given key or raise KeyError.
 
-        :param key: (str) Return the value of an option, or None.
-        :raises: KeyError
+        :param key: (str) Identifier of the option
+        :raises: KeyError: The annotation has no option with this key
+        :return: (any type) The value of the option
 
         """
         if key in self._options:
@@ -310,10 +325,11 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options of the annotation from a list of sppasOption().
 
         :param options: (list of sppasOption)
+        :raises: AnnotationOptionError: Unknown option
 
         """
         for opt in options:
@@ -325,11 +341,13 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def get_types(self):
+    def get_types(self) -> list:
         """Return the list of types this annotation can perform.
 
         If this annotation is expecting another file, the type allow to
         find it by using the references of the workspace (if any).
+
+        :return: (list of str)
 
         """
         return self.__types
@@ -338,15 +356,22 @@ class sppasBaseAnnotation(object):
     # Load the linguistic resources
     # -----------------------------------------------------------------------
 
-    def load_resources(self, *args, **kwargs):
-        """Load the linguistic resources."""
+    def load_resources(self, *args, **kwargs) -> None:
+        """Load the linguistic resources.
+
+        To be overridden by the annotations with resources.
+
+        :param args: Names of the files of the resources
+        :param kwargs: The language of the annotation
+
+        """
         pass
 
     # -----------------------------------------------------------------------
     # Perform automatic annotation:
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None, **kwargs):
+    def run(self, input_files: list | tuple, output: str | None = None, **kwargs) -> sppasTranscription | list:
         """Run the automatic annotation process on a given input.
 
         The input is a list of files the annotation needs: audio, video,
@@ -356,25 +381,25 @@ class sppasBaseAnnotation(object):
         none, or the created object (often a sppasTranscription) if no
         output was given.
 
-        :param input_files: (list of str) The required and optional input(s)
+        :param input_files: (list|tuple) The required and optional input(s)
         :param output: (str) The output name with or without extension
         :param kwargs: The results an annotation estimated on all its inputs
-        :returns: (sppasTranscription OR list of created file names)
+        :return: (sppasTranscription OR list of created file names)
 
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def run_for_batch_processing(self, input_files, **kwargs):
+    def run_for_batch_processing(self, input_files: list | tuple, **kwargs) -> list:
         """Perform the annotation on a file.
 
         This method is called by 'batch_processing'. It fixes the name of the
         output file, and call the run method.
 
-        :param input_files: (list of str) the required input(s) for a run
+        :param input_files: (list|tuple) the required input(s) for a run
         :param kwargs: The results an annotation estimated on all its inputs
-        :returns: created output file name or None
+        :return: (list) Created file names, empty if the annotation failed
 
         """
         if len(input_files) == 0:
@@ -405,7 +430,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def batch_processing(self, file_names, progress=None, **kwargs):
+    def batch_processing(self, file_names: list, progress=None, **kwargs) -> list:
         """Perform the annotation on a bunch of files.
 
         Can be used by an annotation manager to launch all the annotations on
@@ -461,11 +486,14 @@ class sppasBaseAnnotation(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def transfer_metadata(from_trs, to_trs):
+    def transfer_metadata(from_trs: sppasTranscription, to_trs: sppasTranscription) -> None:
         """Transfer the metadata from a sppasTranscription to another one.
 
         The identifier is not copied and any already existing metadata is
         not copied.
+
+        :param from_trs: (sppasTranscription) The one to get the metadata
+        :param to_trs: (sppasTranscription) The one to set the metadata
 
         """
         for key in from_trs.get_meta_keys():
@@ -474,7 +502,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def _fix_inputs(self, input_files):
+    def _fix_inputs(self, input_files: str | list | tuple) -> list | tuple:
         """Return a list of input files.
 
         The given input files can be:
@@ -482,8 +510,9 @@ class sppasBaseAnnotation(object):
             - a single input: file1
             - several inputs: (file1_a, file1_b)
 
-        :param input_files: (str, list of str)
-        :returns: a list of files
+        :param input_files: (str|list|tuple) File names
+        :raises: Exception: There is no input file
+        :return: (list|tuple) File names
 
         """
         if len(input_files) == 0:
@@ -500,7 +529,7 @@ class sppasBaseAnnotation(object):
     # To communicate with the interface:
     # -----------------------------------------------------------------------
 
-    def print_filename(self, filename):
+    def print_filename(self, filename: str) -> None:
         """Print the annotation name applied on a filename in the user log.
 
         :param filename: (str) Name of the file to annotate.
@@ -515,7 +544,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def print_options(self):
+    def print_options(self) -> None:
         """Print the list of options in the user log.
 
         """
@@ -530,7 +559,7 @@ class sppasBaseAnnotation(object):
 
     # -----------------------------------------------------------------------
 
-    def print_diagnosis(self, *filenames):
+    def print_diagnosis(self, *filenames) -> None:
         """Print the diagnosis of a list of files in the user report.
 
         :param filenames: (list) List of files.
@@ -551,12 +580,12 @@ class sppasBaseAnnotation(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _get_filename(filename, extensions):
+    def _get_filename(filename: str, extensions: list) -> str | None:
         """Return a filename corresponding to one of the extensions.
 
-        :param filename: input file name
-        :param extensions: the list of expected extension
-        :returns: a file name of the first existing file with an expected extension or None
+        :param filename: (str) input file name
+        :param extensions: (list) the expected extensions
+        :return: (str|None) name of the first existing file with an expected extension
 
         """
         base_name = os.path.splitext(filename)[0]

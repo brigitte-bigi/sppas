@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -69,6 +69,7 @@ the spline knot. This, in fact, defines the most simple mathematical
 function for which the curves are both continuous and smooth.
 
 """
+from __future__ import annotations
 import math
 
 from .anchor import Anchor
@@ -80,9 +81,13 @@ from .momelutil import quicksortcib
 class Momel(object):
     """Implements Momel.
 
+    Estimate the anchors of a list of pitch values, one each 0.01 sec. The
+    target points are searched with "cible", then they are reduced twice,
+    with "reduc" and "reduc2".
+
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new Momel instance."""
         # Constants
         self.SEUILV = 50.
@@ -128,7 +133,7 @@ class Momel(object):
 
     # -------------------------------------------------------------------
 
-    def initialize(self):
+    def initialize(self) -> None:
         """Set some variables to their default values."""
         # Array of pitch values
         self.hzptr = []
@@ -144,38 +149,83 @@ class Momel(object):
 
     # -------------------------------------------------------------------
 
-    def set_pitch_array(self, arrayvals):
+    def set_pitch_array(self, arrayvals: list) -> None:
+        """Set the pitch values.
+
+        :param arrayvals: (list of float) One pitch value each 0.01 sec.
+
+        """
         self.hzptr = arrayvals
         self.nval = len(self.hzptr)
 
-    def set_option_elim_glitch(self, activate=True):
+    def set_option_elim_glitch(self, activate: bool = True) -> None:
+        """Enable or disable the elimination of the glitches.
+
+        :param activate: (bool)
+
+        """
         self.ELIM_GLITCH = activate
 
-    def set_option_win1(self, val):
+    def set_option_win1(self, val: int) -> None:
+        """Set the window length of "cible".
+
+        :param val: (int) Number of pitch values, greater than 0
+
+        """
         self.lfen1 = val
         assert(self.lfen1 > 0)
 
-    def set_option_lo(self, val):
+    def set_option_lo(self, val: int) -> None:
+        """Set the f0 threshold.
+
+        :param val: (int) Frequency, in Hz
+
+        """
         self.hzinf = val
 
-    def set_option_hi(self, val):
+    def set_option_hi(self, val: int) -> None:
+        """Set the f0 ceiling.
+
+        :param val: (int) Frequency, in Hz
+
+        """
         self.hzsup = val
 
-    def set_option_maxerr(self, val):
+    def set_option_maxerr(self, val: float) -> None:
+        """Set the maximum error.
+
+        :param val: (float) It is 1+Delta in Hirst, Di Cristo et Espesser
+
+        """
         self.maxec = val
 
-    def set_option_win2(self, val):
+    def set_option_win2(self, val: int) -> None:
+        """Set the window length of "reduc".
+
+        :param val: (int) Number of pitch values
+
+        """
         self.lfen2 = val
 
-    def set_option_mind(self, val):
+    def set_option_mind(self, val: int) -> None:
+        """Set the minimal distance between two anchors.
+
+        :param val: (int) Number of pitch values
+
+        """
         self.seuildiff_x = val
 
-    def set_option_minr(self, val):
+    def set_option_minr(self, val: float) -> None:
+        """Set the minimal frequency ratio between two anchors.
+
+        :param val: (float)
+
+        """
         self.seuilrapp_y = val
 
     # ------------------------------------------------------------------
 
-    def elim_glitch(self):
+    def elim_glitch(self) -> None:
         """Eliminate Glitch of the pitch values array.
 
         Set a current pitch value to 0 if it is more than 5% greater than both
@@ -196,12 +246,13 @@ class Momel(object):
 
     # ------------------------------------------------------------------
 
-    def calcrgp(self, pond, dpx, fpx):
-        """From inputs, estimates: a0, a1, a2.
+    def calcrgp(self, pond: list, dpx: int, fpx: int) -> None:
+        """Estimate a0, a1 and a2 of the quadratic regression of the pitch values.
 
-        :param pond:
-        :param dpx:
-        :param fpx:
+        :param pond: (list of float) The weight of each pitch value
+        :param dpx: (int) Index of the first pitch value
+        :param fpx: (int) Index of the last pitch value (included)
+        :raises: ValueError: The regression can't be estimated
 
         """
         pn = 0.
@@ -245,12 +296,17 @@ class Momel(object):
 
     # ------------------------------------------------------------------
 
-    def cible(self):
-        """Find momel target points."""
+    def cible(self) -> None:
+        """Find momel target points.
+
+        :raises: IOError: There is no pitch value
+        :raises: ValueError: The f0 ceiling is lower than the f0 threshold
+
+        """
         if len(self.hzptr) == 0:
             raise IOError('Empty pitch array')
         if self.hzsup < self.hzinf:
-            raise ValueError('F0 ceiling > F0 threshold')
+            raise ValueError('F0 ceiling < F0 threshold')
 
         pond = []
         pondloc = []  # local copy of pond
@@ -324,8 +380,13 @@ class Momel(object):
 
     # ------------------------------------------------------------------
 
-    def reduc(self):
-        """First target reduction of too close points."""
+    def reduc(self) -> None:
+        """First target reduction of too close points.
+
+        :raises: ValueError: There are not enough pitch values
+        :raises: Exception: There are too many partitions
+
+        """
         # initialisations
         # ---------------
         xdist = []
@@ -506,10 +567,10 @@ class Momel(object):
 
     # ------------------------------------------------------------------
 
-    def reduc2(self):
-        """reduc2.
+    def reduc2(self) -> None:
+        """Second target reduction of too close points.
 
-        2eme filtrage des cibles trop proches en t [et Hz]
+        The targets which are too close in time, and in Hz, are merged.
 
         """
         # classe ordre temporel croissant les cibred
@@ -544,16 +605,14 @@ class Momel(object):
 
     # ------------------------------------------------------------------
 
-    def borne(self):
-        """borne.
+    def borne(self) -> None:
+        """Estimate the boundary before the first target.
 
-        Principes:
-        calcul borne G (D)  si 1ere (derniere) cible est
-        ( > (debut_voisement+halo) )
-        ( < (fin_voisement -halo)  )
-        ce pt de debut(fin) voisement  == frontiere
-        cible extremite == ancre
-        regression quadratique sur Hz de  [frontiere ancre]
+        Principles: the left (right) boundary is estimated if the first (last)
+        target is after the beginning of the voicing plus a halo (before the end
+        of the voicing minus a halo). This beginning (end) of voicing is the
+        frontier, and the target is the anchor. It is a quadratic regression on
+        the Hz values between the frontier and the anchor.
 
         """
         halo = self.HALO_BORNE_TRAME
@@ -625,11 +684,12 @@ class Momel(object):
 
     # ------------------------------------------------------------------
 
-    def annotate(self, pitch_values):
+    def annotate(self, pitch_values: list) -> list:
         """Apply momel from a vector of pitch values, one each 0.01 sec.
 
-        :param pitch_values: (list)
-        :returns: list of selected anchors
+        :param pitch_values: (list of float)
+        :raises: Exception: There is no anchor
+        :return: (list of Anchor) The selected anchors
 
         """
         # Get pitch values

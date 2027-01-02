@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -155,6 +155,7 @@ class TestSightsWriters(unittest.TestCase):
             writer.write_xra_coords(coords, filename, "image.png")
             xra = sppasXRA()
             xra.read(filename)
+            self.assertEqual(["ImgSights0"], [tier.get_name() for tier in xra])
             self.assertEqual(expected, [label.get_key() for label in xra[0][0].get_labels()])
             read = sppasImageSightsReader(filename).sights
             self.assertEqual([list(sights) for sights in hands], [list(sights) for sights in read])

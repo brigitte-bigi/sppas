@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -89,7 +89,7 @@ class VowelProfiles:
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, min_tokens: int = MIN_TOKENS):
+    def __init__(self, min_tokens: int = MIN_TOKENS) -> None:
         """Create a VowelProfiles instance without any token.
 
         :param min_tokens: (int) Number of tokens a class requires
@@ -108,7 +108,11 @@ class VowelProfiles:
     # -----------------------------------------------------------------------
 
     def get_min_tokens(self) -> int:
-        """Return the number of tokens a class requires to be estimated."""
+        """Return the number of tokens a class requires to be estimated.
+
+        :return: (int)
+
+        """
         return self.__min_tokens
 
     # -----------------------------------------------------------------------
@@ -215,7 +219,7 @@ class VowelProfiles:
 
     # -----------------------------------------------------------------------
 
-    def __estimate_profile(self, vectors: list) -> tuple:
+    def __estimate_profile(self, vectors: list) -> tuple | None:
         """Return the mean vector and the covariance matrix of the vectors.
 
         Nothing is returned if there's not enough vectors or if their
@@ -243,7 +247,7 @@ class VowelProfiles:
 
     # -----------------------------------------------------------------------
 
-    def get_distance(self, file_id: str, class_name: str, method_name: str, vector: list) -> float:
+    def get_distance(self, file_id: str, class_name: str, method_name: str, vector: list) -> float | None:
         """Return the distance of a token to the profile of its class.
 
         The returned distance is the number of standard deviations between
@@ -296,7 +300,11 @@ class VowelProfiles:
     # -----------------------------------------------------------------------
 
     def get_class_names(self) -> tuple:
-        """Return the sorted names of the classes with at least one token."""
+        """Return the sorted names of the classes with at least one token.
+
+        :return: (tuple of str)
+
+        """
         _names = list()
         for file_id, class_name, method_name in self.__vectors:
             if class_name not in _names:

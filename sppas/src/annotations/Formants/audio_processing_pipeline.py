@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import numpy as np
 
@@ -54,13 +55,22 @@ class Resampler:
 
     """
 
-    def __init__(self, target_sr: int):
+    def __init__(self, target_sr: int) -> None:
+        """Create a Resampler instance.
+
+        :param target_sr: (int) The sample rate to resample to, in Hz
+
+        """
         self._target_sr = target_sr
 
     # -----------------------------------------------------------------------
 
     def get_target_sr(self) -> int:
-        """Return the sample rate the signal is resampled to."""
+        """Return the sample rate the signal is resampled to.
+
+        :return: (int) Sample rate, in Hz
+
+        """
         return self._target_sr
 
     # -----------------------------------------------------------------------
@@ -86,7 +96,12 @@ class Resampler:
 class PreEmphasizer:
     """Apply high-pass pre-emphasis filter."""
 
-    def __init__(self, coeff: float = 0.97):
+    def __init__(self, coeff: float = 0.97) -> None:
+        """Create a PreEmphasizer instance.
+
+        :param coeff: (float) Coefficient of the filter
+
+        """
         self._coeff = coeff
 
     def apply(self, frames: bytes, sampwidth: int = 2) -> bytes:
@@ -170,7 +185,7 @@ class AudioProcessingPipeline:
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, steps: list):
+    def __init__(self, steps: list) -> None:
         """Initialize the pipeline with a list of processing steps.
 
         :param steps: (list) List of step instances with `.apply(...)` method.
@@ -201,6 +216,13 @@ class AudioProcessingPipeline:
 
     @staticmethod
     def frames_2_array(frames: bytes, sampwidth: int) -> np.ndarray:
+        """Convert frames into an array of samples.
+
+        :param frames: (bytes) Raw audio frames
+        :param sampwidth: (int) Sample width, in bytes
+        :return: (np.ndarray) 1-D array of the samples
+
+        """
         samples = AudioConverter.unpack_data(frames, sampwidth)
         signal = np.asarray(samples, dtype=np.float32).flatten()
         return signal

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 
@@ -53,23 +54,30 @@ class BaseAlignersReader(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create a reader, without any file extension."""
         self.extension = ""
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def read(filename):
+    def read(filename: str) -> None:
+        """Read a time-aligned file.
+
+        :param filename: (str) The input file name.
+        :raises: NotImplementedError: The method is not overridden
+
+        """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_lines(filename):
+    def get_lines(filename: str) -> list:
         """Return the lines of a file with the SPPAS encoding.
 
-        :param filename: file to load
-        :return: list of decoded lines
+        :param filename: (str) file to load
+        :return: (list of str) decoded lines
 
         """
         with open(filename, 'rb') as f:
@@ -92,11 +100,12 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_units_julius(lines):
+    def get_units_julius(lines: list) -> list:
         """Return the units of a palign/walign file (in frames).
 
-        :param lines: (List of str)
-        :returns: List of tuples (start, end)
+        :param lines: (list of str) Lines of the file
+        :raises: IOError: The units are not found
+        :return: (list) Tuples (start, end)
 
         """
         units = list()
@@ -131,11 +140,12 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_phonemes_julius(lines):
+    def get_phonemes_julius(lines: list) -> list:
         """Return the pronunciation of all words.
 
-        :param lines: (List of str)
-        :returns: List of tuples (ph1 ph2...phN)
+        :param lines: (list of str) Lines of the file
+        :raises: IOError: The phonemes are not found
+        :return: (list) Tuples (ph1 ph2...phN)
 
         """
         phonemes = list()
@@ -157,11 +167,12 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_words_julius(lines):
+    def get_words_julius(lines: list) -> list:
         """Return all words.
 
-        :param lines: (List of str)
-        :returns: List
+        :param lines: (list of str) Lines of the file
+        :raises: IOError: The words are not found
+        :return: (list of str)
 
         """
         i = 0
@@ -177,11 +188,12 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_word_scores_julius(lines):
+    def get_word_scores_julius(lines: list) -> list:
         """Return all scores of words.
 
-        :param lines: (List of str)
-        :returns: List
+        :param lines: (list of str) Lines of the file
+        :raises: IOError: The scores are not found
+        :return: (list of str)
 
         """
         i = 0
@@ -197,13 +209,14 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def units_to_time(units, samplerate):
+    def units_to_time(units: list, samplerate: int | float) -> list:
         """Return the conversion of units.
 
         Convert units (in frames) into time values (in seconds).
 
-        :param samplerate: (int) Sample rate to be applied to the units.
-        :returns: List of tuples (start, end)
+        :param units: (list) Tuples (start, end), in frames
+        :param samplerate: (int|float) Sample rate to be applied to the units.
+        :return: (list) Tuples (start, end), in seconds
 
         NOTE: DANS LES VERSIONS PREC. ON DECALAIT TOUT DE 10ms A DROITE.
 
@@ -230,13 +243,14 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def shift_time_units(units, delta):
+    def shift_time_units(units: list, delta: float) -> list:
         """Return the units shifted of a delta time.
 
         The first start time and the last end time are not shifted.
 
         :param units: (list of tuples) Time units
         :param delta: (float) Delta time value in range [-0.02;0.02]
+        :return: (list of tuples) Shifted time units
 
         """
         if delta > 0.02:
@@ -259,16 +273,15 @@ class BaseAlignersReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def make_result(units, words, phonemes, scores):
+    def make_result(units: list, words: list, phonemes: list, scores: list | None) -> tuple:
         """Make a unique data structure from the given data.
 
-        :param units: (List of tuples)
-        :param words: (List of str)
-        :param phonemes: (List of tuples)
-        :param scores: (List of str, or None)
-
-        :returns: Two data structures
-
+        :param units: (list of tuples) Tuples (start, end)
+        :param words: (list of str)
+        :param phonemes: (list of tuples) The phonemes of each word
+        :param scores: (list|None) The score of each word
+        :raises: IOError: The phonemes and the units are not matching
+        :return: (list, list) Two data structures:
             1. List of (start_time end_time phoneme None)
             2. List of (start_time end_time word score)
 
@@ -305,7 +318,7 @@ class palign(BaseAlignersReader):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a palign instance to read palign files of Julius."""
         super(palign, self).__init__()
         self.extension = "palign"
@@ -313,12 +326,12 @@ class palign(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def read(filename):
+    def read(filename: str) -> tuple:
         """Read an alignment file in the format of Julius CSR engine.
 
         :param filename: (str) The input file name.
-        :returns: 3 lists of tuples
-
+        :raises: IOError: The phonemes, words and scores are not found or not matching
+        :return: (list, list, list) 3 lists of tuples:
             1. List of (start-time end-time phoneme None)
             2. List of (start-time end-time word None)
             3. List of (start-time end-time pron_word score)
@@ -366,7 +379,7 @@ class palign(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __is_shiftable(units):
+    def __is_shiftable(units: list) -> bool:
         """Return False if a shift of one frame removes the last phoneme.
 
         It happens if the last phoneme is not longer than one frame: its start
@@ -385,7 +398,7 @@ class palign(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def write(phoneslist, tokenslist, alignments, outputfilename):
+    def write(phoneslist: list, tokenslist: list, alignments: list, outputfilename: str) -> None:
         """Write an alignment output file.
 
         :param phoneslist: (list) The phonetization of each token
@@ -451,7 +464,7 @@ class walign(BaseAlignersReader):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a walign instance to read walign files of Julius."""
         super(walign, self).__init__()
         self.extension = "walign"
@@ -459,11 +472,12 @@ class walign(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def read(filename):
+    def read(filename: str) -> list:
         """Read an alignment file in the format of Julius CSR engine.
 
         :param filename: (str) The input file name.
-        :returns: A list of tuples (start-time end-time word score)
+        :raises: IOError: The words, scores and units are not found or not matching
+        :return: (list) Tuples (start-time end-time word score)
 
         """
         b = BaseAlignersReader()
@@ -516,7 +530,7 @@ class mlf(BaseAlignersReader):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a mlf instance to parse mlf files from HVite."""
         super(mlf, self).__init__()
         self.extension = "mlf"
@@ -524,11 +538,11 @@ class mlf(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def is_integer(s):
+    def is_integer(s: str) -> bool:
         """Check whether a string is an integer or not.
 
-        :param s: (str or unicode)
-        :returns: (bool)
+        :param s: (str) The string to check
+        :return: (bool)
 
         """
         try:
@@ -549,11 +563,11 @@ class mlf(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_units(lines):
+    def get_units(lines: list) -> list:
         """Return the units of a mlf file (in nano-seconds).
 
-        :param lines: (List of str)
-        :returns: List of tuples (start, end)
+        :param lines: (list of str) Lines of the file
+        :return: (list) Tuples (start, end)
 
         """
         units = list()
@@ -567,11 +581,11 @@ class mlf(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_phonemes(lines):
+    def get_phonemes(lines: list) -> list:
         """Return the pronunciation of all words.
 
-        :param lines: (List of str)
-        :returns: List of tuples (ph1 ph2...phN)
+        :param lines: (list of str) Lines of the file
+        :return: (list) Tuples (ph1 ph2...phN)
 
         """
         phonemes = list()
@@ -594,11 +608,11 @@ class mlf(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_words(lines):
+    def get_words(lines: list) -> list:
         """Return all words.
 
-        :param lines: (List of str)
-        :returns: List
+        :param lines: (list of str) Lines of the file
+        :return: (list of str)
 
         """
         words = list()
@@ -613,14 +627,15 @@ class mlf(BaseAlignersReader):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def read(filename):
+    def read(filename: str) -> tuple:
         """Read an alignment file (a mlf file).
 
         :param filename: (str) the input file (a HVite mlf output file).
-
-        :returns: 2 lists of tuples:
+        :raises: IOError: The words, phonemes and units are not matching
+        :return: (list, list, list) 3 lists of tuples:
             - (start-time end-time phoneme None)
             - (start-time end-time word None)
+            - (start-time end-time pron_word None)
 
         """
         b = BaseAlignersReader()
@@ -662,16 +677,19 @@ class AlignerIO(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def read_aligned(basename):
+    def read_aligned(basename: str) -> tuple | list:
         """Find an aligned file and read it.
 
+        The score can be None. An extension with the words only has one list.
+
+        todo: The "phoneme" column can be a sequence of alternative phonemes.
+
         :param basename: (str) File name without extension
-        :returns: Two lists of tuples with phones and words
+        :raises: IOError: No time-aligned file is existing, or it can't be read
+        :return: (tuple|list) Lists of tuples with phones, words and pronunciations:
             - (start-time end-time phoneme score)
             - (start-time end-time word score)
-
-        The score can be None.
-        todo: The "phoneme" column can be a sequence of alternative phonemes.
+            - (start-time end-time pron_word score)
 
         """
         for ext in AlignerIO.EXTENSIONS_READ:

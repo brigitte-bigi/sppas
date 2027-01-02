@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,19 +39,25 @@
 
 """
 
+from __future__ import annotations
+
 from .num_europ_lang import sppasNumEuropeanType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumItalian(sppasNumEuropeanType):
-    """Return an instance of sppasNumItalian
-
-    :returns: (sppasNumItalian)
-
-    """
+    """Convert numbers into words for Italian."""
     # reference https://www.languagesandnumbers.com/comment-compter-en-italien/fr/ita/
-    def __init__(self, dictionary):
+    def __init__(self, dictionary: sppasDictRepl) -> None:
+        """Create an instance of sppasNumItalian.
+
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
+
+        """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
                                             11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
                                             21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
@@ -61,13 +67,13 @@ class sppasNumItalian(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def convert(self, number):
+    def convert(self, number: int) -> str:
         """Return the whole "wordified" given number.
 
         A word which ends with "tre" has an accent, but not "tre" itself.
 
         :param number: (int) number to convert into word
-        :returns: (str)
+        :return: (str)
 
         """
         words = list()
@@ -80,13 +86,13 @@ class sppasNumItalian(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _tenth(self, number):
+    def _tenth(self, number: int) -> str:
         """Return the "wordified" version of a tenth number.
 
         The tens lose their last vowel before "uno" and "otto".
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number > 30 and number % 10 in (1, 8):
@@ -96,14 +102,14 @@ class sppasNumItalian(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _thousands(self, number):
+    def _thousands(self, number: int) -> str:
         """Return the "wordified" version of a thousand number.
 
         Returns the word corresponding to the given thousand number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000:
@@ -130,14 +136,14 @@ class sppasNumItalian(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _millions(self, number):
+    def _millions(self, number: int) -> str:
         """Return the "wordified" version of a million number.
 
         Returns the word corresponding to the given million number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000:
@@ -167,14 +173,14 @@ class sppasNumItalian(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of a billion number.
 
         Returns the word corresponding to the given million number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000000:

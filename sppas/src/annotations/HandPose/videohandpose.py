@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasError
@@ -47,6 +48,7 @@ from sppas.src.videodata import sppasSightsVideoBuffer
 from ..annotationsexc import EmptyOutputError
 
 from .mphanddetect import MediaPipeHandPoseDetector
+from .videosightswriter import sppasSightsVideoWriter
 
 # ---------------------------------------------------------------------------
 
@@ -54,7 +56,7 @@ from .mphanddetect import MediaPipeHandPoseDetector
 class HandPoseMode(object):
     """All detection mode of Hand&Pose detection.
 
-    :Example:
+    :example:
 
         >>>with HandPoseMode() as s:
         >>>    print(s.BOTH)
@@ -64,7 +66,7 @@ class HandPoseMode(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create the dictionary."""
         self.__dict__ = dict(
             POSE=1,
@@ -74,17 +76,25 @@ class HandPoseMode(object):
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, item):
+    def __contains__(self, item: int) -> bool:
+        """Return True if the given value is a mode.
+
+        :param item: (int)
+        :return: (bool)
+
+        """
         return item in self.__dict__.values()
 
     # -----------------------------------------------------------------------
 
-    def __enter__(self):
+    def __enter__(self) -> HandPoseMode:
+        """Return the instance, to be used with the statement "with"."""
         return self
 
     # -----------------------------------------------------------------------
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(self, exc_type: type | None, exc_value: BaseException | None, traceback) -> None:
+        """Do nothing."""
         pass
 
 # ---------------------------------------------------------------------------
@@ -96,23 +106,24 @@ class VideoHandPoseDetector(object):
     Three detection modes are available:
 
         1. Pose only. Detect the 33 sights of the body of a human. Each hand
-        is represented by 5 sights.
+        is represented by 4 sights.
 
         2. Hands only. Detect the 21 sights of all hands.
 
         3. Detect pose first then detect the 2 hands in the ROIs defined by
         the result of the pose detection. If no hand is detected, it has the
-        5 sights of the pose detection result, but if a hand is detected, it
+        4 sights of the pose detection result, but if a hand is detected, it
         has the 21 expected sights. This solution ensure there will be 2 and
         only 2 detected hands in each image of the video: the right one and
         the left one. The saved results are **hand sights** only.
 
     """
 
-    def __init__(self, img_hands):
+    def __init__(self, img_hands: MediaPipeHandPoseDetector) -> None:
         """Create a new instance.
 
-        :param img_hands: (MediaPipeHandDetector) Image detection system
+        :param img_hands: (MediaPipeHandPoseDetector) Image detection system
+        :raises: sppasError: The parameter is not a MediaPipeHandPoseDetector
 
         """
         # The hand's detection system
@@ -126,16 +137,21 @@ class VideoHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_mode(self):
-        """Return the detection mode: hands only, pose only or hand&pose."""
+    def get_mode(self) -> int:
+        """Return the detection mode: hands only, pose only or hand&pose.
+
+        :return: (int) One of HandPoseMode()
+
+        """
         return self.__mode
 
     # -----------------------------------------------------------------------
 
-    def set_mode(self, value):
+    def set_mode(self, value: int) -> None:
         """Set the detection mode.
 
-        :param value: (HandPoseMode) detection mode: 0, 1 or 2.
+        :param value: (int) One of HandPoseMode(): POSE, HAND or BOTH
+        :raises: ValueError: The value is not a mode
 
         """
         value = int(value)
@@ -148,12 +164,13 @@ class VideoHandPoseDetector(object):
     # Automatic detection of the face sights in a video
     # -----------------------------------------------------------------------
 
-    def video_hand_sights(self, video, video_writer=None, output=None):
+    def video_hand_sights(self, video: str, video_writer: sppasSightsVideoWriter | None = None,
+                          output: str | None = None) -> list:
         """Browse the video, detect hands then detect sights and write results.
 
         :param video: (str) Video filename
-        :param video_writer: (sppasSightsVideoWriter)
-        :param output: (str) The output name for the folder and/or the video
+        :param video_writer: (sppasSightsVideoWriter|None) The writer of the results
+        :param output: (str|None) The output name for the folder and/or the video
         :raises: EmptyOutputError: No hands to save in the output files
         :return: (list) Names of the created files or, without output, a list \
         for each image with the sights of each hand
@@ -169,12 +186,13 @@ class VideoHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __detect_video(self, video, video_writer, output):
+    def __detect_video(self, video: str, video_writer: sppasSightsVideoWriter | None, output: str | None) -> list:
         """Open the video, detect hands and write results.
 
         :param video: (str) Video filename
-        :param video_writer: (sppasSightsVideoWriter)
-        :param output: (str) The output name for the folder and/or the video
+        :param video_writer: (sppasSightsVideoWriter|None)
+        :param output: (str|None) The output name for the folder and/or the video
+        :raises: EmptyOutputError: No hands to save in the output files
         :return: (list) See video_hand_sights()
 
         """
@@ -237,8 +255,12 @@ class VideoHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __buffer_has_hands(self):
-        """Return True if the sights of at least one hand are in the buffer."""
+    def __buffer_has_hands(self) -> bool:
+        """Return True if the sights of at least one hand are in the buffer.
+
+        :return: (bool)
+
+        """
         for i in range(len(self._video_buffer)):
             if len(self._video_buffer.get_sights(i)) > 0:
                 return True
@@ -246,10 +268,10 @@ class VideoHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def _detect_buffer(self):
-        """Determine the sights of all the detected faces of all images.
+    def _detect_buffer(self) -> None:
+        """Determine the sights of all the detected hands of all images.
 
-        :raise: sppasError if no model was loaded or no faces.
+        :raises: sppasError: No model is loaded
 
         """
         # No buffer is in-use.

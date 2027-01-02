@@ -44,6 +44,7 @@ the OpenCV detectors are instantiated from their ".xml", ".caffemodel",
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import cfg
@@ -76,7 +77,7 @@ class MediaPipeFaceDetector(BaseFaceDetector):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new MediaPipeFaceDetector instance.
 
         :raises: sppasEnableFeatureError: mediapipe is not installed.
@@ -90,7 +91,7 @@ class MediaPipeFaceDetector(BaseFaceDetector):
 
     # -----------------------------------------------------------------------
 
-    def set_min_score(self, value):
+    def set_min_score(self, value: float) -> None:
         """Override. Set the minimum score of a detected object to consider it.
 
         The detector filters the detected faces with this score at
@@ -107,7 +108,7 @@ class MediaPipeFaceDetector(BaseFaceDetector):
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Override. Initialize the detector with the given model file.
 
         :param model: (str) Filename of the ".tflite" model file.
@@ -128,10 +129,10 @@ class MediaPipeFaceDetector(BaseFaceDetector):
 
     # -----------------------------------------------------------------------
 
-    def _detection(self, image):
+    def _detection(self, image: sppasImage | numpy.ndarray) -> bool:
         """Override. Determine the coordinates of the detected objects.
 
-        :param image: (sppasImage or numpy.ndarray) BGR/BGRA image.
+        :param image: (sppasImage|numpy.ndarray) BGR/BGRA image.
         :return: (bool) True if at least one face was detected.
 
         """
@@ -158,7 +159,7 @@ class MediaPipeFaceDetector(BaseFaceDetector):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def mp_results_to_coords(results):
+    def mp_results_to_coords(results: mp_vision.FaceDetectorResult) -> list:
         """Convert the given results into a list of coordinates.
 
         The face coordinates are adjusted in order to be consistent with
@@ -166,7 +167,7 @@ class MediaPipeFaceDetector(BaseFaceDetector):
         and y are negative if the face starts before its borders.
 
         :param results: (FaceDetectorResult) Result of the MediaPipe face detector.
-        :return: (list) List of sppasCoords of the detected objects.
+        :return: (list of sppasCoords) Coordinates of the detected objects.
 
         """
         coords = list()

@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
@@ -52,6 +53,7 @@ from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoInputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..autils import sppasFiles
 
 from .imgsightswriter import sppasHandsSightsImageWriter
@@ -70,10 +72,10 @@ class sppasHandPose(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasHandPose instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasHandPose, self).__init__("handpose.json", log)
@@ -88,7 +90,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, *args, **kwargs):
+    def load_resources(self, *args, **kwargs) -> None:
         """Fix the model files.
 
         :param args: (str) Filenames of the hand and the pose landmarker models.
@@ -100,10 +102,19 @@ class sppasHandPose(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        Available options are:
+
+            - hand
+            - pose
+            - csv
+            - tag
+            - folder
+
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -134,7 +145,7 @@ class sppasHandPose(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def enable_hand(self, value=True):
+    def enable_hand(self, value: bool = True) -> None:
         """The result includes hand detection.
 
         If set to False, pose detection is automatically enabled.
@@ -150,7 +161,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def enable_pose(self, value=True):
+    def enable_pose(self, value: bool = True) -> None:
         """The result includes pose detection.
 
         If set to False, hand detection is automatically enabled.
@@ -166,8 +177,8 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def set_out_csv(self, out_csv=False):
-        """The result includes a CSV file.
+    def set_out_csv(self, out_csv: bool = False) -> None:
+        """The result includes a CSV file instead of an XRA one.
 
         :param out_csv: (bool) Create a CSV file with the coordinates
 
@@ -181,7 +192,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def set_img_tag(self, value=True):
+    def set_img_tag(self, value: bool = True) -> None:
         """Draw the landmark points to the image.
 
         :param value: (bool) Tag the images
@@ -195,7 +206,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_out_folder(self, out_folder=False):
+    def set_out_folder(self, out_folder: bool = False) -> None:
         """The result includes a folder with image files -- if video input.
 
         :param out_folder: (bool) Create a folder with image files when detecting
@@ -206,7 +217,7 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def __enable_out_folder(self):
+    def __enable_out_folder(self) -> None:
         """Create a folder only if it is requested and if the images are tagged."""
         self.__video_writer.set_options(folder=self._options["folder"] and self._options["tag"])
 
@@ -214,13 +225,13 @@ class sppasHandPose(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def image_hand_sights(self, image_file, output=None):
+    def image_hand_sights(self, image_file: str, output: str | None = None) -> list:
         """Get the image, detect hands and write results.
 
         :param image_file: (str) Image filename
-        :param output: (str) The output name for the image
+        :param output: (str|None) The output name for the image
         :raises: EmptyOutputError: No hands to save in the output files
-        :return: (list of list) the sights of all detected hands or created filenames
+        :return: (list) The sights of all detected hands or created filenames
 
         """
         # Get the image from the input
@@ -271,13 +282,13 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def video_hand_sights(self, video_file, output=None):
+    def video_hand_sights(self, video_file: str, output: str | None = None) -> list:
         """Get the video, detect hands and write results.
 
         :param video_file: (str) Video filename
-        :param output: (str) The output name for the video
+        :param output: (str|None) The output name for the video
         :raises: EmptyOutputError: No hands to save in the output files
-        :return: (list of list) the sights of all detected hands or created filenames
+        :return: (list) The sights of all detected hands or created filenames
 
         """
         result_files = list()
@@ -298,12 +309,12 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the media.
+    def get_inputs(self, input_files: list) -> str:
+        """Return the media filename.
 
-        :param input_files: (list)
-        :raise: NoInputError
-        :return: (str) Names of the expected file
+        :param input_files: (list of str) Names of the files
+        :raises: NoInputError: No image and no video
+        :return: (str) Name of the expected file
 
         """
         ext = self.get_input_extensions()
@@ -323,14 +334,14 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Input file is an image or a video
-        :param output: (str) the output file name
+        :param output: (str|None) The output file name
         :raises: NoInputError: No image and no video
         :raises: EmptyOutputError: No hands are found, no file is created
-        :return: (list of points or filenames) detected sights of hands or created filenames
+        :return: (list) Detected sights of hands or created filenames
 
         """
         media_file = self.get_inputs(input_files)
@@ -376,14 +387,22 @@ class sppasHandPose(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-hands")
 
     # -----------------------------------------------------------------------
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [
             self._options.get("inputpattern1", "")
             ]
@@ -391,10 +410,12 @@ class sppasHandPose(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename.
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filename.
 
         Priority is given to video files, then image files.
+
+        :return: (list of list of str)
 
         """
         out_ext = list(sppasFiles.get_informat_extensions("VIDEO"))

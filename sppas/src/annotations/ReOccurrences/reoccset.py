@@ -39,7 +39,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasAnnotation
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 
@@ -58,16 +61,18 @@ class sppasAnnReOccSet(sppasBaseValueSet):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasAnnReOccSet instance."""
         super(sppasAnnReOccSet, self).__init__()
 
     # -----------------------------------------------------------------------
 
-    def copy(self):
+    def copy(self) -> sppasAnnReOccSet:
         """Make a deep copy of self.
 
-        Overridden to return a sppasAnnSet() instead of a sppasBaseValueSet().
+        Overridden to return a sppasAnnReOccSet() instead of a sppasBaseValueSet().
+
+        :return: (sppasAnnReOccSet)
 
         """
         d = sppasAnnReOccSet()
@@ -78,10 +83,10 @@ class sppasAnnReOccSet(sppasBaseValueSet):
 
     # -----------------------------------------------------------------------
 
-    def to_tier(self):
+    def to_tier(self) -> list:
         """Create tiers from the data set.
 
-        :returns: (List of sppasTier)
+        :return: (list of sppasTier) Sources, number of re-occurrences, re-occurrences
 
         """
         tier_src = sppasTier("Src")
@@ -114,7 +119,7 @@ class sppasAnnReOccSet(sppasBaseValueSet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __add_reocc(tier_reocc, reocc, label):
+    def __add_reocc(tier_reocc: sppasTier, reocc: sppasAnnotation, label: sppasLabel) -> None:
         """Add a re-occurrence in the tier, or only its label if it already exists.
 
         The same annotation can be the re-occurrence of several sources: it
@@ -143,18 +148,26 @@ class sppasAnnReOccSet(sppasBaseValueSet):
 
     # -----------------------------------------------------------------------
 
-    def __ann_copy_metadata(self, src, dest):
-        """Copy all metadata, except the 'id'."""
+    def __ann_copy_metadata(self, src: sppasAnnotation, dest: sppasAnnotation) -> None:
+        """Copy all metadata, except the 'id'.
+
+        :param src: (sppasAnnotation) The annotation with the metadata
+        :param dest: (sppasAnnotation) The annotation in which they are copied
+
+        """
         for key in src.get_meta_keys():
             if key != 'id':
                 dest.set_meta(key, src.get_meta(key))
 
     # -----------------------------------------------------------------------
 
-    def __and__(self, other):
+    def __and__(self, other: sppasAnnReOccSet) -> sppasAnnReOccSet:
         """Implements the '&' operator between 2 data sets.
 
         Overridden to return a sppasAnnReOccSet() instead of a sppasBaseValueSet().
+
+        :param other: (sppasAnnReOccSet)
+        :return: (sppasAnnReOccSet) The annotations which are in both sets
 
         """
         d = sppasAnnReOccSet()

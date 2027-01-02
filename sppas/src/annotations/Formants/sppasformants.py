@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -55,6 +55,7 @@ from ..annotationsexc import NoTierInputError
 from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..autils import sppasFiles
 
@@ -70,10 +71,10 @@ class sppasFormants(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
-        """Create a new sppasRMS instance.
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
+        """Create a new sppasFormants instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasFormants, self).__init__("formants.json", log)
@@ -85,10 +86,21 @@ class sppasFormants(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        Available options are:
+
+            - threshold
+            - win_length
+            - order
+            - floor_freq
+            - praat_max_freq
+            - output_type
+            - the name of each method
+
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -126,18 +138,43 @@ class sppasFormants(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def get_threshold(self) -> float:
+        """Return the RMS threshold value.
+
+        :return: (float) 0 for automatic
+
+        """
         return self._options['threshold']
 
     def get_win_length(self) -> float:
+        """Return the duration of the window.
+
+        :return: (float) Time value, in seconds
+
+        """
         return self._options['win_length']
 
     def get_lpc_order(self) -> int:
+        """Return the LPC order.
+
+        :return: (int) 0 to derive it from the sample rate
+
+        """
         return self._options['order']
 
     def get_floor_freq(self) -> float:
+        """Return the minimum frequency to consider.
+
+        :return: (float) Frequency, in Hz
+
+        """
         return self._options['floor_freq']
 
     def get_praat_max_freq(self) -> float:
+        """Return the highest frequency the Praat-based methods analyze.
+
+        :return: (float) Frequency, in Hz
+
+        """
         return self._options['praat_max_freq']
 
     def get_enabled_method_names(self) -> tuple:
@@ -150,12 +187,12 @@ class sppasFormants(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_threshold(self, value: int):
+    def set_threshold(self, value: int) -> None:
         """Set the RMS threshold value: 0 for automatic.
 
         :param value: (int) RMS value used as volume threshold
-        :raises: TypeError: Given value is not an integer.
-        :raises: ValueError: Given value must be between a positive integer.
+        :raises: TypeError: Given value is not a number.
+        :raises: ValueError: Given value is negative.
 
         """
         self.__estimator.set_rms_threshold(value)
@@ -163,7 +200,7 @@ class sppasFormants(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_win_length(self, value: float):
+    def set_win_length(self, value: float) -> None:
         """Set a new length of window for the estimation of formant values.
 
         :param value: (float) Hamming window duration in seconds.
@@ -231,23 +268,25 @@ class sppasFormants(sppasBaseAnnotation):
     def get_inputs(self, input_files: list) -> tuple:
         """Return the audio filename and the tier with time-aligned phonemes.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :raise: NoChannelInputError
+        :param input_files: (list of str) Names of the audio file and the annotated file
+        :raises: NoTierInputError: No tier with time-aligned phonemes
+        :raises: NoChannelInputError: No audio file, or not only one channel
+        :raises: AnnDataTypeError: The tier is not with intervals
+        :raises: EmptyInputError: No annotation in the tier
         :return: (str, sppasTier)
 
         """
         # Get the tier and the channel
         ext = self.get_input_extensions()
-        audio_ext = ext[0]
-        annot_ext = ext[1]
+        audio_ext = [e.lower() for e in ext[0]]
+        annot_ext = [e.lower() for e in ext[1]]
         tier = None
         audio_filename = None
 
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
 
-            if audio_filename is None and fe in audio_ext:
+            if audio_filename is None and fe.lower() in audio_ext:
                 audio_speech = audioopy.aio.open(filename)
                 n = audio_speech.get_nchannels()
                 audio_speech.close()
@@ -256,7 +295,7 @@ class sppasFormants(sppasBaseAnnotation):
                     raise NoChannelInputError()
                 audio_filename = filename
 
-            elif tier is None and fe in annot_ext:
+            elif tier is None and fe.lower() in annot_ext:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
                 tier = sppasFindTier.aligned_phones(trs_input)
@@ -289,15 +328,15 @@ class sppasFormants(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         Input file is a tuple with 2 files:
         the audio file and the annotation file
 
         :param input_files: (list of str) (audio, time-aligned phonemes)
-        :param output: (str) the output name
-        :return: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         audio_filename, tier = self.get_inputs(input_files)
@@ -323,12 +362,20 @@ class sppasFormants(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-formants")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [
             self._options.get("inputpattern1", ""),         # audio
             self._options.get("inputpattern2", "-palign")   # intervals
@@ -337,8 +384,12 @@ class sppasFormants(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list) Extensions of the audio file, extensions of the annotated file
+
+        """
         return [
             sppasFiles.get_informat_extensions("AUDIO"),
             sppasFiles.get_informat_extensions("ANNOT_ANNOT")

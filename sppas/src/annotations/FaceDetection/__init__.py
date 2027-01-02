@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -41,6 +41,8 @@ This package requires video feature, for opencv and numpy dependencies.
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
 
@@ -51,17 +53,35 @@ if cfg.feature_installed("video") is False:
     # Define classes in case opencv&numpy are not installed.
 
     class ImageFaceDetection(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class VideoFaceDetection(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasFaceDetection(object):
-        def __init__(self, *args, **kwargs):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, *args, **kwargs) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 else:

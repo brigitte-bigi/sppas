@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,20 +39,26 @@
 
 """
 
+from __future__ import annotations
+
 from .num_europ_lang import sppasNumEuropeanType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumPolish(sppasNumEuropeanType):
-    """Return an instance of sppasNumPolish
-
-    :returns: (sppasNumPolish)
-
-    """
+    """Convert numbers into words for Polish."""
     # reference https://www.languagesandnumbers.com/comment-compter-en-polonais/fr/pol/
-    def __init__(self, dictionary):
+    def __init__(self, dictionary: sppasDictRepl) -> None:
         # Very important if sppasNumEuropeanType.NUMBER_LIST has been modified before !
+        """Create an instance of sppasNumPolish.
+
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
+
+        """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
                                             11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
                                             30, 40, 50, 60, 70, 80, 90, 100, 1000, 1000000, 1000000000)
@@ -60,14 +66,14 @@ class sppasNumPolish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _hundreds(self, number):
+    def _hundreds(self, number: int) -> str:
         """"Return the "wordified" version of a hundred number.
 
         Returns the word corresponding to the given hundred number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100:
@@ -108,11 +114,11 @@ class sppasNumPolish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _thousands(self, number):
+    def _thousands(self, number: int) -> str:
         """Return the "wordified" version of a thousand number.
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000:
@@ -138,14 +144,14 @@ class sppasNumPolish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _millions(self, number):
+    def _millions(self, number: int) -> str:
         """Return the "wordified" version of a million number.
 
         Returns the word corresponding to the given million number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000:
@@ -170,14 +176,14 @@ class sppasNumPolish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of a billion number.
 
         Returns the word corresponding to the given billion number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000000:
@@ -203,13 +209,13 @@ class sppasNumPolish(sppasNumEuropeanType):
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def __plural(number, few, many):
+    def __plural(number: int, few: str, many: str) -> str:
         """Return the plural of a noun which follows the given number.
 
         :param number: (int) number which is greater than 1
         :param few: (str) plural after a number which ends with 2, 3 or 4, except 12, 13 and 14
         :param many: (str) plural after the other numbers
-        :returns: (str)
+        :return: (str)
 
         """
         if number % 10 in (2, 3, 4) and number % 100 not in (12, 13, 14):

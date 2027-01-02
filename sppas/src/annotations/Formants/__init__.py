@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -42,8 +42,11 @@ dependencies.
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
+from ..report import sppasAnnReport
 
 # ---------------------------------------------------------------------------
 
@@ -52,11 +55,24 @@ if cfg.feature_installed("formants") is False:
     # Define classes in case parselmouth/numpy are not installed.
 
     class FormantsEstimator(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("formants")
 
     class sppasFormants():
-        def __init__(self, log=None):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, log: sppasAnnReport | None = None) -> None:
+            """Raise the error of the missing feature.
+
+            :param log: (sppasAnnReport|None) Unused
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("formants")
 
 else:

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import symbols
 from sppas.core.config import separators
 from sppas.src.resources.dictpron import sppasDictPron
@@ -58,12 +60,12 @@ class sppasPhoneSet(sppasVocabulary):
 
     """
 
-    def __init__(self, filename=None):
+    def __init__(self, filename: str | None = None) -> None:
         """Create a sppasPhoneSet instance.
 
         Add events to the list: laugh, dummy, noise, silence.
 
-        :param filename (str) A file with 1 column containing
+        :param filename: (str|None) A file with 1 column containing
         the list of phonemes.
 
         """
@@ -77,7 +79,7 @@ class sppasPhoneSet(sppasVocabulary):
 
     # -----------------------------------------------------------------------
 
-    def add_from_dict(self, dict_filename):
+    def add_from_dict(self, dict_filename: str) -> None:
         """Add the list of phones from a pronunciation dictionary.
 
         :param dict_filename: (str) Name of an HTK-ASCII pronunciation dict
@@ -95,13 +97,13 @@ class sppasPhoneSet(sppasVocabulary):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def check_as_htk_phone(phone):
+    def check_as_htk_phone(phone: str) -> bool:
         """Check if a phone is correct to be used with HTK toolkit.
 
         A phone can't start by a digit nor '-' nor '+', and must be ASCII.
 
         :param phone: (str) Phone to be checked
-        :returns: (bool)
+        :return: (bool)
 
         """
         try:

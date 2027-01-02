@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,9 +38,11 @@
 
 """
 
+from __future__ import annotations
 import copy
 
 from .models.acm.readwrite import sppasACMRW
+from .models.acm.acmodel import sppasAcModel
 
 # ----------------------------------------------------------------------------
 
@@ -53,7 +55,7 @@ class sppasModelMixer(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasModelMixer instance."""
         self._model1 = None
         self._model2 = None
@@ -61,11 +63,11 @@ class sppasModelMixer(object):
 
     # ------------------------------------------------------------------------
 
-    def read(self, model_text_dir, model_spk_dir):
+    def read(self, model_text_dir: str, model_spk_dir: str) -> None:
         """Read the acoustic models from their directories.
 
-        :param model_text_dir: (str)
-        :param model_spk_dir: (str)
+        :param model_text_dir: (str) The model of the language of the text
+        :param model_spk_dir: (str) The model of the mother language of the speaker
 
         """
         self._model_mix = None
@@ -80,11 +82,12 @@ class sppasModelMixer(object):
 
     # ------------------------------------------------------------------------
 
-    def set_models(self, model_text, model_spk):
+    def set_models(self, model_text: sppasAcModel, model_spk: sppasAcModel) -> None:
         """Fix the acoustic models.
 
-        :param model_text: (sppasAcModel)
-        :param model_spk: (sppasAcModel)
+        :param model_text: (sppasAcModel) The model of the language of the text
+        :param model_spk: (sppasAcModel) The model of the mother language of the speaker
+        :raises: TypeError: The parameters kind of the models are not identical
 
         """
         # Check the MFCC parameter kind:
@@ -106,24 +109,22 @@ class sppasModelMixer(object):
 
     # ------------------------------------------------------------------------
 
-    def mix(self, outputdir, format="hmmdefs", gamma=1.):
+    def mix(self, outputdir: str, format: str = "hmmdefs", gamma: float = 1.) -> tuple:
         """Mix the acm of the text with the one of the spk mother language.
 
         Mix the acm of the text with the one of the mother language of the
         speaker reading such text.
-
         All new phones are added and the shared ones are combined using a
         Static Linear Interpolation.
 
         :param outputdir: (str) The directory to save the new mixed model.
         :param format: (str) the format of the resulting acoustic model
         :param gamma: (float) coefficient to apply to the model: between 0.
-        and 1. This means that a coefficient value of 1. indicates to keep
-        the current version of each shared hmm.
-
-        :raises: TypeError, ValueError
-        :returns: a tuple indicating the number of hmms that was
-        (appended, interpolated, kept, changed).
+            and 1. This means that a coefficient value of 1. indicates to keep
+            the current version of each shared hmm.
+        :raises: TypeError: No given model to mix
+        :raises: ValueError: The coefficient is not between 0. and 1.
+        :return: (tuple) Number of hmms that were appended, interpolated, kept, changed
 
         """
         if self._model1 is None or self._model2 is None:

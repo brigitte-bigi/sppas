@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,9 +38,11 @@
     -------------------------------------------------------------------------
 
 """
+from __future__ import annotations
 import re
 
 from sppas.core.coreutils import sppasUnicode
+from sppas.src.resources import sppasVocabulary
 
 # ---------------------------------------------------------------------------
 
@@ -70,10 +72,10 @@ class sppasTokenSegmenter(object):
 
     # -------------------------------------------------------------------------
 
-    def __init__(self, vocab=None):
+    def __init__(self, vocab: sppasVocabulary | None = None) -> None:
         """Create a new sppasTokenSegmenter instance.
 
-        :param vocab: (Vocabulary)
+        :param vocab: (sppasVocabulary|None) The list of words of the language
 
         """
         self.__vocab = vocab
@@ -82,7 +84,7 @@ class sppasTokenSegmenter(object):
 
     # -------------------------------------------------------------------------
 
-    def set_aggregate_max(self, value=STICK_MAX):
+    def set_aggregate_max(self, value: int = STICK_MAX) -> None:
         """Fix the maximum number of words to stick.
 
         This is a language dependant value. For French, it's 5 with the word:
@@ -90,6 +92,7 @@ class sppasTokenSegmenter(object):
         words for example.
 
         :param value: (int) Maximum number of tokens to aggregate/stick.
+        :raises: ValueError: The value is not in range [1; 100]
 
         """
         value = int(value)
@@ -103,10 +106,10 @@ class sppasTokenSegmenter(object):
 
     # -------------------------------------------------------------------------
 
-    def set_separator(self, char=SEPARATOR):
+    def set_separator(self, char: str = SEPARATOR) -> None:
         """Fix the character to separate tokens.
 
-        :param char: (char) Separator character. Can be an empty string.
+        :param char: (str) Separator character. Can be an empty string.
 
         """
         char = str(char)
@@ -118,7 +121,7 @@ class sppasTokenSegmenter(object):
     # -------------------------------------------------------------------------
 
     @staticmethod
-    def __stick(tokens, separator):
+    def __stick(tokens: list, separator: str) -> str:
         """Return the tokens in a single string.
 
         If the separator is an empty string, "_" separates two tokens that
@@ -137,13 +140,14 @@ class sppasTokenSegmenter(object):
 
     # -------------------------------------------------------------------------
 
-    def __stick_longest_lr(self, phrase, separator):
+    def __stick_longest_lr(self, phrase: str, separator: str) -> tuple:
         """Return the longest first word of a phrase.
 
         A longest matching algorithm is applied from left to right.
 
-        :param phrase: (str)
-        :returns: tuple of (index of the first longest token, the longest token)
+        :param phrase: (str) Tokens separated by a whitespace
+        :param separator: (str) Can be an empty string
+        :return: (int, str) (index of the first longest token, the longest token)
 
         """
         tab_toks = phrase.split(" ")
@@ -174,11 +178,11 @@ class sppasTokenSegmenter(object):
 
     # -----------------------------------------------------------------------
 
-    def bind(self, utt):
+    def bind(self, utt: list) -> list:
         """Bind tokens of an utterance using a specific character.
 
-        :param utt: (list) List of tokens of an utterance (a transcription, a sentence, ...)
-        :returns: A list of strings
+        :param utt: (list of str) List of tokens of an utterance (a transcription, a sentence, ...)
+        :return: (list of str)
 
         """
         new_utt = list()
@@ -198,11 +202,11 @@ class sppasTokenSegmenter(object):
 
     # -----------------------------------------------------------------------
 
-    def unbind(self, utt):
+    def unbind(self, utt: list) -> list:
         """Unbind tokens containing - or ' or . depending on rules.
 
-        :param utt: (list) List of tokens of an utterance (a transcription, a sentence, ...)
-        :returns: A list of strings
+        :param utt: (list of str) List of tokens of an utterance (a transcription, a sentence, ...)
+        :return: (list of str)
 
         """
         new_utt = list()

@@ -39,7 +39,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import BaseObjectsDetector
 
 # ---------------------------------------------------------------------------
@@ -54,13 +57,13 @@ class BaseFaceDetector(BaseObjectsDetector):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new BaseFaceDetector instance."""
         super(BaseFaceDetector, self).__init__()
 
     # -----------------------------------------------------------------------
 
-    def _append_faces(self, faces, image):
+    def _append_faces(self, faces: list, image: sppasImage) -> None:
         """Append the detected faces into the list of coordinates.
 
         A face is ignored if its width or its height is smaller than the

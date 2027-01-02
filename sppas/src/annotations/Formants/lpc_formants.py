@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -64,7 +64,7 @@ class AutocorrelationLPCFormantEstimator(LPCFormantEstimator):
 
     """
 
-    def compute(self, floor_freq: float = 90., formants: tuple = (1, 2)):
+    def compute(self, floor_freq: float = 90., formants: tuple = (1, 2)) -> list | None:
         """Estimate the frequencies of the given formants.
 
         The signal is pre-emphasized, windowed, LPC-analyzed, and the
@@ -91,13 +91,13 @@ class AutocorrelationLPCFormantEstimator(LPCFormantEstimator):
 
 
     @staticmethod
-    def _compute_lpc_coefficients(signal: np.ndarray, order: int) -> np.ndarray:
+    def _compute_lpc_coefficients(signal: np.ndarray, order: int) -> np.ndarray | tuple:
         """Compute LPC coefficients using autocorrelation and Levinson-Durbin recursion.
 
         :param signal: (ndarray) Windowed, pre-emphasized signal.
         :param order: (int) LPC order, typically between 10 and 16.
         :raises: ValueError: If autocorrelation length is insufficient.
-        :return: (ndarray) LPC coefficients including leading 1.
+        :return: (np.ndarray|tuple) LPC coefficients including leading 1.
 
         """
         # autocorr = np.correlate(signal, signal, mode='full')
@@ -178,7 +178,7 @@ class BurgLPCFormantEstimator(LPCFormantEstimator):
 
     """
 
-    def compute(self, floor_freq=90., formants: tuple = (1, 2)):
+    def compute(self, floor_freq: float = 90., formants: tuple = (1, 2)) -> list | None:
         """Estimate the frequencies of the given formants.
 
         The signal is pre-emphasized, windowed, LPC-analyzed using
@@ -205,17 +205,17 @@ class BurgLPCFormantEstimator(LPCFormantEstimator):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _compute_burg_coefficients(signal, order):
+    def _compute_burg_coefficients(signal: np.ndarray, order: int) -> np.ndarray | None:
         """Compute LPC coefficients using the Burg algorithm.
 
         This method implements the Burg recursion, which minimizes
         forward and backward prediction errors. It is more stable
         than autocorrelation for short signals.
 
-        :param signal: (np.array) The input signal, pre-emphasized and windowed.
+        :param signal: (np.ndarray) The input signal, pre-emphasized and windowed.
         :param order: (int) LPC analysis order.
         :raises: ValueError: If signal is too short.
-        :return: (np.array) LPC coefficients (leading 1 included).
+        :return: (np.ndarray|None) LPC coefficients (leading 1 included).
 
         """
         # Create LPC coefficients and check signal length

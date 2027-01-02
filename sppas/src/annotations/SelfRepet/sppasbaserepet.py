@@ -38,18 +38,21 @@
 
 """
 
+from __future__ import annotations
 import os
 
 from sppas.core.config import symbols
 from sppas.core.coreutils import IndexRangeException
 from sppas.src.resources import sppasWordStrain
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata.anndataexc import TierAddError
 from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..annotationsexc import AnnotationOptionError
 from ..StopWords.stpwds import StopWords
 
@@ -61,18 +64,21 @@ SIL_ORTHO = list(symbols.ortho.keys())[list(symbols.ortho.values()).index("silen
 
 
 class sppasBaseRepet(sppasBaseAnnotation):
-    """SPPAS Automatic Any-Repetition Detection.
+    """Base class of the automatic detections of repetitions.
+
+    It has the options, the stop-words and the replacement list which are
+    shared by the annotations of the repetitions.
 
     """
 
-    def __init__(self, config, log=None):
-        """Create a new sppasRepetition instance.
+    def __init__(self, config: str, log: sppasAnnReport | None = None) -> None:
+        """Create a new sppasBaseRepet instance.
 
         Log is used for a better communication of the annotation process and its
         results. If None, logs are redirected to the default logging system.
 
         :param config: (str) Name of the JSON configuration file, without path.
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         # List of options to configure this automatic annotation
@@ -91,10 +97,11 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: list of sppasOption instances
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -118,13 +125,13 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, lang_resources, lang=None):
+    def load_resources(self, lang_resources: str, lang: str | None = None) -> None:
         """Load a list of stop-words and replacements.
 
-        Override the existing loaded lists...
+        The existing lists are replaced. They are empty if the files can't be loaded.
 
-        :param lang_resources: (str) File with extension '.stp' or '.lem' or nothing
-        :param lang: (str) Iso639-3 of the language or None if unknown.
+        :param lang_resources: (str) Name of a file: its extension is replaced by '.stp' and '.lem'
+        :param lang: (str|None) Iso639-3 of the language or None if unknown.
 
         """
         self._lang = lang
@@ -161,11 +168,11 @@ class sppasBaseRepet(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def set_use_stopwords(self, use_stopwords):
+    def set_use_stopwords(self, use_stopwords: bool) -> None:
         """Fix the use_stopwords option.
 
-        If use_stopwords is set to True, sppasRepetition() will add specific
-        stopwords to the stopwords list (deducted from the input text).
+        If use_stopwords is set to True, the specific stop-words of the speaker
+        are added to the ones of the language. They are estimated from the input.
 
         :param use_stopwords: (bool)
 
@@ -174,13 +181,14 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_span(self, span):
+    def set_span(self, span: int) -> None:
         """Fix the span option.
 
         Span is the maximum number of IPUs to search for repetitions.
         A value of 1 means to search only in the current IPU.
 
-        :param span: (int)
+        :param span: (int) Value between 1 and max_span
+        :raises: IndexRangeException: Invalid span value
 
         """
         span = int(span)
@@ -191,12 +199,13 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_alpha(self, alpha):
+    def set_alpha(self, alpha: float) -> None:
         """Fix the alpha option.
 
         Alpha is a coefficient to add specific stop-words in the list.
 
-        :param alpha: (float)
+        :param alpha: (float) Value in range [0..4]
+        :raises: IndexRangeException: The value is not in the range
 
         """
         self._stop_words.set_alpha(alpha)
@@ -205,7 +214,7 @@ class sppasBaseRepet(sppasBaseAnnotation):
     # Stop-words of a speaker
     # -----------------------------------------------------------------------
 
-    def _get_speaker_stop_words(self, tier):
+    def _get_speaker_stop_words(self, tier: sppasTier) -> StopWords:
         """Return the stop-words of the language and the ones of the speaker.
 
         The stop-words of the speaker are estimated from the given tokens, only
@@ -227,10 +236,11 @@ class sppasBaseRepet(sppasBaseAnnotation):
     # Make tiers for the result
     # -----------------------------------------------------------------------
 
-    def make_word_strain(self, tier):
+    def make_word_strain(self, tier: sppasTier) -> sppasTier:
         """Return a tier with modified tokens.
 
         :param tier: (sppasTier) Time-aligned tokens.
+        :return: (sppasTier) The given tier if there is no replacement list
 
         """
         if len(self._word_strain) == 0:
@@ -250,7 +260,7 @@ class sppasBaseRepet(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _add_echo(echo_tier, location, label):
+    def _add_echo(echo_tier: sppasTier, location: sppasLocation, label: sppasLabel) -> None:
         """Add an echo in the tier, or only its label if the echo already exists.
 
         The same tokens can be the echo of several sources: the annotation has
@@ -273,11 +283,12 @@ class sppasBaseRepet(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def make_stop_words(self, tier, stop_words=None):
+    def make_stop_words(self, tier: sppasTier, stop_words: StopWords | None = None) -> sppasTier:
         """Return a tier indicating if entries are stop-words.
 
         :param tier: (sppasTier) Time-aligned tokens.
-        :param stop_words: (StopWords) Stop-words to search for. None to use the ones of the language.
+        :param stop_words: (StopWords|None) Stop-words to search for. None to use the ones of the language.
+        :return: (sppasTier) The symbols of an orthographic transcription are not in this tier
 
         """
         if stop_words is None:

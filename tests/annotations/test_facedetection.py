@@ -63,6 +63,7 @@ from sppas.src.imgdata import NeuralNetTensorFlowDetector
 
 from sppas.src.annotations.FaceDetection.imgfacedetect import ImageFaceDetection
 from sppas.src.annotations.FaceDetection.mpfacedetect import MediaPipeFaceDetector
+from sppas.src.annotations.FaceDetection.videofacedetect import VideoFaceDetection
 from sppas.src.annotations.FaceDetection.yunetfacedetect import YuNetFaceDetector
 from tests.resources.folder_case import FolderTestCase
 from tests.videodata.test_video import create_video
@@ -892,6 +893,15 @@ class TestFaceDetectionRun(FolderTestCase):
                 os.rename(self.path_of("copy"), self.path_of(name))
                 result = self.create_annotation(FixedFaceDetector(faces)).run([self.path_of(name)])
                 self.assertGreater(len(result), 0)
+
+    # -----------------------------------------------------------------------
+
+    def test_video_without_writer(self):
+        """The coordinates of each image are returned if there is no writer."""
+        detection = ImageFaceDetection()
+        detection._detector = {FixedFaceDetector(self.VIDEO_FACES): ("fixed", True)}
+        result = VideoFaceDetection(detection).video_face_detect(self.video)
+        self.assertEqual([2] * 10, [len(faces) for faces in result])
 
     # -----------------------------------------------------------------------
 

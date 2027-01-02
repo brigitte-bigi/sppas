@@ -39,11 +39,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasUnicode
 from sppas.src.anndata import sppasPoint
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
 
@@ -52,6 +54,7 @@ from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 
 from .reoccurrences import ReOccurences
 from .reoccset import sppasAnnReOccSet
@@ -64,10 +67,10 @@ class sppasReOcc(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasReOcc instance with only the general rules.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasReOcc, self).__init__("reoccurrences.json", log)
@@ -78,12 +81,16 @@ class sppasReOcc(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
 
-        :param options: (sppasOption)
+            - tiername: name of the tier with the annotations
+            - span: maximum number of annotations to search for re-occurrences
+
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -105,17 +112,17 @@ class sppasReOcc(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, tier_name):
+    def set_tiername(self, tier_name: str) -> None:
         """Fix the tiername option.
 
-        :param tier_name: (str)
+        :param tier_name: (str) Name of the tier with the annotations, not case-sensitive
 
         """
         self._options['tiername'] = sppasUnicode(tier_name).to_strip()
 
     # -----------------------------------------------------------------------
 
-    def set_span(self, span):
+    def set_span(self, span: int) -> None:
         """Fix the span option.
 
         Span is the maximum number of annotations to search for re-occ.
@@ -135,7 +142,7 @@ class sppasReOcc(sppasBaseAnnotation):
     # The search for re-occurrences is here
     # ----------------------------------------------------------------------
 
-    def detection(self, tier_spk1, tier_spk2):
+    def detection(self, tier_spk1: sppasTier, tier_spk2: sppasTier) -> list:
         """Search for the re-occurrences of annotations.
 
         A re-occurrence starts after the end of the annotation. If the times
@@ -208,12 +215,13 @@ class sppasReOcc(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list | tuple) -> tuple:
         """Return 2 tiers with name given in options.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :return: (sppasTier)
+        :param input_files: (list|tuple) Names of the files of each speaker
+        :raises: Exception: Not exactly two lists of files
+        :raises: NoTierInputError: The tier is not in the files of a speaker
+        :return: (sppasTier, sppasTier) Speaker, interlocutor
 
         """
         if len(input_files) != 2:
@@ -243,18 +251,18 @@ class sppasReOcc(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list | tuple, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
-        Input file is a tuple with 2 files:
+        Input files is a list with 2 lists of files:
         the main speaker and the echoing speaker.
 
-        :param input_files: (list of list of str) Time-aligned items, Time-aligned items
-        :param output: (str) the output name
+        :param input_files: (list|tuple) Time-aligned items, Time-aligned items
+        :param output: (str|None) The output file name
         :raises: NoTierInputError: No tier with the expected name
         :raises: EmptyInputError: No annotation in the tier of the interlocutor
         :raises: EmptyOutputError: No re-occurrence to save in the output file
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tiers to be used
@@ -284,6 +292,10 @@ class sppasReOcc(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-reocc")

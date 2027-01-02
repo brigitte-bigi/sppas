@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -50,14 +52,22 @@ class ModelsDataTypeError(TypeError):
 
     """
 
-    def __init__(self, data_name, expected_type, data_type):
+    def __init__(self, data_name: str, expected_type: str, data_type: type) -> None:
+        """Create the message of the error.
+
+        :param data_name: (str) Name of the data
+        :param expected_type: (str) Name of the expected type
+        :param data_type: (type) Type of the given data
+
+        """
         self.parameter = error(7010) + \
                          (error(7010, "models")).format(
                              data_name=data_name,
                              expected_type=expected_type,
                              data_type=data_type)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -70,11 +80,18 @@ class MioEncodingError(UnicodeDecodeError):
 
     """
 
-    def __init__(self, filename, error_name):
+    def __init__(self, filename: str, error_name: str) -> None:
+        """Create the message of the error.
+
+        :param filename: (str) Name of the file, or of the folder
+        :param error_name: (str) Message of the encoding error
+
+        """
         self.parameter = error(7500) + \
                          (error(7500, "models")).format(filename, error_name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -87,11 +104,17 @@ class MioFileFormatError(IOError):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
+        """Create the message of the error.
+
+        :param name: (str) Name of the format
+
+        """
         self.parameter = error(7505) + \
                          (error(7505, "models")).format(name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -104,11 +127,17 @@ class MioFileError(IOError):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
+        """Create the message of the error.
+
+        :param name: (str) Name of the file
+
+        """
         self.parameter = error(7515) + \
                          (error(7515, "models")).format(name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -121,11 +150,17 @@ class MioFolderError(IOError):
 
     """
 
-    def __init__(self, folder):
+    def __init__(self, folder: str) -> None:
+        """Create the message of the error.
+
+        :param folder: (str) Name of the folder
+
+        """
         self.parameter = error(7510) + \
                          (error(7510, "models")).format(folder)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -139,13 +174,21 @@ class NgramOrderValueError(ValueError):
 
     """
 
-    def __init__(self, min_value, max_value, got_value):
+    def __init__(self, min_value: int, max_value: int, got_value: int) -> None:
+        """Create the message of the error.
+
+        :param min_value: (int) Minimum order
+        :param max_value: (int) Maximum order
+        :param got_value: (int) Given order
+
+        """
         self.parameter = error(7110) + \
                          (error(7110, "models")).format(min_value=min_value,
                                                         max_value=max_value,
                                                         got_value=got_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -158,12 +201,19 @@ class NgramCountValueError(ValueError):
 
     """
 
-    def __init__(self, min_value, got_value):
+    def __init__(self, min_value: int, got_value: int) -> None:
+        """Create the message of the error.
+
+        :param min_value: (int) Minimum count
+        :param got_value: (int) Given count
+
+        """
         self.parameter = error(7120) + \
                          (error(7120, "models")).format(min_value=min_value,
                                                         got_value=got_value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -176,11 +226,17 @@ class NgramMethodNameError(NameError):
 
     """
 
-    def __init__(self, got_name):
+    def __init__(self, got_name: str) -> None:
+        """Create the message of the error.
+
+        :param got_name: (str) Given name of a method
+
+        """
         self.parameter = error(7130) + \
                          (error(7130, "models")).format(got_name=got_name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -193,9 +249,15 @@ class ArpaFileError(IOError):
 
     """
 
-    def __init__(self, line):
+    def __init__(self, line: str) -> None:
+        """Create the message of the error.
+
+        :param line: (str) The line which is not a standard one
+
+        """
         self.parameter = error(7210) + \
                          (error(7210, "models")).format(line=line)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)

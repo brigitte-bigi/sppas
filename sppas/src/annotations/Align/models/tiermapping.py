@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
     -------------------------------------------------------------------------
 
 """
+
+from __future__ import annotations
 
 from sppas.core.coreutils import u
 from sppas.src.resources import sppasMapping
@@ -61,10 +63,10 @@ class sppasMappingTier(sppasMapping):
 
     """
 
-    def __init__(self, dict_name=None):
+    def __init__(self, dict_name: str | None = None) -> None:
         """Create a sppasMappingTier instance.
 
-        :param dict_name: (str) The mapping dictionary.
+        :param dict_name: (str|None) The mapping dictionary.
 
         """
         super(sppasMappingTier, self).__init__(dict_name)
@@ -73,19 +75,23 @@ class sppasMappingTier(sppasMapping):
 
     # -----------------------------------------------------------------------
 
-    def get_delimiters(self):
-        """Return the list of delimiters."""
+    def get_delimiters(self) -> tuple | list:
+        """Return the list of delimiters.
+
+        :return: (tuple|list) One character each
+
+        """
         return self._delimiters
 
     # -----------------------------------------------------------------------
 
-    def set_delimiters(self, delimit_list):
+    def set_delimiters(self, delimit_list: list | tuple) -> None:
         """Fix the list of characters to be used as symbol delimiters.
 
         If delimit_list is an empty list, the mapping system will map with a
         longest matching algorithm.
 
-        :param delimit_list: List of characters, for example [" ", ".", "-"]
+        :param delimit_list: (list|tuple) List of characters, for example [" ", ".", "-"]
 
         """
         delimit_list = list(delimit_list)
@@ -98,7 +104,7 @@ class sppasMappingTier(sppasMapping):
 
     # -----------------------------------------------------------------------
 
-    def set_map_symbols(self, value):
+    def set_map_symbols(self, value: bool) -> None:
         """Define if symbols have to be mapped or not.
 
         :param value: (bool)
@@ -108,11 +114,11 @@ class sppasMappingTier(sppasMapping):
 
     # -----------------------------------------------------------------------
 
-    def map_tier(self, tier):
+    def map_tier(self, tier: sppasTier) -> sppasTier:
         """Run the mapping process on an input tier.
 
         :param tier: (sppasTier) The tier instance to map label symbols.
-        :returns: a new tier
+        :return: (sppasTier) a new tier
 
         """
         # Create the output tier
@@ -135,11 +141,11 @@ class sppasMappingTier(sppasMapping):
 
     # -----------------------------------------------------------------------
 
-    def map_annotation(self, annotation):
+    def map_annotation(self, annotation: sppasAnnotation) -> sppasAnnotation:
         """Run the mapping process on an annotation.
 
         :param annotation: (sppasAnnotation) annotation with symbols to map
-        :returns: a new annotation, with the same 'id' as the given one
+        :return: (sppasAnnotation) a new annotation, its 'id' is another one
 
         """
         # Annotation without label
@@ -163,11 +169,11 @@ class sppasMappingTier(sppasMapping):
 
     # -----------------------------------------------------------------------
 
-    def map_label(self, label):
+    def map_label(self, label: sppasLabel) -> sppasLabel:
         """Run the mapping process on a label.
 
         :param label: (sppasLabel) label with symbols to map
-        :returns: sppasLabel()
+        :return: (sppasLabel)
 
         """
         new_label = sppasLabel(None)
@@ -183,11 +189,11 @@ class sppasMappingTier(sppasMapping):
 
     # -----------------------------------------------------------------------
 
-    def map_tag(self, tag):
+    def map_tag(self, tag: sppasTag) -> list:
         """Run the mapping process on a tag.
 
         :param tag: (sppasTag) tag with symbols to map
-        :returns: List of sppasTag()
+        :return: (list of sppasTag) One tag per variant
 
         """
         # only non-empty strings can me mapped

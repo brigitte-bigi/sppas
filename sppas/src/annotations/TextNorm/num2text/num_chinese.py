@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -57,7 +57,7 @@ class sppasNumChineseType(sppasNumAsianType):
 
     """
 
-    def __init__(self, lang: str, dictionary: sppasDictRepl):
+    def __init__(self, lang: str, dictionary: sppasDictRepl) -> None:
         """Create an instance of sppasNumChineseType.
 
         :param lang: (str) name of the language

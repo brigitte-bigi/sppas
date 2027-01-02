@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import collections
 import math
 
@@ -104,7 +105,7 @@ class sppasNgramsModel(object):
     in the context (a_). Different algorithms mainly differ on how they
     discount the ML estimate to get f(a_z).
 
-    :Example:
+    :example:
 
         >>> # create a 3-gram model
         >>> model = sppasNgramsModel(3)
@@ -122,10 +123,11 @@ class sppasNgramsModel(object):
 
     """
 
-    def __init__(self, norder=1):
+    def __init__(self, norder: int = 1) -> None:
         """Create a sppasNgramsModel instance.
 
         :param norder: (int) n-gram order, between 1 and MAX_ORDER.
+        :raises: NgramOrderValueError: The order is out of range
 
         """
         n = int(norder)
@@ -145,17 +147,17 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def get_order(self):
+    def get_order(self) -> int:
         """Return the n-gram order value.
 
-        :returns: N-gram order integer value to assign.
+        :return: (int)
 
         """
         return self.order
 
     # -----------------------------------------------------------------------
 
-    def set_start_symbol(self, symbol):
+    def set_start_symbol(self, symbol: str) -> None:
         """Set the start sentence symbol.
 
         :param symbol: (str) String to represent the beginning of a sentence.
@@ -168,7 +170,7 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def set_end_symbol(self, symbol):
+    def set_end_symbol(self, symbol: str) -> None:
         """Set the end sentence symbol.
 
         :param symbol: (str) String to represent the end of a sentence.
@@ -181,10 +183,10 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def set_vocab(self, filename):
+    def set_vocab(self, filename: str) -> None:
         """Fix a list of accepted tokens; others are mentioned as unknown.
 
-        :param filename: (str) List of tokens.
+        :param filename: (str) Name of the file with the list of tokens.
 
         """
         self.wrdlist = sppasVocabulary(filename,
@@ -193,10 +195,10 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def count(self, *datafiles):
+    def count(self, *datafiles) -> None:
         """Count ngrams from data files.
 
-        :param datafiles: (*args) is a set of file names, with UTF-8 encoding.
+        :param datafiles: (str) is a set of file names, with UTF-8 encoding.
         If the file contains more than one tier, only the first one is used.
 
         """
@@ -211,7 +213,7 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def append_sentences(self, sentences):
+    def append_sentences(self, sentences: list) -> None:
         """Append a list of sentences in data counts.
 
         :param sentences: (list) sentences with tokens separated by whitespace.
@@ -225,12 +227,13 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def set_min_count(self, value):
+    def set_min_count(self, value: int) -> None:
         """Fix a minimum count values, applied only to the max order.
 
         Any observed n-gram with a count under the value is removed.
 
         :param value: (int) Threshold for minimum count
+        :raises: NgramCountValueError: The value is lower than 1
 
         """
         value = int(value)
@@ -245,13 +248,14 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def probabilities(self, method="lograw"):
+    def probabilities(self, method: str = "lograw") -> list:
         """Return a list of probabilities.
 
-        :param method: (str) method to estimate probabilities
-        :returns: list of n-gram probabilities.
+        :param method: (str) One of: "raw", "lograw", "ml" or "logml"
+        :raises: NgramMethodNameError: Unknown name of method
+        :return: (list) List of lists of n-gram probabilities.
 
-        :Example:
+        :example:
 
             >>> probas = probabilities("logml")
             >>> for t in probas[0]:
@@ -286,7 +290,7 @@ class sppasNgramsModel(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _create_counters(self):
+    def _create_counters(self) -> None:
         """Create empty counters.
 
         Erase existing ones if any (except if order didn't changed)!
@@ -299,10 +303,11 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def _probas_as_raw(self, tolog=True):
+    def _probas_as_raw(self, tolog: bool = True) -> list:
         """Do not estimate probas... just return raw counts.
 
-        :param tolog: (bool)
+        :param tolog: (bool) Return the logarithm of the counts
+        :return: (list) List of lists of tuples (tokens, count, None)
 
         """
         models = []
@@ -326,12 +331,13 @@ class sppasNgramsModel(object):
 
     # -----------------------------------------------------------------------
 
-    def _probas_as_ml(self, tolog=True):
+    def _probas_as_ml(self, tolog: bool = True) -> list:
         r"""Estimate probas with maximum likelihood method.
 
         (1) p(a_z) = c(a_z)/c(a_)
 
-        :param tolog: (bool)
+        :param tolog: (bool) Return the logarithm of the probabilities
+        :return: (list) List of lists of tuples (tokens, probability, bow)
 
         """
         models = []
@@ -397,11 +403,12 @@ class sppasNgramCounter(object):
 
     """
 
-    def __init__(self, n=1, wordslist=None):
-        """Create a sppasNgramSounter instance.
+    def __init__(self, n: int = 1, wordslist: sppasVocabulary | None = None) -> None:
+        """Create a sppasNgramCounter instance.
 
         :param n: (int) n-gram order, between 1 and MAX_ORDER.
-        :param wordslist: (sppasVocabulary) a list of accepted tokens.
+        :param wordslist: (sppasVocabulary|None) a list of accepted tokens.
+        :raises: NgramOrderValueError: The order is out of range
 
         """
         n = int(n)
@@ -418,32 +425,32 @@ class sppasNgramCounter(object):
 
     # -----------------------------------------------------------------------
 
-    def get_ngrams(self):
+    def get_ngrams(self) -> list:
         """Get the list of alphabetically-ordered n-grams.
 
-        :returns: list of tuples
+        :return: (list of tuples)
 
         """
         return sorted(self._datacounts.keys())
 
     # -----------------------------------------------------------------------
 
-    def get_ngram_count(self, ngram):
+    def get_ngram_count(self, ngram: tuple) -> int:
         """Get the count of a specific ngram.
 
         :param ngram: (tuple of str) Tuple of tokens.
-        :returns: (int)
+        :return: (int)
 
         """
         return self._datacounts.get(ngram, 0)
 
     # -----------------------------------------------------------------------
 
-    def get_count(self, sequence):
+    def get_count(self, sequence: str) -> int:
         """Get the count of a specific sequence.
 
         :param sequence: (str) tokens separated by whitespace.
-        :returns: (int)
+        :return: (int)
 
         """
         tt = tuple(sequence.split())
@@ -451,22 +458,22 @@ class sppasNgramCounter(object):
 
     # -----------------------------------------------------------------------
 
-    def get_ncount(self):
+    def get_ncount(self) -> int:
         """Get the number of observed n-grams.
 
          Excluding start symbols if unigrams.
 
-        :returns: (int)
+        :return: (int)
 
         """
         return self._ncount
 
     # -----------------------------------------------------------------------
 
-    def count(self, *datafiles):
+    def count(self, *datafiles) -> None:
         """Count ngrams of order n from data files.
 
-        :param datafiles: (*args) is a set of file names, with UTF-8 encoding.
+        :param datafiles: (str) is a set of file names, with UTF-8 encoding.
         If the file contains more than one tier, only the first one is used.
 
         """
@@ -490,7 +497,7 @@ class sppasNgramCounter(object):
 
     # -----------------------------------------------------------------------
 
-    def append_sentence(self, sentence):
+    def append_sentence(self, sentence: str) -> None:
         """Append a sentence in a dictionary of data counts.
 
         :param sentence: (str) A sentence with tokens separated by whitespace.
@@ -518,7 +525,7 @@ class sppasNgramCounter(object):
 
     # -----------------------------------------------------------------------
 
-    def shave(self, value):
+    def shave(self, value: int) -> None:
         """Remove data if count is lower than the given value.
 
         :param value: (int) Threshold value
@@ -539,11 +546,11 @@ class sppasNgramCounter(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _sentence_to_tokens(self, sentence):
+    def _sentence_to_tokens(self, sentence: str) -> list:
         """Return the (ordered) list of tokens of the given sentence.
 
-        :param sentence (str)
-        :returns: list of str
+        :param sentence: (str) tokens separated by whitespace.
+        :return: (list of str) surrounded by the start and the end symbols
 
         """
         # We are not using a  vocabulary

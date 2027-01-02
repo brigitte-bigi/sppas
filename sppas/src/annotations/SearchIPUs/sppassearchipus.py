@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,9 +39,11 @@
 
 """
 
+from __future__ import annotations
 import os
 import audioopy.aio
 from audioopy.ipus import SearchForIPUs
+from audioopy.channel import Channel
 
 from sppas.core.config import symbols
 from sppas.core.config import annots
@@ -61,6 +63,7 @@ from sppas.src.anndata import sppasTrsRW
 from ..autils import sppasFiles
 from ..annotationsexc import AnnotationOptionError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 
 # ---------------------------------------------------------------------------
 
@@ -71,7 +74,13 @@ SIL_ORTHO = list(
 # ---------------------------------------------------------------------------
 
 
-def _info(msg_id):
+def _info(msg_id: int) -> str:
+    """Return the message of the annotations with the given number.
+
+    :param msg_id: (int) Number of the message
+    :return: (str) The translated message
+
+    """
     return u(info(msg_id, "annotations"))
 
 # ---------------------------------------------------------------------------
@@ -82,10 +91,10 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasSearchIPUs instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasSearchIPUs, self).__init__("searchipus.json", log)
@@ -94,19 +103,20 @@ class sppasSearchIPUs(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
 
             - threshold: volume threshold to decide a window is silence or not
-            - win_length: length of window for a estimation or volume values
+            - win_length: length of window to estimate the volume values
             - min_sil: minimum duration of a silence
             - min_ipu: minimum duration of an ipu
             - shift_start: start boundary shift value.
             - shift_end: end boundary shift value.
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -138,38 +148,68 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_threshold(self):
+    def get_threshold(self) -> int:
+        """Return the threshold volume, or 0 if it has to be estimated.
+
+        :return: (int)
+
+        """
         return self._options['threshold']
 
-    def get_win_length(self):
+    def get_win_length(self) -> float:
+        """Return the length of the window to estimate the volume values.
+
+        :return: (float) Duration in seconds
+
+        """
         return self._options['win_length']
 
-    def get_min_sil(self):
+    def get_min_sil(self) -> float:
+        """Return the minimum duration of a silence.
+
+        :return: (float) Duration in seconds
+
+        """
         return self._options['min_sil']
 
-    def get_min_ipu(self):
+    def get_min_ipu(self) -> float:
+        """Return the minimum duration of an IPU.
+
+        :return: (float) Duration in seconds
+
+        """
         return self._options['min_ipu']
 
-    def get_shift_start(self):
+    def get_shift_start(self) -> float:
+        """Return the start boundary shift value.
+
+        :return: (float) Duration in seconds
+
+        """
         return self._options['shift_start']
 
-    def get_shift_end(self):
+    def get_shift_end(self) -> float:
+        """Return the end boundary shift value.
+
+        :return: (float) Duration in seconds
+
+        """
         return self._options['shift_end']
 
     # -----------------------------------------------------------------------
 
-    def set_threshold(self, value):
+    def set_threshold(self, value: int) -> None:
         """Fix the threshold volume.
 
-        :param value: (int) RMS value used as volume threshold
+        :param value: (int) RMS value used as volume threshold, or 0 to estimate it
 
         """
         self._options['threshold'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_win_length(self, value):
-        """Set a new length of window for a estimation or volume values.
+    def set_win_length(self, value: float) -> None:
+        """Set a new length of window to estimate the volume values.
 
         TAKE CARE:
         it cancels any previous estimation of volume and silence search.
@@ -181,7 +221,7 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_min_sil(self, value):
+    def set_min_sil(self, value: float) -> None:
         """Fix the default minimum duration of a silence.
 
         :param value: (float) Duration in seconds.
@@ -191,7 +231,7 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_min_ipu(self, value):
+    def set_min_ipu(self, value: float) -> None:
         """Fix the default minimum duration of an IPU.
 
         :param value: (float) Duration in seconds.
@@ -201,7 +241,7 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_shift_start(self, value):
+    def set_shift_start(self, value: float) -> None:
         """Fix the start boundary shift value.
 
         :param value: (float) Duration in seconds.
@@ -211,7 +251,7 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_shift_end(self, value):
+    def set_shift_end(self, value: float) -> None:
         """Fix the end boundary shift value.
 
         :param value: (float) Duration in seconds.
@@ -224,12 +264,14 @@ class sppasSearchIPUs(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def tracks_to_tier(tracks, end_time, vagueness):
+    def tracks_to_tier(tracks: list, end_time: float, vagueness: float) -> sppasTier:
         """Create a sppasTier object from tracks.
 
-        :param tracks: (List of tuple) with (from, to) values in seconds
+        :param tracks: (list of tuple) with (from, to) values in seconds
         :param end_time: (float) End-time of the tier
         :param vagueness: (float) vagueness used for silence search
+        :raises: IOError: There are no tracks
+        :return: (sppasTier) The silences and the numbered IPUs
 
         """
         if len(tracks) == 0:
@@ -284,8 +326,13 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def _set_meta(self, searcher, tier):
-        """Set meta values to the tier."""
+    def _set_meta(self, searcher: SearchForIPUs, tier: sppasTier) -> None:
+        """Set meta values to the tier, and print them in the logs.
+
+        :param searcher: (SearchForIPUs) The object which found the IPUs
+        :param tier: (sppasTier) The tier with the IPUs
+
+        """
         tier.set_meta('required_threshold_volume', str(searcher.get_vol_threshold()))
         tier.set_meta('estimated_threshold_volume', str(searcher.get_effective_threshold()))
         tier.set_meta('minimum_silence_duration', str(searcher.get_min_sil_dur()))
@@ -311,11 +358,12 @@ class sppasSearchIPUs(sppasBaseAnnotation):
     # Apply the annotation on one or several given files
     # -----------------------------------------------------------------------
 
-    def convert(self, channel):
+    def convert(self, channel: Channel) -> sppasTier:
         """Search for IPUs in the given channel.
 
         :param channel: (Channel) Input channel
-        :return: (sppasTier)
+        :raises: IOError: No IPU was found
+        :return: (sppasTier) The silences and the numbered IPUs
 
         """
         # Create the searcher instance
@@ -338,12 +386,13 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
-        :param input_files: (list of str) Audio
-        :param output: (str) the output file name
-        :returns: (sppasTranscription)
+        :param input_files: (list of str) Name of the audio file
+        :param output: (str|None) The output file name
+        :raises: IOError: No IPU was found, or several channels
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get audio and the channel we'll work on
@@ -382,7 +431,7 @@ class sppasSearchIPUs(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run_for_batch_processing(self, input_files):
+    def run_for_batch_processing(self, input_files: list) -> list:
         """Perform the annotation on a file.
 
         This method is called by 'batch_processing'. It fixes the name of the
@@ -391,7 +440,7 @@ class sppasSearchIPUs(sppasBaseAnnotation):
         be read. If not, it calls the run method.
 
         :param input_files: (list of str) the inputs to perform a run
-        :returns: output file name or None
+        :return: (list of str) Names of the created files
 
         """
         # Fix input/output file name
@@ -447,8 +496,12 @@ class sppasSearchIPUs(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list of list of str) One list of extensions per input
+
+        """
         return [sppasFiles.get_informat_extensions("AUDIO")]
 
     # -----------------------------------------------------------------------

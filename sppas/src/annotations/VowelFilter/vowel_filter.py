@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -43,6 +43,7 @@ from __future__ import annotations
 import logging
 
 from sppas.src.anndata import sppasTier
+from sppas.src.anndata import sppasAnnotation
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTag
 
@@ -78,7 +79,7 @@ class VowelFilterEstimator:
 
     """
 
-    def __init__(self, threshold: float = 3.):
+    def __init__(self, threshold: float = 3.) -> None:
         """Create a VowelFilterEstimator instance.
 
         :param threshold: (float) Maximum number of standard deviations
@@ -97,7 +98,11 @@ class VowelFilterEstimator:
     # -----------------------------------------------------------------------
 
     def get_threshold(self) -> float:
-        """Return the maximum distance of a token to the profile."""
+        """Return the maximum distance of a token to the profile.
+
+        :return: (float)
+
+        """
         return self.__threshold
 
     # -----------------------------------------------------------------------
@@ -120,13 +125,21 @@ class VowelFilterEstimator:
     # -----------------------------------------------------------------------
 
     def get_nb_values(self) -> int:
-        """Return the number of estimated values of the last filtered tiers."""
+        """Return the number of estimated values of the last filtered tiers.
+
+        :return: (int)
+
+        """
         return self.__nb_values
 
     # -----------------------------------------------------------------------
 
     def get_nb_filtered(self) -> int:
-        """Return the number of discarded values of the last filtered tiers."""
+        """Return the number of discarded values of the last filtered tiers.
+
+        :return: (int)
+
+        """
         return self.__nb_filtered
 
     # -----------------------------------------------------------------------
@@ -134,13 +147,13 @@ class VowelFilterEstimator:
     # -----------------------------------------------------------------------
 
     def collect(self, profiles: VowelProfiles, tier_f1: sppasTier, tier_f2: sppasTier,
-                syll_tier: sppasTier = None, file_id: str = "") -> int:
+                syll_tier: sppasTier | None = None, file_id: str = "") -> int:
         """Add the features of the vowels of a pair of tiers to the distributions.
 
         :param profiles: (VowelProfiles) Distributions the tokens are added to
         :param tier_f1: (sppasTier) Tier with the F1 values of a method
         :param tier_f2: (sppasTier) Tier with the F2 values of a method
-        :param syll_tier: (sppasTier) Tier with time-aligned syllables, or None
+        :param syll_tier: (sppasTier|None) Tier with time-aligned syllables
         :param file_id: (str) Identifier of the file the tiers come from
         :return: (int) Number of added tokens
 
@@ -157,8 +170,8 @@ class VowelFilterEstimator:
 
     # -----------------------------------------------------------------------
 
-    def filter(self, profiles: VowelProfiles, tier_f1: sppasTier, tier_f2: sppasTier,
-               syll_tier: sppasTier = None, file_id: str = "") -> tuple:
+    def filter(self, profiles: VowelProfiles | None, tier_f1: sppasTier, tier_f2: sppasTier,
+               syll_tier: sppasTier | None = None, file_id: str = "") -> tuple:
         """Discard the erroneous formant values of a pair of tiers.
 
         A value is discarded by assigning it a zero, like the Formants
@@ -166,10 +179,10 @@ class VowelFilterEstimator:
         is discarded if no distributions are given: the tiers are the ones of
         a file which was not compared to the other files of its corpus.
 
-        :param profiles: (VowelProfiles) Estimated distributions, or None
+        :param profiles: (VowelProfiles|None) Estimated distributions
         :param tier_f1: (sppasTier) Tier with the F1 values of a method
         :param tier_f2: (sppasTier) Tier with the F2 values of a method
-        :param syll_tier: (sppasTier) Tier with time-aligned syllables, or None
+        :param syll_tier: (sppasTier|None) Tier with time-aligned syllables
         :param file_id: (str) Identifier of the file the tiers come from
         :return: (sppasTier, sppasTier, sppasTier) Filtered F1, F2 and distances
 
@@ -213,15 +226,15 @@ class VowelFilterEstimator:
     # Private
     # -----------------------------------------------------------------------
 
-    def __filter_value(self, profiles: VowelProfiles, file_id: str, class_name: str,
-                       method_name: str, vector: list) -> tuple:
+    def __filter_value(self, profiles: VowelProfiles | None, file_id: str, class_name: str,
+                       method_name: str, vector: list | None) -> tuple:
         """Return the kept values and the distance of a token of a method.
 
-        :param profiles: (VowelProfiles) Estimated distributions, or None
+        :param profiles: (VowelProfiles|None) Estimated distributions
         :param file_id: (str) Identifier of the file the token comes from
         :param class_name: (str) Name of the vowel class of the token
         :param method_name: (str) Name of the method the features come from
-        :param vector: (list) Feature vector of the method, or None
+        :param vector: (list|None) Feature vector of the method
         :return: (int, int, float) F1 value, F2 value and distance
 
         """
@@ -281,7 +294,7 @@ class VowelFilterEstimator:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_vector(ann_f1, ann_f2) -> list:
+    def __get_vector(ann_f1: sppasAnnotation, ann_f2: sppasAnnotation) -> list | None:
         """Return the feature vector of a token: duration, F1 and F2 values.
 
         :param ann_f1: (sppasAnnotation) Annotation with the F1 value
@@ -375,12 +388,21 @@ class VowelFilterEstimator:
 
     @staticmethod
     def __append_annotations(new_f1: sppasTier, new_f2: sppasTier, distances_tier: sppasTier,
-                             ann_f1, ann_f2, value_f1: int, value_f2: int,
+                             ann_f1: sppasAnnotation, ann_f2: sppasAnnotation, value_f1: int, value_f2: int,
                              distance: float) -> None:
         """Append the filtered values of a token to the given tiers.
 
         A discarded value is stored as a zero, like the Formants annotation
         is doing, and its distance is kept to explain why it was discarded.
+
+        :param new_f1: (sppasTier) Tier with the filtered F1 values
+        :param new_f2: (sppasTier) Tier with the filtered F2 values
+        :param distances_tier: (sppasTier) Tier with the distances
+        :param ann_f1: (sppasAnnotation) Annotation with the F1 value
+        :param ann_f2: (sppasAnnotation) Annotation with the F2 value
+        :param value_f1: (int) Filtered F1 value
+        :param value_f2: (int) Filtered F2 value
+        :param distance: (float) Distance of the token to the profile of its class
 
         """
         _phoneme = ann_f1.get_labels()[0].get_key()

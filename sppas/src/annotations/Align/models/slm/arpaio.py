@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import sg
 
 from ..modelsexc import ModelsDataTypeError
@@ -54,16 +56,17 @@ class sppasArpaIO(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasArpaIO instance without model."""
         self.__slm = None
 
     # -----------------------------------------------------------------------
 
-    def set(self, slm):
+    def set(self, slm: list) -> None:
         """Set the model of the sppasSLM.
 
-        :param slm: (list) List of tuples for 1-gram, 2-grams, ...
+        :param slm: (list) List of lists of tuples for 1-gram, 2-grams, ...
+        :raises: ModelsDataTypeError: The model is not a list of lists
 
         """
         if not (isinstance(slm, list) and
@@ -76,10 +79,12 @@ class sppasArpaIO(object):
 
     # -----------------------------------------------------------------------
 
-    def load(self, filename):
+    def load(self, filename: str) -> list:
         """Load a model from an ARPA file.
 
         :param filename: (str) Name of the file of the model.
+        :raises: ArpaFileError: A line is not a standard one
+        :return: (list) List of lists of tuples (tokens, probability, bow)
 
         """
         # we expect small models, so we can read the whole file in one!
@@ -122,7 +127,7 @@ class sppasArpaIO(object):
 
     # -----------------------------------------------------------------------
 
-    def save(self, filename):
+    def save(self, filename: str) -> None:
         r"""Save the model into a file, in ARPA-ASCII format.
 
         The ARPA format:
@@ -158,10 +163,10 @@ class sppasArpaIO(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _serialize_slm(self):
+    def _serialize_slm(self) -> str:
         """Serialize a model into a string, in ARPA-ASCII format.
 
-        :returns: The ARPA-ASCII model as a string.
+        :return: (str) The ARPA-ASCII model as a string.
 
         """
         result = self._serialize_header()
@@ -174,7 +179,7 @@ class sppasArpaIO(object):
 
     # -----------------------------------------------------------------------
 
-    def _serialize_header(self):
+    def _serialize_header(self) -> str:
         r"""Serialize the header of an ARPA file.
 
         \data\
@@ -182,6 +187,8 @@ class sppasArpaIO(object):
         ngram 2=nb2
         ...
         ngram N=nbN
+
+        :return: (str)
 
         """
         r = "\\data\\ \n"
@@ -194,12 +201,16 @@ class sppasArpaIO(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _serialize_ngram(model, order):
+    def _serialize_ngram(model: list, order: int) -> str:
         r"""Serialize one of the ngrams of an ARPA file.
 
         \2-grams:
         p(a_z)  a_z  bow(a_z)
         ...
+
+        :param model: (list) Tuples (tokens, probability, bow)
+        :param order: (int) Order of the ngrams
+        :return: (str)
 
         """
         r = "\\"+str(order)+"-grams: \n"
@@ -216,10 +227,12 @@ class sppasArpaIO(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _serialize_footer():
+    def _serialize_footer() -> str:
         r"""Serialize the footer of an ARPA file.
 
         \end
+
+        :return: (str)
 
         """
         return "\\end\n"

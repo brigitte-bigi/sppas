@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,18 +39,24 @@
 
 """
 
+from __future__ import annotations
+
 from .num_europ_lang import sppasNumEuropeanType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumSpanish(sppasNumEuropeanType):
-    """Return an instance of sppasNumSpanish
+    """Convert numbers into words for Spanish."""
+    def __init__(self, dictionary: sppasDictRepl) -> None:
+        """Create an instance of sppasNumSpanish.
 
-    :returns: (sppasNumSpanish)
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
 
-    """
-    def __init__(self, dictionary):
+        """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
                        11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
                        21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
@@ -60,14 +66,14 @@ class sppasNumSpanish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _tenth(self, number):
+    def _tenth(self, number: int) -> str:
         """Return the "wordified" version of a tenth number.
 
         Returns the word corresponding to the given tenth within the current
         language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if 30 < number < 100:
@@ -84,14 +90,14 @@ class sppasNumSpanish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _hundreds(self, number):
+    def _hundreds(self, number: int) -> str:
         """Return the "wordified" version of a hundred number.
 
         Returns the word corresponding to the given hundred number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100:
@@ -107,14 +113,14 @@ class sppasNumSpanish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _thousands(self, number):
+    def _thousands(self, number: int) -> str:
         """Return the "wordified" version of a thousand number.
 
         Returns the word corresponding to the given thousand number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000:
@@ -143,14 +149,14 @@ class sppasNumSpanish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _millions(self, number):
+    def _millions(self, number: int) -> str:
         """Return the "wordified" version of a million number.
 
         Returns the word corresponding to the given thousand number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000:
@@ -171,14 +177,14 @@ class sppasNumSpanish(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of any number.
 
         In Spanish, 1000000000 is "mil millones" and there is a word for a
         million of millions.
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000000000:
@@ -200,13 +206,13 @@ class sppasNumSpanish(sppasNumEuropeanType):
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def __shorten_one(text):
+    def __shorten_one(text: str) -> str:
         """Return the text of a number which is followed by a noun.
 
         The final "uno" is then "un".
 
         :param text: (str) "wordified" number
-        :returns: (str)
+        :return: (str)
 
         """
         if text.endswith('veintiuno'):

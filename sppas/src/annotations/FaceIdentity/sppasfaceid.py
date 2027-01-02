@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 import traceback
@@ -50,6 +51,7 @@ from sppas.src.imgdata import sppasCoordsImageWriter
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..autils import sppasFiles
 from ..annotationsexc import NoInputError
 
@@ -66,10 +68,10 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasFaceIdentifier instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasFaceIdentifier, self).__init__("faceidentity.json", log)
@@ -85,10 +87,30 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        Available options are:
+
+            - fdmin
+            - mincoords
+            - minrefcoords
+            - mindistcoords
+            - mindistimgs
+            - nbfrimg
+            - maxmissing
+            - ident
+            - selfi
+            - shift
+            - csv
+            - folder
+            - tag
+            - crop
+            - width
+            - height
+
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -152,7 +174,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
     # Getters and setters
     # -----------------------------------------------------------------------
 
-    def set_face_min_confidence(self, value):
+    def set_face_min_confidence(self, value: float) -> None:
         """Threshold to FD confidence to make a face a kid candidate.
 
         :param value: (float) threshold for the confidence score of coords
@@ -163,7 +185,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_compare_coords_min_threshold(self, value):
+    def set_compare_coords_min_threshold(self, value: float) -> None:
         """Fix the minimum comparison score to select a coord as kid candidate.
 
         :param value: (float) threshold for the comparison score of coords
@@ -174,7 +196,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_compare_coords_ref_min_threshold(self, value):
+    def set_compare_coords_ref_min_threshold(self, value: float) -> None:
         """Fix the minimum comparison score to add a coord as reference.
 
         :param value: (float) threshold for the comparison score of coords
@@ -185,7 +207,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_coords_min_dist(self, value):
+    def set_coords_min_dist(self, value: float) -> None:
         """Fix the minimum distance of coords between 2 candidate kids.
 
         :param value: (float) threshold for the distance of coords
@@ -196,7 +218,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_images_min_dist(self, value):
+    def set_images_min_dist(self, value: float) -> None:
         """Fix the minimum distance of images between 2 candidate kids.
 
         :param value: (float) threshold for the distance of images
@@ -207,10 +229,10 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_nb_images_recognizer(self, value):
+    def set_nb_images_recognizer(self, value: int) -> None:
         """Number of images to store to train a recognizer of a kid.
 
-        Default value is 20. Value must range (0; 50).
+        Default value is 20. Value must range [0; 50].
 
         :param value: (int) Number of image to represent a kid
 
@@ -220,7 +242,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_max_missing_images(self, value):
+    def set_max_missing_images(self, value: int) -> None:
         """Maximum number of consecutive images without detection to fill in.
 
         The coordinates of a person are estimated in these images only if this
@@ -235,7 +257,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_ident_export(self, value):
+    def set_ident_export(self, value: bool) -> None:
         """Set the export of a portrait video and csv/xra file for each kid.
 
         :param value: (bool) True to export video/csv files
@@ -246,7 +268,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_ident_export_shift(self, value):
+    def set_ident_export_shift(self, value: int) -> None:
         """Exported portrait video and csv/xra file for each kid are shifted.
 
         :param value: (int) Percentage of shift (Negative: left, Positive: right)
@@ -257,10 +279,10 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_ident_export_selfi(self, value):
+    def set_ident_export_selfi(self, value: bool) -> None:
         """Set the export of a selfi video and csv/xra file for each kid.
 
-        :param value: (bool) True to export video/csv files
+        :param value: (bool) True to export a selfi instead of a portrait
 
         """
         value = bool(value)
@@ -271,7 +293,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_out_csv(self, out_csv=False):
+    def set_out_csv(self, out_csv: bool = False) -> None:
         """The result includes a CSV file instead of XRA.
 
         :param out_csv: (bool) Create a CSV file when detecting
@@ -285,7 +307,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_out_folder(self, out_folder=False):
+    def set_out_folder(self, out_folder: bool = False) -> None:
         """The result includes a folder with image files.
 
         :param out_folder: (bool) Create a folder with image files when detecting
@@ -296,13 +318,13 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __enable_out_folder(self):
+    def __enable_out_folder(self) -> None:
         """Create a folder if it is requested or if the images are cropped."""
         self.__video_writer.set_options(folder=self._options["folder"] or self._options["crop"])
 
     # -----------------------------------------------------------------------
 
-    def set_img_tag(self, value=True):
+    def set_img_tag(self, value: bool = True) -> None:
         """Surround the faces with a square.
 
         :param value: (bool) Tag the images
@@ -313,7 +335,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_img_crop(self, value=True):
+    def set_img_crop(self, value: bool = True) -> None:
         """Create an image for each detected person.
 
         The cropped images are saved in a folder.
@@ -328,7 +350,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_img_width(self, value):
+    def set_img_width(self, value: int) -> None:
         """Width of the resulting images/video.
 
         :param value: (int) Number of pixels
@@ -339,7 +361,7 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_img_height(self, value):
+    def set_img_height(self, value: int) -> None:
         """Height of the resulting images/video.
 
         :param value: (int) Number of pixel
@@ -350,11 +372,11 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the media and the csv filenames.
+    def get_inputs(self, input_files: list) -> tuple:
+        """Return the media and the annotated filenames.
 
-        :param input_files: (list)
-        :raise: NoInputError
+        :param input_files: (list of str) Names of the files
+        :raises: NoInputError: No video or no file with the coordinates
         :return: (str, str) Names of the 2 expected files
 
         """
@@ -383,14 +405,14 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> list:
         """Run the automatic annotation process on an input.
 
-        :param input_files: (list of str) (video ) Video file, CSV file with coords of faces
-        :param output: (str) the output base name for files
+        :param input_files: (list of str) Video file, XRA or CSV file with coords of faces
+        :param output: (str|None) The output file name
         :raises: NoInputError: No video or no file with the coordinates
         :raises: EmptyOutputError: Nobody is identified, no file is created
-        :returns: (list) The list of all created files or, without output, a list
+        :return: (list) The list of all created files or, without output, a list
         for each image with the identifier and the coordinates of each person.
 
         """
@@ -422,8 +444,10 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_input_patterns(self):
-        """Patterns this annotation expects for its input filenames.
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) Pattern of the video, pattern of the coordinates
 
         """
         return [
@@ -433,15 +457,21 @@ class sppasFaceIdentifier(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation adds to the output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation adds to the output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-ident")
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename.
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list) Extensions of the video, extensions of the coordinates
 
         """
         return [

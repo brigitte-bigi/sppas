@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
     ---------------------------------------------------------------------
 
 """
+
+from __future__ import annotations
 
 from sppas.src.calculus.stats import variability
 from sppas.src.calculus.stats.linregress import tga_linear_regression
@@ -69,10 +71,10 @@ class TimeGroupAnalysis(sppasDescriptiveStatistics):
 
     """
 
-    def __init__(self, dict_items):
+    def __init__(self, dict_items: dict) -> None:
         """TGA - The Time Group Analyzer.
 
-        :param dict_items: (dict) a dict of a list of durations.
+        :param dict_items: (dict) The list of durations of each time group
 
         """
         super(TimeGroupAnalysis, self).__init__(dict_items)
@@ -81,10 +83,10 @@ class TimeGroupAnalysis(sppasDescriptiveStatistics):
     # Specific estimators for speech rythm analysis
     # -----------------------------------------------------------------------
 
-    def rPVI(self):
+    def rPVI(self) -> dict:
         """Estimate the Raw Pairwise Variability Index of data values.
 
-        :returns: (dict) a dictionary of (key, nPVI) of float values
+        :return: (dict) Key is the name of the time group, value is its rPVI (float)
 
         """
         return dict((key, variability.rPVI(values))
@@ -92,10 +94,10 @@ class TimeGroupAnalysis(sppasDescriptiveStatistics):
 
     # -----------------------------------------------------------------------
 
-    def nPVI(self):
+    def nPVI(self) -> dict:
         """Estimate the Normalized Pairwise Variability Index of data values.
 
-        :returns: (dict) a dictionary of (key, nPVI) of float values
+        :return: (dict) Key is the name of the time group, value is its nPVI (float)
 
         """
         return dict((key, variability.nPVI(values))
@@ -103,14 +105,14 @@ class TimeGroupAnalysis(sppasDescriptiveStatistics):
 
     # -----------------------------------------------------------------------
 
-    def intercept_slope_original(self):
+    def intercept_slope_original(self) -> dict:
         """Estimate the intercept like the original TGA of data values.
 
         Create the list of points (x,y) of each TG where:
             - x is the position
             - y is the duration
 
-        :returns: (dict) a dict of (key, (intercept,slope)) of float values
+        :return: (dict) Key is the name of the time group, value is (intercept, slope)
 
         """
         lin_reg = list()
@@ -122,14 +124,14 @@ class TimeGroupAnalysis(sppasDescriptiveStatistics):
 
     # -----------------------------------------------------------------------
 
-    def intercept_slope(self):
+    def intercept_slope(self) -> dict:
         """Estimate the intercept like AnnotationPro of data values.
 
         Create the list of points (x,y) of each TG where:
             - x is the timestamps
             - y is the duration
 
-        :returns: (dict) a dict of (key, (intercept, slope)) of float values
+        :return: (dict) Key is the name of the time group, value is (intercept, slope)
 
         """
         lin_reg = list()

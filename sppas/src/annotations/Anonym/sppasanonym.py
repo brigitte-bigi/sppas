@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 import audioopy.aio
@@ -55,6 +56,7 @@ from sppas.src.anndata import sppasLabel
 from sppas.src.analysis import sppasTierFilters
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..param import sppasParam
 from ..annotationsexc import BadInputError
 from ..annotationsexc import AnnotationOptionError
@@ -81,10 +83,10 @@ class sppasAnonym(sppasBaseAnnotation):
                "not_exact", "not_contains", "not_startswith", "not_endswith",
                "not_iexact", "not_icontains", "not_istartswith", "not_iendswith"]
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasAnonym instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasAnonym, self).__init__("anonym.json", log)
@@ -106,10 +108,11 @@ class sppasAnonym(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -144,7 +147,7 @@ class sppasAnonym(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, value):
+    def set_tiername(self, value: str) -> None:
         """Set the name of the tier with the intervals to be anonymized.
 
         :param value: (str) Tier name, not case-sensitive
@@ -155,7 +158,7 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_buzz(self, value):
+    def set_buzz(self, value: str) -> None:
         """Set the tag representing the intervals to be anonymized.
 
         :param value: (str) String to find in intervals to be anonymized
@@ -166,11 +169,11 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_filter(self, name):
+    def set_filter(self, name: str) -> None:
         """Relation to be applied on the tag to select buzz intervals.
 
-        :param name: (str) One of: equals, contains, startswith, endswith...
-        :raise: KeyError
+        :param name: (str) One of: exact, contains, startswith, endswith...
+        :raises: sppasKeyError: The name is not in FILTERS
 
         """
         name = str(name)
@@ -180,7 +183,7 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_buzzedtier_pattern(self, pattern: str = "-buzz"):
+    def set_buzzedtier_pattern(self, pattern: str = "-buzz") -> None:
         """Pattern to append to the output tier name.
 
         :param pattern: (str) Pattern (default: -buzz)
@@ -198,7 +201,7 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_video_mode(self, mode: str):
+    def set_video_mode(self, mode: str) -> None:
         """Mode to anonymize the video: the whole face, the mouth or nothing.
 
         :param mode: (str) One of: face, mouth or none
@@ -215,10 +218,10 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_audio_mode(self, value: bool):
+    def set_audio_mode(self, value: bool) -> None:
         """To anonymize the audio.
 
-        :param value: (bool) True of anonymize the audio
+        :param value: (bool) True to anonymize the audio
 
         """
         self._options["buzzaudio"] = bool(value)
@@ -227,13 +230,13 @@ class sppasAnonym(sppasBaseAnnotation):
     # Workers
     # -----------------------------------------------------------------------
 
-    def filter_intervals(self, tier: sppasTier):
+    def filter_intervals(self, tier: sppasTier) -> sppasTier:
         """Return a tier with only the intervals matching the buzz pattern.
 
         :param tier: (sppasTier) A tier labelled with string tags.
         :raises: EmptyInputError: No annotation in the tier
         :raises: BadInputError: The tags are not strings
-        :return: (sppasTier)
+        :return: (sppasTier) It is empty if no interval is matching
 
         """
         if tier.is_empty() is True:
@@ -256,7 +259,7 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def convert_tier(self, tier, buzz_tier):
+    def convert_tier(self, tier: sppasTier, buzz_tier: sppasTier) -> sppasTier:
         """Return the given tier anonymized at the given intervals.
 
         The labels are replaced by "buzz". They are deleted if the tier can't
@@ -287,14 +290,14 @@ class sppasAnonym(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_segments(tier):
+    def __get_segments(tier: sppasTier) -> list:
         """Return the time segments to be anonymized.
 
         The radius is included in the segments. The ones which overlap,
         because of their radius, are merged into a single one.
 
         :param tier: (sppasTier) A tier with the intervals to be anonymized
-        :return: (list of tuples) List of (start time, end time) time values
+        :return: (list of tuple) List of (start time, end time) time values
 
         """
         segments = list()
@@ -316,13 +319,13 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def convert_audio(self, tier, audio_filename, output=None):
+    def convert_audio(self, tier: sppasTier, audio_filename: str, output: str | None = None) -> str | AudioPCM | None:
         """Create an anonymized audio stream.
 
         :param tier: (sppasTier) A tier with the intervals to be anonymized
         :param audio_filename: (str) An audio filename
-        :param output: (str or None) Output filename
-        :return: (str or AudioPCM) An audio file or an audio stream
+        :param output: (str|None) Output filename
+        :return: (str|AudioPCM|None) An audio file or an audio stream, None if the tier is empty
 
         """
         # Fix the list of time segments to be anonymized.
@@ -351,13 +354,13 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def convert_video(self, tier, video_file, output=None):
+    def convert_video(self, tier: sppasTier, video_file: str, output: str | None = None) -> str | None:
         """Create an anonymized video stream.
 
         :param tier: (sppasTier) A tier with the intervals to be anonymized
-        :param video_file: (str) An audio filename
-        :param output: (str or None) Output filename
-        :return: (str or sppasVideo) A video file or a video stream
+        :param video_file: (str) A video filename
+        :param output: (str|None) Output filename
+        :return: (str|None) A video file, None without output filename or if the tier is empty
 
         """
         if output is None:
@@ -376,12 +379,12 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> tuple:
         """Return the media filenames.
 
-        :param input_files: (list)
-        :raise: NoInputError
-        :return: (str) Name of the media file
+        :param input_files: (list of str) Names of the annotated file, the video and the audio
+        :raises: NoInputError: No annotated file
+        :return: (str, str|None, str|None) Annotated file, audio, video
 
         """
         ext = self.get_input_extensions()
@@ -409,7 +412,7 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __fix_output(self, output, out_format):
+    def __fix_output(self, output: str, out_format: str) -> str:
         """Return the name of the output file of the given format.
 
         The same output name is used for the annotated file, the audio and
@@ -431,16 +434,16 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> list:
         """Run the automatic annotation process on a single input.
 
         :param input_files: (list of str) Annotated file, and optionally video, audio
-        :param output: (str) the output name
+        :param output: (str|None) The output file name
         :raises: NoInputError: No annotated file
         :raises: NoTierInputError: No tier with the expected name
         :raises: EmptyInputError: No annotation in the tier
         :raises: EmptyOutputError: No interval to be anonymized
-        :returns: (list) List of created filenames or list of instances
+        :return: (list) Annotated file, video and audio: created filenames or instances, or None
 
         """
         result = list()
@@ -501,15 +504,21 @@ class sppasAnonym(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern",  "-anonym")
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filenames.
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list of list of str) Annotated files, video files, audio files
 
         """
         in_ext_annot = list(sppasFiles.get_informat_extensions("ANNOT_ANNOT"))

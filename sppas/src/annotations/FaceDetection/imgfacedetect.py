@@ -40,6 +40,10 @@
 
 """
 
+from __future__ import annotations
+
+import numpy
+
 from sppas.core.config import cfg
 from sppas.src.imgdata import sppasImage
 from sppas.src.imgdata import sppasImageObjectDetection
@@ -65,7 +69,7 @@ class ImageFaceDetection(sppasImageObjectDetection):
     SPPAS>=5.1: The MediaPipe Tasks face detector is used exactly like the
     other systems, from its ".tflite" model file in the resources.
 
-    :Example:
+    :example:
 
         >>> f = ImageFaceDetection()
         >>> f.load_model(filename1, filename2...)
@@ -96,17 +100,17 @@ class ImageFaceDetection(sppasImageObjectDetection):
     DETECTORS = dict(sppasImageObjectDetection.DETECTORS)
     DETECTORS[YuNetFaceDetector().get_extension().lower()] = YuNetFaceDetector
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new instance."""
         super(ImageFaceDetection, self).__init__()
         self._extension = ""
 
     # -----------------------------------------------------------------------
 
-    def detect(self, image):
+    def detect(self, image: sppasImage | numpy.ndarray) -> None:
         """Determine the coordinates of all the detected faces.
 
-        :param image: (sppasImage or numpy.ndarray)
+        :param image: (sppasImage|numpy.ndarray) The image to be processed
         :raises: sppasTypeError: Given parameter is not an image.
         :raises: sppasError: No model 'face' was instantiated.
 
@@ -146,13 +150,14 @@ class ImageFaceDetection(sppasImageObjectDetection):
 
     # -----------------------------------------------------------------------
 
-    def to_portrait(self, image=None):
+    def to_portrait(self, image: sppasImage | None = None) -> bool:
         """Scale coordinates of faces to a portrait size.
 
         The given image allows to ensure we wont scale larger than what the
         image can do.
 
-        :param image: (sppasImage) The original image.
+        :param image: (sppasImage|None) The original image.
+        :return: (bool) False if there is no detected face
 
         """
         if len(self._coords) == 0:

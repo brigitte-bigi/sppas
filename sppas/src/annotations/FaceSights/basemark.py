@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import numpy
 
 from sppas.core.coreutils import sppasTypeError
@@ -53,8 +54,9 @@ class BaseFaceMark(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         # The face Landmark detector
+        """Create the 68 sights, without detector."""
         self._detector = None
 
         # The nb sights detected on the face
@@ -62,17 +64,17 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_sights(self):
+    def get_sights(self) -> sppasSights:
         """Return a copy of the sights.
 
-        :return: (Sights)
+        :return: (sppasSights)
 
         """
         return self._sights.copy()
 
     # -----------------------------------------------------------------------
 
-    def invalidate(self):
+    def invalidate(self) -> None:
         """Invalidate current list of sight coordinates."""
         self._sights.reset()
 
@@ -80,11 +82,13 @@ class BaseFaceMark(object):
     # Getters of specific points
     # -----------------------------------------------------------------------
 
-    def get_chin(self):
-        """Return coordinates of the right side of the face.
+    def get_chin(self) -> list:
+        """Return coordinates of the contour of the face.
 
         If the list of marked points has the 68-standard number of points that
-        make up an "Active Shape Model", return points [0-16].
+        make up an "Active Shape Model", return points [1-17].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -93,11 +97,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_left_eyebrow(self):
+    def get_left_eyebrow(self) -> list:
         """Return coordinates of the left brow.
 
         If the list of marked points has the 68-standard number of points that
         make up an "Active Shape Model", return points [18-22].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -106,11 +112,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_right_eyebrow(self):
+    def get_right_eyebrow(self) -> list:
         """Return coordinates of the right brow.
 
         If the list of marked points has the 68-standard number of points that
         make up an "Active Shape Model", return points [23-27].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -119,11 +127,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_nose(self):
+    def get_nose(self) -> list:
         """Return coordinates of the nose.
 
         If the list of marked points has the 68-standard number of points that
         make up an "Active Shape Model", return points [28-36].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -132,11 +142,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_left_eye(self):
+    def get_left_eye(self) -> list:
         """Return coordinates of the left eye.
 
         If the list of marked points has the 68-standard number of points that
         make up an "Active Shape Model", return points [37-42].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -145,11 +157,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_right_eye(self):
+    def get_right_eye(self) -> list:
         """Return coordinates of the right eye.
 
         If the list of marked points has the 68-standard number of points that
         make up an "Active Shape Model", return points [43-48].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -158,11 +172,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def get_lips(self):
+    def get_lips(self) -> list:
         """Return coordinates of the mouth.
 
         If the list of marked points has the 68-standard number of points that
         make up an "Active Shape Model", return points [49-68].
+
+        :return: (list of tuple) List of (x, y, z, score), or an empty list
 
         """
         if len(self._sights) == 68:
@@ -173,14 +189,15 @@ class BaseFaceMark(object):
     # Automatic detection of the landmark points
     # -----------------------------------------------------------------------
 
-    def detect_sights(self, image, coords=None):
+    def detect_sights(self, image: sppasImage | numpy.ndarray | None, coords: sppasCoords | None = None) -> bool:
         """Detect sights on an image with the coords of the face.
 
         sppasSights are internally stored. Get access with an iterator or getters.
 
-        :param image: (sppasImage or numpy.ndarray or None) The image to be processed.
-        :param coords: (sppasCoords) Coordinates of a detected face, or None for the full image.
+        :param image: (sppasImage|numpy.ndarray|None) The image to be processed.
+        :param coords: (sppasCoords|None) Coordinates of a detected face, or None for the full image.
         :raises: sppasTypeError: Invalid image type.
+        :return: (bool) True if the sights are estimated
 
         """
         if image is None:
@@ -201,8 +218,13 @@ class BaseFaceMark(object):
 
     # -----------------------------------------------------------------------
 
-    def _detect(self, image, coords):
-        """Detect landmarks on the given image.
+    def _detect(self, image: sppasImage, coords: sppasCoords | None) -> bool:
+        """Detect landmarks on the given image. To be overridden.
+
+        :param image: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords|None) Coordinates of a detected face, or None for the full image.
+        :raises: NotImplementedError: The method is not overridden
+        :return: (bool) True if the sights are estimated
 
         """
         raise NotImplementedError
@@ -210,7 +232,7 @@ class BaseFaceMark(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _full_image_coords(image):
+    def _full_image_coords(image: sppasImage) -> sppasCoords:
         """Return the coordinates of the full image.
 
         :param image: (sppasImage) The image to be processed.
@@ -223,13 +245,13 @@ class BaseFaceMark(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def to_dtype(value, dtype=int):
+    def to_dtype(value: object, dtype: type = int) -> object:
         """Convert a value to dtype or raise the appropriate exception.
 
         :param value: (any type)
         :param dtype: (type) Expected type of the value
-        :returns: Value of the given type
-        :raises: TypeError
+        :raises: sppasTypeError: The value can't be converted
+        :return: (object) Value of the given type
 
         """
         try:
@@ -245,7 +267,7 @@ class BaseFaceMark(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of landmarks."""
         return len(self._sights)
 
@@ -257,33 +279,47 @@ class BaseFaceMark(object):
 
     # ----------------------------------------------------------------------
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int | slice) -> tuple | list:
+        """Return the i-th sight, or the sights of a slice.
+
+        :param i: (int|slice) Index of the sight
+        :return: (tuple|list) x, y, z and score of the sight, or a list of them
+
+        """
         return self._sights[i]
 
     # ----------------------------------------------------------------------
 
-    def __contains__(self, other):
+    def __contains__(self, other: list | tuple) -> bool:
         """Return true if value in sights -- score is ignored.
 
-        :param other: a list/tuple of (x,y,score)
+        :param other: (list|tuple) Values (x,y,score)
+        :return: (bool)
 
         """
         return other in self._sights
 
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Return coords separated by CR."""
         return "\n".join([str(coords) for coords in self._sights])
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the name of the class."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Return the formatted coords.
+
+        :param fmt: (str) Format of a string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
 # ---------------------------------------------------------------------------
@@ -294,7 +330,7 @@ class BasicFaceMark(BaseFaceMark):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the basic predictor.
 
         """
@@ -302,13 +338,13 @@ class BasicFaceMark(BaseFaceMark):
 
     # ------------------------------------------------------------------------
 
-    def _detect(self, img, coords):
+    def _detect(self, img: sppasImage, coords: sppasCoords | None) -> bool:
         """Fix sights empirically on an image with the coords of the face.
 
         sppasSights are internally stored. Get access with an iterator or getters.
 
-        :param image: (sppasImage or numpy.ndarray) The image to be processed.
-        :param coords: (sppasCoords) Coordinates of the face in the image or None for the full image
+        :param img: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords|None) Coordinates of the face in the image or None for the full image
         :return: (bool) True
 
         """
@@ -320,14 +356,14 @@ class BasicFaceMark(BaseFaceMark):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def basic_sights(image, coords):
+    def basic_sights(image: sppasImage, coords: sppasCoords) -> sppasSights:
         """Return empirically fixed sights which does not require any model.
 
         All sights were estimated by supposing that:
             1. it's a frontal face
             2. coords are properly surrounding the face
 
-        :param image: (numpy.ndarray) The image to be processed.
+        :param image: (sppasImage) The image to be processed.
         :param coords: (sppasCoords) Coordinates of the face in the image.
         :return: (sppasSights) Estimated sights.
 

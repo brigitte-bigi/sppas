@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
     -------------------------------------------------------------------------
 
 """
+
+from __future__ import annotations
 
 from sppas.core.config import symbols
 from sppas.core.config import separators
@@ -62,10 +64,10 @@ class SyllRules(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, filename=None):
+    def __init__(self, filename: str | None = None) -> None:
         """Create a new SyllRules instance.
 
-        :param filename: (str) Name of the file with the rules.
+        :param filename: (str|None) Name of the file with the rules.
 
         """
         self.__filename = filename
@@ -81,14 +83,18 @@ class SyllRules(object):
 
     # ------------------------------------------------------------------------
 
-    def get_filename(self):
-        """Return the name of the file with rules or None."""
+    def get_filename(self) -> str | None:
+        """Return the name of the file with rules or None.
+
+        :return: (str|None)
+
+        """
         return self.__filename
 
     # ------------------------------------------------------------------------
 
-    def reset(self):
-        """Reset the set of rules."""
+    def reset(self) -> None:
+        """Reset the set of rules to the default ones, without exception nor gap."""
         self.__filename = None
         self.general = dict()  # list of general rules
         self.general["VV"] = 0
@@ -108,7 +114,7 @@ class SyllRules(object):
 
     # ------------------------------------------------------------------------
 
-    def load(self, filename):
+    def load(self, filename: str) -> None:
         """Load the rules from a file.
 
         :param filename: (str) Name of the file with the rules.
@@ -144,26 +150,26 @@ class SyllRules(object):
 
     # ------------------------------------------------------------------------
 
-    def get_class(self, phoneme):
+    def get_class(self, phoneme: str) -> str:
         """Return the class identifier of the phoneme.
 
         If the phoneme is unknown, the break symbol is returned.
 
         :param phoneme: (str) A phoneme
-        :returns: class of the phoneme or break symbol
+        :return: (str) Class of the phoneme or break symbol
 
         """
         return self.phonclass.get(phoneme, SyllRules.BREAK_SYMBOL)
 
     # ------------------------------------------------------------------------
 
-    def get_struct(self, phoneme):
+    def get_struct(self, phoneme: str) -> str:
         """Return the struct identifier of the phoneme.
 
         If the phoneme is unknown, the break symbol is returned.
 
         :param phoneme: (str) A phoneme
-        :returns: Either 'V' or 'C' or break symbol
+        :return: (str) Either 'V' or 'C' or break symbol
 
         """
         classe = self.phonclass.get(phoneme, SyllRules.BREAK_SYMBOL)
@@ -175,24 +181,25 @@ class SyllRules(object):
 
     # ------------------------------------------------------------------------
 
-    def is_exception(self, rule):
+    def is_exception(self, rule: str) -> bool:
         """Return True if the rule is an exception rule.
 
-        :param rule: (str)
+        :param rule: (str) Sequence of classes
+        :return: (bool)
 
         """
         return rule in self.exception
 
     # ------------------------------------------------------------------------
 
-    def get_boundary(self, phonemes):
+    def get_boundary(self, phonemes: str) -> int:
         """Get the index of the syllable boundary (EXCRULES or GENRULES).
 
         Phonemes are separated with the symbol defined by separators.phonemes
         variable.
 
         :param phonemes: (str) Sequence of phonemes to syllabify
-        :returns: (int) boundary index or -1 if phonemes don't match any rule.
+        :return: (int) boundary index or -1 if phonemes don't match any rule.
 
         """
         sp = sppasUnicode(phonemes)
@@ -215,11 +222,11 @@ class SyllRules(object):
 
     # ------------------------------------------------------------------------
 
-    def get_class_rules_boundary(self, classes):
+    def get_class_rules_boundary(self, classes: str) -> int:
         """Get the index of the syllable boundary (EXCRULES or GENRULES).
 
         :param classes: (str) The class sequence to syllabify
-        :returns: (int) boundary index or -1 if it does not match any rule.
+        :return: (int) boundary index or 0 if it does not match any rule.
 
         """
         # search into exception
@@ -235,11 +242,11 @@ class SyllRules(object):
 
     # ------------------------------------------------------------------------
 
-    def get_gap(self, phonemes):
+    def get_gap(self, phonemes: str) -> int:
         """Return the shift to apply (OTHRULES).
 
-        :param phonemes: (str) Phonemes to syllabify
-        :returns: (int) boundary shift
+        :param phonemes: (str) Phonemes to syllabify, separated by a space
+        :return: (int) boundary shift or 0 if the phonemes don't match any rule
 
         """
         for gp in self.gap:

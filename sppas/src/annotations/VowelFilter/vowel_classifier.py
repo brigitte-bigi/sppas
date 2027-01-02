@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -75,10 +75,10 @@ class VowelClassifier:
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, syll_tier: sppasTier = None):
+    def __init__(self, syll_tier: sppasTier | None = None) -> None:
         """Create a VowelClassifier instance.
 
-        :param syll_tier: (sppasTier) Tier with time-aligned syllables, or None
+        :param syll_tier: (sppasTier|None) Tier with time-aligned syllables
         :raises: TypeError: The given tier is not with intervals
 
         """

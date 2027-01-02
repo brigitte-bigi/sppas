@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasUnicode
@@ -52,6 +53,7 @@ from sppas.src.anndata.aio.aioutils import serialize_labels
 from sppas.src.anndata.aio.phonedit import sppasSignaix
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import NoTierInputError
 from ..annotationsexc import BadInputError
@@ -74,10 +76,10 @@ class sppasIVA(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasIVA instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasIVA, self).__init__("iva.json", log)
@@ -89,10 +91,11 @@ class sppasIVA(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -136,7 +139,7 @@ class sppasIVA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_sgmt_prefix_label(self, prefix):
+    def set_sgmt_prefix_label(self, prefix: str) -> None:
         """Fix the prefix to add to each segment.
 
         :param prefix: (str) Default is 'sgmt_'
@@ -149,7 +152,7 @@ class sppasIVA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_input_tiername_values(self, tiername):
+    def set_input_tiername_values(self, tiername: str) -> None:
         """Fix the name of the tier with values.
 
         :param tiername: (str) Default is 'PitchTier'
@@ -162,7 +165,7 @@ class sppasIVA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_input_tiername_segments(self, tiername):
+    def set_input_tiername_segments(self, tiername: str) -> None:
         """Fix the name of the tier with segments.
 
         :param tiername: (str) Default is 'TokensAlign'
@@ -175,7 +178,7 @@ class sppasIVA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_segments_separators(self, entry):
+    def set_segments_separators(self, entry: str) -> None:
         """Fix the separators to create segments.
 
         :param entry: (str) Entries separated by whitespace.
@@ -191,14 +194,18 @@ class sppasIVA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_eval(self, occ=None, total=None, mean=None, median=None, stdev=None, linreg=None):
+    def set_eval(self, occ: bool | None = None, total: bool | None = None, mean: bool | None = None,
+                 median: bool | None = None, stdev: bool | None = None, linreg: bool | None = None) -> None:
         """Set IVA evaluations to perform.
 
-        :param total: (bool) Estimates total of values in segments.
-        :param mean: (bool) Estimates mean of values in segments.
-        :param median: (bool) Estimates median of values in segments.
-        :param stdev: (bool) Estimates standard deviation of values in segments.
-        :param linreg: (bool) Estimates linear regression of values in segments.
+        An evaluation is not changed if its value is None.
+
+        :param occ: (bool|None) Estimates the number of values in segments.
+        :param total: (bool|None) Estimates total of values in segments.
+        :param mean: (bool|None) Estimates mean of values in segments.
+        :param median: (bool|None) Estimates median of values in segments.
+        :param stdev: (bool|None) Estimates standard deviation of values in segments.
+        :param linreg: (bool|None) Estimates linear regression of values in segments.
 
         """
         if occ is not None:
@@ -218,11 +225,13 @@ class sppasIVA(sppasBaseAnnotation):
     # Workers
     # -----------------------------------------------------------------------
 
-    def tier_to_segments(self, input_tier):
+    def tier_to_segments(self, input_tier: sppasTier) -> sppasTier:
         """Create segment intervals.
 
-        :param input_tier: (sppasTier)
-        :returns: (sppasTier)
+        Without separators, each annotation of the given tier is a segment.
+
+        :param input_tier: (sppasTier) A tier with intervals
+        :return: (sppasTier) The segments, labelled with the prefix and their number
 
         """
         if len(self._separators) > 0:
@@ -245,14 +254,14 @@ class sppasIVA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def tier_to_labelled_segments(self, segments, input_tier_values):
+    def tier_to_labelled_segments(self, segments: sppasTier, input_tier_values: sppasTier) -> tuple:
         """Create the segment intervals within the values.
 
         If a value has alternatives, only the best one is in the dict.
 
         :param segments: (sppasTier) segment intervals to get values
         :param input_tier_values: (sppasTier) tags are float/int values
-        :returns: (dict, sppasTier) dict of segment/values, labelled segments
+        :return: (dict, sppasTier) Values of each segment, labelled segments
 
         """
         intervals_tier = segments.copy()
@@ -286,17 +295,16 @@ class sppasIVA(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def iva_to_tier(iva_result, sgmts_tier, tier_name, tag_type="float"):
+    def iva_to_tier(iva_result: dict, sgmts_tier: sppasTier, tier_name: str, tag_type: str = "float") -> sppasTier:
         """Create a tier from one of the IVA result (mean, sd, ...).
 
         The annotation of a segment without result has no label.
 
-        :param iva_result: One of the results of TGA
+        :param iva_result: (dict) One of the results of IVA
         :param sgmts_tier: (sppasTier) Tier with the segments
         :param tier_name: (str) Name of the output tier
         :param tag_type: (str) Type of the sppasTag to be included
-
-        :returns: (sppasTier)
+        :return: (sppasTier)
 
         """
         tier = sppasTier(tier_name)
@@ -319,17 +327,15 @@ class sppasIVA(sppasBaseAnnotation):
     # ----------------------------------------------------------------------
 
     @staticmethod
-    def iva_to_tier_reglin(iva_result, sgmts_tier, intercept=True):
-        """Create tiers of intercept,slope from the IVA result.
+    def iva_to_tier_reglin(iva_result: dict, sgmts_tier: sppasTier, intercept: bool = True) -> sppasTier:
+        """Create a tier with either the intercept or the slope of the IVA result.
 
         The annotation of a segment without result has no label.
 
-        :param iva_result: intercept,slope result of IVA
+        :param iva_result: (dict) Key is the label of the segment, value is (intercept, slope)
         :param sgmts_tier: (sppasTier) Tier with the segments
-        :param intercept: (boolean) Export the intercept.
-        If False, export Slope.
-
-        :returns: (sppasTier)
+        :param intercept: (bool) Export the intercept. If False, export Slope.
+        :return: (sppasTier)
 
         """
         if intercept is True:
@@ -356,12 +362,12 @@ class sppasIVA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def convert(self, input_tier_values, input_tier_segments):
+    def convert(self, input_tier_values: sppasTier, input_tier_segments: sppasTier) -> sppasTranscription:
         """Estimate IVA on the given input tier with values.
 
         :param input_tier_values: (sppasTier) Tier with numerical values.
         :param input_tier_segments: (sppasTier) Tier with intervals.
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription) The segments, their values and the results
 
         """
         trs_out = sppasTranscription("IntervalValuesAnalysis")
@@ -417,18 +423,18 @@ class sppasIVA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_input_tiers(self, input_files):
+    def get_input_tiers(self, input_files: list) -> tuple:
         """Return tiers with values and segments.
 
         The files which are not annotated ones are ignored. The pitch values of
         a .hz file are also available in a tier with name "PitchTier".
 
-        :param input_files: (list)
-        :raise: IOExtensionError
-        :raise: NoTierInputError
-        :raise: EmptyInputError
-        :raise: BadInputError
-        :return: (sppasTier, sppasTier)
+        :param input_files: (list of str) Names of the annotated files
+        :raises: IOExtensionError: A tier is missing, and a file is not supported
+        :raises: NoTierInputError: A tier is not in the files
+        :raises: EmptyInputError: A tier has no annotation
+        :raises: BadInputError: The segments are not intervals, or the values are not numbers
+        :return: (sppasTier, sppasTier) Values, segments
 
         """
         # Get the tiers with values and segments
@@ -480,13 +486,13 @@ class sppasIVA(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Values and Segments in a single file or in different ones
-        :param output: (str) the output file name
-        :raise: EmptyOutputError
-        :returns: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :raises: EmptyOutputError: No segment, no file is created
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         tier_values, tier_segments = self.get_input_tiers(input_files)
@@ -509,14 +515,22 @@ class sppasIVA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-iva")
 
     # -----------------------------------------------------------------------
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) Pattern of the values and the one of the segments
+
+        """
         return [
             self._options.get("inputpattern1", ""),
             self._options.get("inputpattern2", "-palign")
@@ -525,11 +539,13 @@ class sppasIVA(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename.
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
 
         An annotated file with measure values (pitch, intensity...), and
-        An annotated file with a sppasTier of type 'interval'.
+        an annotated file with a sppasTier of type 'interval'.
+
+        :return: (list of list of str)
 
         """
         return [

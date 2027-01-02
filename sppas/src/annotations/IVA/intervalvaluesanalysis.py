@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.src.calculus.stats.linregress import tga_linear_regression
 from sppas.src.calculus.stats.descriptivesstats import sppasDescriptiveStatistics
 
@@ -56,30 +58,31 @@ class IntervalValuesAnalysis(sppasDescriptiveStatistics):
     >>> d = {'sgmt_1':[1.0, 1.2, 3.2, 4.1] , 'sgmt_2':[2.9, 3.3, 3.6, 5.8]}
     >>> iva = IntervalValuesAnalysis(d)
     >>> mean = iva.mean()
-    >>> intercept, slope = iva.intercept_slope()
-    >>> print(slope['sgmt_1'])
-    >>> print(slope['sgmt_2'])
+    >>> intercept, slope = iva.intercept_slope()['sgmt_1']
+    >>> print(slope)
+    >>> intercept, slope = iva.intercept_slope()['sgmt_2']
+    >>> print(slope)
 
     """
 
-    def __init__(self, dict_items):
+    def __init__(self, dict_items: dict) -> None:
         """Create a new instance of IVA.
 
-        :param dict_items: (dict) a dict of a list of float/int values.
+        :param dict_items: (dict) The list of float/int values of each segment
 
         """
         super(IntervalValuesAnalysis, self).__init__(dict_items)
 
     # -----------------------------------------------------------------------
 
-    def intercept_slope(self):
+    def intercept_slope(self) -> dict:
         """Estimate the intercept of data values, like for TGA.
 
         Create the list of points (x,y) of each segment where:
             - x is the item index;
             - y is the value.
 
-        :returns: (dict) a dict of (key, (intercept, slope)) of float values
+        :return: (dict) Key is the name of the segment, value is (intercept, slope)
 
         """
         lin_reg = list()

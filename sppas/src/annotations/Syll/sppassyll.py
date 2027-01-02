@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import symbols
@@ -55,6 +56,7 @@ from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
@@ -70,13 +72,13 @@ class sppasSyll(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasSyll instance with only the general rules.
 
         Log is used for a better communication of the annotation process and its
         results. If None, logs are redirected to the default logging system.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasSyll, self).__init__("syllabify.json", log)
@@ -85,10 +87,10 @@ class sppasSyll(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, config_filename, lang="und", **kwargs):
+    def load_resources(self, config_filename: str, lang: str = "und", **kwargs) -> None:
         """Fix the syllabification rules from a configuration file.
 
-        :param config_filename: Name of the configuration file with the rules
+        :param config_filename: (str) Name of the configuration file with the rules
         :param lang: (str) Iso639-3 of the language or "und" if unknown.
 
         """
@@ -99,7 +101,7 @@ class sppasSyll(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
@@ -108,9 +110,10 @@ class sppasSyll(sppasBaseAnnotation):
             - usesphons
             - tiername
             - createclasses
-            - createstructures
+            - createstructs
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -139,52 +142,50 @@ class sppasSyll(sppasBaseAnnotation):
 
     # ------------------------------------------------------------------------
 
-    def set_usesintervals(self, mode):
+    def set_usesintervals(self, mode: bool) -> None:
         """Fix the usesintervals option.
 
-        :param mode: (bool) If mode is set to True, the syllabification
-        operates inside specific (given) intervals.
+        :param mode: (bool) True to syllabify inside specific (given) intervals.
 
         """
         self._options['usesintervals'] = mode
 
     # ----------------------------------------------------------------------
 
-    def set_usesphons(self, mode):
+    def set_usesphons(self, mode: bool) -> None:
         """Fix the usesphons option.
 
-        :param mode: (str) If mode is set to True, the syllabification operates
-        by using only tier with phonemes.
+        :param mode: (bool) True to syllabify by using only the tier with phonemes.
 
         """
         self._options['usesphons'] = mode
 
     # ----------------------------------------------------------------------
 
-    def set_create_tier_classes(self, create=True):
+    def set_create_tier_classes(self, create: bool = True) -> None:
         """Fix the createclasses option.
 
-        :param create: (bool)
+        :param create: (bool) True to create the tier with the classes
 
         """
         self._options['createclasses'] = bool(create)
 
     # ----------------------------------------------------------------------
 
-    def set_create_tier_structures(self, create=True):
-        """Fix the createstucts option.
+    def set_create_tier_structures(self, create: bool = True) -> None:
+        """Fix the createstructs option.
 
-        :param create: (bool)
+        :param create: (bool) True to create the tier with the structures
 
         """
         self._options['createstructs'] = bool(create)
 
     # ----------------------------------------------------------------------
 
-    def set_tiername(self, tier_name):
+    def set_tiername(self, tier_name: str) -> None:
         """Fix the tiername option.
 
-        :param tier_name: (str)
+        :param tier_name: (str) Name of the tier with the intervals
 
         """
         self._options['tiername'] = sppasUnicode(tier_name).to_strip()
@@ -193,12 +194,12 @@ class sppasSyll(sppasBaseAnnotation):
     # Syllabification of time-aligned phonemes stored into a tier
     # ----------------------------------------------------------------------
 
-    def convert(self, phonemes, intervals=None):
+    def convert(self, phonemes: sppasTier, intervals: sppasTier | None = None) -> sppasTier:
         """Syllabify labels of a time-aligned phones tier.
 
         :param phonemes: (sppasTier) time-aligned phonemes tier
-        :param intervals: (sppasTier)
-        :returns: (sppasTier)
+        :param intervals: (sppasTier|None) intervals to syllabify, None to use the ones between breaks
+        :return: (sppasTier) Time-aligned syllables
 
         """
         if intervals is None:
@@ -241,10 +242,11 @@ class sppasSyll(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def make_classes(self, syllables):
+    def make_classes(self, syllables: sppasTier) -> sppasTier:
         """Create the tier with syllable classes.
 
-        :param syllables: (sppasTier)
+        :param syllables: (sppasTier) Time-aligned syllables
+        :return: (sppasTier)
 
         """
         classes = sppasTier("SyllClassAlign")
@@ -261,10 +263,11 @@ class sppasSyll(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def make_structures(self, syllables):
+    def make_structures(self, syllables: sppasTier) -> sppasTier:
         """Create the tier with syllable structures.
 
-        :param syllables: (sppasTier)
+        :param syllables: (sppasTier) Time-aligned syllables
+        :return: (sppasTier)
 
         """
         classes = sppasTier("SyllStructsAlign")
@@ -280,13 +283,13 @@ class sppasSyll(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def syllabify_interval(self, phonemes, from_p, to_p, syllables):
+    def syllabify_interval(self, phonemes: sppasTier, from_p: int, to_p: int, syllables: sppasTier) -> None:
         """Perform the syllabification of one interval.
 
-        :param phonemes: (sppasTier)
+        :param phonemes: (sppasTier) Time-aligned phonemes
         :param from_p: (int) index of the first phoneme to be syllabified
         :param to_p: (int) index of the last phoneme to be syllabified
-        :param syllables: (sppasTier)
+        :param syllables: (sppasTier) The tier in which the syllables are added
 
         """
         # create the sequence of phonemes to syllabify
@@ -318,12 +321,12 @@ class sppasSyll(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the the tier with aligned tokens.
+    def get_inputs(self, input_files: list) -> tuple:
+        """Return the tier with aligned phonemes and the one with the intervals.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :return: (sppasTier)
+        :param input_files: (list of str) Names of the annotated files, None is ignored
+        :raises: NoTierInputError: No tier with time-aligned phonemes
+        :return: (sppasTier, sppasTier|None) Phonemes, intervals
 
         """
         tier = None
@@ -348,12 +351,14 @@ class sppasSyll(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Time-aligned phonemes
-        :param output: (str) the output file name
-        :returns: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :raises: NoTierInputError: No tier with time-aligned phonemes
+        :raises: EmptyOutputError: There are no tiers in the result
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to syllabify
@@ -409,12 +414,20 @@ class sppasSyll(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-syll")
 
-    def get_input_pattern(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_pattern(self) -> str:
+        """Return the pattern this annotation expects for its input filename.
+
+        :return: (str)
+
+        """
         return self._options.get("inputpattern", "-palign")
 
     # -----------------------------------------------------------------------
@@ -422,11 +435,14 @@ class sppasSyll(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _phon_to_intervals(phonemes):
+    def _phon_to_intervals(phonemes: sppasTier) -> sppasTier:
         """Create the intervals to be syllabified.
 
-        we could use symbols.phone only, but for backward compatibility
-        we hardly add the symbols we previously used into SPPAS.
+        The symbols which were previously used into SPPAS are added to the ones
+        of symbols.phone, for backward compatibility.
+
+        :param phonemes: (sppasTier) Time-aligned phonemes
+        :return: (sppasTier) The intervals between the breaks
 
         """
         stop = list(symbols.phone.keys())

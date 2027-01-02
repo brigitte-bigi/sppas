@@ -42,10 +42,13 @@ on the face (called sights).
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
 from sppas.core.config import cfg
+from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasImage
 
 from .basemark import BaseFaceMark
 from .basemark import BasicFaceMark
@@ -60,7 +63,7 @@ class ImageFaceLandmark(BaseFaceMark):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new ImageFaceLandmark instance.
 
         """
@@ -75,7 +78,11 @@ class ImageFaceLandmark(BaseFaceMark):
     # -----------------------------------------------------------------------
 
     def get_nb_recognizers(self) -> int:
-        """Return the number of initialized landmark recognizers."""
+        """Return the number of initialized landmark recognizers.
+
+        :return: (int)
+
+        """
         nb = 0
         if self.__basic is not None:
             nb = nb + 1
@@ -93,7 +100,9 @@ class ImageFaceLandmark(BaseFaceMark):
         MediaPipe face landmarker (".task").
 
         :param filename: (str) A recognizer model.
-        :raise: IOError, IOExtensionError, Exception
+        :raises: sppasIOError: The model file does not exist
+        :raises: IOExtensionError: The extension is not the one of a model
+        :raises: sppasError: The model can't be loaded
 
         """
         extension = os.path.splitext(filename)[1]
@@ -111,7 +120,7 @@ class ImageFaceLandmark(BaseFaceMark):
 
     # -----------------------------------------------------------------------
 
-    def enable_empirical_predictor(self, value: str = True) -> None:
+    def enable_empirical_predictor(self, value: bool = True) -> None:
         """Enable the basic predictor with empirically fixed sights.
 
         :param value: (bool) True to enable
@@ -124,7 +133,7 @@ class ImageFaceLandmark(BaseFaceMark):
 
     # -----------------------------------------------------------------------
 
-    def is_inside(self, image, coords) -> bool:
+    def is_inside(self, image: sppasImage, coords: sppasCoords) -> bool:
         """Return True if at least a part of the face is inside the image.
 
         :param image: (sppasImage) The image to be processed.
@@ -138,11 +147,12 @@ class ImageFaceLandmark(BaseFaceMark):
     # Automatic detection of the landmark points
     # -----------------------------------------------------------------------
 
-    def _detect(self, image, coords=None):
+    def _detect(self, image: sppasImage, coords: sppasCoords | None = None) -> bool:
         """Detect sights on an image with the coords of the face.
 
-        :param image: (sppasImage or numpy.ndarray) The image to be processed.
-        :param coords: (sppasCoords) Coordinates of the face in the image or None for the full image
+        :param image: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords|None) Coordinates of the face in the image or None for the full image
+        :return: (bool) True if at least one of the recognizers detected the sights
 
         """
         # Estimate all the 68 points by each instantiated face-marker
@@ -158,16 +168,16 @@ class ImageFaceLandmark(BaseFaceMark):
 
     # ------------------------------------------------------------------------
 
-    def __points_to_coords(self, image, coords, points):
+    def __points_to_coords(self, image: sppasImage, coords: sppasCoords | None, points: list) -> tuple:
         """Convert a list of estimated points into coordinates of a sight.
 
         The confidence score of each sight depends on the area covered by the
         points. The image and the coords are used only to estimate the score.
 
-        :param image: (numpy.ndarray) The image.
-        :param coords: (sppasCoords) Coordinates of the face in the image.
-        :param points: (list of (x,y) values) A sight detected by each method
-        :return: Estimated (x,y,c) values
+        :param image: (sppasImage) The image.
+        :param coords: (sppasCoords|None) Coordinates of the face in the image, or None for the full image
+        :param points: (list of tuple) List of (x,y) values. A sight detected by each method
+        :return: (int, int, float) Estimated x and y, and the score
 
         """
         # 1. Fix the score -- the larger the area the worse
@@ -213,12 +223,15 @@ class ImageFaceLandmark(BaseFaceMark):
     # Private
     # ------------------------------------------------------------------------
 
-    def __detect_with_markers(self, image, coords):
+    def __detect_with_markers(self, image: sppasImage, coords: sppasCoords | None) -> tuple:
         """Estimate all the 68 points by each instantiated face-marker.
 
-        The returned result is a list of 68 lists of tuples with (x,y) values
-        because it's the data structure OpenCV is returning when invoking
-        the method 'fit()' of each recognizer.
+        The keys of the returned dict are the indexes of the sights. Its values
+        are the lists of tuples with the (x,y) values of each face-marker.
+
+        :param image: (sppasImage) The image to be processed.
+        :param coords: (sppasCoords|None) Coordinates of the face in the image or None for the full image
+        :return: (bool, dict) Success of the detection, and the points
 
         """
         # Store results in a dict with:

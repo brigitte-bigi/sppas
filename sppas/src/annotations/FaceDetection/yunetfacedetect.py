@@ -45,8 +45,10 @@ decoding of the network outputs (anchors and strides).
 
 """
 
+from __future__ import annotations
 import logging
 import cv2
+import numpy
 
 from sppas.core.coreutils import sppasError
 from sppas.src.imgdata import sppasCoords
@@ -67,14 +69,14 @@ class YuNetFaceDetector(BaseFaceDetector):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new YuNetFaceDetector instance."""
         super(YuNetFaceDetector, self).__init__()
         self._extension = ".onnx"
 
     # -----------------------------------------------------------------------
 
-    def set_min_score(self, value):
+    def set_min_score(self, value: float) -> None:
         """Override. Set the minimum score of a detected object to consider it.
 
         :param value: (float) Value ranging [0., 1.]
@@ -87,7 +89,7 @@ class YuNetFaceDetector(BaseFaceDetector):
 
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, model):
+    def _set_detector(self, model: str) -> None:
         """Override. Initialize the detector with the given model file.
 
         The input size given at creation is a placeholder: it is fixed
@@ -108,10 +110,10 @@ class YuNetFaceDetector(BaseFaceDetector):
 
     # -----------------------------------------------------------------------
 
-    def _detection(self, image):
+    def _detection(self, image: sppasImage | numpy.ndarray) -> bool:
         """Override. Determine the coordinates of the detected objects.
 
-        :param image: (sppasImage or numpy.ndarray) BGR image.
+        :param image: (sppasImage|numpy.ndarray) BGR image.
         :return: (bool) True if at least one face was detected.
 
         """

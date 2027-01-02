@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -77,6 +77,8 @@ from sppas.src.annotations.Align.aligners.juliusalign import JuliusAligner
 from sppas.src.annotations.Align.aligners.hvitealign import HviteAligner
 from sppas.src.annotations.Align.aligners.alignerio import BaseAlignersReader
 from sppas.src.annotations.Align.aligners.alignerio import palign, walign, mlf
+
+from tests.resources.folder_case import FolderTestCase
 
 # ---------------------------------------------------------------------------
 
@@ -439,6 +441,44 @@ class TestJuliusAlign(unittest.TestCase):
             self.assertIn("added in the acoustic model: a-b+c.", str(context.exception))
         finally:
             shutil.rmtree(TEMP)
+
+# ---------------------------------------------------------------------------
+
+
+class TestJuliusWithoutModel(FolderTestCase):
+    """Test what does not depend on the content of the acoustic model."""
+
+    def setUp(self):
+        super(TestJuliusWithoutModel, self).setUp()
+        self.aligner = JuliusAligner(self.folder)
+        self.aligner.set_phones("a b")
+        self.aligner.set_tokens("w1 w2")
+
+    # -----------------------------------------------------------------------
+
+    def test_ngram_length(self):
+        """The language model has the given length."""
+        self.aligner.set_outext("walign")
+        self.write("sentence1: w1 w2\n", "result.walign")
+        for n in (1, 2, 3):
+            with self.subTest(n=n):
+                with mock.patch.object(JuliusAligner, "run_julius"):
+                    self.aligner.run_alignment(self.path_of("audio.wav"), self.path_of("result"), N=n)
+                arpa = self.read("audio.arpa")
+                self.assertEqual([True] * n + [False] * (3 - n),
+                                 ["\\{:d}-grams".format(i) in arpa for i in (1, 2, 3)])
+
+    # -----------------------------------------------------------------------
+
+    def test_undecodable_message(self):
+        """The error of the message of julius is raised as it is."""
+        error = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+        with mock.patch("sppas.src.annotations.Align.aligners.juliusalign.Popen") as popen, \
+                mock.patch("sppas.src.annotations.Align.aligners.juliusalign.u", side_effect=error):
+            popen.return_value.communicate.return_value = (b"\xff", None)
+            with self.assertRaises(UnicodeDecodeError) as context:
+                self.aligner.run_julius("audio.wav", self.path_of("audio"), self.path_of("result.palign"))
+        self.assertIs(error, context.exception)
 
 # ---------------------------------------------------------------------------
 
@@ -933,6 +973,26 @@ class TestTracksReaderWriter(unittest.TestCase):
         self.assertTrue(aioutils.serialize_labels(tier_pron[1].get_labels()).startswith("D-@"))
         ann = tier_pron[2]
         self.assertEqual("f-l-aI-t", aioutils.serialize_labels(ann.get_labels()))
+
+# ---------------------------------------------------------------------------
+
+
+class TestAlignInputs(FolderTestCase):
+
+    def test_extension_in_upper_case(self):
+        trs = sppasXRA()
+        for name in ("Phones", "Tokens"):
+            tier = trs.create_tier(name)
+            tier.create_annotation(sppasLocation(sppasInterval(sppasPoint(0.), sppasPoint(1.))),
+                                   sppasLabel(sppasTag("a")))
+        for extension in (".xra", ".XRA", ".TextGrid", ".textgrid"):
+            with self.subTest(extension=extension):
+                filename = self.path_of("sample-phon" + extension)
+                sppasTrsRW(filename).write(trs)
+                audio, phones, _, tokens = sppasAlign().get_inputs([self.path_of("sample.WAV"), filename])
+                self.assertEqual(self.path_of("sample.WAV"), audio)
+                self.assertEqual("Phones", phones.get_name())
+                self.assertEqual("Tokens", tokens.get_name())
 
 # ---------------------------------------------------------------------------
 

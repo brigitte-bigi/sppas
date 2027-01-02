@@ -88,6 +88,17 @@ class test_sppasLexReprise(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+class TestLexRepPackage(unittest.TestCase):
+
+    def test_import_all(self):
+        """Test the names which are exported by the package."""
+        names = dict()
+        exec("from sppas.src.annotations.SpkLexRep import *", names)
+        self.assertIs(sppasLexRep, names["sppasLexRep"])
+
+# ---------------------------------------------------------------------------
+
+
 class test_sppasLexRep(unittest.TestCase):
 
     def setUp(self):

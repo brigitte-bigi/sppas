@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 from audioopy import AudioPCM
 
 from sppas.src.annotations.Formants.audio_processing_pipeline import AudioProcessingPipeline
@@ -60,11 +61,11 @@ class SegmentLoader:
 
     """
 
-    def __init__(self, audio_reader: AudioPCM, pipeline: AudioProcessingPipeline):
+    def __init__(self, audio_reader: AudioPCM, pipeline: AudioProcessingPipeline) -> None:
         """Initialize the segment loader.
 
-        :param audio_reader: (object) Open audio file with read/seek interface.
-        :param pipeline: (AudioPipeline) Configured processing steps.
+        :param audio_reader: (AudioPCM) Open audio file with read/seek interface.
+        :param pipeline: (AudioProcessingPipeline) Configured processing steps.
         :raises: TypeError: On invalid arguments.
 
         """
@@ -79,7 +80,7 @@ class SegmentLoader:
 
     # -----------------------------------------------------------------------
 
-    def load(self, start_time: float, end_time: float, rms_threshold: float = 0.):
+    def load(self, start_time: float, end_time: float, rms_threshold: float = 0.) -> tuple | None:
         """Load and preprocess the segment, or return None if too silent.
 
         None is also returned if the segment is out of the audio file.
@@ -87,7 +88,7 @@ class SegmentLoader:
         :param start_time: (float) Start of the segment in seconds.
         :param end_time: (float) End of the segment in seconds.
         :param rms_threshold: (float) Minimum RMS to consider the segment usable.
-        :return: (signal, sr) or None if segment is silent.
+        :return: (tuple|None) The signal and its sample rate, or None if segment is silent.
 
         """
         # Extract segment from channel
@@ -118,15 +119,15 @@ class SegmentLoader:
 
     # -----------------------------------------------------------------------
 
-    def extract_segment(self, start_time: float, end_time: float):
+    def extract_segment(self, start_time: float, end_time: float) -> tuple:
         """Extract a signal segment from an AudioPCM-compatible object.
 
         Only the part of the segment which is inside the audio file is
         extracted, so there's no frame if it is entirely out of the file.
 
-        :param start_time: Start time in seconds.
-        :param end_time: End time in seconds.
-        :return: A tuple (frames, sample_rate)
+        :param start_time: (float) Start time in seconds.
+        :param end_time: (float) End time in seconds.
+        :return: (bytes, int) The frames and their sample rate
 
         """
         # Compute sample indices

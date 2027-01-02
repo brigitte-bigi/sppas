@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import error
 
 # -----------------------------------------------------------------------
@@ -50,12 +52,18 @@ class AnnotationSectionConfigFileError(ValueError):
 
     """
 
-    def __init__(self, section_name):
+    def __init__(self, section_name: str) -> None:
+        """Create the message of the error.
+
+        :param section_name: (str) Name of the missing section
+
+        """
         self.parameter = error(4014) + \
                          (error(4014, "annotations")).format(
                              section_name=section_name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -68,11 +76,17 @@ class AnnotationOptionError(KeyError):
 
     """
 
-    def __init__(self, key):
+    def __init__(self, key: str) -> None:
+        """Create the message of the error.
+
+        :param key: (str) Identifier of the option
+
+        """
         self.parameter = error(1010) + \
                          (error(1010, "annotations")).format(key=key)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -85,11 +99,17 @@ class EmptyInputError(IOError):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
+        """Create the message of the error.
+
+        :param name: (str) Name of the tier
+
+        """
         self.parameter = error(1020) + \
                          (error(1020, "annotations")).format(name=name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -102,11 +122,17 @@ class TooSmallInputError(IOError):
 
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
+        """Create the message of the error.
+
+        :param name: (str) Name of the tier
+
+        """
         self.parameter = error(1021) + \
                          (error(1021, "annotations")).format(name=name)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -119,10 +145,12 @@ class EmptyOutputError(IOError):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the message of the error."""
         self.parameter = error(1025) + (error(1025, "annotations"))
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -135,11 +163,13 @@ class NoInputError(IOError):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the message of the error."""
         self.parameter = error(1030) + \
                          (error(1030, "annotations"))
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -152,11 +182,13 @@ class NoTierInputError(IOError):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the message of the error."""
         self.parameter = error(1035) + \
                          (error(1035, "annotations"))
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -169,11 +201,13 @@ class NoChannelInputError(IOError):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the message of the error."""
         self.parameter = error(1036) + \
                          (error(1036, "annotations"))
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -187,11 +221,13 @@ class BadInputError(TypeError):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the message of the error."""
         self.parameter = error(1040) + \
                          (error(1040, "annotations"))
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -204,11 +240,17 @@ class AudioChannelError(IOError):
 
     """
 
-    def __init__(self, nb):
+    def __init__(self, nb: int) -> None:
+        """Create the message of the error.
+
+        :param nb: (int) Number of channels of the audio file
+
+        """
         self.parameter = error(1070) + \
                          (error(1070, "annotations")).format(nb=nb)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -222,11 +264,18 @@ class SizeInputsError(IOError):
 
     """
 
-    def __init__(self, number1, number2):
+    def __init__(self, number1: int, number2: int) -> None:
+        """Create the message of the error.
+
+        :param number1: (int) Number of intervals of the first tier
+        :param number2: (int) Number of intervals of the second tier
+
+        """
         self.parameter = error(1050) + \
                          (error(1050, "annotations")).format(number1, number2)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -239,11 +288,17 @@ class SmallSizeInputError(IOError):
 
     """
 
-    def __init__(self, number):
+    def __init__(self, number: int) -> None:
+        """Create the message of the error.
+
+        :param number: (int) Minimum number of annotations
+
+        """
         self.parameter = error(1060) + \
                          (error(1060, "annotations")).format(number)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
 # -----------------------------------------------------------------------
@@ -256,9 +311,15 @@ class EmptyDirectoryError(IOError):
 
     """
 
-    def __init__(self, dirname):
+    def __init__(self, dirname: str) -> None:
+        """Create the message of the error.
+
+        :param dirname: (str) Name of the directory
+
+        """
         self.parameter = error(1220) + \
                          (error(1220, "annotations")).format(dirname=dirname)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)

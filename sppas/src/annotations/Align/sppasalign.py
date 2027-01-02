@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import shutil
 import os
 import logging
@@ -51,12 +52,14 @@ from sppas.core.coreutils import info
 from sppas.core.coreutils import NoDirectoryError
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasMedia
 from sppas.src.resources.mapping import sppasMapping
 from sppas.src.utils.fileutils import sppasFileUtils
 
 from ..annotationsexc import AudioChannelError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyDirectoryError
@@ -88,32 +91,28 @@ MSG_WORKDIR = (info(1280, "annotations"))
 class sppasAlign(sppasBaseAnnotation):
     """SPPAS integration of the Alignment automatic annotation.
 
-    :author:       Brigitte Bigi
-    :contact:      contact@sppas.org
-
-    This class can produce 1 up to 5 tiers with names:
+    This class can produce 1 up to 3 tiers with names:
 
         - PhonAlign
         - TokensAlign (if tokens are given in the input)
-        - PhnTokAlign - option (if tokens are given in the input)
+        - PronTokAlign
 
-    How to use sppasAlign?
-
+    :example:
     >>> a = sppasAlign()
     >>> a.set_aligner('julius')
     >>> a.load_resources(model_dirname)
-    >>> a.run([phones], [audio, tokens], output)
+    >>> a.run([audio, phones, tokens], output)
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasAlign instance.
 
         Log is used for a better communication of the annotation process and
         its results.
         If None, logs are redirected to the default logging system.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         sppasBaseAnnotation.__init__(self, "alignment.json", log)
@@ -124,15 +123,14 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, model, model_L1=None, lang="und", **kwargs):
+    def load_resources(self, model: str, model_L1: str | None = None, lang: str = "und", **kwargs) -> None:
         """Fix the acoustic model directory.
 
-        Create a SpeechSegmenter and AlignerIO.
+        If the model of the mother language of the speaker is given, both models
+        are mixed.
 
-        :param model: (str) Directory of the acoustic model of the language
-        of the text
-        :param model_L1: (str) Directory of the acoustic model of
-        the mother language of the speaker
+        :param model: (str) Directory of the acoustic model of the language of the text
+        :param model_L1: (str|None) Directory of the acoustic model of the mother language of the speaker
         :param lang: (str) Language code
 
         """
@@ -170,7 +168,7 @@ class sppasAlign(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
@@ -179,7 +177,8 @@ class sppasAlign(sppasBaseAnnotation):
             - basic
             - aligner
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -203,7 +202,7 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_clean(self, clean):
+    def set_clean(self, clean: bool) -> None:
         """Fix the clean option.
 
         :param clean: (bool) If clean is set to True then temporary files
@@ -214,7 +213,7 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_aligner(self, aligner_name):
+    def set_aligner(self, aligner_name: str) -> None:
         """Fix the name of the aligner.
 
         :param aligner_name: (str) Case-insensitive name of the aligner.
@@ -224,7 +223,7 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_basic(self, basic):
+    def set_basic(self, basic: bool) -> None:
         """Fix the basic option.
 
         :param basic: (bool) If basic is set to True, a basic segmentation
@@ -237,8 +236,15 @@ class sppasAlign(sppasBaseAnnotation):
     # Automatic Speech Segmentation
     # -----------------------------------------------------------------------
 
-    def _segment_track_with_basic(self, audio, phn, token, align):
-        """Segmentation of a track with the basic alignment system."""
+    def _segment_track_with_basic(self, audio: str, phn: str, token: str, align: str) -> None:
+        """Segmentation of a track with the basic alignment system.
+
+        :param audio: (str) Name of the audio file of the track
+        :param phn: (str) Name of the file with the phonetization
+        :param token: (str) Name of the file with the tokenization
+        :param align: (str) Name of the file to save the result, without extension
+
+        """
         self.logfile.print_message(MSG_BASIC, indent=2)
         aligner_id = self._segmenter.get_aligner_name()
         self._segmenter.set_aligner('basic')
@@ -249,11 +255,12 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def _segment_tracks(self, workdir, has_durations=True):
+    def _segment_tracks(self, workdir: str, has_durations: bool = True) -> None:
         """Call the Aligner to align each unit of a directory.
 
         :param workdir: (str) directory to get units and put alignments.
         :param has_durations: (bool) The durations of the units are known.
+        :raises: EmptyDirectoryError: No unit in the directory
 
         """
         # Search for the number of tracks
@@ -316,16 +323,17 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def convert(self, phon_tier, tok_tier, tok_faked_tier, input_audio, workdir):
+    def convert(self, phon_tier: sppasTier, tok_tier: sppasTier | None, tok_faked_tier: sppasTier | None,
+                input_audio: str | None, workdir: str) -> tuple:
         """Perform speech segmentation of data.
 
-        :param phon_tier: (Tier) phonetization.
-        :param tok_tier: (Tier) tokenization, or None.
-        :param tok_faked_tier: (Tier) rescue tokenization, or None.
-        :param input_audio: (str) Audio file name.
+        :param phon_tier: (sppasTier) phonetization.
+        :param tok_tier: (sppasTier|None) tokenization.
+        :param tok_faked_tier: (sppasTier|None) rescue tokenization.
+        :param input_audio: (str|None) Audio file name.
         :param workdir: (str) The working directory
-
-        :returns: tier_phn, tier_tok
+        :raises: NoDirectoryError: The working directory does not exist
+        :return: (sppasTier, sppasTier, sppasTier) Phonemes, tokens and pronunciations
 
         """
         # Without audio, only the basic aligner can be used. The option is not
@@ -371,10 +379,11 @@ class sppasAlign(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def fix_workingdir(inputaudio=None):
+    def fix_workingdir(inputaudio: str | None = None) -> str:
         """Fix the working directory to store temporarily the data.
 
-        :param inputaudio: (str) Audio file name
+        :param inputaudio: (str|None) Audio file name, copied into the directory
+        :return: (str) Name of the directory
 
         """
         sf = sppasFileUtils()
@@ -394,17 +403,19 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> tuple:
         """Return the audio file name and the tiers.
 
-        :param input_files: (list)
-        :raises: NoTierInputError
-        :return: (audio filename, sppasTier, sppasTier, sppasTier)
+        :param input_files: (list of str) Names of the audio file and the annotated files
+        :raises: NoTierInputError: No tier with a phonetization
+        :return: (tuple) Audio file name, or None, and the tiers with the phonetization,
+            the standard tokens and the faked ones. The tiers of the tokens can be None.
 
         """
         # Get the tier and the channel
         ext = self.get_input_extensions()
-        audio_ext = ext[0]
+        audio_ext = [e.lower() for e in ext[0]]
+        annot_ext = [e.lower() for e in ext[1]]
         tier_phon = None
         tier_tok_faked = None
         tier_tok_std = None
@@ -413,9 +424,9 @@ class sppasAlign(sppasBaseAnnotation):
             if filename is None:
                 continue
             fn, fe = os.path.splitext(filename)
-            if audio_filename is None and fe in audio_ext:
+            if audio_filename is None and fe.lower() in audio_ext:
                 audio_filename = filename
-            if fe in ext[1]:
+            if fe.lower() in annot_ext:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
                 if tier_phon is None:
@@ -437,12 +448,12 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Phonemes, and optionally tokens, audio
-        :param output: (str) the output name
-        :return: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the phonemes tier to be time-aligned
@@ -553,12 +564,20 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-palign")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [
             self._options.get("inputpattern1", ""),
             self._options.get("inputpattern2", "-phon"),
@@ -568,8 +587,12 @@ class sppasAlign(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list of list of str) One list of extensions per input
+
+        """
         return [
             sppasFiles.get_informat_extensions("AUDIO"),
             sppasFiles.get_informat_extensions("ANNOT_ANNOT"),
@@ -592,8 +615,12 @@ class sppasAlign(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __add_meta_in_tier(self, tier):
-        """Add metadata into a normalized tier."""
+    def __add_meta_in_tier(self, tier: sppasTier) -> None:
+        """Add metadata into a time-aligned tier.
+
+        :param tier: (sppasTier)
+
+        """
         tier.set_meta("linguistic_resource_model", self._segmenter.get_model_dirname())
         tier.set_meta("aligner_name", self._segmenter.get_aligner_name())
         tier.set_meta("language", "0")

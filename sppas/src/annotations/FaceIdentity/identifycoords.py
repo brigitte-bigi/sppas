@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import collections
 import os
@@ -120,7 +121,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new instance.
 
         """
@@ -152,18 +153,27 @@ class VideoCoordsIdentification(object):
     # Getters and setters
     # -----------------------------------------------------------------------
 
-    def set_out_ident(self, value):
-        """Export a video of the portrait and csv/xra file for each identified person."""
+    def set_out_ident(self, value: bool) -> None:
+        """Export a video of the portrait and csv/xra file for each identified person.
+
+        :param value: (bool) True to export these files
+
+        """
         self._out_ident = bool(value)
 
-    def set_out_selfi(self, value):
-        """Export a selfie video instead of a portrait of each identified person."""
+    def set_out_selfi(self, value: bool) -> None:
+        """Export a selfie video instead of a portrait of each identified person.
+
+        :param value: (bool) True for a selfie, False for a portrait
+
+        """
         self._selfi = bool(value)
 
-    def set_out_shift(self, value):
+    def set_out_shift(self, value: int) -> None:
         """Export a shifted selfie or portrait video of each identified person.
 
-        :param value: (int) Negative to shift left, 0 to center, Positive to shift right
+        :param value: (int) Percentage in ]-100; 100[. Negative to shift left, 0 to center, Positive to shift right
+        :raises: sppasError: The value is not in the range
 
         """
         value = int(value)
@@ -174,12 +184,13 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_nb_images_recognizer(self, value):
+    def set_nb_images_recognizer(self, value: int) -> None:
         """Number of images to store to train a recognizer of a kid.
 
-        Default value is 20. Value must range (0; 50).
+        Default value is 20. Value must range [0; 50].
 
         :param value: (int) Number of image to represent a kid
+        :raises: IntervalRangeException: The value is not in the range
 
         """
         value = int(value)
@@ -189,7 +200,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_max_missing_images(self, value):
+    def set_max_missing_images(self, value: int) -> None:
         """Maximum number of consecutive images without detection to fill in.
 
         The coordinates of a person are estimated in these images only if this
@@ -207,12 +218,13 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_face_min_confidence(self, value):
+    def set_face_min_confidence(self, value: float) -> None:
         """Fix the minimum confidence score to propose a coord as candidate.
 
-        Default value is 0.9. Value must range (0.; 1.).
+        Default value is 0.9. Value must range [0.; 1.].
 
         :param value: (float) threshold for the confidence score of coords
+        :raises: IntervalRangeException: The value is not in the range
 
         """
         value = float(value)
@@ -222,10 +234,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_compare_coords_min_threshold(self, value):
+    def set_compare_coords_min_threshold(self, value: float) -> None:
         """Fix the minimum comparison score to select a coord as candidate.
 
         :param value: (float) threshold for the comparison score of coords
+        :raises: IntervalRangeException: The value is not in range [0.; 1.]
 
         """
         value = float(value)
@@ -235,10 +248,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_compare_coords_ref_min_threshold(self, value):
+    def set_compare_coords_ref_min_threshold(self, value: float) -> None:
         """Fix the minimum comparison score to add a coord as reference.
 
         :param value: (float) threshold for the comparison score of coords
+        :raises: IntervalRangeException: The value is not in range [0.; 1.]
 
         """
         value = float(value)
@@ -248,10 +262,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_coords_min_dist(self, value):
+    def set_coords_min_dist(self, value: float) -> None:
         """Fix the minimum distance of coords between 2 candidate kids.
 
         :param value: (float) threshold for the distance of coords
+        :raises: IntervalRangeException: The value is not in range [0.; 1.]
 
         """
         value = float(value)
@@ -261,10 +276,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def set_images_min_dist(self, value):
+    def set_images_min_dist(self, value: float) -> None:
         """Fix the minimum distance of images between 2 candidate kids.
 
         :param value: (float) threshold for the distance of images
+        :raises: IntervalRangeException: The value is not in range [0.; 1.]
 
         """
         value = float(value)
@@ -274,7 +290,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def invalidate(self):
+    def invalidate(self) -> None:
         """Invalidate the list of all known identifiers."""
         self.__kidsim = sppasImagesSimilarity()
 
@@ -282,15 +298,18 @@ class VideoCoordsIdentification(object):
     # Assign an identity to detected coordinates
     # -----------------------------------------------------------------------
 
-    def video_identity(self, video, coords_filename, video_writer=None, output=None, pattern="-ident"):
+    def video_identity(self, video: str, coords_filename: str, video_writer: sppasKidsVideoWriter | None = None,
+                       output: str | None = None, pattern: str = "-ident") -> list:
         """Browse the video, get coords then cluster, identify and write results.
 
         :param video: (str) Video filename
         :param coords_filename: (str) Filename with the coords (CSV or XRA)
-        :param video_writer: (sppasKidsVideoWriter)
-        :param output: (str) The output name for the folder
-        :param pattern: (str) Optional output pattern
+        :param video_writer: (sppasKidsVideoWriter|None) The writer of the results
+        :param output: (str|None) The output name for the folder
+        :param pattern: (str) Output pattern
 
+        :raises: sppasError: The number of coordinates is not the one of the images
+        :raises: EmptyOutputError: Nobody is identified
         :return: (list) Names of the created files or, without output, a list \
         for each image with the identifier and the coordinates of each person
 
@@ -306,14 +325,17 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __identify_video(self, video, coords_filename, video_writer, output, pattern):
+    def __identify_video(self, video: str, coords_filename: str, video_writer: sppasKidsVideoWriter | None,
+                         output: str | None, pattern: str) -> list:
         """Open the video, get coords then cluster, identify and write results.
 
         :param video: (str) Video filename
         :param coords_filename: (str) Filename with the coords (CSV or XRA)
-        :param video_writer: (sppasKidsVideoWriter)
-        :param output: (str) The output name for the folder
+        :param video_writer: (sppasKidsVideoWriter|None)
+        :param output: (str|None) The output name for the folder
         :param pattern: (str) Output pattern
+        :raises: sppasError: The number of coordinates is not the one of the images
+        :raises: EmptyOutputError: Nobody is identified
         :return: (list) See video_identity()
 
         """
@@ -348,10 +370,10 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __first_pass_clustering(self, coords):
+    def __first_pass_clustering(self, coords: list) -> None:
         """Create the kids in the whole video.
 
-        :param coords: (list of list of sppasCoords)
+        :param coords: (list of list of sppasCoords) Coordinates in each image, modified in-place
 
         """
         logging.info("System 1st pass: Create the set of known identities.")
@@ -399,7 +421,7 @@ class VideoCoordsIdentification(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __select_coords(coords, image):
+    def __select_coords(coords: list, image: sppasImage) -> list:
         """Return the coordinates with at least a part inside the image.
 
         :param coords: (list of sppasCoords)
@@ -414,7 +436,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __filter_distance_kids(self):
+    def __filter_distance_kids(self) -> None:
         """Verify if all kids are different ones and remove duplicated.
         
         """
@@ -465,12 +487,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __second_pass_identification(self, coords):
+    def __second_pass_identification(self, coords: list) -> tuple:
         """Set an identity to the coords in the whole video.
 
-        :param coords: (list of list of sppasCoords)
-        :param video_writer: (sppasKidsVideoWriter)
-        :param output: (str) The output name for the folder
+        :param coords: (list of list of sppasCoords) Coordinates in each image
+        :return: (list, list) The revised coordinates in each image, and their identifiers
 
         """
         logging.info("System 2nd pass: assign each coordinate an identity or remove it.")
@@ -512,7 +533,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __fill_missing(self, kid, coords, idents):
+    def __fill_missing(self, kid: str, coords: list, idents: list) -> None:
         """Add the coordinates of a person in the images without detection.
 
         :param kid: (str) Identifier of the person
@@ -534,7 +555,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __estimate_missing(self, coord_prev, coord_cur, nb_images):
+    def __estimate_missing(self, coord_prev: sppasCoords, coord_cur: sppasCoords, nb_images: int) -> list:
         """Return the coordinates of a person between two detections.
 
         :param coord_prev: (sppasCoords) The last detection
@@ -565,13 +586,14 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __third_pass_smoothing(self, coords, idents, video_writer, output, pattern):
+    def __third_pass_smoothing(self, coords: list, idents: list, video_writer: sppasKidsVideoWriter | None,
+                               output: str | None, pattern: str) -> list:
         """Smooth and save coords of the persons in the whole video.
 
-        :param coords: (list of list of sppasCoords)
+        :param coords: (list of list of sppasCoords) Coordinates in each image
         :param idents: (list of list of str) Identifiers of the coords
-        :param video_writer: (sppasKidsVideoWriter)
-        :param output: (str) The output name
+        :param video_writer: (sppasKidsVideoWriter|None)
+        :param output: (str|None) The output name
         :param pattern: (str) Output pattern
         :return: (list) See video_identity()
 
@@ -650,8 +672,14 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __coords_to_portrait(self, coords, image):
-        """Return a list of coordinates to their portrait size."""
+    def __coords_to_portrait(self, coords: list, image: sppasImage) -> list:
+        """Return a list of coordinates to their portrait size.
+
+        :param coords: (list of sppasCoords) Coordinates of the faces
+        :param image: (sppasImage)
+        :return: (list of sppasCoords)
+
+        """
         portraits = list()
         # Adjust coordinates of each face
         for coord in coords:
@@ -673,7 +701,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __cluster_buffer(self):
+    def __cluster_buffer(self) -> None:
         """Search for kids among the given coords: system 1st pass.
         
         """
@@ -706,7 +734,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __identify_buffer(self):
+    def __identify_buffer(self) -> None:
         """Set an identifier to coords and apply filters: system 2nd pass.
 
         """
@@ -733,7 +761,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __smooth_buffer(self, previous_buffer):
+    def __smooth_buffer(self, previous_buffer: sppasKidsVideoBuffer) -> None:
         """Smooth the coords of detected persons.
 
         When a person is missing in an image, the next ones are smoothed without
@@ -809,11 +837,19 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __export_kid(self, output, pattern, kid, kid_buffer, kid_writer):
+    def __export_kid(self, output: str, pattern: str, kid: str, kid_buffer: sppasKidsVideoBuffer,
+                     kid_writer: sppasKidsVideoWriter) -> list:
         """Export the buffer into video/csv of each kid.
 
         If the kid is not detected in an image, its last portrait area is
         exported with a black frame, but without coordinates.
+
+        :param output: (str) The output name
+        :param pattern: (str) Output pattern
+        :param kid: (str) Identifier of the person
+        :param kid_buffer: (sppasKidsVideoBuffer) The buffer to fill in with the portraits
+        :param kid_writer: (sppasKidsVideoWriter) The writer of this person
+        :return: (list of str) Names of the created files
 
         """
         w = kid_writer.get_output_width()
@@ -873,7 +909,7 @@ class VideoCoordsIdentification(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __add_black_frame(image, portrait_coords):
+    def __add_black_frame(image: sppasImage, portrait_coords: sppasCoords) -> sppasImage:
         """Return a copy of the image with a black frame inside the portrait.
 
         The width of the frame is 10 percent of the one of the portrait.
@@ -894,11 +930,16 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __transpose_to_portrait(self, image, face_coords, portrait_coords, w, h):
+    def __transpose_to_portrait(self, image: sppasImage, face_coords: sppasCoords, portrait_coords: sppasCoords,
+                                w: int, h: int) -> tuple:
         """Return the image portrait and the adjusted coordinates.
 
-        face_coords are the coordinates of the face in the image
-        portrait_coords are the coordinates of the portrait in the image
+        :param image: (sppasImage)
+        :param face_coords: (sppasCoords) Coordinates of the face in the image, modified in-place
+        :param portrait_coords: (sppasCoords) Coordinates of the portrait in the image
+        :param w: (int) Width of the resulting image
+        :param h: (int) Height of the resulting image
+        :return: (sppasImage, sppasCoords) The portrait, and the coordinates of the face in the portrait
 
         """
         max_x = image.width
@@ -945,11 +986,14 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def create_kids_writers_buffers(self, video_writer):
+    def create_kids_writers_buffers(self, video_writer: sppasKidsVideoWriter | None) -> tuple:
         """Create as many kids writers&buffers as the number of persons.
 
         The resolution of the kid output video should be an option.
         By default, it is fixed to "SD" (704*528).
+
+        :param video_writer: (sppasKidsVideoWriter|None) The writer with the options to apply
+        :return: (dict, dict) Writers and buffers. The key is the identifier of the person.
 
         """
         kids_video_writers = dict()
@@ -975,7 +1019,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def _dissociate_or_fill_isolated(self, kid):
+    def _dissociate_or_fill_isolated(self, kid: str) -> None:
         """Fill in the holes of a kid and remove its isolated coordinates.
 
         When a kid is not detected in a few images, but it is detected before
@@ -985,6 +1029,8 @@ class VideoCoordsIdentification(object):
         image i and image i-2, cancel its link to the coordinates.
 
         A kid can't appear furtively nor disappear!!!
+
+        :param kid: (str) Identifier of the person
 
         """
         # Add the kid in the images without detection
@@ -1024,10 +1070,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def _reduce_population(self, nb_kids):
+    def _reduce_population(self, nb_kids: int) -> int | None:
         """Remove data of the most rarely detected kids in the buffer.
 
         :param nb_kids: (int) Max number of kids to be detected
+        :return: (int|None) 0 if there is nothing to do
 
         """
         # check if there is something to do
@@ -1050,14 +1097,14 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def _dissociate_rare_and_scattered(self, percent=15., n=4):
+    def _dissociate_rare_and_scattered(self, percent: float = 15., n: int = 4) -> None:
         """Remove coords of kids appearing/disappearing like blinking.
 
         Consider to remove the kid only if the detected coords are
         occurring less than given percent of the buffer images
 
         :param percent: (float) Percentage threshold.
-        :param n: n-gram used to know if data are scattered or not
+        :param n: (int) n-gram used to know if data are scattered or not
 
         """
         # Estimate the number of times each kid is detected
@@ -1098,7 +1145,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def _count_buffer_kids(self):
+    def _count_buffer_kids(self) -> dict:
         """Estimate the number of images in which each kid is detected.
 
         :return: (dict) key=kid, value=number of images
@@ -1118,7 +1165,7 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def _set_identity_by_similarity(self):
+    def _set_identity_by_similarity(self) -> None:
         """Set a kid to each coord of the buffer with image similarities.
 
         """
@@ -1181,9 +1228,13 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __create_kid(self, image_index, coords_index):
+    def __create_kid(self, image_index: int, coords_index: int) -> str:
         """Create and add a new kid.
-        
+
+        :param image_index: (int) Index of the image in the buffer
+        :param coords_index: (int) Index of the coordinates of the kid in this image
+        :return: (str) Identifier of the kid
+
         """
         coords_i = self._video_buffer.get_coordinates(image_index)
 
@@ -1200,8 +1251,11 @@ class VideoCoordsIdentification(object):
 
     # -----------------------------------------------------------------------
 
-    def __dissociate_kid_coord(self, buffer_index, kid):
+    def __dissociate_kid_coord(self, buffer_index: int, kid: str) -> None:
         """Dissociate the kid to its assigned coord at given image.
+
+        :param buffer_index: (int) Index of the image in the buffer, ignored if negative
+        :param kid: (str) Identifier of the person
 
         """
         if buffer_index < 0:

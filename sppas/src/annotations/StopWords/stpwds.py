@@ -38,9 +38,12 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import symbols
 from sppas.core.coreutils import IndexRangeException
 from sppas.core.coreutils import sppasUnicode
+from sppas.src.anndata import sppasTier
 from sppas.src.resources import sppasVocabulary
 from sppas.src.resources import sppasUnigram
 
@@ -92,7 +95,7 @@ class StopWords(sppasVocabulary):
     MAX_ALPHA = 4.
     MIN_ANN_NUMBER = 5
 
-    def __init__(self, case_sensitive=False):
+    def __init__(self, case_sensitive: bool = False) -> None:
         """Create a new StopWords instance.
 
         :param case_sensitive: (bool) Considers the case of entries or not.
@@ -113,27 +116,40 @@ class StopWords(sppasVocabulary):
     # Getters and setters
     # -----------------------------------------------------------------------
 
-    def get_alpha(self):
-        """Return the value of alpha coefficient (float)."""
+    def get_alpha(self) -> float:
+        """Return the value of alpha coefficient.
+
+        :return: (float)
+
+        """
         return self.__alpha
 
-    def get_threshold(self):
-        """Return the last estimated threshold (float)."""
+    def get_threshold(self) -> float:
+        """Return the last estimated threshold.
+
+        :return: (float)
+
+        """
         return self.__threshold
 
-    def get_v(self):
-        """Return the last estimated vocabulary size (int)."""
+    def get_v(self) -> float | int:
+        """Return the last estimated vocabulary size.
+
+        :return: (float|int) 0. if no tier was evaluated
+
+        """
         return self.__v
 
     # ------------------------------------------------------------------------
 
-    def set_alpha(self, alpha):
+    def set_alpha(self, alpha: float) -> None:
         """Fix the alpha option.
 
         Alpha is a coefficient to add specific stop-words in the list.
         Default value is 0.5.
 
         :param alpha: (float) Value in range [0..4]
+        :raises: IndexRangeException: The value is not in the range
 
         """
         alpha = float(alpha)
@@ -150,10 +166,10 @@ class StopWords(sppasVocabulary):
     # Data management
     # -----------------------------------------------------------------------
 
-    def copy(self):
+    def copy(self) -> StopWords:
         """Make a deep copy of the instance.
 
-        :returns: (StopWords)
+        :return: (StopWords) The same words and the same alpha
 
         """
         s = StopWords(case_sensitive=self.__case_sensitive)
@@ -166,12 +182,11 @@ class StopWords(sppasVocabulary):
 
     # -----------------------------------------------------------------------
 
-    def load(self, filename, merge=True):
+    def load(self, filename: str, merge: bool = True) -> None:
         """Load a list of stop-words from a file.
 
-        :param filename: (str)
-        :param merge: (bool) Merge with the existing list (if True) or
-        delete the existing list (if False)
+        :param filename: (str) Name of a file with one word per line
+        :param merge: (bool) Merge with the existing list, or delete the existing list if False
 
         """
         if merge is False:
@@ -180,7 +195,7 @@ class StopWords(sppasVocabulary):
 
     # -----------------------------------------------------------------------
 
-    def evaluate(self, tier=None, merge=True):
+    def evaluate(self, tier: sppasTier | None = None, merge: bool = True) -> int:
         """Add entries to the list of stop-words from the content of a tier.
 
         Estimate if a token is relevant: if not it adds it in the stop-list.
@@ -189,8 +204,7 @@ class StopWords(sppasVocabulary):
         is 0: no token is added.
 
         :param tier: (sppasTier) A tier with entries to be analyzed.
-        :param merge: (bool) Merge with the existing list (if True) or
-        delete the existing list and create a new one (if False)
+        :param merge: (bool) Merge with the existing list, or delete the existing list if False
         :raises: EmptyInputError: There is no tier or it has no annotation
         :raises: TooSmallInputError: There are not enough tokens in the tier
         :return: (int) Number of entries added into the list
@@ -229,7 +243,7 @@ class StopWords(sppasVocabulary):
 
     # -----------------------------------------------------------------------
 
-    def __create_unigram(self, tier):
+    def __create_unigram(self, tier: sppasTier) -> sppasUnigram:
         """Return the tokens of a tier, with their number of occurrences.
 
         The tokens are in lower case if the list is not case-sensitive.

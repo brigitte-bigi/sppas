@@ -38,11 +38,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import symbols
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasLabel
@@ -50,12 +52,14 @@ from sppas.src.anndata import sppasTag
 from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from ..searchtier import sppasFindTier
+from ..report import sppasAnnReport
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 
 from .sppasbaserepet import sppasBaseRepet
 from .detectrepet import SelfRepetition
 from .datastructs import DataSpeaker
+from .datastructs import DataRepetition
 
 # ---------------------------------------------------------------------------
 
@@ -69,14 +73,14 @@ class sppasSelfRepet(sppasBaseRepet):
 
     Detect self-repetitions. The result has never been validated by an expert.
     This annotation is performed on the basis of time-aligned tokens or lemmas.
-    The output is made of 2 tiers with sources and echos.
+    The output is made of tiers with the sources, their description and the echos.
 
     """
 
-    def __init__(self, log=None):
-        """Create a new sppasRepetition instance.
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
+        """Create a new sppasSelfRepet instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasSelfRepet, self).__init__("selfrepet.json", log)
@@ -86,15 +90,15 @@ class sppasSelfRepet(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __find_next_break(tier, start, span):
+    def __find_next_break(tier: sppasTier, start: int, span: int) -> int:
         """Return the index of the next interval representing a break.
 
-        It depends on the 'span' value.
+        A break is a silence. It depends on the 'span' value.
 
-        :param tier: (sppasTier)
+        :param tier: (sppasTier) Time-aligned tokens
         :param start: (int) the position of the token where the search will start
-        :param span: (int)
-        :returns: (int) index of the next interval corresponding to the span
+        :param span: (int) Number of breaks to search for
+        :return: (int) index of the next interval corresponding to the span, or the last interval
 
         """
         nb_breaks = 0
@@ -107,7 +111,15 @@ class sppasSelfRepet(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def __fix_indexes(self, tier, tok_start, shift):
+    def __fix_indexes(self, tier: sppasTier, tok_start: int, shift: int) -> tuple:
+        """Return the indexes of the intervals of the next search.
+
+        :param tier: (sppasTier) Time-aligned tokens
+        :param tok_start: (int) Index of the first interval of the current search
+        :param shift: (int) Number of intervals to move forward
+        :return: (int, int, int) First interval, next break, last interval of the span
+
+        """
         tok_start += shift
         tok_search = sppasSelfRepet.__find_next_break(
             tier, tok_start + 1, span=1)
@@ -118,10 +130,13 @@ class sppasSelfRepet(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def self_detection(self, tier):
+    def self_detection(self, tier: sppasTier) -> sppasTranscription:
         """Self-Repetition detection.
 
-        :param tier: (sppasTier)
+        :param tier: (sppasTier) Time-aligned tokens
+        :raises: EmptyInputError: No token in the tier, if the option 'stopwords' is enabled
+        :raises: TooSmallInputError: Not enough tokens to estimate the stop-words
+        :return: (sppasTranscription) Sources, their description and the echos
 
         """
         # Create output data
@@ -168,14 +183,15 @@ class sppasSelfRepet(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __add_repetition(repetition, spk_tier, start_idx, trs_out):
+    def __add_repetition(repetition: DataRepetition, spk_tier: sppasTier, start_idx: int,
+                         trs_out: sppasTranscription) -> bool:
         """Add a repetition - source and echos - in tiers.
 
-        :param repetition: (DataRepetition)
+        :param repetition: (DataRepetition) The source and its echos
         :param spk_tier: (sppasTier) The tier of the speaker (to detect sources)
         :param start_idx: (int) start index of the interval in spk_tier
-        :param trs_out: (sppasTranscription)
-        :returns: (bool) the repetition was added or not
+        :param trs_out: (sppasTranscription) The resulting tiers
+        :return: (bool) the repetition was added or not
 
         """
         src_tier = trs_out.find("SR-Source")
@@ -245,14 +261,14 @@ class sppasSelfRepet(sppasBaseRepet):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Time-aligned tokens
-        :param output: (str) the output file name
+        :param output: (str|None) The output file name
         :raises: NoTierInputError: No tier with time-aligned tokens
         :raises: EmptyOutputError: No self-repetition to save in the output file
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to be used
@@ -293,10 +309,18 @@ class sppasSelfRepet(sppasBaseRepet):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-srepet")
 
-    def get_input_pattern(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_pattern(self) -> str:
+        """Return the pattern this annotation expects for its input filename.
+
+        :return: (str)
+
+        """
         return self._options.get("inputpattern", "-palign")

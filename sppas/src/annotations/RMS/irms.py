@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from audioopy.channel import Channel
 from audioopy.channelvolume import ChannelVolume
 
@@ -48,10 +49,14 @@ from audioopy.channelvolume import ChannelVolume
 class IntervalsRMS(object):
     """Estimate RMS on intervals of a channel.
 
+    The RMS values of an interval are estimated in windows of 10 ms. They
+    are available with the getters once the interval is estimated, and until
+    either another interval is estimated or the channel is changed.
+
     """
 
-    def __init__(self, channel=None):
-        """Create a sppasIntervalsRMS instance.
+    def __init__(self, channel: Channel | None = None) -> None:
+        """Create a IntervalsRMS instance.
 
         :param channel: (Channel) the input channel
 
@@ -67,10 +72,11 @@ class IntervalsRMS(object):
     # Getters and setters
     # -----------------------------------------------------------------------
 
-    def set_channel(self, channel):
+    def set_channel(self, channel: Channel) -> None:
         """Set a channel, then reset all previous results.
 
-        :param channel: (Channel)
+        :param channel: (Channel) The channel in which the intervals are estimated
+        :raises: TypeError: The given parameter is not a Channel
 
         """
         if isinstance(channel, Channel) is False:
@@ -82,7 +88,7 @@ class IntervalsRMS(object):
 
     # -----------------------------------------------------------------------
 
-    def estimate(self, begin, end):
+    def estimate(self, begin: float, end: float) -> None:
         """Estimate RMS values of the given interval.
 
         rms = sqrt(sum(S_i^2)/n)
@@ -111,48 +117,72 @@ class IntervalsRMS(object):
 
     # -----------------------------------------------------------------------
 
-    def get_rms(self):
-        """Return the global rms value or 0."""
+    def get_rms(self) -> float:
+        """Return the global rms value or 0.
+
+        :return: (float)
+
+        """
         if self.__volumes is None:
             return 0
         return self.__volumes.volume()
 
     # -----------------------------------------------------------------------
 
-    def get_values(self):
-        """Return the list of estimated rms values."""
+    def get_values(self) -> list:
+        """Return the list of estimated rms values.
+
+        :return: (list) One value every 10 ms, or an empty list
+
+        """
         if self.__volumes is None:
             return list()
         return self.__volumes.volumes()
 
     # -----------------------------------------------------------------------
 
-    def get_mean(self):
-        """Return the mean rms value or 0."""
+    def get_mean(self) -> float:
+        """Return the mean rms value or 0.
+
+        :return: (float)
+
+        """
         if self.__volumes is None:
             return 0.
         return self.__volumes.mean()
 
     # -----------------------------------------------------------------------
 
-    def get_min(self):
-        """Return the min rms value or 0."""
+    def get_min(self) -> float:
+        """Return the min rms value or 0.
+
+        :return: (float)
+
+        """
         if self.__volumes is None:
             return 0.
         return self.__volumes.min()
 
     # -----------------------------------------------------------------------
 
-    def get_max(self):
-        """Return the max rms value or 0."""
+    def get_max(self) -> float:
+        """Return the max rms value or 0.
+
+        :return: (float)
+
+        """
         if self.__volumes is None:
             return 0.
         return self.__volumes.max()
 
     # -----------------------------------------------------------------------
 
-    def get_stdev(self):
-        """Return the max rms value or 0."""
+    def get_stdev(self) -> float:
+        """Return the standard deviation of the rms values or 0.
+
+        :return: (float)
+
+        """
         if self.__volumes is None:
             return 0.
         return self.__volumes.stdev()

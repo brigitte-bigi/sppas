@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.src.anndata.aio.praat import sppasPitchTier
@@ -58,6 +59,7 @@ from sppas.core.coreutils import IOExtensionError
 
 from ..autils import sppasFiles
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyInputError
@@ -82,13 +84,13 @@ class sppasMomel(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasMomel instance.
 
         Log is used for a better communication of the annotation process and its
         results. If None, logs are redirected to the default logging system.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasMomel, self).__init__("momel.json", log)
@@ -98,21 +100,22 @@ class sppasMomel(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list | dict) -> None:
         """Fix all options.
 
         Available options are:
 
-            - lfen1
-            - hzinf
-            - hzsup
-            - maxec
-            - lfen2
-            - seuildiff_x
-            - seuildiff_y
-            - glitch
+            - win1
+            - lo
+            - hi
+            - maxerr
+            - win2
+            - mind
+            - minr
+            - elim_glitch
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption | dict) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -156,42 +159,82 @@ class sppasMomel(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_option_win1(self, value):
+    def set_option_win1(self, value: int) -> None:
+        """Set the window length to search for the target points.
+
+        :param value: (int) Number of pitch values
+
+        """
         self._options['win1'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_lo(self, value):
+    def set_option_lo(self, value: int) -> None:
+        """Set the f0 threshold.
+
+        :param value: (int) Frequency, in Hz
+
+        """
         self._options['lo'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_hi(self, value):
+    def set_option_hi(self, value: int) -> None:
+        """Set the f0 ceiling.
+
+        :param value: (int) Frequency, in Hz
+
+        """
         self._options['hi'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_maxerr(self, value):
+    def set_option_maxerr(self, value: float) -> None:
+        """Set the maximum error.
+
+        :param value: (float)
+
+        """
         self._options['maxerr'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_win2(self, value):
+    def set_option_win2(self, value: int) -> None:
+        """Set the window length to reduce the target points.
+
+        :param value: (int) Number of pitch values
+
+        """
         self._options['win2'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_mind(self, value):
+    def set_option_mind(self, value: int) -> None:
+        """Set the minimal distance between two anchors.
+
+        :param value: (int) Number of pitch values
+
+        """
         self._options['mind'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_minr(self, value):
+    def set_option_minr(self, value: float) -> None:
+        """Set the minimal frequency ratio between two anchors.
+
+        :param value: (float)
+
+        """
         self._options['minr'] = value
 
     # -----------------------------------------------------------------------
 
-    def set_option_elim_glitch(self, value):
+    def set_option_elim_glitch(self, value: bool) -> None:
+        """Enable or disable the elimination of the glitches.
+
+        :param value: (bool)
+
+        """
         self._options['elim_glitch'] = value
 
     # -----------------------------------------------------------------------
@@ -199,13 +242,16 @@ class sppasMomel(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def fix_pitch(input_filename):
+    def fix_pitch(input_filename: str) -> list:
         """Load pitch values from a file.
 
         It is supposed that the given file contains a tier with name "Pitch"
         with a pitch value every 10ms, or a tier with name "PitchTier".
 
-        :returns: A list of pitch values (one value each 10 ms).
+        :param input_filename: (str) Name of the file with the pitch values
+        :raises: NoTierInputError: No tier with pitch values
+        :raises: EmptyInputError: No pitch value in the tier
+        :return: (list of float) One pitch value each 10 ms
 
         """
         parser = sppasTrsRW(input_filename)
@@ -230,7 +276,7 @@ class sppasMomel(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __remove_pauses(pitch_tier, pitch_list):
+    def __remove_pauses(pitch_tier: sppasTier, pitch_list: list) -> None:
         """Set the pitch values of the pauses of a PitchTier to 0.
 
         There's no point in the pauses of a PitchTier, but the values between
@@ -252,12 +298,12 @@ class sppasMomel(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def estimate_momel(self, ipu_pitch, current_time):
+    def estimate_momel(self, ipu_pitch: list, current_time: float) -> list:
         """Estimate momel on an IPU.
 
         :param ipu_pitch: (list of float) Pitch values of an IPU.
         :param current_time: (float) Time value of the last pitch value
-        :returns: (list of Anchor)
+        :return: (list of Anchor) An empty list if the anchors can't be estimated
 
         """
         self.__momel.set_option_win1(self._options['win1'])
@@ -291,15 +337,15 @@ class sppasMomel(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def anchors_to_tier(anchors):
+    def anchors_to_tier(anchors: list) -> sppasTier:
         """Transform anchors to a sppasTier.
 
         Anchors are stored in frames. It is converted to seconds (a frame is
         during 10ms). The time of a frame is its middle, like in the files
         with pitch values.
 
-        :param anchors: (List of Anchor)
-        :returns: (sppasTier)
+        :param anchors: (list of Anchor)
+        :return: (sppasTier) Tier of type Point
 
         """
         tier = sppasTier('Momel')
@@ -313,11 +359,11 @@ class sppasMomel(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def convert(self, pitch):
+    def convert(self, pitch: list) -> sppasTier:
         """Search for momel anchors.
 
         :param pitch: (list of float) pitch values samples at 10ms
-        :returns: sppasTier
+        :return: (sppasTier) Tier of type Point
 
         """
         # Selected values (anchor points) for this set of pitch values
@@ -360,17 +406,17 @@ class sppasMomel(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> list:
         """Return the pitch values, one every 10 ms.
 
         The files of a workspace are searched with get_input_extensions(),
         but the pitch values can also be in another file, like an .xra one.
 
-        :param input_files: (list)
-        :raise: IOExtensionError
-        :raise: NoTierInputError
-        :raise: EmptyInputError
-        :return: (list of float)
+        :param input_files: (list of str) Names of the annotated files
+        :raises: IOExtensionError: No pitch values, and a file is not supported
+        :raises: NoTierInputError: No tier with pitch values
+        :raises: EmptyInputError: No pitch value in the tier
+        :return: (list of float) Pitch values, in Hz
 
         """
         extension_error = None
@@ -391,13 +437,13 @@ class sppasMomel(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Pitch values
-        :param output: (str) the output name
-        :raise: EmptyOutputError
-        :returns: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :raises: EmptyOutputError: No anchor, no file is created
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get pitch values from the input
@@ -426,19 +472,23 @@ class sppasMomel(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-momel")
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
+    def get_input_extensions() -> list:
         """Extensions that the annotation expects for its input filename.
 
         There's no pitch value in an .IntensityTier file.
 
-        :return: (list of list)
+        :return: (list of list of str)
 
         """
         extensions = sppasFiles.get_informat_extensions("ANNOT_MEASURE")

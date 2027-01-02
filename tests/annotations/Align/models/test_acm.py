@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -60,6 +60,7 @@ from sppas.src.annotations.Align.models.acm.htktrain import sppasDataTrainer
 from sppas.src.annotations.Align.models.acm.htktrain import sppasPhoneSet
 from sppas.src.annotations.Align.models.acm.htktrain import sppasTrainingCorpus
 from sppas.src.annotations.Align.models.acm.htktrain import sppasHTKModelInitializer
+from sppas.src.annotations.Align.models.acm.tiedlist import sppasTiedList
 
 from tests.resources.folder_case import FolderTestCase
 
@@ -197,6 +198,37 @@ class TestTrainer(unittest.TestCase):
     #     trainer = sppasHTKModelTrainer(corpus)
     #     acmodel = trainer.training_recipe(delete=True)
     #     self.assertEqual(len(acmodel), 41)
+
+# ---------------------------------------------------------------------------
+
+
+class TestTiedList(unittest.TestCase):
+
+    def setUp(self):
+        self.tiedlist = sppasTiedList()
+        self.tiedlist.add_observed("a-b+c")
+        self.tiedlist.add_observed("d-e+f")
+        self.tiedlist.add_tied("x-b+c", "a-b+c")
+        self.tiedlist.add_tied("y-b+c", "a-b+c")
+        self.tiedlist.add_tied("x-e+f", "d-e+f")
+
+    # -----------------------------------------------------------------------
+
+    def test_remove(self):
+        self.tiedlist.remove("a-b+c")
+        self.assertEqual(["d-e+f"], self.tiedlist.observed)
+        self.assertEqual({"x-b+c": "a-b+c", "y-b+c": "a-b+c", "x-e+f": "d-e+f"}, self.tiedlist.tied)
+
+        self.tiedlist.remove("x-b+c")
+        self.assertEqual({"y-b+c": "a-b+c", "x-e+f": "d-e+f"}, self.tiedlist.tied)
+
+    # -----------------------------------------------------------------------
+
+    def test_remove_and_propagate(self):
+        """The entries which are tied with the removed one are removed too."""
+        self.tiedlist.remove("a-b+c", propagate=True)
+        self.assertEqual(["d-e+f"], self.tiedlist.observed)
+        self.assertEqual({"x-e+f": "d-e+f"}, self.tiedlist.tied)
 
 # ---------------------------------------------------------------------------
 

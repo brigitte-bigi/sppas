@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import re
 import logging
 
@@ -65,7 +66,8 @@ class DictReplUTF8(sppasDictRepl):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the dictionary with its replacements."""
         super(DictReplUTF8, self).__init__(None, nodump=True)
 
         self.add(u("æ"), u("ae"))
@@ -89,11 +91,11 @@ class TextNormalizer(object):
     """Multilingual text normalization
 
     """
-    def __init__(self, vocab=None, lang="und"):
+    def __init__(self, vocab: sppasVocabulary | None = None, lang: str = "und") -> None:
         """Create a TextNormalizer instance.
 
-        :param vocab: (sppasVocabulary)
-        :param lang: the language code in iso639-3.
+        :param vocab: (sppasVocabulary|None) The list of words of the language
+        :param lang: (str) the language code in iso639-3.
 
         """
         # resources
@@ -112,14 +114,19 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_vocab_filename(self):
+    def get_vocab_filename(self) -> str:
+        """Return the name of the file the list of words comes from.
+
+        :return: (str)
+
+        """
         return self.vocab.get_filename()
 
     # -----------------------------------------------------------------------
     # Options
     # -----------------------------------------------------------------------
 
-    def set_delim(self, delim):
+    def set_delim(self, delim: str) -> None:
         """Set the delimiter, used to separate tokens.
 
         :param delim: (str) a unicode character.
@@ -129,10 +136,10 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_vocab(self, vocab):
+    def set_vocab(self, vocab: sppasVocabulary) -> None:
         """Set the lexicon.
 
-        :param vocab: (sppasVocabulary).
+        :param vocab: (sppasVocabulary) The list of words of the language
 
         """
         # TODO: test instance
@@ -141,10 +148,10 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_repl(self, repl):
+    def set_repl(self, repl: sppasDictRepl) -> None:
         """Set the dictionary of replacements.
 
-        :param repl: (sppasDictRepl)
+        :param repl: (sppasDictRepl) The replacements of some symbols
 
         """
         # TODO: test instance
@@ -153,10 +160,10 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_punct(self, punct):
+    def set_punct(self, punct: sppasVocabulary) -> None:
         """Set the list of punctuation.
 
-        :param punct: (sppasVocabulary)
+        :param punct: (sppasVocabulary) The punctuation marks
 
         """
         # TODO: test instance
@@ -165,7 +172,7 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_lang(self, lang):
+    def set_lang(self, lang: str) -> None:
         """Set the language.
 
         :param lang: (str) the language code in iso639-3 (fra, eng, vie...).
@@ -175,10 +182,10 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def set_num(self, num_dict):
+    def set_num(self, num_dict: sppasDictRepl) -> None:
         """Set the dictionary of numbers.
 
-        :param num_dict: (sppasDictRepl)
+        :param num_dict: (sppasDictRepl) The numbers and their written forms
 
         """
         self.num_dict = num_dict
@@ -194,13 +201,13 @@ class TextNormalizer(object):
     # Language independent modules (or not!)
     # -----------------------------------------------------------------------
 
-    def replace(self, utt):
+    def replace(self, utt: list) -> list:
         """Examine tokens and performs some replacements.
 
         A dictionary with symbols contains the replacements to operate.
 
-        :param utt: (list) the utterance
-        :returns: A list of strings
+        :param utt: (list of str) the tokens of the utterance
+        :return: (list of str)
 
         """
         # Specific case of float numbers
@@ -223,11 +230,11 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def tokenize(self, utt):
+    def tokenize(self, utt: list) -> list:
         """Tokenize is the text segmentation, ie segment into tokens.
 
-        :param utt: (list)
-        :returns: (list)
+        :param utt: (list of str) the tokens of the utterance
+        :return: (list of str) the words of the utterance
 
         """
         tok = sppasTokenSegmenter(self.vocab)
@@ -250,11 +257,11 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def numbers(self, utt):
+    def numbers(self, utt: list) -> list:
         """Convert numbers to their written form.
 
-        :param utt: (list)
-        :returns: (list)
+        :param utt: (list of str) the tokens of the utterance
+        :return: (list of str) the same list if the conversion is disabled
 
         """
         try:
@@ -279,10 +286,11 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def lower(self, utt):
+    def lower(self, utt: list) -> list:
         """Lower a list of strings.
 
-        :param utt: (list)
+        :param utt: (list of str) the tokens of the utterance
+        :return: (list of str)
 
         """
         _utt = list()
@@ -297,13 +305,14 @@ class TextNormalizer(object):
 
     # -----------------------------------------------------------------------
 
-    def remove(self, utt, wlist):
+    def remove(self, utt: list, wlist: sppasVocabulary) -> list:
         """Remove data of an utterance if included in a dictionary.
 
         Only used to remove punctuation.
 
-        :param utt: (list)
-        :param wlist: (WordList)
+        :param utt: (list of str) the tokens of the utterance
+        :param wlist: (sppasVocabulary) the tokens to remove
+        :return: (list of str)
 
         """
         _utt = []
@@ -320,7 +329,7 @@ class TextNormalizer(object):
     # The main normalizer is HERE!
     # -----------------------------------------------------------------------
 
-    def normalize(self, entry, actions=[]):
+    def normalize(self, entry: str, actions: list = []) -> list:
         """Tokenize an utterance.
 
         :param entry: (str) the string to normalize
@@ -333,7 +342,7 @@ class TextNormalizer(object):
             - "lower": change case of characters to lower
             - "punct": remove punctuation
 
-        :returns: (str) the list of normalized tokens
+        :return: (list of str) the list of normalized tokens
 
         Important:
         An empty actions list or a list containing only "std" means to
@@ -406,14 +415,14 @@ class TextNormalizer(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __stick_liaisons(utt):
+    def __stick_liaisons(utt: list) -> list:
         """Stick the un-regular liaisons to the previous token.
 
         For example, "les" "=z=" "amis" are turned into "les-z" "amis". The
         liaison is a token, like "z", if there is no word before it.
 
-        :param utt: (list)
-        :return: (list)
+        :param utt: (list of str) the tokens of the utterance
+        :return: (list of str)
 
         """
         _utt = list()
@@ -430,10 +439,11 @@ class TextNormalizer(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def variants(utt):
+    def variants(utt: list) -> list:
         """Convert strings that are variants in the utterance.
 
-        :param utt: (list)
+        :param utt: (list of str) the tokens of the utterance
+        :return: (list of str) the variants of a token are like "{a|b}"
 
         """
         c = " ".join(utt)

@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,7 +40,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import sppasKeyError
+from sppas.src.resources import sppasDictRepl
 
 from .num_base import sppasNumBase
 from .num_jpn import sppasNumJapanese
@@ -62,6 +65,7 @@ from .num_europ_lang import sppasNumEuropeanType
 
 class sppasNumConstructor(object):
 
+    """Create the instance which converts the numbers of a language."""
     LANGUAGES_DICT = {
         "fra": sppasNumFrench,
         "fre": sppasNumFrench,
@@ -79,11 +83,15 @@ class sppasNumConstructor(object):
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def construct(lang="und", dictionary=None):
-        """Return an instance of the correct object regarding the given language
+    def construct(lang: str = "und", dictionary: sppasDictRepl | None = None) -> sppasNumBase:
+        """Return an instance of the correct object regarding the given language.
 
+        :param lang: (str) The language code in iso639-3
+        :param dictionary: (sppasDictRepl|None) The numbers, not required if "und"
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: The dictionary is not the one of such a language
+        :raises: sppasKeyError: The language is not supported
         :return: (sppasNumBase)
-        :raises: sppasTypeError, sppasValueError, sppasKeyError
 
         """
         if lang == "und":

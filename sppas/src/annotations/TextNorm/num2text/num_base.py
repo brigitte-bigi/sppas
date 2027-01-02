@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import sppasValueError
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.resources import sppasDictRepl
@@ -48,12 +50,18 @@ from sppas.src.resources import sppasDictRepl
 
 class sppasNumBase(object):
 
+    """Base class to convert numbers into words.
+
+    The languages are either of the Asian type, with a word for ten thousand,
+    or of the European type.
+
+    """
     ASIAN_TYPED_LANGUAGES = ("yue", "cmn", "jpn", "pcm")
     EUROPEAN_TYPED_LANGUAGES = ("fra", "ita", "eng", "spa", "pol", "por", "vie", "khm", "ben")
 
     # ---------------------------------------------------------------------------
 
-    def __init__(self, lang=None, dictionary=None):
+    def __init__(self, lang: str | None = None, dictionary: sppasDictRepl | None = None) -> None:
         """Create an instance of sppasNumBase.
 
         :param lang: (str) name of the language, "und" is assigned if it is unknown
@@ -70,17 +78,17 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def get_lang(self):
+    def get_lang(self) -> str:
         """Return the current language.
 
-        :returns: (str)
+        :return: (str)
 
         """
         return self.__lang
 
     # ---------------------------------------------------------------------------
 
-    def set_lang(self, lang, dictionary=None):
+    def set_lang(self, lang: str, dictionary: sppasDictRepl | None = None) -> None:
         """Set the language to a new one and update the dictionary.
 
         If an error is raised, neither the language nor the dictionary changes.
@@ -95,7 +103,7 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def __set_lang(self, lang, dictionary):
+    def __set_lang(self, lang: str | None, dictionary: sppasDictRepl | None) -> None:
         """Check then assign the language and its dictionary.
 
         :param lang: (str) name of the language, "und" is assigned if it is unknown
@@ -117,7 +125,7 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def _check_lang(self, lang, dictionary):
+    def _check_lang(self, lang: str | None, dictionary: sppasDictRepl | None) -> None:
         """Raise an exception if the language or its dictionary can't be assigned.
 
         :param lang: (str) name of the language
@@ -144,24 +152,24 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def _get_lang_dict(self):
+    def _get_lang_dict(self) -> sppasDictRepl:
         """Return the current language dictionary.
 
-        :returns: (list) current language dictionary
+        :return: (sppasDictRepl) current language dictionary
 
         """
         return self._lang_dict
 
     # ---------------------------------------------------------------------------
 
-    def _units(self, number):
+    def _units(self, number: int) -> str:
         """Return the "wordified" version of a unit number.
 
         Returns the word corresponding to the given unit within the current
         language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number == 0:
@@ -171,14 +179,14 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def _tenth(self, number):
+    def _tenth(self, number: int) -> str:
         """Return the "wordified" version of a tenth number.
 
         Returns the word corresponding to the given tenth within the current
         language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 10:
@@ -201,14 +209,14 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def _hundreds(self, number):
+    def _hundreds(self, number: int) -> str:
         """Return the "wordified" version of a hundred number.
 
         Returns the word corresponding to the given hundred number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100:
@@ -248,14 +256,14 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def _thousands(self, number):
+    def _thousands(self, number: int) -> str:
         """Return the "wordified" version of a thousand number.
 
         Returns the word corresponding to the given thousand number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000:
@@ -304,29 +312,31 @@ class sppasNumBase(object):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
-        """Return the "wordified" version of a billion number
+    def _billions(self, number: int) -> None:
+        """Return the "wordified" version of a billion number.
 
         Returns the word corresponding to the given billion number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :raises: NotImplementedError: The method is not overridden
+        :return: (str)
 
         """
         raise NotImplementedError
 
     # ---------------------------------------------------------------------------
 
-    def convert(self, number):
+    def convert(self, number: int | str) -> str:
         """Return the whole "wordified" given number.
 
         Returns the entire number given in parameter in a "wordified" state
         it calls recursively the sub functions within the instance and more
         specifics ones in the sub-classes
 
-        :param number: (int) number to convert into word
-        :returns: (str)
+        :param number: (int|str) number to convert into word
+        :raises: sppasValueError: It is not a positive integer
+        :return: (str)
 
         """
         stringyfied_number = str(number)

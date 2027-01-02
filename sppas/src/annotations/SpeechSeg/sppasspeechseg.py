@@ -48,11 +48,13 @@ Perform full speech segmentation process:
 
 """
 
+from __future__ import annotations
 import os
 import shutil
 import json
 from audioopy import AudioFrames
 import audioopy.aio
+from audioopy.channel import Channel
 
 from sppas.core.config import separators
 from sppas.core.config import symbols
@@ -68,6 +70,7 @@ from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasTrsRW
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..annotationsexc import AnnotationOptionError
 from ..searchtier import sppasFindTier
 from ..annotationsexc import NoTierInputError
@@ -102,10 +105,10 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
-        """Create a new sppasAutoSeg instance.
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
+        """Create a new sppasSpeechSeg instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasSpeechSeg, self).__init__("speechseg.json", log)
@@ -118,11 +121,11 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, lang, phn_map_table=None):
-        """
+    def load_resources(self, lang: str, phn_map_table: str | None = None) -> None:
+        """Load the resources of the language.
 
         :param lang: (str) Language code
-        :param phn_map_table: (str) Name of a file with phonemes mapping as 'src dest'
+        :param phn_map_table: (str|None) Name of a file with phonemes mapping as 'src dest'
 
         """
         self.__lang = lang
@@ -143,7 +146,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
@@ -153,7 +156,8 @@ class sppasSpeechSeg(sppasBaseAnnotation):
             - intensity
             - json
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -177,7 +181,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_predict_sil(self, value=False):
+    def set_predict_sil(self, value: bool = False) -> None:
         """Attempt to predict short pauses after each word.
 
         :param value: (bool) False by default because experimental.
@@ -187,7 +191,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_predict_intensity(self, value=True):
+    def set_predict_intensity(self, value: bool = True) -> None:
         """Estimate an intensity value.
 
         :param value: (bool) True by default.
@@ -197,8 +201,8 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_output_json(self, value=False):
-        """Estimate an intensity value.
+    def set_output_json(self, value: bool = False) -> None:
+        """Save the result into a JSON file instead of an annotated one.
 
         :param value: (bool) False by default.
 
@@ -209,7 +213,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
     # Automatic annotation
     # -----------------------------------------------------------------------
 
-    def convert(self, audio_file, tier_iputrs):
+    def convert(self, audio_file: str, tier_iputrs: sppasTier) -> sppasTranscription:
         """Perform speech segmentation fully automatically.
 
         Audio is:
@@ -219,7 +223,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
         :param audio_file: (str) Audio filename
         :param tier_iputrs: (sppasTier) A tier with the transcribed IPUs
-        :return: (sppasTranscription)
+        :return: (sppasTranscription) The IPUs, the phonemes, the tokens and the intensity
 
         """
         # Normalize the transcription inside the ipus
@@ -260,8 +264,15 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __rms(self, tier, input_channel):
-        """RMS value of each interval in the given tier.
+    def __rms(self, tier: sppasTier, input_channel: Channel) -> sppasTier:
+        """Return the intensity of each interval in the given tier.
+
+        The intensity is a score, estimated from the amplitude and the RMS of
+        the interval. It is 0 for a silence.
+
+        :param tier: (sppasTier) Time-aligned phonemes
+        :param input_channel: (Channel) The audio channel
+        :return: (sppasTier)
 
         """
         rms = IntervalsRMS(input_channel)
@@ -341,8 +352,10 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __add_phon_sil(self, tier_phon):
+    def __add_phon_sil(self, tier_phon: sppasTier) -> None:
         """Add an alternative with a silence at the end of each variant.
+
+        :param tier_phon: (sppasTier) Phonetized IPUs
 
         """
         for ann in tier_phon:
@@ -372,8 +385,14 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __create_trs(self, framerate, filename):
-        """Create a sppasTranscription and return it."""
+    def __create_trs(self, framerate: int, filename: str) -> sppasTranscription:
+        """Create a sppasTranscription and return it.
+
+        :param framerate: (int) Framerate of the audio, in Hz
+        :param filename: (str) Name of the audio file
+        :return: (sppasTranscription) A transcription without tiers
+
+        """
         trs_output = sppasTranscription("SpeechSeg")
         trs_output.set_meta('annotation_result_of', filename)
         trs_output.set_meta("media_sample_rate", str(framerate))
@@ -382,12 +401,13 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> tuple:
         """Return the audio filename and the tier with transcription.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :return: (str, sppasTier)
+        :param input_files: (list of str) Names of the audio file and of the annotated file
+        :raises: NoTierInputError: No tier with the transcription
+        :raises: FileNotFoundError: No audio file
+        :return: (str, sppasTier) Audio filename, transcription
 
         """
         # Get the tier and the channel
@@ -415,12 +435,12 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def save_trs(self, trs, output_file=None):
+    def save_trs(self, trs: sppasTranscription, output_file: str | None = None) -> sppasTranscription | dict | list:
         """Write the transcription into the given output.
 
-        :param trs: (sppasTranscription)
-        :param output_file: (str or None) Output file name
-        :returns: (sppasTranscription or dict or list with a filename)
+        :param trs: (sppasTranscription) The result of the speech segmentation
+        :param output_file: (str|None) Output file name
+        :return: (sppasTranscription, dict or list with a filename)
 
         """
         self.__seg_output.trs_phn_to_map(trs)
@@ -448,12 +468,13 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | dict | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Audio, time-aligned transcription
-        :param output: (str) the output name - either filename or basename
-        :returns: (sppasTranscription or dict or list with the saved filename)
+        :param output: (str|None) the output name - either filename or basename
+        :raises: EmptyOutputError: There are no tiers in the result
+        :return: (sppasTranscription, dict or list with the saved filename)
 
         """
         # Get the phonemes tier to be time-aligned
@@ -476,7 +497,7 @@ class sppasSpeechSeg(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def fix_out_file_json_ext(self, output):
+    def fix_out_file_json_ext(self, output: str) -> str:
         """Return the output with an appropriate JSON file extension.
 
         If the output has already the extension of an annotated file, it is
@@ -505,8 +526,12 @@ class sppasSpeechSeg(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list of list of str) One list of extensions per input
+
+        """
         return [
             sppasFiles.get_informat_extensions("AUDIO"),
             sppasFiles.get_informat_extensions("ANNOT_ANNOT")

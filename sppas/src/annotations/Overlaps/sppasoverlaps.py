@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,11 +38,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasUnicode
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata.anndataexc import AnnDataTypeError
 
@@ -50,6 +52,7 @@ from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 
 from .overspeech import OverActivity
 
@@ -61,10 +64,10 @@ class sppasOverActivity(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasOverActivity, self).__init__("overlaps.json", log)
@@ -75,10 +78,11 @@ class sppasOverActivity(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -100,17 +104,17 @@ class sppasOverActivity(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, tier_name):
+    def set_tiername(self, tier_name: str) -> None:
         """Fix the tiername option.
 
-        :param tier_name: (str)
+        :param tier_name: (str) Name of the tier with the activities, not case-sensitive
 
         """
         self._options['tiername'] = sppasUnicode(tier_name).to_strip()
 
     # -----------------------------------------------------------------------
 
-    def set_out_items(self, str_entry):
+    def set_out_items(self, str_entry: str) -> None:
         """Fix the list of tags to be ignored from the given string.
 
         :param str_entry: (str) Entries separated by commas
@@ -127,7 +131,7 @@ class sppasOverActivity(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def set_default_out_items(self):
+    def set_default_out_items(self) -> None:
         """Set the list of tags to be ignored."""
         self.set_out_items("dummy, pause, noise")
 
@@ -135,11 +139,13 @@ class sppasOverActivity(sppasBaseAnnotation):
     # The search for overlaps is here
     # ----------------------------------------------------------------------
 
-    def detection(self, tier_spk1, tier_spk2):
+    def detection(self, tier_spk1: sppasTier, tier_spk2: sppasTier) -> sppasTier:
         """Search for the overlaps of annotations.
 
-        :param tier_spk1: (sppasTier)
-        :param tier_spk2: (sppasTier)
+        :param tier_spk1: (sppasTier) Activity of the speaker 1
+        :param tier_spk2: (sppasTier) Activity of the speaker 2
+        :raises: Exception: A tier is empty, or the tiers are not of the same type
+        :return: (sppasTier) The overlaps
 
         """
         # Convert out items into out tags
@@ -159,14 +165,14 @@ class sppasOverActivity(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def __create_out_tags(self, tag_type):
+    def __create_out_tags(self, tag_type: str) -> list:
         """Return the tags to be ignored in the tiers of the given type.
 
         An item which is not of the given type can't be in such tiers, so
         there's no tag for it.
 
         :param tag_type: (str) One of "bool", "float", "int", "str"
-        :returns: (list of sppasTag)
+        :return: (list of sppasTag)
 
         """
         out_tags = list()
@@ -185,12 +191,13 @@ class sppasOverActivity(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list | tuple) -> tuple:
         """Return 2 tiers with name given in options.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :return: (sppasTier)
+        :param input_files: (list|tuple) Names of the files of each speaker
+        :raises: Exception: Not exactly two lists of files
+        :raises: NoTierInputError: The tier is not in the files of a speaker
+        :return: (sppasTier, sppasTier) Speaker 1, speaker 2
 
         """
         if len(input_files) != 2:
@@ -222,16 +229,16 @@ class sppasOverActivity(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list | tuple, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
-        Input files is a list with 2 files:
+        Input files is a list with 2 lists of files:
         the activity of speaker 1 and the activity of the speaker 2.
 
-        :param input_files: (list of str) Time-aligned items, Time-aligned items
-        :param output: (str) the output name
-        :raise: EmptyOutputError
-        :returns: (sppasTranscription)
+        :param input_files: (list|tuple) Time-aligned items, Time-aligned items
+        :param output: (str|None) The output file name
+        :raises: EmptyOutputError: No overlap, no file is created
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to be used
@@ -259,10 +266,18 @@ class sppasOverActivity(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-overlaps")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [self._options.get("inputpattern", "-activity")]

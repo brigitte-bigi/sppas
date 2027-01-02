@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import math
 
 from ..annotationsexc import SmallSizeInputError
@@ -50,13 +51,25 @@ BIG_NUMBER = 32764
 # ----------------------------------------------------------------------------
 
 
-def octave(value):
+def octave(value: float) -> float:
+    """Return the given value in octaves.
+
+    :param value: (float) A pitch value, in Hz
+    :return: (float)
+
+    """
     return math.log(value) / math.log(2)
 
 # ----------------------------------------------------------------------------
 
 
-def linear(value):
+def linear(value: float) -> float:
+    """Return the given value in Hz.
+
+    :param value: (float) A pitch value, in octaves
+    :return: (float)
+
+    """
     return 2 ** value
 
 # -------------------------------------------------------------------
@@ -96,7 +109,7 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new Intsint instance."""
         self.best_intsint = None
         self.best_estimate = None
@@ -119,8 +132,8 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def reset(self):
-        """Fix all member to their initial value."""
+    def reset(self) -> None:
+        """Fix all members to their initial value."""
         self.best_intsint = None
         self.best_estimate = None
 
@@ -142,11 +155,11 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def adjust_f0(self, f0):
+    def adjust_f0(self, f0: float) -> float:
         """Return F0 value within self range of values.
 
-        :param f0: (float) Input pitch value.
-        :returns: (float) Normalized pitch value.
+        :param f0: (float) Input pitch value, in Hz
+        :return: (float) Pitch value, in Hz, between MIN_F0 and MAX_F0
 
         """
         if f0 < Intsint.MIN_F0:
@@ -159,11 +172,10 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def init(self, momel_anchors):
+    def init(self, momel_anchors: list) -> None:
         """Initialize INTSINT attributes from a list of targets.
 
-        :param momel_anchors: (list of tuple) List of time
-        (in seconds) and anchors (Hz).
+        :param momel_anchors: (list of tuple) List of time (in seconds) and anchors (Hz)
 
         """
         self.reset()
@@ -184,11 +196,14 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def optimise(self, mid, _range):
-        """Fix tones.
+    def optimise(self, mid: float, _range: float) -> None:
+        """Assign a tone to each target, with the given key and range.
 
-        :param mid:
-        :param _range:
+        The tones are stored if they are better than all the previous ones, i.e.
+        if the sum of the squared errors is lower.
+
+        :param mid: (float) The key, in octaves
+        :param _range: (float) The range, in octaves
 
         """
         self.top = mid + _range / 2
@@ -248,11 +263,12 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def estimate(self, tone, last_anchor):
+    def estimate(self, tone: str, last_anchor: float) -> float | str:
         """Estimate f0 from current tone and last target.
 
-        :param tone:
-        :param last_anchor:
+        :param tone: (str) One of TONES
+        :param last_anchor: (float) The estimation of the previous target, in octaves
+        :return: (float|str) Value in octaves, or an empty string if the tone is unknown
 
         """
         estimated = ""
@@ -281,7 +297,7 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def recode(self):
+    def recode(self) -> None:
         """Recode within the parameters space.
 
         mean +/- 50 Hz for key and [0.5..2.5 octaves] for range. The limits
@@ -302,11 +318,12 @@ class Intsint(object):
 
     # -------------------------------------------------------------------
 
-    def annotate(self, momel_anchors):
+    def annotate(self, momel_anchors: list) -> list:
         """Provide optimal INTSINT coding for sequence of target points.
 
-        :param momel_anchors: (list of tuple) List of time (in seconds)
-        and anchors (Hz).
+        :param momel_anchors: (list of tuple) List of time (in seconds) and anchors (Hz)
+        :raises: SmallSizeInputError: There are less than 2 anchors
+        :return: (list of str) The tone of each anchor
 
         """
         if len(momel_anchors) < 2:

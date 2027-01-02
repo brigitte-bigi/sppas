@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import sg
@@ -45,6 +46,7 @@ from sppas.core.config import annots
 from sppas.core.coreutils import info
 from sppas.core.coreutils import u
 from sppas.src.utils import sppasTime
+from .param import sppasParam
 
 # ---------------------------------------------------------------------------
 
@@ -63,10 +65,10 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, parameters=None):
-        """Create a sppasLog instance and open an output stream to NULL.
+    def __init__(self, parameters: sppasParam | None = None) -> None:
+        """Create a sppasAnnReport instance, without any output stream.
 
-        :param parameters: (sppasParam)
+        :param parameters: (sppasParam|None) The parameters of the annotations
 
         """
         self.parameters = parameters
@@ -76,7 +78,7 @@ class sppasAnnReport(object):
     # File management
     # -----------------------------------------------------------------------
 
-    def create(self, filename):
+    def create(self, filename: str) -> None:
         """Create and open a new output stream.
 
         :param filename: (str) Output filename
@@ -89,7 +91,7 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def open(self, filename):
+    def open(self, filename: str) -> None:
         """Open an existing file and set the output stream.
 
         :param filename: (str) Output filename
@@ -102,7 +104,7 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def close(self):
+    def close(self) -> None:
         """Close the current output stream."""
         if self.logfp is not None:
             self.logfp.close()
@@ -112,11 +114,10 @@ class sppasAnnReport(object):
     # Write data
     # -----------------------------------------------------------------------
 
-    def print_step(self, step_number):
+    def print_step(self, step_number: int) -> None:
         """Print a step name in the output stream from its number.
 
-        :param step_number: (1..N) Number of an annotation defined in a
-        sppasParam instance.
+        :param step_number: (int) Index of an annotation of the sppasParam
 
         """
         if self.parameters is not None:
@@ -137,12 +138,12 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def print_message(self, message, indent=0, status=None):
+    def print_message(self, message: str, indent: int = 0, status: int | None = None) -> None:
         """Print a message at the end of the current output stream.
 
         :param message: (str) The message to communicate
         :param indent: (int) Shift the message with indents
-        :param status: (int) A status identifier
+        :param status: (int|None) A status identifier
 
         0 means OK,
         1 means WARNING,
@@ -183,7 +184,7 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def print_raw_text(self, text):
+    def print_raw_text(self, text: str) -> None:
         """Print a text at the end of the output stream.
 
         :param text: (str) text to print
@@ -197,14 +198,14 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def print_newline(self):
+    def print_newline(self) -> None:
         """Print a CR in the output file stream, do nothing if logging."""
         if self.logfp is not None:
             self.logfp.write('\n')
 
     # -----------------------------------------------------------------------
 
-    def print_separator(self):
+    def print_separator(self) -> None:
         """Print a line in the output file stream, do nothing if logging."""
         if self.logfp is not None:
             self.logfp.write('-'*78)
@@ -212,12 +213,12 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def print_stats(self, stats):
+    def print_stats(self, stats: list) -> None:
         """Print the statistics values in the output stream for a given step.
 
         Do not print anything if no parameters were given.
 
-        :param stats: List of values (one for each annotation)
+        :param stats: (list) List of values (one for each annotation)
 
         """
         if self.parameters is None:
@@ -235,13 +236,13 @@ class sppasAnnReport(object):
 
     # -----------------------------------------------------------------------
 
-    def print_stat_item(self, step_number, value=None):
+    def print_stat_item(self, step_number: int, value: str | None = None) -> None:
         """Print a statistic value in the output stream for a given step.
 
         Do not print anything if no parameters were given.
 
-        :param step_number: (1..N)
-        :param value: (str) A statistic value.
+        :param step_number: (int) Index of an annotation
+        :param value: (str|None) A statistic value.
         Instead, print the status (enabled or disabled).
 
         """
@@ -259,11 +260,11 @@ class sppasAnnReport(object):
 
     # ----------------------------------------------------------------------
 
-    def print_item(self, main_info, second_info=None):
+    def print_item(self, main_info: str, second_info: str | None = None) -> None:
         """Print an item in the output stream.
 
         :param main_info: (str) Main information to print
-        :param second_info: (str) A secondary info to print
+        :param second_info: (str|None) A secondary info to print
 
         """
         message = sppasAnnReport.STR_ITEM + main_info
@@ -279,7 +280,7 @@ class sppasAnnReport(object):
 
     # ----------------------------------------------------------------------
 
-    def print_header(self):
+    def print_header(self) -> None:
         """Print the parameters information in the output file stream."""
 
         sppas_name = sg.__name__ + ' ' + info(1032, "annotations") \
@@ -316,7 +317,7 @@ class sppasAnnReport(object):
 
     # ----------------------------------------------------------------------
 
-    def print_annotations_header(self):
+    def print_annotations_header(self) -> None:
         """Print the parameters information in the output stream.
 
         Do not print anything if no parameters were given.
@@ -348,10 +349,11 @@ class sppasAnnReport(object):
     # ----------------------------------------------------------------------
 
     @staticmethod
-    def get_status_text(status_id):
+    def get_status_text(status_id: int | None) -> str:
         """Return a status text from a status identifier.
 
-        :param status_id: (int)
+        :param status_id: (int|None)
+        :return: (str) Empty if there is no text for this status
 
         """
         if status_id is None:
@@ -379,10 +381,11 @@ class sppasAnnReport(object):
     # ----------------------------------------------------------------------
 
     @staticmethod
-    def get_indent_text(number):
+    def get_indent_text(number: int) -> str:
         """Return a string representing some indentation.
 
         :param number: (int) A positive integer.
+        :return: (str)
 
         """
         number = int(number)

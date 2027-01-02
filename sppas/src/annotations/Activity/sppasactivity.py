@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 
@@ -50,8 +51,10 @@ from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasLabel
 from sppas.src.anndata import sppasLocation
+from sppas.src.anndata import sppasPoint
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..annotationsexc import AnnotationOptionError
 from ..searchtier import sppasFindTier
 from ..annotationsexc import NoTierInputError
@@ -69,10 +72,10 @@ class sppasActivity(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasActivity instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         sppasBaseAnnotation.__init__(self, "activity.json", log)
@@ -82,14 +85,15 @@ class sppasActivity(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
 
             - duration
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -107,10 +111,10 @@ class sppasActivity(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_duration_tier(self, value):
+    def set_duration_tier(self, value: bool) -> None:
         """Fix the activity duration option.
 
-        :param value: (bool) Activity tier generation.
+        :param value: (bool) True to create the tier ActivityDuration
 
         """
         self._options['duration'] = bool(value)
@@ -119,13 +123,16 @@ class sppasActivity(sppasBaseAnnotation):
     # Automatic annotation
     # -----------------------------------------------------------------------
 
-    def convert(self, tier, tmin, tmax):
+    def convert(self, tier: sppasTier, tmin: sppasPoint, tmax: sppasPoint) -> tuple:
         """Create an Activity and ActivityDuration tier.
 
-        :param tier: (sppasTier)
-        :param tmin: (sppasPoint)
-        :param tmax: (sppasPoint)
-        :returns: (sppasTier, sppasTier)
+        The duration is None if the option is disabled. Both are None if the
+        activity can't be created: a warning is added to the logs.
+
+        :param tier: (sppasTier) Time-aligned tokens
+        :param tmin: (sppasPoint) Beginning of the activity tier
+        :param tmax: (sppasPoint) End of the activity tier
+        :return: (sppasTier|None, sppasTier|None) Activity, duration
 
         """
         try:
@@ -152,21 +159,21 @@ class sppasActivity(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the the tier with aligned tokens.
+    def get_inputs(self, input_files: list) -> tuple:
+        """Return the tier with aligned tokens and its limits.
 
-        :param input_files: (list)
-        :raise: NoTierInputError
-        :return: (sppasTier)
+        :param input_files: (list of str) Names of the annotated files
+        :raises: NoTierInputError: No tier with time-aligned tokens
+        :return: (sppasTier, sppasPoint, sppasPoint) Tier, beginning, end
 
         """
         tier = None
-        annot_ext = self.get_input_extensions()
+        annot_ext = [e.lower() for e in self.get_input_extensions()[0]]
 
         for filename in input_files:
             fn, fe = os.path.splitext(filename)
 
-            if tier is None and fe in annot_ext[0]:
+            if tier is None and fe.lower() in annot_ext:
                 parser = sppasTrsRW(filename)
                 trs_input = parser.read()
                 tier = sppasFindTier.aligned_tokens(trs_input)
@@ -181,14 +188,14 @@ class sppasActivity(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         Important: options could be changed!
 
         :param input_files: (list of str) Time-aligned tokens
-        :param output: (str) the output name - either filename or basename
-        :returns: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         tok_tier, tmin, tmax = self.get_inputs(input_files)
@@ -211,10 +218,18 @@ class sppasActivity(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_input_patterns(self):
-        """List of patterns this annotation expects for its input filenames."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [self._options.get("inputpattern", '-palign')]
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-activity")

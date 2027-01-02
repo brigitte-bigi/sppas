@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,19 +39,25 @@
 
 """
 
+from __future__ import annotations
+
 from .num_asian_lang import sppasNumAsianType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumJapanese(sppasNumAsianType):
-    """Return an instance of sppasNumJapanese.
+    """Convert numbers into words for Japanese."""
 
-    :returns: (sppasNumJapanese)
+    def __init__(self, dictionary: sppasDictRepl) -> None:
+        """Create an instance of sppasNumJapanese.
 
-    """
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
 
-    def __init__(self, dictionary):
+        """
         sppasNumAsianType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
                                          20, 30, 40, 50, 60, 70, 80, 90,
                                          100, 1000, 10000, 100000000)
@@ -60,13 +66,13 @@ class sppasNumJapanese(sppasNumAsianType):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of any number.
 
         There is no "one" at the beginning of the numbers from 1000 to 1999.
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number == 1000:

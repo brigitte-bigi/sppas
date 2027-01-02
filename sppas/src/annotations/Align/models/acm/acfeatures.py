@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
@@ -156,7 +157,7 @@ class sppasAcFeatures(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasAcFeatures instance."""
         self.sourcekind = "MFC"   # either WAV or anything else!
         self.win_length_ms = 25   # The window length of the cepstral analysis in milliseconds
@@ -177,7 +178,7 @@ class sppasAcFeatures(object):
 
     # -----------------------------------------------------------------------
 
-    def write_all(self, dirname):
+    def write_all(self, dirname: str) -> None:
         """Write all files at once.
 
         Write files with their default name, in the given directory.
@@ -193,7 +194,7 @@ class sppasAcFeatures(object):
 
     # -----------------------------------------------------------------------
 
-    def write_config(self, filename):
+    def write_config(self, filename: str) -> None:
         """Write the wav config into a file.
 
         :param filename: (str) Name of the file to save the features.
@@ -221,7 +222,7 @@ class sppasAcFeatures(object):
 
     # -----------------------------------------------------------------------
 
-    def write_mfcconfig(self, filename):
+    def write_mfcconfig(self, filename: str) -> None:
         """Write the wav config into a file. For HCopy only.
 
         :param filename: (str) Name of the file to save the features.

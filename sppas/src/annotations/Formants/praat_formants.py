@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -70,13 +70,13 @@ class BasePraatParselmouthFormantsEstimator(BaseFormantEstimator):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, signal: np.array | str | None = None, sample_rate: int = 16000, *args, **kwargs):
+    def __init__(self, signal: np.ndarray | str | None = None, sample_rate: int = 16000, *args, **kwargs) -> None:
         """Initialize the estimator.
 
-        :param signal: (np.array|str|None) The audio signal or its filename or None.
+        :param signal: (np.ndarray|str|None) The audio signal or its filename or None.
         :param sample_rate: (int) The sample rate of the audio in Hz.
         :param max_freq: (float) Highest frequency of the analyzed band, in Hz.
-        :raises: ImportError: If Parselmouth is not available.
+        :raises: RuntimeError: Praat failed to compute the formants.
 
         """
         super().__init__(signal, sample_rate)
@@ -94,13 +94,13 @@ class BasePraatParselmouthFormantsEstimator(BaseFormantEstimator):
 
     # -----------------------------------------------------------------------
 
-    def compute(self, start_time: float, end_time: float, formants: tuple = (1, 2)):
+    def compute(self, start_time: float, end_time: float, formants: tuple = (1, 2)) -> list:
         """Compute the given formants using a Praat command via Parselmouth.
 
         :param start_time: (float) Start time of the analysis window (in seconds).
         :param end_time: (float) End time of the analysis window (in seconds).
         :param formants: (tuple) Ranks of the formants to be returned, i.e. (1, 2).
-        :return: (list) Estimated formant frequencies in Hz of the segment.
+        :return: (list of float) Estimated formant frequencies in Hz of the segment.
         :raises: RuntimeError: If Praat fails to process the audio.
 
         """
@@ -115,7 +115,7 @@ class BasePraatParselmouthFormantsEstimator(BaseFormantEstimator):
 
     # -----------------------------------------------------------------------
 
-    def _praat_command(self):
+    def _praat_command(self) -> str:
         """Return the Praat method name to be used.
 
         Subclasses must override this to specify the desired method.
@@ -134,7 +134,7 @@ class PraatBurgFormantsEstimator(BasePraatParselmouthFormantsEstimator):
 
     """
 
-    def _praat_command(self):
+    def _praat_command(self) -> str:
         """Return the Praat command name.
 
         :return: (str) Praat function name.
@@ -150,7 +150,7 @@ class PraatKeepAllFormantsEstimator(BasePraatParselmouthFormantsEstimator):
 
     """
 
-    def _praat_command(self):
+    def _praat_command(self) -> str:
         """Return the Praat command name.
 
         :return: (str) Praat function name.
@@ -166,7 +166,7 @@ class PraatSLFormantsEstimator(BasePraatParselmouthFormantsEstimator):
 
     """
 
-    def _praat_command(self):
+    def _praat_command(self) -> str:
         """Return the Praat command name.
 
         :return: (str) Praat function name.

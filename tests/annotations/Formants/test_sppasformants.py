@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -263,6 +263,25 @@ class TestSppasFormants(unittest.TestCase):
 
         ann.set_output_type("all")
         self.assertEqual("all", ann.get_option("output_type"))
+
+    # -----------------------------------------------------------------------
+
+    def test_extension_in_upper_case(self):
+        folder = tempfile.mkdtemp()
+        try:
+            trs = sppasTranscription()
+            trs.append(create_tier([(0., 0.5, "a")]))
+            for audio_ext, annot_ext in ((".WAV", ".XRA"), (".wav", ".TextGrid"), (".Wav", ".textgrid")):
+                with self.subTest(audio_ext=audio_ext, annot_ext=annot_ext):
+                    audio = os.path.join(folder, "a" + audio_ext)
+                    write_audio(audio, create_vowel((500, 1500, 2500, 3500), 0.5))
+                    filename = os.path.join(folder, "a-palign" + annot_ext)
+                    sppasTrsRW(filename).write(trs)
+                    audio_filename, tier = sppasFormants().get_inputs([audio, filename])
+                    self.assertEqual(audio, audio_filename)
+                    self.assertEqual("PhonAlign", tier.get_name())
+        finally:
+            shutil.rmtree(folder)
 
     # -----------------------------------------------------------------------
 

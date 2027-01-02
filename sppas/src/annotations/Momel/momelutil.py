@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -37,15 +37,21 @@
     -------------------------------------------------------------------------
 
 """
+from __future__ import annotations
 from random import randrange
 
 
-def quicksortcib(ciblist):
+def quicksortcib(ciblist: list) -> list:
     """Implement quicksort (ie "partition-exchange" sort).
-        that makes on average, O(n log n) comparisons to sort n items.
-        This solution benefits from "list comprehensions", which keeps
-        the syntax concise and easy to read.
-        Quicksort dedicated to a list of Targets.
+
+    That makes on average, O(n log n) comparisons to sort n items.
+    This solution benefits from "list comprehensions", which keeps
+    the syntax concise and easy to read.
+    Quicksort dedicated to a list of Targets.
+
+    :param ciblist: (list of Anchor) The list to sort, which is modified
+    :return: (list of Anchor) The anchors sorted by their x value
+
     """
     # an empty list is already sorted, so just return it
     if len(ciblist) == 0:

@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -56,10 +56,10 @@ class BaseFormantEstimator(AudioPreprocessor):
 
     """
 
-    def __init__(self, signal: np.array | None = None, sample_rate: int = 16000, *args, **kwargs):
+    def __init__(self, signal: np.ndarray | None = None, sample_rate: int = 16000, *args, **kwargs) -> None:
         """Initialize the formant estimator.
 
-        :param signal: (array) The input audio signal.
+        :param signal: (np.ndarray|None) The input audio signal.
         :param sample_rate: (int) The sampling rate of the signal.
         :raises: TypeError: If `signal` is not a numpy array.
         :raises: ValueError: If `signal` is not a one-dimensional.
@@ -70,13 +70,14 @@ class BaseFormantEstimator(AudioPreprocessor):
 
     # -----------------------------------------------------------------------
 
-    def compute(self, *args, **kwargs):
+    def compute(self, *args, **kwargs) -> list:
         """Compute formant frequencies.
 
         Subclasses must override this method. It should return a list
         of formant frequencies, typically starting with F1 and F2.
 
-        :return: (list of floats) A list of formant frequencies.
+        :raises: NotImplementedError: The method is not overridden
+        :return: (list of float) A list of formant frequencies.
 
         """
         raise NotImplementedError("Subclasses must implement this method.")
@@ -101,7 +102,7 @@ class LPCFormantEstimator(BaseFormantEstimator):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, signal: np.array, sample_rate: int, *args, **kwargs):
+    def __init__(self, signal: np.ndarray, sample_rate: int, *args, **kwargs) -> None:
         """Initialize an LPC-based formant estimator.
 
         The LPC analysis order determines how many poles (i.e., spectral
@@ -111,7 +112,7 @@ class LPCFormantEstimator(BaseFormantEstimator):
         Recommended value is (sample_rate / 1000) + 2. For a sample rate at
         8000 Hz, an order value of 10–12 is common.
 
-        :param signal: (np.array) 1-D NumPy array representing the audio signal.
+        :param signal: (np.ndarray) 1-D NumPy array representing the audio signal.
         :param sample_rate: (int) Sampling rate of the signal, in Hz.
         :param order: (int) LPC analysis order (default: 12).
         :raises: ValueError: Invalid given LPC-order argument.
@@ -129,7 +130,13 @@ class LPCFormantEstimator(BaseFormantEstimator):
 
     # -----------------------------------------------------------------------
 
-    def set_order(self, order: int):
+    def set_order(self, order: int) -> None:
+        """Set the LPC analysis order.
+
+        :param order: (int) Value in range [6; sample_rate/100]
+        :raises: ValueError: Given value is out of range
+
+        """
         order = int(order)
         if order < 6 or order > self._sample_rate // 100:
             raise ValueError(f"LPC order {order} is out of acceptable range"
@@ -139,11 +146,16 @@ class LPCFormantEstimator(BaseFormantEstimator):
     # -----------------------------------------------------------------------
 
     def get_order(self) -> int:
+        """Return the LPC analysis order.
+
+        :return: (int)
+
+        """
         return self._order
 
     # -----------------------------------------------------------------------
 
-    def _roots_to_formants(self, roots, floor_freq: float, formants: tuple) -> list:
+    def _roots_to_formants(self, roots: np.ndarray, floor_freq: float, formants: tuple) -> list:
         """Return the frequencies of the given formants from the LPC roots.
 
         Each root of the LPC polynomial is a pole of the modeled spectrum,
@@ -152,10 +164,10 @@ class LPCFormantEstimator(BaseFormantEstimator):
         is discarded. The rank of a formant is its position among the sorted
         frequencies of the remaining poles.
 
-        :param roots: (list) Roots of the LPC polynomial
+        :param roots: (np.ndarray) Roots of the LPC polynomial
         :param floor_freq: (float) Minimum frequency of a formant, in Hz
         :param formants: (tuple) Ranks of the formants to be returned, i.e. (1, 2)
-        :return: (list) Estimated formant frequencies in Hz
+        :return: (list of float) Estimated formant frequencies in Hz
 
         """
         estimated = list()
@@ -190,10 +202,10 @@ class SpectralFormantEstimator(BaseFormantEstimator):
 
     """
 
-    def __init__(self, signal: np.array, sample_rate: int, *args, **kwargs):
+    def __init__(self, signal: np.ndarray, sample_rate: int, *args, **kwargs) -> None:
         """Initialize the formant estimator.
 
-        :param signal: (np.array) 1-D NumPy array representing the audio signal.
+        :param signal: (np.ndarray) 1-D NumPy array representing the audio signal.
         :param sample_rate: (int) Sampling rate of the signal, in Hz.
         :param window_size: (float) Analysis window size in seconds (default: 0.025).
         :raises: ValueError: Window size is not a valid value.

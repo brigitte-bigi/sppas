@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import collections
 import copy
 import json
@@ -76,7 +77,7 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, name=DEFAULT_NAME):
+    def __init__(self, name: str = DEFAULT_NAME) -> None:
         """Create a sppasHMM instance.
 
         The model includes a default name and an empty definition.
@@ -90,11 +91,11 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def set(self, name, definition):
+    def set(self, name: str, definition: collections.OrderedDict) -> None:
         """Set the model.
 
         :param name: (str) Name of the HMM
-        :param definition: (OrderedDict) Definition of the HMM (states
+        :param definition: (collections.OrderedDict) Definition of the HMM (states
         and transitions)
 
         """
@@ -103,17 +104,21 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def get_name(self):
-        """Return the name (str) of the model."""
+    def get_name(self) -> str:
+        """Return the name of the model.
+
+        :return: (str)
+
+        """
         return self.__name
 
     # -----------------------------------------------------------------------
 
-    def set_name(self, name):
+    def set_name(self, name: str | None) -> None:
         """Set the name of the model.
 
-        :param name: (str) Name of the HMM.
-        :raises: ModelsDataTypeError
+        :param name: (str|None) Name of the HMM, or None to assign the default one.
+        :raises: ModelsDataTypeError: The name is not a string
 
         """
         if name is None:
@@ -127,13 +132,17 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def get_definition(self):
-        """Return the definition (OrderedDict) of the model."""
+    def get_definition(self) -> collections.OrderedDict:
+        """Return the definition of the model.
+
+        :return: (collections.OrderedDict)
+
+        """
         return self._definition
 
     # -----------------------------------------------------------------------
 
-    def set_default_definition(self):
+    def set_default_definition(self) -> None:
         """Set an empty definition."""
         self._definition = collections.OrderedDict()
         self._definition['state_count'] = 0
@@ -142,12 +151,12 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def set_definition(self, definition):
+    def set_definition(self, definition: collections.OrderedDict) -> None:
         """Set the definition of the model.
 
-        :param definition: (OrderedDict) Definition of the HMM
+        :param definition: (collections.OrderedDict) Definition of the HMM
         (states and transitions)
-        :raises: ModelsDataTypeError
+        :raises: ModelsDataTypeError: The definition is not an OrderedDict
 
         """
         if isinstance(definition, collections.OrderedDict) is False:
@@ -159,12 +168,12 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def create(self, states, transition, name=None):
+    def create(self, states: list, transition: collections.OrderedDict, name: str | None = None) -> None:
         """Create the hmm and set it.
 
-        :param states: (OrderedDict)
-        :param transition: (OrderedDict)
-        :param name: (string) The name of the HMM.
+        :param states: (list) Each state is an OrderedDict, or the name of a macro
+        :param transition: (collections.OrderedDict) Transition matrix
+        :param name: (str|None) The name of the HMM.
         If name is set to None, the default name is assigned.
 
         """
@@ -183,7 +192,7 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def create_proto(self, proto_size, nb_mix=1):
+    def create_proto(self, proto_size: int, nb_mix: int = 1) -> None:
         """Create the 5-states HMM `proto` and set it.
 
         :param proto_size: (int) Number of mean and variance values.
@@ -215,7 +224,7 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def create_sp(self):
+    def create_sp(self) -> None:
         """Create the 3-states HMM `sp` and set it.
 
         The `sp` model is based on a 3-state HMM with string "silst"
@@ -241,11 +250,11 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def get_state(self, index):
+    def get_state(self, index: int) -> collections.OrderedDict | str | None:
         """Return the state of a given index or None if index is not found.
 
         :param index: (int) State index (commonly between 1 and 5)
-        :returns: collections.OrderedDict or None
+        :return: (collections.OrderedDict|str|None) A string is the name of a macro
 
         """
         states = self._definition['states']
@@ -257,10 +266,12 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def get_vecsize(self):
+    def get_vecsize(self) -> int:
         """Return the number of means and variance of each state.
 
         If state is pointing to a macro, 0 is returned.
+
+        :return: (int)
 
         """
         state = self._definition['states'][0]['state']
@@ -273,7 +284,7 @@ class sppasHMM(object):
 
     # -----------------------------------------------------------------------
 
-    def static_linear_interpolation(self, hmm, gamma):
+    def static_linear_interpolation(self, hmm: sppasHMM, gamma: float) -> bool:
         """Static Linear Interpolation.
 
         This is perhaps one of the most straightforward manner to combine models.
@@ -281,9 +292,9 @@ class sppasHMM(object):
 
         Gamma coefficient is applied to self and (1-gamma) to the other hmm.
 
-        :param hmm: (HMM) the hmm to be interpolated with.
+        :param hmm: (sppasHMM) the hmm to be interpolated with.
         :param gamma: (float) coefficient to be applied to self.
-        :returns: (bool) Status of the interpolation.
+        :return: (bool) Status of the interpolation.
 
         """
         lin = HMMInterpolation()
@@ -310,11 +321,11 @@ class sppasHMM(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_transition(state_stay_probabilities=(0.6, 0.6, 0.7)):
+    def create_transition(state_stay_probabilities: tuple | list = (0.6, 0.6, 0.7)) -> collections.OrderedDict:
         """Create and return a transition matrix.
 
-        :param state_stay_probabilities: (list) Center transition probabilities
-        :returns: collections.OrderedDict()
+        :param state_stay_probabilities: (tuple|list) Center transition probabilities
+        :return: (collections.OrderedDict)
 
         """
         n_states = len(state_stay_probabilities) + 2
@@ -331,10 +342,15 @@ class sppasHMM(object):
     # ----------------------------------
 
     @staticmethod
-    def create_gmm(means, variances, gconsts=None, weights=None):
+    def create_gmm(means: list, variances: list, gconsts: list | None = None,
+                   weights: list | None = None) -> collections.OrderedDict:
         """Create and return a GMM.
 
-        :returns: collections.OrderedDict()
+        :param means: (list) Vector of means of each mixture
+        :param variances: (list) Vector of variances of each mixture
+        :param gconsts: (list|None) Gconst value of each mixture
+        :param weights: (list|None) Weight of each mixture, the same if None
+        :return: (collections.OrderedDict)
 
         """
         mixtures = list()
@@ -372,10 +388,10 @@ class sppasHMM(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_default():
+    def create_default() -> collections.OrderedDict:
         """Create a default ordered dictionary, used for states.
 
-        :returns: collections.OrderedDict()
+        :return: (collections.OrderedDict)
 
         """
         return collections.OrderedDict()
@@ -383,10 +399,11 @@ class sppasHMM(object):
     # ----------------------------------
 
     @staticmethod
-    def create_vector(vector):
+    def create_vector(vector: list) -> collections.OrderedDict:
         """Create a default vector.
 
-        :returns: collections.OrderedDict()
+        :param vector: (list) Values of the vector
+        :return: (collections.OrderedDict)
 
         """
         v = sppasHMM.create_default()
@@ -397,10 +414,11 @@ class sppasHMM(object):
     # ----------------------------------
 
     @staticmethod
-    def create_square_matrix(matrix):
+    def create_square_matrix(matrix: list) -> collections.OrderedDict:
         """Create a default matrix.
 
-        :returns: collections.OrderedDict()
+        :param matrix: (list) Each row is a list of values
+        :return: (collections.OrderedDict)
 
         """
         m = sppasHMM.create_default()
@@ -420,7 +438,8 @@ class sppasHMM(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the name of the HMM and its definition, serialized in JSON."""
         return "Name:" + self.__name + "\n" + json.dumps(self._definition,
                                                          indent=2)
 
@@ -435,13 +454,12 @@ class HMMInterpolation:
     """
 
     @staticmethod
-    def linear_states(states, coefficients):
+    def linear_states(states: list, coefficients: list) -> list | None:
         """Linear interpolation of a set of states.
 
-        :param states: (OrderedDict)
-        :param coefficients: List of coefficients (must sum to 1.)
-
-        :returns: state (OrderedDict)
+        :param states: (list) The list of states of each HMM
+        :param coefficients: (list) List of coefficients (must sum to 1.)
+        :return: (list|None) The states, or None if they can't be interpolated
 
         """
         if all(type(s) == list for s in states) is False:
@@ -463,13 +481,14 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_transitions(transitions, coefficients):
+    def linear_transitions(transitions: list, coefficients: list) -> collections.OrderedDict | list | None:
         """Linear interpolation of a set of transitions.
 
-        :param transitions: (OrderedDict): with key='dim' and key='matrix'
-        :param coefficients: List of coefficients (must sum to 1.)
+        :param transitions: (list of OrderedDict) with key='dim' and key='matrix'
+        :param coefficients: (list) List of coefficients (must sum to 1.)
 
-        :returns: transition (OrderedDict)
+        :return: (collections.OrderedDict|list|None) The transition, an empty list if
+            no transition is given, or None if they can't be interpolated
 
         """
         if all(type(t) == collections.OrderedDict for t in transitions) is False:
@@ -489,11 +508,12 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_values(values, gammas):
+    def linear_interpolate_values(values: list, gammas: list) -> float:
         """Interpolate linearly values with gamma coefficients.
 
-        :param values: List of values
-        :param gammas: List of coefficients (must sum to 1.)
+        :param values: (list) List of values
+        :param gammas: (list) List of coefficients (must sum to 1.)
+        :return: (float)
 
         """
         int_values = [v*g for (v, g) in zip(values, gammas)]
@@ -502,11 +522,12 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_vectors(vectors, gammas):
+    def linear_interpolate_vectors(vectors: list, gammas: list) -> list:
         """Interpolate linearly vectors with gamma coefficients.
 
-        :param vectors: List of vectors
-        :param gammas: List of coefficients (must sum to 1.)
+        :param vectors: (list) List of vectors
+        :param gammas: (list) List of coefficients (must sum to 1.)
+        :return: (list)
 
         """
         intvec = list()
@@ -519,11 +540,12 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_matrix(matrices, gammas):
+    def linear_interpolate_matrix(matrices: list, gammas: list) -> list:
         """Interpolate linearly matrix with gamma coefficients.
 
-        :param matrices: List of matrix
-        :param gammas: List of coefficients (must sum to 1.)
+        :param matrices: (list) List of matrix
+        :param gammas: (list) List of coefficients (must sum to 1.)
+        :return: (list) Each row is a list of values
 
         """
         intmat = list()
@@ -536,13 +558,13 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_transitions(transitions, gammas):
+    def linear_interpolate_transitions(transitions: list, gammas: list) -> collections.OrderedDict | None:
         """Linear interpolation of a set of transitions, of an hmm.
 
-        :param transitions: (OrderedDict): with key='dim' and key='matrix'
-        :param gammas: List of coefficients (must sum to 1.)
+        :param transitions: (list of OrderedDict) with key='dim' and key='matrix'
+        :param gammas: (list) List of coefficients (must sum to 1.)
 
-        :returns: transition (OrderedDict)
+        :return: (collections.OrderedDict|None) None if they can't be interpolated
 
         """
         if all(t['dim'] == transitions[0]['dim'] for t in transitions) is False:
@@ -563,13 +585,12 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_states(states, gammas):
+    def linear_interpolate_states(states: list, gammas: list) -> collections.OrderedDict | None:
         """Linear interpolation of a set of states, of one index only.
 
-        :param states: (OrderedDict)
-        :param gammas: List of coefficients (must sum to 1.)
-
-        :returns: state (OrderedDict)
+        :param states: (list of OrderedDict) The state of each HMM
+        :param gammas: (list) List of coefficients (must sum to 1.)
+        :return: (collections.OrderedDict|None) The state, or None if one of them is the name of a macro
 
         """
         # interpolated state
@@ -601,13 +622,12 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_streams(streams, gammas):
+    def linear_interpolate_streams(streams: list, gammas: list) -> collections.OrderedDict:
         """Linear interpolation of a set of streams, of one state only.
 
-        :param streams: (OrderedDict)
-        :param gammas: List of coefficients (must sum to 1.)
-
-        :returns: stream (OrderedDict)
+        :param streams: (list of OrderedDict) The stream of each state
+        :param gammas: (list) List of coefficients (must sum to 1.)
+        :return: (collections.OrderedDict) The stream
 
         """
         # interpolated mixtures
@@ -624,13 +644,12 @@ class HMMInterpolation:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def linear_interpolate_mixtures(mixtures, gammas):
+    def linear_interpolate_mixtures(mixtures: list, gammas: list) -> collections.OrderedDict | None:
         """Linear interpolation of a set of mixtures, of one stream only.
 
-        :param mixtures: (OrderedDict)
-        :param gammas: List of coefficients (must sum to 1.)
-
-        :returns: mixture (OrderedDict)
+        :param mixtures: (list of OrderedDict) The mixture of each stream
+        :param gammas: (list) List of coefficients (must sum to 1.)
+        :return: (collections.OrderedDict|None) The mixture, or None if the dimensions differ
 
         """
         pdfs = [item['pdf'] for item in mixtures]

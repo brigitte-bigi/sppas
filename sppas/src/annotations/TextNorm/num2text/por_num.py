@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,17 +39,23 @@
 
 """
 
+from __future__ import annotations
+
 from .num_europ_lang import sppasNumEuropeanType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumPortuguese(sppasNumEuropeanType):
 
-    def __init__(self, dictionary):
+    """Convert numbers into words for Portuguese."""
+    def __init__(self, dictionary: sppasDictRepl) -> None:
         """Create an instance of sppasNumPortuguese.
 
-        :returns: (sppasNumPortuguese)
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
 
         """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
@@ -62,14 +68,14 @@ class sppasNumPortuguese(sppasNumEuropeanType):
 
     # -----------------------------------------------------------------------
 
-    def _tenth(self, number):
+    def _tenth(self, number: int) -> str:
         """Return the "wordified" version of a tenth number.
 
         Returns the word corresponding to the given tenth within the current
         language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number > 10:
@@ -89,14 +95,14 @@ class sppasNumPortuguese(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _hundreds(self, number):
+    def _hundreds(self, number: int) -> str:
         """Return the "wordified" version of a hundred number.
 
         Returns the word corresponding to the given hundred number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100:
@@ -120,14 +126,14 @@ class sppasNumPortuguese(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _thousands(self, number):
+    def _thousands(self, number: int) -> str:
         """Return the "wordified" version of a thousand number.
 
         Returns the word corresponding to the given thousand number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000:
@@ -156,14 +162,14 @@ class sppasNumPortuguese(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _millions(self, number):
+    def _millions(self, number: int) -> str:
         """Return the "wordified" version of a million number.
 
         Returns the word corresponding to the given million number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000:
@@ -192,11 +198,11 @@ class sppasNumPortuguese(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of a billion number.
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000000:
@@ -217,13 +223,13 @@ class sppasNumPortuguese(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def __link(self, number):
+    def __link(self, number: int) -> str:
         """Return what is written before the end of a number.
 
         There is an "e" if this end is lower than 100, or is a round hundred.
 
         :param number: (int) the end of the number
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100 or (number < 1000 and number % 100 == 0):

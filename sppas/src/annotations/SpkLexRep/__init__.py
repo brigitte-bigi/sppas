@@ -45,5 +45,5 @@ compared to another one.
 from .sppaslexrep import sppasLexRep
 
 __all__ = (
-    "sppasLexRep"
+    "sppasLexRep",
 )

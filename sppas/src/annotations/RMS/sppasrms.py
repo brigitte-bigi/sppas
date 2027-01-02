@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,11 +39,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
 from sppas.core.coreutils import sppasUnicode
 from sppas.core.coreutils import IOExtensionError
+from audioopy.channel import Channel
 import audioopy.aio
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTag
@@ -60,6 +62,7 @@ from ..annotationsexc import NoTierInputError
 from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..autils import sppasFiles
 
 from .irms import IntervalsRMS
@@ -75,10 +78,10 @@ class sppasRMS(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasRMS instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasRMS, self).__init__("rms.json", log)
@@ -88,10 +91,11 @@ class sppasRMS(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -113,17 +117,17 @@ class sppasRMS(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, tier_name):
+    def set_tiername(self, tier_name: str) -> None:
         """Fix the tiername option.
 
-        :param tier_name: (str)
+        :param tier_name: (str) Name of the tier with the intervals, not case-sensitive
 
         """
         self._options['tiername'] = sppasUnicode(tier_name).to_strip()
 
     # -----------------------------------------------------------------------
 
-    def set_minmax(self, value):
+    def set_minmax(self, value: bool) -> None:
         """Fix the minmax option.
 
         :param value: (bool) Add 2 more tiers in the result with min and max
@@ -135,14 +139,14 @@ class sppasRMS(sppasBaseAnnotation):
     # The RMS estimator is here
     # ----------------------------------------------------------------------
 
-    def convert(self, tier):
+    def convert(self, tier: sppasTier) -> tuple:
         """Estimate RMS on all non-empty intervals.
 
         The values are rounded to 2 digits, like the ones of audioopy. The
         annotation of an interval without RMS value has no label: it is too
         short, or it starts after the end of the audio.
 
-        :param tier: (sppasTier)
+        :param tier: (sppasTier) A tier with intervals
         :return: (tuple of sppasTier) RMS, values, mean, min and max
 
         """
@@ -202,17 +206,17 @@ class sppasRMS(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> tuple:
         """Return the channel and the tier with ipus.
 
         The files which are neither audio nor annotated ones are ignored.
 
-        :param input_files: (list)
-        :raises: IOExtensionError:
-        :raises: NoTierInputError:
-        :raises: EmptyInputError:
-        :raises: AnnDataTypeError:
-        :raises: NoChannelInputError:
+        :param input_files: (list of str) Names of the audio file and of the annotated file
+        :raises: IOExtensionError: No tier or no channel, and a file is not supported
+        :raises: NoTierInputError: The tier is not in the files
+        :raises: EmptyInputError: The tier has no annotation
+        :raises: AnnDataTypeError: The tier is not a tier of intervals
+        :raises: NoChannelInputError: No audio file with only one channel
         :return: (Channel, sppasTier)
 
         """
@@ -280,16 +284,16 @@ class sppasRMS(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         Input file is a tuple with 2 files:
         the audio file and the annotation file
 
         :param input_files: (list of str) (audio, time-aligned items)
-        :param output: (str) the output name
-        :raises: EmptyOutputError:
-        :return: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :raises: EmptyOutputError: No RMS value, no file is created
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         channel, tier = self.get_inputs(input_files)
@@ -322,12 +326,20 @@ class sppasRMS(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-rms")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) Pattern of the audio file and the one of the intervals
+
+        """
         return [
             self._options.get("inputpattern1", ""),         # audio
             self._options.get("inputpattern2", "-palign")   # intervals
@@ -336,8 +348,12 @@ class sppasRMS(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list of list of str) Extensions of audio files and the ones of annotated files
+
+        """
         return [
             sppasFiles.get_informat_extensions("AUDIO"),
             sppasFiles.get_informat_extensions("ANNOT_ANNOT")

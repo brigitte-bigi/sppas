@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 from sppas.core.config import separators
 
@@ -56,7 +57,7 @@ class BasicAligner(BaseAligner):
 
     """
 
-    def __init__(self, model_dir=None):
+    def __init__(self, model_dir: str | None = None) -> None:
         """Create a BasicAligner instance.
 
         This class allows to align one unit assigning the same duration to
@@ -73,14 +74,14 @@ class BasicAligner(BaseAligner):
 
     # -----------------------------------------------------------------------
 
-    def run_alignment(self, input_wav, output_align):
+    def run_alignment(self, input_wav: str | float | None, output_align: str) -> str:
         """Perform the speech segmentation.
 
         Assign the same duration to each phoneme.
 
-        :param input_wav: (str/float/None) audio input file name, or its duration, or None
+        :param input_wav: (str|float|None) audio input file name, or its duration, or None
         :param output_align: (str) the output file name
-        :return: Empty string.
+        :return: (str) Empty string.
 
         """
         if input_wav is None:
@@ -103,14 +104,14 @@ class BasicAligner(BaseAligner):
 
     # ------------------------------------------------------------------------
 
-    def run_basic(self, duration=None, output_align=None):
+    def run_basic(self, duration: float | None = None, output_align: str | None = None) -> list:
         """Perform the speech segmentation.
 
         Assign the same duration to each phoneme.
 
-        :param duration: (float) the duration of the audio input
-        :param output_align: (str) the output file name
-        :return: the List of tuples (begin, end, phone)
+        :param duration: (float|None) the duration of the audio input
+        :param output_align: (str|None) the output file name, without extension
+        :return: (list) Tuples (begin, end, phone)
 
         """
         # Remove variants:
@@ -154,7 +155,8 @@ class BasicAligner(BaseAligner):
     # private
     # ------------------------------------------------------------------------
 
-    def __gen_index_alignment(self, phonetization, tokenization, phoneslist, duration, output_align=None):
+    def __gen_index_alignment(self, phonetization: list, tokenization: list, phoneslist: list, duration: float,
+                              output_align: str | None = None) -> list:
         """Write an alignment in an output file with indexes for the localization.
 
         The indexes are in centi-seconds, which is a Julius requirement. If
@@ -165,7 +167,8 @@ class BasicAligner(BaseAligner):
         :param tokenization: (list) each token
         :param phoneslist: (list) each phone
         :param duration: (float) the total duration in seconds
-        :param output_align: (str) the output file name
+        :param output_align: (str|None) the output file name, without extension
+        :return: (list) Tuples (begin, end, phone), in centi-seconds
 
         """
         alignments = []
@@ -189,13 +192,15 @@ class BasicAligner(BaseAligner):
 
     # ------------------------------------------------------------------------
 
-    def __gen_time_alignment(self, phonetization, tokenization, phoneslist, output_align=None):
+    def __gen_time_alignment(self, phonetization: list, tokenization: list, phoneslist: list,
+                             output_align: str | None = None) -> list:
         """Write an alignment in an output file with faked time values.
 
         :param phonetization: (list) phonetization of each token
         :param tokenization: (list) each token
         :param phoneslist: (list) each phone
-        :param output_align: (str) the output file name
+        :param output_align: (str|None) the output file name, without extension
+        :return: (list) Tuples (begin, end, phone), in seconds
 
         """
         time_value_start = 0.
@@ -218,8 +223,16 @@ class BasicAligner(BaseAligner):
 
     # ------------------------------------------------------------------------
 
-    def __write_alignments(self, phonetization, tokenization, alignments, output_align):
-        """Write an alignment in an output file."""
+    def __write_alignments(self, phonetization: list, tokenization: list, alignments: list,
+                           output_align: str | None) -> None:
+        """Write an alignment in an output file.
+
+        :param phonetization: (list) phonetization of each token
+        :param tokenization: (list) each token
+        :param alignments: (list) Tuples (begin, end, phone)
+        :param output_align: (str|None) the output file name, without extension
+
+        """
         if output_align is not None:
             output_align = output_align + "." + self._outext
             palign().write(phonetization, tokenization, alignments, output_align)
@@ -227,7 +240,7 @@ class BasicAligner(BaseAligner):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def select_shortest(pron):
+    def select_shortest(pron: str) -> str:
         """Return the first of the shortest pronunciations of an entry.
 
         :param pron: (str) The phonetization of a token
@@ -253,7 +266,7 @@ class BasicAligner(BaseAligner):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def __get_phoneme_duration(pron):
+    def __get_phoneme_duration(pron: str) -> float:
         """Get the duration of a phoneme.
 
         :param pron: (str) Representation of a phoneme.

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023 Brigitte Bigi
+    Copyright (C) 2011-2027 Brigitte Bigi
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,7 +39,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.src.annotations.Align.models.tiermapping import sppasMappingTier
+from sppas.src.anndata import sppasTranscription
 from sppas.src.anndata.aio.aioutils import serialize_labels
 
 # ---------------------------------------------------------------------------
@@ -48,9 +51,17 @@ from sppas.src.anndata.aio.aioutils import serialize_labels
 class FormatTrsSeg(object):
     """Format speech segmentation output.
 
+    The data are the phonemes, the silences and the words of a transcription,
+    in dictionaries. The key is the start time, in seconds.
+
     """
 
-    def __init__(self, map_table=None):
+    def __init__(self, map_table: str | None = None) -> None:
+        """Create a new FormatTrsSeg instance.
+
+        :param map_table: (str|None) Name of the file with the phonemes mapping
+
+        """
         self.data = {
             'phonemes': {},
             'silence': {},
@@ -71,7 +82,7 @@ class FormatTrsSeg(object):
 
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Reset the data."""
         self.data = {
             'phonemes': {},
@@ -81,10 +92,10 @@ class FormatTrsSeg(object):
 
     # -----------------------------------------------------------------------
 
-    def trs_phn_to_map(self, trs):
+    def trs_phn_to_map(self, trs: sppasTranscription) -> None:
         """Map the phonemes of the phonemes tier of the given trs.
 
-        :param trs: (sppasTranscription)
+        :param trs: (sppasTranscription) Its tier "PhonAlign" is replaced by the mapped one
 
         """
         # Map the phonemes of the tier "PhonAlign"
@@ -98,10 +109,10 @@ class FormatTrsSeg(object):
 
     # -----------------------------------------------------------------------
 
-    def trs_to_data_norm(self, trs):
+    def trs_to_data_norm(self, trs: sppasTranscription) -> None:
         """Fill in the data normalized structure from the given trs.
 
-        :param trs: (sppasTranscription)
+        :param trs: (sppasTranscription) The result of the speech segmentation
 
         """
         tier_rms = trs.find("Intensity")

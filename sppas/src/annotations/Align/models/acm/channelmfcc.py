@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -52,9 +52,11 @@ MFCCs are commonly derived as follows:
 
 """
 
+from __future__ import annotations
 import subprocess
 
 from sppas.core.config import sppasExecProcess
+from audioopy import Channel
 
 # ---------------------------------------------------------------------------
 
@@ -64,23 +66,24 @@ class sppasChannelMFCC(object):
 
     """
 
-    def __init__(self, channel=None):
+    def __init__(self, channel: Channel | None = None) -> None:
         """Create a sppasChannelMFCC instance.
 
-        :param channel: (Channel) The channel to work on. Currently not used...!!!
+        :param channel: (Channel|None) The channel to work on. Currently not used...!!!
 
         """
         self._channel = channel
 
     # ----------------------------------------------------------------------
 
-    def hcopy(self, wavconfigfile, scpfile):
+    def hcopy(self, wavconfigfile: str, scpfile: str) -> bool:
         """Create MFCC files from features described in the config file.
 
         Requires HCopy to be installed.
 
-        :param wavconfigfile: (str)
-        :param scpfile: (str)
+        :param wavconfigfile: (str) Name of the file with the features
+        :param scpfile: (str) Name of the file with the list of audio and mfcc files
+        :return: (bool) False if HCopy is not installed or if it failed
 
         """
         if sppasExecProcess().test_command("HCopy") is False:
@@ -97,7 +100,12 @@ class sppasChannelMFCC(object):
 
     # ----------------------------------------------------------------------
 
-    def evaluate(self, features):
-        """Evaluate MFCC of the given channel."""
+    def evaluate(self, features) -> None:
+        """Evaluate MFCC of the given channel.
+
+        :param features: Not used, the method is not implemented
+        :raises: NotImplementedError: The method is not implemented
+
+        """
 
         raise NotImplementedError

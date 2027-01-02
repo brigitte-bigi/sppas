@@ -1,39 +1,45 @@
+# -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.Align.models.acm.tiedlist.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Tiedlist of an acoustic model.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
-
-        ---------------------------------------------------------------------
-
-    src.models.acm.tiedlist.py
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    -------------------------------------------------------------------------
 
 """
+from __future__ import annotations
+
 from sppas.core.config import sg
 
 # ---------------------------------------------------------------------------
@@ -42,12 +48,6 @@ from sppas.core.config import sg
 class sppasTiedList(object):
     """Tiedlist of an acoustic model.
 
-    :author:       Brigitte Bigi
-    :organization: Laboratoire Parole et Langage, Aix-en-Provence, France
-    :contact:      contact@sppas.org
-    :license:      GPL, v3
-    :copyright:    Copyright (C) 2011-2018  Brigitte Bigi, CNRS
-
     This class is used to manage the tiedlist of a triphone acoustic model,
     i.e:
         - the list of observed phones, biphones, triphones,
@@ -55,17 +55,18 @@ class sppasTiedList(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasTiedList instance."""
         self.observed = list()
         self.tied = dict()
 
     # -----------------------------------------------------------------------
 
-    def read(self, filename):
+    def read(self, filename: str) -> None:
         """Read a tiedlist from a file and set it.
 
-        :param filename: (str)
+        :param filename: (str) Name of the file of the tiedlist
+        :raises: IOError: An entry of the file is unexpected
 
         """
         with open(filename, 'r', encoding=sg.__encoding__, newline="") as fd:
@@ -86,10 +87,10 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def save(self, filename):
+    def save(self, filename: str) -> None:
         """Save the tiedlist into a file.
 
-        :param filename: Name of the file of the tiedlist
+        :param filename: (str) Name of the file of the tiedlist
 
         """
         with open(filename, 'w', encoding=sg.__encoding__, newline="") as fp:
@@ -102,40 +103,46 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def is_empty(self):
-        """Return True if the tiedlist is empty."""
+    def is_empty(self) -> bool:
+        """Return True if the tiedlist is empty.
+
+        :return: (bool)
+
+        """
         return len(self.observed) == 0 and len(self.tied) == 0
 
     # -----------------------------------------------------------------------
 
-    def is_observed(self, entry):
+    def is_observed(self, entry: str) -> bool:
         """Return True if entry is really observed (not tied!).
 
-        :param entry: (str) triphone/biphone/monophone
+        :param entry: (str) a triphone/biphone/monophone
+        :return: (bool)
 
         """
         return entry in self.observed
 
     # -----------------------------------------------------------------------
 
-    def is_tied(self, entry):
+    def is_tied(self, entry: str) -> bool:
         """Return True if entry is tied.
 
         :param entry: (str) a triphone/biphone/monophone
+        :return: (bool)
 
         """
         return entry in self.tied
 
     # -----------------------------------------------------------------------
 
-    def add_tied(self, tied, observed=None):
+    def add_tied(self, tied: str, observed: str | None = None) -> bool:
         """Add an entry into the tiedlist.
 
         If observed is None, an heuristic will assign one.
 
         :param tied: (str) the biphone/triphone to add,
-        :param observed: (str) the biphone/triphone to tie with.
-        :returns: bool
+        :param observed: (str|None) the biphone/triphone to tie with.
+        :return: (bool) False if the entry is already in the list, or not tied
 
         """
         if tied in self.tied or tied in self.observed:
@@ -155,11 +162,11 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def add_to_tie(self, entries):
+    def add_to_tie(self, entries: list) -> list:
         """Add several un-observed entries in the tiedlist.
 
-        :param entries: (list)
-        :returns: list of entries really added into the tiedlist
+        :param entries: (list of str) the triphones/biphones to add
+        :return: (list) Entries really added into the tiedlist
 
         """
         add_entries = list()
@@ -173,11 +180,11 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def add_observed(self, entry):
+    def add_observed(self, entry: str) -> bool:
         """Add an observed entry.
 
-        :param entry: (str)
-        :returns: bool
+        :param entry: (str) a triphone/biphone/monophone
+        :return: (bool) False if the entry is already in the list
 
         """
         if entry not in self.observed:
@@ -187,10 +194,11 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def merge(self, other):
+    def merge(self, other: sppasTiedList) -> None:
         """Merge self with another tiedlist.
 
-        :param other: (sppasTiedList)
+        :param other: (sppasTiedList) The list with the entries to add
+        :raises: TypeError: The other object is not a sppasTiedList
 
         """
         if isinstance(other, sppasTiedList) is False:
@@ -206,7 +214,7 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def remove(self, entry, propagate=False):
+    def remove(self, entry: str, propagate: bool = False) -> None:
         """Remove an entry of the list of observed or tied entries.
 
         :param entry: (str) the entry to be removed
@@ -217,8 +225,8 @@ class sppasTiedList(object):
         if entry in self.observed:
             self.observed.remove(entry)
             if propagate is True:
-                for k, v in self.tied.items():
-                    if v == entry:
+                for k in list(self.tied.keys()):
+                    if self.tied[k] == entry:
                         self.tied.pop(k)
 
         if entry in self.tied.keys():
@@ -228,11 +236,11 @@ class sppasTiedList(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def __find(self, tied):
+    def __find(self, tied: str) -> str:
         """Find which observed model will match to tie the given entry.
 
         :param tied: (str) the model to be tied
-        :returns: the observed model to tie with.
+        :return: (str) the observed model to tie with, or an empty string
 
         """
         observed = ""
@@ -257,11 +265,11 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def __add_triphone(self, entry):
+    def __add_triphone(self, entry: str) -> bool:
         """Add an observed model to tie with the given entry.
 
         :param entry: (str) the model to be tied
-        :returns: (bool)
+        :return: (bool) False if there is no model to tie with
 
         """
         # Get the biphone to tie
@@ -281,11 +289,11 @@ class sppasTiedList(object):
 
     # -----------------------------------------------------------------------
 
-    def __add_biphone(self, entry):
+    def __add_biphone(self, entry: str) -> bool:
         """Add an observed model to tie with the given entry.
 
         :param entry: (str) the model to be tied
-        :returns: (bool)
+        :return: (bool) False if there is no model to tie with
 
         """
         # Get the monophone to tie

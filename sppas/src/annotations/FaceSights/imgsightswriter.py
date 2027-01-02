@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import mimetypes
 import os
 import logging
@@ -68,10 +69,10 @@ class sppasImageFaceSightsReader(object):
 
     """
 
-    def __init__(self, csv_file):
+    def __init__(self, csv_file: str) -> None:
         """Set the list of sights defined in the given file.
 
-        :param csv_file: sights from a sppasSightsImageWriter
+        :param csv_file: (str) File with the sights of a sppasSightsImageWriter
 
         """
         self.sights = list()
@@ -98,7 +99,7 @@ class sppasImageFaceSightsReader(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __parse_scores(columns, nb):
+    def __parse_scores(columns: list, nb: int) -> list:
         """Return the scores, or a list of None if the file has no score.
 
         The columns after the y values are the scores, if any, and the name
@@ -106,7 +107,7 @@ class sppasImageFaceSightsReader(object):
 
         :param columns: (list of str) Columns after the y values
         :param nb: (int) Number of sights
-        :return: (list) A float or None for each sight
+        :return: (list of float) A float or None for each sight
 
         """
         scores = list()
@@ -134,7 +135,7 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new sppasSightsImageWriter instance.
 
         Write the given image in the given filename.
@@ -147,13 +148,14 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_coords(self, fd, coords, sep=";", write_success=True):
+    def write_coords(self, fd, coords: sppasSights | None, sep: str = ";", write_success: bool = True) -> int:
         """Write sights in the given stream.
 
         :param fd: (Stream) File descriptor, String descriptor, stdout, etc
-        :param coords: (sppasSights) sppasSights to write in other columns.
-        :param sep: (char) CSV separator
+        :param coords: (sppasSights|None) sppasSights to write in other columns.
+        :param sep: (str) CSV separator
         :param write_success: (bool) Write 0 or 1 in the 1st column
+        :return: (int) 1 if sights are written, 0 if not
 
         """
         if coords is None:
@@ -204,13 +206,14 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def tag_image(self, image, coords, colors=list()):
+    def tag_image(self, image: sppasImage | None, coords: sppasSights | list | None,
+                  colors: list = list()) -> sppasImage | None:
         """Tag the image at the given coords.
 
-        :param image: (sppasImage) The image to write
-        :param coords: (list of tuples) The list of nb sights of objects
-        :param colors: list of (r,g,b) List of tuple with RGB int values
-        :return: a copy of the image with colored squares at the given coords
+        :param image: (sppasImage|None) The image to write
+        :param coords: (sppasSights|list|None) The sights of a face, or a list of sights or of coordinates
+        :param colors: (list of tuple) List of (r,g,b), only the first one is used for the sights
+        :return: (sppasImage|None) A copy of the image with the sights, or the image itself without coords
 
         """
         if image is None:
@@ -260,8 +263,15 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __tag_sights(self, img, sights, color):
-        """Really tag the sights..."""
+    def __tag_sights(self, img: sppasImage, sights: sppasSights | list, color: tuple) -> numpy.ndarray:
+        """Draw the sights and, if there are 68 ones, the lines between them.
+
+        :param img: (sppasImage) The image, modified in-place
+        :param sights: (sppasSights|list) The sights of a face
+        :param color: (tuple) The (r,g,b) color of the sights
+        :return: (numpy.ndarray) The tagged image
+
+        """
         coords = list()
         for s in sights:
             x, y, z, c = s
@@ -312,7 +322,15 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def __draw_polyline(self, image, pts, is_closed=False):
+    def __draw_polyline(self, image: numpy.ndarray, pts: list, is_closed: bool = False) -> numpy.ndarray:
+        """Draw a line between each point and the next one.
+
+        :param image: (numpy.ndarray) The image, modified in-place
+        :param pts: (list) List of [x, y]
+        :param is_closed: (bool) Draw a line between the last point and the first one
+        :return: (numpy.ndarray) The image with the lines
+
+        """
         pts = numpy.array(pts, numpy.int32)
         pts = pts.reshape((-1, 1, 2))
         color = (240, 240, 240)
@@ -321,12 +339,13 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
 
     # -----------------------------------------------------------------------
 
-    def write_xra_coords(self, coords, out_xra_name, img_name=""):
+    def write_xra_coords(self, coords: sppasSights | list | None, out_xra_name: str, img_name: str = "") -> None:
         """Write or append sights in an XRA file.
 
-        :param coords: (sppasSights or list of sights) The sights of objects
+        :param coords: (sppasSights|list|None) The sights of objects
         :param out_xra_name: (str) The filename of the XRA file to write
         :param img_name: (str) The filename of the image
+        :raises: Exception: The XRA file exists, but without the tier of the sights
 
         """
         if coords is None:
@@ -392,7 +411,13 @@ class sppasFaceSightsImageWriter(sppasCoordsImageWriter):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __sight_labels(sight):
+    def __sight_labels(sight: sppasSights | list) -> list:
+        """Create a label for each sight of a face.
+
+        :param sight: (sppasSights|list) The sights of a face
+        :return: (list of sppasLabel)
+
+        """
         labels = list()
         for i, c in enumerate(sight):
             if c is None:

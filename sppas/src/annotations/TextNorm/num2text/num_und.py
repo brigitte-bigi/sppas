@@ -1,36 +1,45 @@
 # -*- coding: UTF-8 -*-
 """
-    ..
-        ---------------------------------------------------------------------
-         ######   ########   ########      ###      ######
-        ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
-        ##        ##     ##  ##     ##   ##   ##   ##            annotation
-         ######   ########   ########   ##     ##   ######        and
+:filename: sppas.src.annotations.TextNorm.num2text.num_und.py
+:author:   Brigitte Bigi
+:contact:  contact@sppas.org
+:summary:  Number conversion if the language is undetermined.
+
+.. _This file is part of SPPAS: https://sppas.org/
+..
+    -------------------------------------------------------------------------
+
+     ######   ########   ########      ###      ######
+    ##    ##  ##     ##  ##     ##    ## ##    ##    ##     the automatic
+    ##        ##     ##  ##     ##   ##   ##   ##            annotation
+     ######   ########   ########   ##     ##   ######        and
           ##  ##         ##         #########        ##        analysis
-        ##    ##  ##         ##         ##     ##  ##    ##         of speech
+    ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-        https://sppas.org/
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
+    Laboratoire Parole et Langage, Aix-en-Provence, France
 
-        Use of this software is governed by the GNU Public License, version 3.
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-        SPPAS is free software: you can redistribute it and/or modify
-        it under the terms of the GNU General Public License as published by
-        the Free Software Foundation, either version 3 of the License, or
-        (at your option) any later version.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
 
-        SPPAS is distributed in the hope that it will be useful,
-        but WITHOUT ANY WARRANTY; without even the implied warranty of
-        MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-        GNU General Public License for more details.
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-        You should have received a copy of the GNU General Public License
-        along with SPPAS. If not, see <https://www.gnu.org/licenses/>.
+    This banner notice must not be removed.
 
-        This banner notice must not be removed.
+    -------------------------------------------------------------------------
 
-        ---------------------------------------------------------------------
 """
+
+from __future__ import annotations
 
 from .num_base import sppasNumBase
 
@@ -39,18 +48,16 @@ from .num_base import sppasNumBase
 
 class sppasNumUnd(sppasNumBase):
 
-    def __init__(self):
-        """Create an instance of sppasNumUnd.
-
-        :returns: (sppasNumUnd)
-
-        """
+    """Convert nothing: the language is undetermined."""
+    def __init__(self) -> None:
+        """Create an instance of sppasNumUnd."""
         super(sppasNumUnd, self).__init__('und', None)
 
-    def _billions(self, number):
-        """Return a string which is the number given in parameter
+    def _billions(self, number: int) -> str:
+        """Return a string which is the number given in parameter.
 
-        :returns: (str)
+        :param number: (int) number to convert
+        :return: (str) Digits of the number
 
         """
         return str(number)

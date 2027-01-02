@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 from .acmodel import sppasAcModel
 
 from ..modelsexc import ModelsDataTypeError
@@ -52,15 +54,21 @@ class sppasBaseIO(sppasAcModel):
     """
 
     @staticmethod
-    def detect(filename):
+    def detect(filename: str) -> bool:
+        """Return True if the reader supports the given folder.
+
+        :param filename: (str) Name of the folder of an acoustic model
+        :return: (bool) Always False for this base class
+
+        """
         return False
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, name=None):
+    def __init__(self, name: str | None = None) -> None:
         """Initialize a new Acoustic Model reader-writer instance.
 
-        :param name: (str) Name of the acoustic model.
+        :param name: (str|None) Name of the acoustic model.
 
         """
         super(sppasBaseIO, self).__init__(name)
@@ -71,20 +79,20 @@ class sppasBaseIO(sppasAcModel):
     # Getters
     # -----------------------------------------------------------------------
 
-    def is_ascii(self):
+    def is_ascii(self) -> bool:
         """Return True if it supports to read/write ASCII files.
 
-        :returns: (bool)
+        :return: (bool)
 
         """
         return self._is_ascii
 
     # -----------------------------------------------------------------------
 
-    def is_binary(self):
+    def is_binary(self) -> bool:
         """Return True if it supports to read and write binary files.
 
-        :returns: (bool)
+        :return: (bool)
 
         """
         return self._is_binary
@@ -93,10 +101,11 @@ class sppasBaseIO(sppasAcModel):
     # Setters
     # -----------------------------------------------------------------------
 
-    def set(self, other):
+    def set(self, other: sppasAcModel) -> None:
         """Set self with other content.
 
-        :param other: (sppasAcModel)
+        :param other: (sppasAcModel) The model to get the content
+        :raises: ModelsDataTypeError: The other object is not an acoustic model
 
         """
         try:
@@ -112,20 +121,22 @@ class sppasBaseIO(sppasAcModel):
 
     # -----------------------------------------------------------------------
 
-    def read(self, folder):
+    def read(self, folder: str) -> None:
         """Read a folder content and fill the Acoustic Model.
 
-        :param folder: (str)
+        :param folder: (str) Name of the folder to read
+        :raises: NotImplementedError: The method is not overridden
 
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def write(self, folder):
+    def write(self, folder: str) -> None:
         """Write the Acoustic Model into a folder.
 
-        :param folder: (str)
+        :param folder: (str) Name of the folder to write
+        :raises: NotImplementedError: The method is not overridden
 
         """
         raise NotImplementedError
@@ -133,22 +144,23 @@ class sppasBaseIO(sppasAcModel):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def write_hmm_proto(proto_size, proto_filename):
+    def write_hmm_proto(proto_size: int, proto_filename: str) -> None:
         """Write a `proto` file. The proto is based on a 5-states HMM.
 
         :param proto_size: (int) Number of mean and variance values.
         It's commonly either 25 or 39, it depends on the MFCC parameters.
         :param proto_filename: (str) Full name of the prototype to write.
+        :raises: NotImplementedError: The method is not overridden
 
         """
         raise NotImplementedError
 
     # -----------------------------------------------------------------------
 
-    def read_phonesrepl(self, filename):
+    def read_phonesrepl(self, filename: str) -> None:
         """Read a replacement table of phone names from a file.
 
-        :param filename: (str)
+        :param filename: (str) Name of the file, ignored if it can't be read
 
         """
         try:
@@ -163,10 +175,10 @@ class sppasBaseIO(sppasAcModel):
 
     # -----------------------------------------------------------------------
 
-    def read_tiedlist(self, filename):
+    def read_tiedlist(self, filename: str) -> None:
         """Read a tiedlist from a file.
 
-        :param filename: (str)
+        :param filename: (str) Name of the file, ignored if it can't be read
 
         """
         try:

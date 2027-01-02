@@ -41,6 +41,8 @@ This package requires video feature, for opencv and numpy dependencies.
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import cfg
 from sppas.core.coreutils import sppasEnableFeatureError
 
@@ -49,21 +51,45 @@ from sppas.core.coreutils import sppasEnableFeatureError
 if cfg.feature_installed("video") is False:
 
     class sppasKidsVideoReader(object):
-        def __init__(self, *args, **kwargs):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, *args, **kwargs) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasKidsVideoWriter(object):
-        def __init__(self, *args, **kwargs):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, *args, **kwargs) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
     class VideoCoordsIdentification(object):
-        def __init__(self):
+        """Replace the class if the feature is not installed."""
+        def __init__(self) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 
     class sppasFaceIdentifier(object):
-        def __init__(self, *args, **kwargs):
+        """Replace the class if the feature is not installed."""
+        def __init__(self, *args, **kwargs) -> None:
+            """Raise the error of the missing feature.
+
+            :raises: sppasEnableFeatureError: The feature is not installed
+
+            """
             raise sppasEnableFeatureError("video")
 
 else:

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import separators
 
 from .rules import SyllRules
@@ -51,33 +53,38 @@ class Syllabifier(object):
 
     """
 
-    def __init__(self, rules_filename=None):
+    def __init__(self, rules_filename: str | None = None) -> None:
         """Create a new Syllabifier instance.
 
         Load rules from a text file, depending on the language and phonemes
         encoding. See documentation for details about this file.
 
-        :param rules_filename: (str) Name of the file with the list of rules.
+        :param rules_filename: (str|None) Name of the file with the list of rules.
 
         """
         self.rules = SyllRules(rules_filename)
 
     # -----------------------------------------------------------------------
 
-    def get_rules_filename(self):
+    def get_rules_filename(self) -> str | None:
+        """Return the name of the file with rules or None.
+
+        :return: (str|None)
+
+        """
         return self.rules.get_filename()
 
     # -----------------------------------------------------------------------
 
-    def annotate(self, phonemes):
+    def annotate(self, phonemes: list) -> list:
         """Return the syllable boundaries of a sequence of phonemes.
 
         >>> phonemes = ['a', 'p', 's', 'k', 'm', 'w', 'a']
         >>> Syllabifier("fra-config-file").annotate(phonemes)
         >>> [(0, 3), (4, 6)]
 
-        :param phonemes: (list)
-        :returns: list of tuples (begin index, end index)
+        :param phonemes: (list of str) The sequence to syllabify
+        :return: (list of tuple) List of (begin index, end index)
 
         """
         # Convert a list of phonemes into a list of classes.
@@ -128,7 +135,7 @@ class Syllabifier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def phonetize_syllables(phonemes, syllables):
+    def phonetize_syllables(phonemes: list, syllables: list) -> str:
         """Return the phonetized sequence of syllables.
 
         >>> phonemes = ['a', 'p', 's', 'k', 'm', 'w', 'a']
@@ -136,9 +143,9 @@ class Syllabifier(object):
         >>> Syllabifier.phonetize_syllables(phonemes, syllables)
         >>> "a-p-s-k.m-w-a"
 
-        :param phonemes: (list) List of phonemes
-        :param syllables: list of tuples (begin index, end index)
-        :returns: (str) String representing the syllables segmentation
+        :param phonemes: (list of str) List of phonemes
+        :param syllables: (list of tuple) List of (begin index, end index)
+        :return: (str) String representing the syllables segmentation
 
         """
         str_syll = list()
@@ -149,12 +156,15 @@ class Syllabifier(object):
 
     # -----------------------------------------------------------------------
 
-    def classes_phonetized(self, phonetized_syllable):
+    def classes_phonetized(self, phonetized_syllable: str) -> str:
         """Return the classes of a phonetized syllable.
 
         >>> syllable = "a-p-s-k"
         >>> syllabifier.classes_phonetized(syllable)
         >>> "V-P-F-P"
+
+        :param phonetized_syllable: (str)
+        :return: (str)
 
         """
         c = list()
@@ -165,12 +175,15 @@ class Syllabifier(object):
 
     # -----------------------------------------------------------------------
 
-    def structures_phonetized(self, phonetized_syllable):
+    def structures_phonetized(self, phonetized_syllable: str) -> str:
         """Return the structure of a phonetized syllable.
 
         >>> syllable = "a-p-s-k"
         >>> syllabifier.structures_phonetized(syllable)
         >>> "V-C-C-C"
+
+        :param phonetized_syllable: (str)
+        :return: (str)
 
         """
         c = list()
@@ -184,8 +197,14 @@ class Syllabifier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _fix_nucleus(classes, from_index):
-        """Search for the next nucleus of a syllable."""
+    def _fix_nucleus(classes: list, from_index: int) -> int:
+        """Search for the next nucleus of a syllable.
+
+        :param classes: (list of str) List of phoneme classes
+        :param from_index: (int) the position where the search will begin
+        :return: (int) the position of the nucleus or -1
+
+        """
         next_nucleus = -1
         next_break = -1
         while next_break <= next_nucleus:
@@ -201,8 +220,15 @@ class Syllabifier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _fix_start_syll(classes, end_previous, nucleus):
-        """Search for the index of the first phoneme of the syllable."""
+    def _fix_start_syll(classes: list, end_previous: int, nucleus: int) -> int:
+        """Search for the index of the first phoneme of the syllable.
+
+        :param classes: (list of str) List of phoneme classes
+        :param end_previous: (int) Index of the last phoneme of the previous syllable, or -1
+        :param nucleus: (int) Index of the nucleus of the syllable
+        :return: (int)
+
+        """
         # should not occur
         if end_previous == nucleus:
             return nucleus
@@ -220,15 +246,12 @@ class Syllabifier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _find_next_vowel(classes, from_index):
+    def _find_next_vowel(classes: list, from_index: int) -> int:
         """Find the index of the next vowel.
 
-        -1 is returned if no longer vowel is existing.
-
-        :param classes: (list) List of phoneme classes
-        :param from_index: (int) the position where the search will begin
-        (this from index is included in).
-        :returns: the position of the next vowel or -1
+        :param classes: (list of str) List of phoneme classes
+        :param from_index: (int) the position where the search will begin (included)
+        :return: (int) the position of the next vowel or -1
 
         """
         for i in range(from_index, len(classes)):
@@ -239,14 +262,12 @@ class Syllabifier(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _find_next_break(classes, from_index):
+    def _find_next_break(classes: list, from_index: int) -> int:
         """Find the index of the next break.
 
-        -1 is returned if no longer break is existing.
-
-        :param classes: (list) List of phoneme classes
-        :param from_index: (int) the position where the search will begin
-        :returns: the position of the next break or -1
+        :param classes: (list of str) List of phoneme classes
+        :param from_index: (int) the position where the search will begin (included)
+        :return: (int) the position of the next break or -1
 
         """
         for i in range(from_index, len(classes)):
@@ -256,17 +277,28 @@ class Syllabifier(object):
 
     # -----------------------------------------------------------------------
 
-    def _apply_class_rules(self, classes, v1, v2):
-        """Apply the syllabification rules between v1 and v2."""
+    def _apply_class_rules(self, classes: list, v1: int, v2: int) -> int:
+        """Apply the syllabification rules between v1 and v2.
+
+        :param classes: (list of str) List of phoneme classes
+        :param v1: (int) Index of a vowel
+        :param v2: (int) Index of the next vowel
+        :return: (int) Index of the last phoneme of the syllable of v1
+
+        """
         sequence = "".join(classes[v1:v2+1])
         return v1 + self.rules.get_class_rules_boundary(sequence)
 
     # -----------------------------------------------------------------------
 
-    def _apply_phon_rules(self, phonemes, end_syll, v1, v2):
+    def _apply_phon_rules(self, phonemes: list, end_syll: int, v1: int, v2: int) -> int:
         """Apply the specific phoneme-based syllabification rules.
 
-        Applied between v1 and v2.
+        :param phonemes: (list of str) The sequence to syllabify
+        :param end_syll: (int) Index of the last phoneme of the syllable of v1
+        :param v1: (int) Index of a vowel
+        :param v2: (int) Index of the next vowel
+        :return: (int) Index of the last phoneme of the syllable of v1, once the rules are applied
 
         """
         _str = ""

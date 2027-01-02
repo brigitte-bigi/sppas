@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.src.anndata import sppasMetaData
 from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasLabel, sppasTag
@@ -56,12 +58,12 @@ class sppasMetaInfoTier(sppasMetaInfo):
 
     """
 
-    def __init__(self, meta_object=None):
+    def __init__(self, meta_object: sppasMetaData | None = None) -> None:
         """Create a new sppasMetaInfoTier instance.
 
         Add and activate all known information about SPPAS.
 
-        :param meta_object: (sppasMetadata) where to get meta infos.
+        :param meta_object: (sppasMetaData|None) where to get meta infos.
 
         """
         super(sppasMetaInfoTier, self).__init__()
@@ -81,7 +83,7 @@ class sppasMetaInfoTier(sppasMetaInfo):
 
     # ------------------------------------------------------------------------
 
-    def create_time_tier(self, begin, end, tier_name="MetaInformation"):
+    def create_time_tier(self, begin: float, end: float, tier_name: str = "MetaInformation") -> sppasTier | None:
         """Create a tier with activated information as annotations.
 
         The points of the tier are float values, even if the given ones are
@@ -91,7 +93,7 @@ class sppasMetaInfoTier(sppasMetaInfo):
         :param end: (float) End midpoint value
         :param tier_name: (str) Name of the tier to create
         :raises: IntervalBoundsError: The begin is not lesser than the end
-        :returns: (sppasTier) None if no information is activated
+        :return: (sppasTier|None) None if no information is activated
 
         """
         begin = float(begin)

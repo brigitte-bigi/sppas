@@ -39,11 +39,13 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import symbols
 from sppas.src.anndata import sppasTrsRW
 from sppas.src.anndata import sppasTranscription
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLocation
 from sppas.src.anndata import sppasPoint
@@ -56,6 +58,7 @@ from sppas.src.anndata.aio.aioutils import fill_gaps
 
 from ..annotationsexc import AnnotationOptionError
 from ..searchtier import sppasFindTier
+from ..report import sppasAnnReport
 from ..annotationsexc import EmptyInputError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoTierInputError
@@ -76,17 +79,17 @@ class sppasOtherRepet(sppasBaseRepet):
 
     Detect automatically other-repetitions. Result must be re-filtered by an
     expert. This annotation is performed on the basis of time-aligned tokens
-    or lemmas. The output is made of 2 tiers with sources and echos.
+    or lemmas. The output is made of tiers with the sources, their description and the echos.
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasOtherRepet instance.
 
         Log is used for a better communication of the annotation process and its
         results. If None, logs are redirected to the default logging system.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasOtherRepet, self).__init__("otherrepet.json", log)
@@ -95,10 +98,11 @@ class sppasOtherRepet(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: list of sppasOption instances
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -125,10 +129,10 @@ class sppasOtherRepet(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def set_all_echos_tier(self, all_echos):
+    def set_all_echos_tier(self, all_echos: bool) -> None:
         """Create a tier with all tokens that are echo-candidates.
 
-        :param all_echos: (bool)
+        :param all_echos: (bool) True to create this tier
 
         """
         self._options['allechos'] = bool(all_echos)
@@ -137,14 +141,17 @@ class sppasOtherRepet(sppasBaseRepet):
     # Automatic Detection search
     # -----------------------------------------------------------------------
 
-    def other_detection(self, inputtier1, inputtier2):
+    def other_detection(self, inputtier1: sppasTier, inputtier2: sppasTier) -> sppasTranscription:
         """Other-Repetition detection.
 
         An echo starts after the beginning of the source. If the times are in
         seconds, it can also start until 40 ms before this beginning.
 
-        :param inputtier1: (Tier)
-        :param inputtier2: (Tier)
+        :param inputtier1: (sppasTier) Time-aligned tokens in which the sources are searched
+        :param inputtier2: (sppasTier) Time-aligned tokens in which the echos are searched
+        :raises: EmptyInputError: No token in the tier, if the option 'stopwords' is enabled
+        :raises: TooSmallInputError: Not enough tokens to estimate the stop-words
+        :return: (sppasTranscription) Sources, their description and the echos
 
         """
         # Use the appropriate stop-list: add un-relevant tokens of the echoing speaker
@@ -224,14 +231,15 @@ class sppasOtherRepet(sppasBaseRepet):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def add_repetition(repetition, spk1_tier, spk2_tier, start_idx1, start_idx2, trs_out):
+    def add_repetition(repetition: OtherRepetition, spk1_tier: sppasTier, spk2_tier: sppasTier, start_idx1: int,
+                       start_idx2: int, trs_out: sppasTranscription) -> bool:
         """Add a repetition - source and echos - in tiers.
 
-        :param repetition: (DataRepetition)
-        :param spk1_tier: (Tier) The tier of speaker 1 (to detect sources)
-        :param spk2_tier: (Tier) The tier of speaker 2 (to detect echos)
-        :param start_idx1: start index of the interval in spk1_tier
-        :param start_idx2: start index of the interval in spk2_tier
+        :param repetition: (OtherRepetition) The source and its echos
+        :param spk1_tier: (sppasTier) The tier of speaker 1 (to detect sources)
+        :param spk2_tier: (sppasTier) The tier of speaker 2 (to detect echos)
+        :param start_idx1: (int) start index of the interval in spk1_tier
+        :param start_idx2: (int) start index of the interval in spk2_tier
         :param trs_out: (sppasTranscription) The resulting tiers
         :return: (bool) the repetition was added or not
 
@@ -327,13 +335,13 @@ class sppasOtherRepet(sppasBaseRepet):
     # Run
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list | tuple) -> tuple:
         """Return 2 tiers with aligned tokens.
 
-        :param input_files: (list)
+        :param input_files: (list|tuple) Names of the files of each speaker
         :raises: NoTierInputError: No tier with time-aligned tokens
         :raises: EmptyInputError: A tier without annotation
-        :return: (sppasTier)
+        :return: (sppasTier, sppasTier) Main speaker, echoing speaker
 
         """
         tier_src = None
@@ -369,10 +377,10 @@ class sppasOtherRepet(sppasBaseRepet):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list | tuple, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
-        Input file is a tuple with 2 files: the main speaker and the echoing
+        Input files is a list with 2 lists of files: the main speaker and the echoing
         speaker.
 
         The repetitions are searched in the IPUs, which are delimited by the
@@ -385,11 +393,11 @@ class sppasOtherRepet(sppasBaseRepet):
         are annotated as noises instead of silences, for example because the
         microphone was not properly set, is then refused.
 
-        :param input_files: (list of str) File(s) with time-aligned token
-        :param output: (str) the output name
+        :param input_files: (list|tuple) Files with time-aligned tokens
+        :param output: (str|None) The output file name
         :raises: ValueError: Less than 5% of silences in a tier
         :raises: EmptyOutputError: No other-repetition to save in the output file
-        :returns: (sppasTranscription)
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         tier_tokens_src, tier_tokens_echo = self.get_inputs(input_files)
@@ -456,10 +464,18 @@ class sppasOtherRepet(sppasBaseRepet):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-orepet")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [self._options.get("inputpattern", "-palign")]

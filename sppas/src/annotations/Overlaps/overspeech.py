@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import error
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.anndata import sppasTier
@@ -58,17 +60,25 @@ class sppasLabelValueError(ValueError):
 
     """
 
-    def __init__(self, data_name, value):
+    def __init__(self, data_name: str, value: int) -> None:
+        """Create the exception.
+
+        :param data_name: (str) Name of the class which refused the annotation
+        :param value: (int) Number of labels of the annotation
+
+        """
         self._status = 1300
         self.parameter = error(self._status) + \
                          "{:s} only supports annotations with one label but the " \
                          "annotation has {:d} labels.".format(data_name, value)
         # (error(self._status, "annotations")).format(data_name, value)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the representation of the message."""
         return repr(self.parameter)
 
-    def get_status(self):
+    def get_status(self) -> int:
+        """Return the number of the error."""
         return self._status
 
     status = property(get_status, None)
@@ -79,12 +89,16 @@ class sppasLabelValueError(ValueError):
 class OverActivity(object):
     """Search for overlapped activities.
 
+    An overlap is an interval in which the annotations of two tiers have the
+    same tag. Some tags can be ignored.
+
     """
 
-    def __init__(self, ignore=()):
+    def __init__(self, ignore: list | tuple = ()) -> None:
         """Create a new instance.
 
-        :param ignore: (list of sppasTag) List of tags to ignore.
+        :param ignore: (list|tuple of sppasTag) List of tags to ignore.
+        :raises: sppasTypeError: An item of the list is not a sppasTag
 
         """
         self.__outtag = list()
@@ -95,7 +109,7 @@ class OverActivity(object):
 
     # -----------------------------------------------------------------------
 
-    def overlaps(self, act1, act2):
+    def overlaps(self, act1: sppasTier, act2: sppasTier) -> sppasTier:
         """Return a tier with overlapped activities of given tiers.
 
         It is supposed that the given tiers have only one label in each
@@ -103,7 +117,10 @@ class OverActivity(object):
 
         :param act1: (sppasTier) Input tier
         :param act2: (sppasTier) Input tier
-        :return: (sppasTier)
+        :raises: sppasTypeError: A parameter is not a tier of intervals
+        :raises: EmptyInputError: A tier has no annotation
+        :raises: sppasLabelValueError: An annotation has more than one label
+        :return: (sppasTier) The overlaps, labelled with the shared tag
 
         """
         # parameters: two interval tiers are expected
@@ -169,16 +186,24 @@ class OverActivity(object):
     # overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
+        """Return the number of tags to ignore."""
         return len(self.__outtag)
 
     # -----------------------------------------------------------------------
 
-    def __contains__(self, item):
+    def __contains__(self, item: sppasTag) -> bool:
+        """Return True if the given tag is ignored.
+
+        :param item: (sppasTag)
+        :return: (bool)
+
+        """
         return item in self.__outtag
 
     # ------------------------------------------------------------------------
 
     def __iter__(self):
+        """Iterate over the tags to ignore."""
         for a in self.__outtag:
             yield a

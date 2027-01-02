@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2023  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import symbols
@@ -49,8 +50,10 @@ from sppas.src.anndata import sppasTag
 from sppas.src.anndata import sppasPoint
 from sppas.src.anndata import sppasInterval
 from sppas.src.anndata import sppasLocation
+from sppas.src.resources import sppasVocabulary
 
 from .normalize import TextNormalizer
+from ..report import sppasAnnReport
 
 # ---------------------------------------------------------------------------
 
@@ -72,8 +75,13 @@ class TierNormalizer(TextNormalizer):
 
     """
 
-    def __init__(self, vocab=None, lang="und", logfile=None):
+    def __init__(self, vocab: sppasVocabulary | None = None, lang: str = "und",
+                 logfile: sppasAnnReport | None = None) -> None:
         """Instantiate a text normalizer.
+
+        :param vocab: (sppasVocabulary|None) The list of words of the language
+        :param lang: (str) the language code in iso639-3
+        :param logfile: (sppasAnnReport|None) Human-readable logs
 
         """
         super(TierNormalizer, self).__init__(vocab, lang)
@@ -81,8 +89,12 @@ class TierNormalizer(TextNormalizer):
 
     # -----------------------------------------------------------------------
 
-    def normalize_tier(self, tier, actions):
+    def normalize_tier(self, tier: sppasTier, actions: list) -> sppasTier:
         """Normalize all tags of all labels of a tier.
+
+        :param tier: (sppasTier) the orthographic transcription
+        :param actions: (list of str) the modules to enable, see normalize()
+        :return: (sppasTier) Each label is a token, with its variants
 
         """
         cut_tier = self.__annotations_cut(tier)
@@ -128,15 +140,16 @@ class TierNormalizer(TextNormalizer):
 
     # -----------------------------------------------------------------------
 
-    def parse_cut_label(self, label, begin=None, end=None):
+    def parse_cut_label(self, label: sppasLabel, begin: sppasPoint | None = None,
+                        end: sppasPoint | None = None) -> list:
         """Return the list of cuts of the best tag of a label.
 
         Caution: Recursion is used...
 
-        :param label: (sppasLabel)
-        :param begin: (sppasPoint or -1)
-        :param end: (sppasPoint or -1)
-        :return: List of tuple(label,from,to) in seconds
+        :param label: (sppasLabel) A label of the orthographic transcription
+        :param begin: (sppasPoint|None) Start time of the label
+        :param end: (sppasPoint|None) End time of the label
+        :return: (list) Tuples (label, from, to) in seconds. Empty list if there is no cut.
 
         """
         if label.is_string() is False:
@@ -152,11 +165,12 @@ class TierNormalizer(TextNormalizer):
 
     # -----------------------------------------------------------------------
 
-    def __annotations_cut(self, tier):
+    def __annotations_cut(self, tier: sppasTier) -> sppasTier:
         """Check if annotations need split by using a "cut" HTML-style tag.
 
         Do not do anything if the given tier is of type "Point".
 
+        :param tier: (sppasTier) the orthographic transcription
         :return: (sppasTier) a copy of the tier with annotation split if "cut" tag
 
         """
@@ -214,8 +228,14 @@ class TierNormalizer(TextNormalizer):
 
     # -----------------------------------------------------------------------
 
-    def __do_normalize(self, text, actions):
-        """Return the list of tokens of the text."""
+    def __do_normalize(self, text: sppasTag, actions: list) -> list:
+        """Return the list of tokens of the text.
+
+        :param text: (sppasTag) Best tag of a label of the transcription
+        :param actions: (list of str) the modules to enable, see normalize()
+        :return: (list of str)
+
+        """
         # Do not tokenize an empty label, noises, laughter...
         if text.is_speech() is True:
             return self.normalize(text.get_content(), actions)
@@ -228,8 +248,11 @@ class TierNormalizer(TextNormalizer):
 
     # -----------------------------------------------------------------------
 
-    def __add_meta_in_normalized_tier(self, tier, enable_actions):
+    def __add_meta_in_normalized_tier(self, tier: sppasTier, enable_actions: list) -> None:
         """Add metadata into a normalized tier.
+
+        :param tier: (sppasTier) the tokens
+        :param enable_actions: (list of str) the enabled modules
 
         """
         tier.set_meta("linguistic_resource_vocab", self.get_vocab_filename())

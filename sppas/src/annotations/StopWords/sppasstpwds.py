@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
@@ -55,6 +56,7 @@ from sppas.src.anndata import sppasTag
 from ..annotationsexc import NoTierInputError
 from ..annotationsexc import EmptyOutputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..annotationsexc import AnnotationOptionError
 from .stpwds import StopWords
 
@@ -71,10 +73,10 @@ class sppasStopWords(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasStopWords, self).__init__("stopwords.json", log)
@@ -83,10 +85,11 @@ class sppasStopWords(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: list of sppasOption instances
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -107,13 +110,14 @@ class sppasStopWords(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_alpha(self, alpha):
+    def set_alpha(self, alpha: float) -> None:
         """Fix the alpha option.
 
         Alpha is a coefficient to add specific stop-words in the list.
         Use 0 to not add any stopwords and use only the original list.
 
-        :param alpha: (float) A value in range (0., 4.)
+        :param alpha: (float) A value in range [0., 4.]
+        :raises: IndexRangeException: The value is not in the range
 
         """
         self._stops.set_alpha(alpha)
@@ -121,23 +125,23 @@ class sppasStopWords(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_tiername(self, tier_name):
+    def set_tiername(self, tier_name: str) -> None:
         """Fix the tiername option.
 
-        :param tier_name: (str)
+        :param tier_name: (str) Name of the tier with the tokens, not case-sensitive
 
         """
         self._options['tiername'] = sppasUnicode(tier_name).to_strip()
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, lang_resources, lang=None):
-        """Load a list of stop-words and replacements.
+    def load_resources(self, lang_resources: str, lang: str | None = None) -> None:
+        """Load a list of stop-words.
 
-        Override the existing loaded lists...
+        The existing list is replaced. It is empty if the file can't be loaded.
 
-        :param lang_resources: (str) File with extension '.stp' or nothing
-        :param lang: (str) Iso639-3 of the language or None if unknown.
+        :param lang_resources: (str) Name of a file: its extension is replaced by '.stp'
+        :param lang: (str|None) Iso639-3 of the language or None if unknown.
 
         """
         self.__lang = lang
@@ -157,14 +161,16 @@ class sppasStopWords(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def make_stp_tier(self, tier):
+    def make_stp_tier(self, tier: sppasTier) -> sppasTier:
         """Return a tier indicating if entries are stop-words.
 
         The symbols of an orthographic transcription and the empty labels are
         ignored.
 
-        :param tier: (sppasTier)
-        :return: (sppasTier)
+        :param tier: (sppasTier) Time-aligned tokens
+        :raises: EmptyInputError: The tier has no annotation
+        :raises: TooSmallInputError: There are not enough tokens in the tier
+        :return: (sppasTier) One boolean label per token, its key is the token
 
         """
         # Evaluate the new list of stop words
@@ -204,14 +210,14 @@ class sppasStopWords(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> sppasTier:
         """Return the tier with aligned tokens.
 
         The files which are not annotated ones are ignored.
 
-        :param input_files: (list)
-        :raises: IOExtensionError:
-        :raises: NoTierInputError:
+        :param input_files: (list of str) Names of the annotated files
+        :raises: IOExtensionError: No tier, and a file is not supported
+        :raises: NoTierInputError: The tier is not in the files
         :return: (sppasTier)
 
         """
@@ -240,13 +246,13 @@ class sppasStopWords(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Time-aligned tokens
-        :param output: (str) the output file name
-        :raises: EmptyOutputError:
-        :return: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :raises: EmptyOutputError: No token in the tier, no file is created
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier to be used
@@ -276,7 +282,7 @@ class sppasStopWords(sppasBaseAnnotation):
     # ----------------------------------------------------------------------
 
     @staticmethod
-    def __has_labels(tier):
+    def __has_labels(tier: sppasTier) -> bool:
         """Return True if at least one annotation of the tier has a label.
 
         :param tier: (sppasTier)
@@ -291,6 +297,10 @@ class sppasStopWords(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-stops")

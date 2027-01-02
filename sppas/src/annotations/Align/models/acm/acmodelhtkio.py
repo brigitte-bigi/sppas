@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import collections
 import glob
@@ -53,7 +54,13 @@ from .acmbaseio import sppasBaseIO
 # ---------------------------------------------------------------------------
 
 
-def _to_ordered_dict(ast):
+def _to_ordered_dict(ast: dict) -> collections.OrderedDict:
+    """Convert an abstract syntax tree into an ordered dictionary.
+
+    :param ast: (dict) Result of the parser
+    :return: (collections.OrderedDict)
+
+    """
     result = collections.OrderedDict()
     for k, v in ast.items():
         result[k] = v
@@ -71,10 +78,13 @@ class sppasHtkIO(sppasBaseIO):
 
     """
     @staticmethod
-    def detect(folder):
+    def detect(folder: str) -> bool:
         """Return True if the folder contains the HTK-ASCII file(s) of an ACM.
 
         Expected files of this reader is mainly "hmmdefs".
+
+        :param folder: (str) Name of the folder of an acoustic model
+        :return: (bool)
 
         """
         hmmdefs_files = glob.glob(os.path.join(folder, 'hmmdefs'))
@@ -89,10 +99,10 @@ class sppasHtkIO(sppasBaseIO):
 
     # -----------------------------------------------------------------
 
-    def __init__(self, name=None):
+    def __init__(self, name: str | None = None) -> None:
         """Create a sppasHtkIO instances.
 
-        :param name: (str) An identifier name for the Acoustic Model.
+        :param name: (str|None) An identifier name for the Acoustic Model.
         By default, the name of the class is used.
 
         """
@@ -102,7 +112,7 @@ class sppasHtkIO(sppasBaseIO):
 
     # -----------------------------------------------------------------------
 
-    def read(self, folder, filename=None):
+    def read(self, folder: str, filename: str | None = None) -> None:
         """Load all known data from a folder or only the given file.
 
         The default file names are:
@@ -115,7 +125,8 @@ class sppasHtkIO(sppasBaseIO):
             - monophones.repl to map between phoneme representations.
 
         :param folder: (str) Folder name of the acoustic model
-        :param filename: (str) Optional name of a single file to read
+        :param filename: (str|None) Optional name of a single file to read
+        :raises: MioFolderError: No file to read, or a file can't be read
 
         """
         # Find the hmmdefs file, or the other files
@@ -153,7 +164,7 @@ class sppasHtkIO(sppasBaseIO):
 
     # -----------------------------------------------------------------------
 
-    def write(self, folder, filename="hmmdefs"):
+    def write(self, folder: str, filename: str = "hmmdefs") -> None:
         """Save the model into a file, in HTK-ASCII standard format.
 
         The default file names are:
@@ -193,11 +204,12 @@ class sppasHtkIO(sppasBaseIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def read_hmm(filename):
+    def read_hmm(filename: str) -> sppasHMM:
         """Return the (first) HMM described into the given filename.
 
         :param filename: (str) File to read.
-        :returns: (sppasHMM)
+        :raises: MioFolderError: The file does not contain an HMM
+        :return: (sppasHMM)
 
         """
         folder_name, file_name = os.path.split(filename)
@@ -211,7 +223,7 @@ class sppasHtkIO(sppasBaseIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def write_hmm(hmm, filename):
+    def write_hmm(hmm: sppasHMM, filename: str) -> None:
         """Save a single hmm into the given filename.
 
         :param hmm: (sppasHMM) The HMM model to write
@@ -225,7 +237,7 @@ class sppasHtkIO(sppasBaseIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def write_hmm_proto(proto_size, proto_filename):
+    def write_hmm_proto(proto_size: int, proto_filename: str) -> None:
         """Write a `proto` file. The proto is based on a 5-states HMM.
 
         :param proto_size: (int) Number of mean and variance values. It's
@@ -260,11 +272,12 @@ class sppasHtkIO(sppasBaseIO):
 
     # -----------------------------------------------------------------------
 
-    def read_macros_hmms(self, filenames):
+    def read_macros_hmms(self, filenames: list) -> None:
         """Load an HTK-ASCII model from one or more files.
 
-        :param filenames: Name of the files of the model
+        :param filenames: (list of str) Name of the files of the model
         (e.g. macros and/or hmms files and/or hmmdefs)
+        :raises: MioFileError: The files are empty
 
         """
         text = ''
@@ -300,13 +313,19 @@ class sppasHtkIO(sppasBaseIO):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _serialize_macros(macros, options=True, transition=True,
-                          variance=True, mean=True, state=True,
-                          duration=True):
+    def _serialize_macros(macros: list, options: bool = True, transition: bool = True,
+                          variance: bool = True, mean: bool = True, state: bool = True,
+                          duration: bool = True) -> str:
         """Serialize macros into a string, in HTK-ASCII standard format.
 
-        :param macros: (OrderedDict) Macros to save
-        :returns: The HTK-ASCII macros as a string.
+        :param macros: (list) Macros to save
+        :param options: (bool) Serialize the options
+        :param transition: (bool) Serialize the transitions
+        :param variance: (bool) Serialize the variances
+        :param mean: (bool) Serialize the means
+        :param state: (bool) Serialize the states
+        :param duration: (bool) Serialize the durations
+        :return: (str) The HTK-ASCII macros as a string.
 
         """
         result = ''
@@ -347,10 +366,11 @@ class sppasHtkIO(sppasBaseIO):
     # -----------------------------------
 
     @staticmethod
-    def _serialize_hmms(hmms):
+    def _serialize_hmms(hmms: list) -> str:
         """Serialize hmms into a string, in HTK-ASCII standard format.
 
-        :returns: The HTK-ASCII model as a string.
+        :param hmms: (list of sppasHMM) Models to save
+        :return: (str) The HTK-ASCII model as a string.
 
         """
         result = ''
@@ -364,13 +384,26 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_name(name):
+    def _serialize_name(name: str) -> str:
+        """Serialize the name of an hmm.
+
+        :param name: (str)
+        :return: (str)
+
+        """
         return '~h "{}"\n'.format(name)
 
     # ----------------------------------
 
     @staticmethod
-    def _serialize_definition(definition):
+    def _serialize_definition(definition: collections.OrderedDict) -> str:
+        """Serialize the definition of an hmm.
+
+        :param definition: (collections.OrderedDict) States and transitions
+        :raises: NotImplementedError: The definition has a regression tree
+        :return: (str)
+
+        """
         result = ''
 
         result += '<BeginHMM>\n'
@@ -398,7 +431,14 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_option(option):
+    def _serialize_option(option: dict) -> str:
+        """Serialize an option.
+
+        :param option: (dict)
+        :raises: NotImplementedError: The option is an input transform
+        :return: (str)
+
+        """
         result = ''
         if option.get('hmm_set_id', None) is not None:
             result += '<HmmSetId> {}'.format(option['hmm_set_id'])
@@ -432,7 +472,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_transp(definition):
+    def _serialize_transp(definition: collections.OrderedDict | str) -> str:
+        """Serialize the transition.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~t "{}"\n'.format(definition)
 
@@ -444,7 +490,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_variance(definition):
+    def _serialize_variance(definition: collections.OrderedDict | str) -> str:
+        """Serialize the variance.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~v {}\n'.format(definition)
 
@@ -456,7 +508,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_mean(definition):
+    def _serialize_mean(definition: collections.OrderedDict | str) -> str:
+        """Serialize the mean.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~u "{}"\n'.format(definition)
 
@@ -468,7 +526,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_duration(definition):
+    def _serialize_duration(definition: collections.OrderedDict | str) -> str:
+        """Serialize the duration.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~d "{}"\n'.format(definition)
 
@@ -480,7 +544,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_weights(definition):
+    def _serialize_weights(definition: collections.OrderedDict | str) -> str:
+        """Serialize the weights.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~w "{}"\n'.format(definition)
 
@@ -492,7 +562,14 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_covariance(definition):
+    def _serialize_covariance(definition: collections.OrderedDict) -> str:
+        """Serialize a covariance.
+
+        :param definition: (collections.OrderedDict)
+        :raises: NotImplementedError: The covariance has no variance
+        :return: (str)
+
+        """
         result = ''
         if definition['variance'] is not None:
             result += sppasHtkIO._serialize_variance(definition['variance'])
@@ -505,7 +582,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_mixpdf(definition):
+    def _serialize_mixpdf(definition: collections.OrderedDict | str) -> str:
+        """Serialize the pdf of a mixture.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~m "{}"\n'.format(definition)
 
@@ -524,7 +607,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_mixture(definition):
+    def _serialize_mixture(definition: collections.OrderedDict) -> str:
+        """Serialize a mixture.
+
+        :param definition: (collections.OrderedDict)
+        :return: (str)
+
+        """
         result = ''
 
         if definition.get('index', None) is not None:
@@ -536,7 +625,14 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_stream(definition):
+    def _serialize_stream(definition: collections.OrderedDict) -> str:
+        """Serialize a stream.
+
+        :param definition: (collections.OrderedDict)
+        :raises: NotImplementedError: The stream has no mixture
+        :return: (str)
+
+        """
         result = ''
 
         if definition.get('dim', None) is not None:
@@ -554,7 +650,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_stateinfo(definition):
+    def _serialize_stateinfo(definition: collections.OrderedDict | str) -> str:
+        """Serialize the state.
+
+        :param definition: (collections.OrderedDict|str) A string is the name of a macro
+        :return: (str)
+
+        """
         if isinstance(definition, basestring):
             return '~s "{}"\n'.format(definition)
 
@@ -576,7 +678,13 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _serialize_state(definition):
+    def _serialize_state(definition: collections.OrderedDict) -> str:
+        """Serialize a state.
+
+        :param definition: (collections.OrderedDict)
+        :return: (str)
+
+        """
         result = ''
 
         result += '<State> {}\n'.format(definition['index'])
@@ -587,13 +695,25 @@ class sppasHtkIO(sppasBaseIO):
     # ----------------------------------
 
     @staticmethod
-    def _array_to_htk(arr):
+    def _array_to_htk(arr: list) -> str:
+        """Serialize a list of values.
+
+        :param arr: (list of float)
+        :return: (str)
+
+        """
         return ' {}\n'.format(' '.join(['{:2.6e}'.format(value) for value in arr]))
 
     # ----------------------------------
 
     @staticmethod
-    def _matrix_to_htk(mat):
+    def _matrix_to_htk(mat: list) -> str:
+        """Serialize a matrix.
+
+        :param mat: (list) Each row is a list of float
+        :return: (str)
+
+        """
         result = ''
         for arr in mat:
             result = result + sppasHtkIO._array_to_htk(arr)
@@ -611,23 +731,54 @@ class HtkModelSemantics(object):
     :license: GPL, v2
 
     """
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create the semantic actions of the parser."""
         pass
 
-    def matrix(self, ast):
+    def matrix(self, ast: str) -> list:
         #  return [float(v) for v in ast.split(' ')]
+        """Return the values of a matrix, in a single list.
+
+        :param ast: (str) Values separated by whitespace
+        :return: (list of float)
+
+        """
         return [float(v) for v in ast.split()]
 
-    def vector(self, ast):
+    def vector(self, ast: str) -> list:
+        """Return the values of a vector.
+
+        :param ast: (str) Values separated by one space
+        :return: (list of float)
+
+        """
         return [float(v) for v in ast.split(' ')]
 
-    def short(self, ast):
+    def short(self, ast: str) -> int:
+        """Return the value of an integer.
+
+        :param ast: (str)
+        :return: (int)
+
+        """
         return int(ast)
 
-    def float(self, ast):
+    def float(self, ast: str) -> float:
+        """Return the value of a float.
+
+        :param ast: (str)
+        :return: (float)
+
+        """
         return float(ast)
 
-    def transPdef(self, ast):
+    def transPdef(self, ast: dict) -> collections.OrderedDict:
+        """Return a transition, its array of values is turned into a matrix.
+
+        :param ast: (dict) With keys 'dim' and 'array'
+        :return: (collections.OrderedDict) With keys 'dim' and 'matrix'
+
+        """
         d = _to_ordered_dict(ast)
         d['matrix'] = []
         aarray = []
@@ -643,7 +794,13 @@ class HtkModelSemantics(object):
         d.pop('array')
         return d
 
-    def _default(self, ast):
+    def _default(self, ast: object) -> object:
+        """Return an ordered dictionary if ast is a mapping, ast itself if not.
+
+        :param ast: (any type) Result of a rule of the grammar
+        :return: (any type)
+
+        """
         try:
             if isinstance(ast, collections.Mapping):
                 return _to_ordered_dict(ast)
@@ -652,16 +809,29 @@ class HtkModelSemantics(object):
                 return _to_ordered_dict(ast)
         return ast
 
-    def _unquote(self, txt):
+    def _unquote(self, txt: str) -> str:
+        """Return the text without its surrounding quotes.
+
+        :param txt: (str)
+        :return: (str)
+
+        """
         if txt.startswith('"') and txt.endswith('"'):
             return txt[1:-1]
 
         return txt
 
-    def string(self, ast):
+    def string(self, ast: str) -> str:
+        """Return a string without its surrounding quotes.
+
+        :param ast: (str)
+        :return: (str)
+
+        """
         return self._unquote(ast)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return an empty string."""
         return ''
 
 # ---------------------------------------------------------------------------
@@ -671,7 +841,18 @@ class HtkModelSemantics(object):
 
 class HtkModelParser(Parser):
 
-    def __init__(self, whitespace=None, nameguard=True, **kwargs):
+    """Parser of the HTK-ASCII acoustic models.
+
+    Each method parses one rule of the grammar.
+
+    """
+    def __init__(self, whitespace: str | None = None, nameguard: bool = True, **kwargs) -> None:
+        """Create the parser.
+
+        :param whitespace: (str|None) Characters to ignore between the tokens
+        :param nameguard: (bool) A token can't be the beginning of a longer name
+
+        """
         super(HtkModelParser, self).__init__(
             whitespace=whitespace,
             nameguard=nameguard,
@@ -679,13 +860,14 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _model_(self):
-        def block0():
+    def _model_(self) -> None:
+        """Parse the rule 'model' of the grammar."""
+        def block0() -> None:
             self._macrodef_()
             self.ast.setlist('macros', self.last_node)
         self._closure(block0)
 
-        def block2():
+        def block2() -> None:
             self._hmmmacro_()
             self.ast.setlist('hmms', self.last_node)
         self._closure(block2)
@@ -696,7 +878,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _macrodef_(self):
+    def _macrodef_(self) -> None:
+        """Parse the rule 'macrodef' of the grammar."""
         with self._choice():
             with self._option():
                 self._transPmacro_()
@@ -724,7 +907,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _hmmmacro_(self):
+    def _hmmmacro_(self) -> None:
+        """Parse the rule 'hmmmacro' of the grammar."""
         with self._optional():
             self._hmmref_()
             self.ast['name'] = self.last_node
@@ -737,7 +921,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _optmacro_(self):
+    def _optmacro_(self) -> None:
+        """Parse the rule 'optmacro' of the grammar."""
         self._token('~o')
         self._cut()
         self._globalOpts_()
@@ -749,7 +934,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _transPmacro_(self):
+    def _transPmacro_(self) -> None:
+        """Parse the rule 'transPmacro' of the grammar."""
         self._transPref_()
         self.ast['name'] = self.last_node
         self._transPdef_()
@@ -761,7 +947,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _stateinfomacro_(self):
+    def _stateinfomacro_(self) -> None:
+        """Parse the rule 'stateinfomacro' of the grammar."""
         self._stateinforef_()
         self.ast['name'] = self.last_node
         self._stateinfodef_()
@@ -773,7 +960,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _varmacro_(self):
+    def _varmacro_(self) -> None:
+        """Parse the rule 'varmacro' of the grammar."""
         self._varref_()
         self.ast['name'] = self.last_node
         self._vardef_()
@@ -785,7 +973,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _meanmacro_(self):
+    def _meanmacro_(self) -> None:
+        """Parse the rule 'meanmacro' of the grammar."""
         self._meanref_()
         self.ast['name'] = self.last_node
         self._meandef_()
@@ -797,7 +986,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _durationmacro_(self):
+    def _durationmacro_(self) -> None:
+        """Parse the rule 'durationmacro' of the grammar."""
         self._durationref_()
         self.ast['name'] = self.last_node
         self._durationdef_()
@@ -809,88 +999,101 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _varref_(self):
+    def _varref_(self) -> None:
+        """Parse the rule 'varref' of the grammar."""
         self._token('~v')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _transPref_(self):
+    def _transPref_(self) -> None:
+        """Parse the rule 'transPref' of the grammar."""
         self._token('~t')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _stateinforef_(self):
+    def _stateinforef_(self) -> None:
+        """Parse the rule 'stateinforef' of the grammar."""
         self._token('~s')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _hmmref_(self):
+    def _hmmref_(self) -> None:
+        """Parse the rule 'hmmref' of the grammar."""
         self._token('~h')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _weightsref_(self):
+    def _weightsref_(self) -> None:
+        """Parse the rule 'weightsref' of the grammar."""
         self._token('~w')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _mixpdfref_(self):
+    def _mixpdfref_(self) -> None:
+        """Parse the rule 'mixpdfref' of the grammar."""
         self._token('~m')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _meanref_(self):
+    def _meanref_(self) -> None:
+        """Parse the rule 'meanref' of the grammar."""
         self._token('~u')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _durationref_(self):
+    def _durationref_(self) -> None:
+        """Parse the rule 'durationref' of the grammar."""
         self._token('~d')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _invref_(self):
+    def _invref_(self) -> None:
+        """Parse the rule 'invref' of the grammar."""
         self._token('~i')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _xformref_(self):
+    def _xformref_(self) -> None:
+        """Parse the rule 'xformref' of the grammar."""
         self._token('~x')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _inputXformref_(self):
+    def _inputXformref_(self) -> None:
+        """Parse the rule 'inputXformref' of the grammar."""
         self._token('~j')
         self._cut()
         self._macro_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _macro_(self):
+    def _macro_(self) -> None:
+        """Parse the rule 'macro' of the grammar."""
         self._string_()
 
     @graken()
-    def _hmmdef_(self):
+    def _hmmdef_(self) -> None:
+        """Parse the rule 'hmmdef' of the grammar."""
         self._token('<BeginHMM>')
         self._cut()
         with self._optional():
@@ -901,7 +1104,7 @@ class HtkModelParser(Parser):
         self._short_()
         self.ast['state_count'] = self.last_node
 
-        def block2():
+        def block2() -> None:
             self._state_()
             self.ast.setlist('states', self.last_node)
         self._positive_closure(block2)
@@ -922,16 +1125,18 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _globalOpts_(self):
+    def _globalOpts_(self) -> None:
 
-        def block1():
+        """Parse the rule 'globalOpts' of the grammar."""
+        def block1() -> None:
             self._option_()
         self._positive_closure(block1)
 
         self.ast['@'] = self.last_node
 
     @graken()
-    def _option_(self):
+    def _option_(self) -> None:
+        """Parse the rule 'option' of the grammar."""
         with self._choice():
             with self._option():
                 self._token('<HmmSetId>')
@@ -971,11 +1176,12 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _streaminfo_(self):
+    def _streaminfo_(self) -> None:
+        """Parse the rule 'streaminfo' of the grammar."""
         self._short_()
         self.ast['count'] = self.last_node
 
-        def block2():
+        def block2() -> None:
             self._short_()
         self._closure(block2)
         self.ast['sizes'] = self.last_node
@@ -986,7 +1192,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _covkind_(self):
+    def _covkind_(self) -> None:
+        """Parse the rule 'covkind' of the grammar."""
         self._token('<')
         with self._group():
             with self._choice():
@@ -1005,7 +1212,8 @@ class HtkModelParser(Parser):
         self._token('>')
 
     @graken()
-    def _durkind_(self):
+    def _durkind_(self) -> None:
+        """Parse the rule 'durkind' of the grammar."""
         self._token('<')
         with self._group():
             with self._choice():
@@ -1022,12 +1230,13 @@ class HtkModelParser(Parser):
         self._token('>')
 
     @graken()
-    def _parmkind_(self):
+    def _parmkind_(self) -> None:
+        """Parse the rule 'parmkind' of the grammar."""
         self._token('<')
         self._basekind_()
         self.ast['base'] = self.last_node
 
-        def block2():
+        def block2() -> None:
             with self._choice():
                 with self._option():
                     self._token('_D')
@@ -1062,7 +1271,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _basekind_(self):
+    def _basekind_(self) -> None:
+        """Parse the rule 'basekind' of the grammar."""
         with self._choice():
             with self._option():
                 self._token('discrete')
@@ -1085,7 +1295,8 @@ class HtkModelParser(Parser):
             self._error('expecting one of: discrete fbank cuedspeech lpcepstra lpdelcep lprefc melspec mfcc user')
 
     @graken()
-    def _state_(self):
+    def _state_(self) -> None:
+        """Parse the rule 'state' of the grammar."""
         self._token('<State>')
         self._cut()
         self._short_()
@@ -1099,7 +1310,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _stateinfo_(self):
+    def _stateinfo_(self) -> None:
+        """Parse the rule 'stateinfo' of the grammar."""
         with self._choice():
             with self._option():
                 self._stateinforef_()
@@ -1110,7 +1322,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _stateinfodef_(self):
+    def _stateinfodef_(self) -> None:
+        """Parse the rule 'stateinfodef' of the grammar."""
         with self._optional():
             self._mixes_()
             self.ast['streams_mixcount'] = self.last_node
@@ -1118,7 +1331,7 @@ class HtkModelParser(Parser):
             self._weights_()
             self.ast['weights'] = self.last_node
 
-        def block2():
+        def block2() -> None:
             self._stream_()
             self.ast.setlist('streams', self.last_node)
         self._positive_closure(block2)
@@ -1133,18 +1346,20 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _mixes_(self):
+    def _mixes_(self) -> None:
+        """Parse the rule 'mixes' of the grammar."""
         self._token('<NumMixes>')
         self._cut()
 
-        def block1():
+        def block1() -> None:
             self._short_()
         self._positive_closure(block1)
 
         self.ast['@'] = self.last_node
 
     @graken()
-    def _weights_(self):
+    def _weights_(self) -> None:
+        """Parse the rule 'weights' of the grammar."""
         with self._choice():
             with self._option():
                 self._weightsref_()
@@ -1155,7 +1370,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _weightsdef_(self):
+    def _weightsdef_(self) -> None:
+        """Parse the rule 'weightsdef' of the grammar."""
         self._token('<SWeights>')
         self._cut()
         self._short_()
@@ -1169,7 +1385,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _stream_(self):
+    def _stream_(self) -> None:
+        """Parse the rule 'stream' of the grammar."""
         with self._optional():
             self._token('<Stream>')
             self._cut()
@@ -1179,7 +1396,7 @@ class HtkModelParser(Parser):
             with self._choice():
                 with self._option():
 
-                    def block1():
+                    def block1() -> None:
                         self._mixture_()
                         self.ast.setlist('mixtures', self.last_node)
                     self._positive_closure(block1)
@@ -1197,7 +1414,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _mixture_(self):
+    def _mixture_(self) -> None:
+        """Parse the rule 'mixture' of the grammar."""
         with self._optional():
             self._token('<Mixture>')
             self._cut()
@@ -1214,21 +1432,24 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _tmixpdf_(self):
+    def _tmixpdf_(self) -> None:
+        """Parse the rule 'tmixpdf' of the grammar."""
         self._token('<TMix>')
         self._cut()
         self._macro_()
         self._weightList_()
 
     @graken()
-    def _weightList_(self):
+    def _weightList_(self) -> None:
 
-        def block0():
+        """Parse the rule 'weightList' of the grammar."""
+        def block0() -> None:
             self._repShort_()
         self._positive_closure(block0)
 
     @graken()
-    def _repShort_(self):
+    def _repShort_(self) -> None:
+        """Parse the rule 'repShort' of the grammar."""
         self._short_()
         with self._optional():
             self._token('*')
@@ -1236,13 +1457,15 @@ class HtkModelParser(Parser):
             self._char_()
 
     @graken()
-    def _discpdf_(self):
+    def _discpdf_(self) -> None:
+        """Parse the rule 'discpdf' of the grammar."""
         self._token('<DProb>')
         self._cut()
         self._weightList_()
 
     @graken()
-    def _mixpdf_(self):
+    def _mixpdf_(self) -> None:
+        """Parse the rule 'mixpdf' of the grammar."""
         with self._choice():
             with self._option():
                 self._mixpdfref_()
@@ -1253,7 +1476,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _mixpdfdef_(self):
+    def _mixpdfdef_(self) -> None:
+        """Parse the rule 'mixpdfdef' of the grammar."""
         with self._optional():
             self._rclass_()
             self.ast['regression_class'] = self.last_node
@@ -1273,14 +1497,16 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _rclass_(self):
+    def _rclass_(self) -> None:
+        """Parse the rule 'rclass' of the grammar."""
         self._token('<RClass>')
         self._cut()
         self._short_()
         self.ast['@'] = self.last_node
 
     @graken()
-    def _mean_(self):
+    def _mean_(self) -> None:
+        """Parse the rule 'mean' of the grammar."""
         with self._choice():
             with self._option():
                 self._meanref_()
@@ -1291,7 +1517,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _meandef_(self):
+    def _meandef_(self) -> None:
+        """Parse the rule 'meandef' of the grammar."""
         self._token('<Mean>')
         self._cut()
         self._short_()
@@ -1305,7 +1532,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _cov_(self):
+    def _cov_(self) -> None:
+        """Parse the rule 'cov' of the grammar."""
         with self._choice():
             with self._option():
                 self._var_()
@@ -1322,7 +1550,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _var_(self):
+    def _var_(self) -> None:
+        """Parse the rule 'var' of the grammar."""
         with self._choice():
             with self._option():
                 self._varref_()
@@ -1333,7 +1562,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _vardef_(self):
+    def _vardef_(self) -> None:
+        """Parse the rule 'vardef' of the grammar."""
         self._token('<Variance>')
         self._cut()
         self._short_()
@@ -1347,7 +1577,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _inv_(self):
+    def _inv_(self) -> None:
+        """Parse the rule 'inv' of the grammar."""
         with self._choice():
             with self._option():
                 self._invref_()
@@ -1358,7 +1589,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _invdef_(self):
+    def _invdef_(self) -> None:
+        """Parse the rule 'invdef' of the grammar."""
         with self._group():
             with self._choice():
                 with self._option():
@@ -1379,7 +1611,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _xform_(self):
+    def _xform_(self) -> None:
+        """Parse the rule 'xform' of the grammar."""
         with self._choice():
             with self._option():
                 self._xformref_()
@@ -1390,7 +1623,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _xformdef_(self):
+    def _xformdef_(self) -> None:
+        """Parse the rule 'xformdef' of the grammar."""
         self._token('<Xform>')
         self._cut()
         self._short_()
@@ -1406,11 +1640,13 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _tmatrix_(self):
+    def _tmatrix_(self) -> None:
+        """Parse the rule 'tmatrix' of the grammar."""
         self._matrix_()
 
     @graken()
-    def _duration_(self):
+    def _duration_(self) -> None:
+        """Parse the rule 'duration' of the grammar."""
         with self._choice():
             with self._option():
                 self._durationref_()
@@ -1421,7 +1657,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _durationdef_(self):
+    def _durationdef_(self) -> None:
+        """Parse the rule 'durationdef' of the grammar."""
         self._token('<Duration>')
         self._cut()
         self._short_()
@@ -1435,7 +1672,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _regTree_(self):
+    def _regTree_(self) -> None:
+        """Parse the rule 'regTree' of the grammar."""
         self._token('~r')
         self._cut()
         self._macro_()
@@ -1449,14 +1687,16 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _tree_(self):
+    def _tree_(self) -> None:
+        """Parse the rule 'tree' of the grammar."""
         self._token('<RegTree>')
         self._cut()
         self._short_()
         self._nodes_()
 
     @graken()
-    def _nodes_(self):
+    def _nodes_(self) -> None:
+        """Parse the rule 'nodes' of the grammar."""
         with self._group():
             with self._choice():
                 with self._option():
@@ -1475,7 +1715,8 @@ class HtkModelParser(Parser):
             self._nodes_()
 
     @graken()
-    def _transP_(self):
+    def _transP_(self) -> None:
+        """Parse the rule 'transP' of the grammar."""
         with self._choice():
             with self._option():
                 self._transPref_()
@@ -1486,7 +1727,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _transPdef_(self):
+    def _transPdef_(self) -> None:
+        """Parse the rule 'transPdef' of the grammar."""
         self._token('<TransP>')
         self._cut()
         self._short_()
@@ -1500,7 +1742,8 @@ class HtkModelParser(Parser):
         )
 
     @graken()
-    def _inputXform_(self):
+    def _inputXform_(self) -> None:
+        """Parse the rule 'inputXform' of the grammar."""
         with self._choice():
             with self._option():
                 self._inputXformref_()
@@ -1511,7 +1754,8 @@ class HtkModelParser(Parser):
             self._error('no available options')
 
     @graken()
-    def _inhead_(self):
+    def _inhead_(self) -> None:
+        """Parse the rule 'inhead' of the grammar."""
         self._token('<MMFIdMask>')
         self._cut()
         self._string_()
@@ -1520,7 +1764,8 @@ class HtkModelParser(Parser):
             self._token('<PreQual>')
 
     @graken()
-    def _inmatrix_(self):
+    def _inmatrix_(self) -> None:
+        """Parse the rule 'inmatrix' of the grammar."""
         self._token('<LinXform>')
         self._token('<VecSize>')
         self._cut()
@@ -1529,45 +1774,53 @@ class HtkModelParser(Parser):
         self._cut()
         self._short_()
 
-        def block0():
+        def block0() -> None:
             self._short_()
         self._positive_closure(block0)
 
-        def block1():
+        def block1() -> None:
             self._block_()
         self._positive_closure(block1)
 
     @graken()
-    def _block_(self):
+    def _block_(self) -> None:
+        """Parse the rule 'block' of the grammar."""
         self._token('<Block>')
         self._cut()
         self._short_()
         self._xform_()
 
     @graken()
-    def _string_(self):
+    def _string_(self) -> None:
+        """Parse the rule 'string' of the grammar."""
         self._pattern(r'.*')
 
     @graken()
-    def _vector_(self):
+    def _vector_(self) -> None:
+        """Parse the rule 'vector' of the grammar."""
         self._pattern(r'[\d.\-\+eE \n]+')
 
     @graken()
-    def _matrix_(self):
+    def _matrix_(self) -> None:
+        """Parse the rule 'matrix' of the grammar."""
         self._pattern(r'[\d.\-\+eE \n]+')
 
     @graken()
-    def _short_(self):
+    def _short_(self) -> None:
+        """Parse the rule 'short' of the grammar."""
         self._pattern(r'\d+')
 
     @graken()
-    def _float_(self):
+    def _float_(self) -> None:
+        """Parse the rule 'float' of the grammar."""
         self._pattern(r'[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?')
 
     @graken()
-    def _char_(self):
+    def _char_(self) -> None:
+        """Parse the rule 'char' of the grammar."""
         self._pattern(r'.')
 
     @graken()
-    def _int_(self):
+    def _int_(self) -> None:
+        """Parse the rule 'int' of the grammar."""
         self._pattern(r'[-+]?(0[xX][\dA-Fa-f]+|0[0-7]*|\d+)')

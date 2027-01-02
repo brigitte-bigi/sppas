@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import shutil
 import random
@@ -57,10 +58,11 @@ class BaseAligner(object):
 
     """
 
-    def __init__(self, model_dir=None):
+    def __init__(self, model_dir: str | None = None) -> None:
         """Create a BaseAligner instance.
 
-        :param model_dir: (str) the acoustic model directory name
+        :param model_dir: (str|None) the acoustic model directory name
+        :raises: IOError: The directory of the model does not exist
 
         """
         if model_dir is not None:
@@ -82,33 +84,45 @@ class BaseAligner(object):
     # members
     # ------------------------------------------------------------------------
 
-    def extensions(self):
-        """Return the list of supported file name extensions."""
+    def extensions(self) -> list:
+        """Return the list of supported file name extensions.
+
+        :return: (list of str)
+
+        """
         return self._extensions
 
     # -----------------------------------------------------------------------
 
-    def name(self):
-        """Return the identifier name of the aligner."""
+    def name(self) -> str:
+        """Return the identifier name of the aligner.
+
+        :return: (str)
+
+        """
         return self._name
 
     # -----------------------------------------------------------------------
 
-    def outext(self):
-        """Return the extension of output files."""
+    def outext(self) -> str:
+        """Return the extension of output files.
+
+        :return: (str)
+
+        """
         return self._outext
 
     # -----------------------------------------------------------------------
     # alignment options
     # -----------------------------------------------------------------------
 
-    def add_tiedlist(self, entries):
+    def add_tiedlist(self, entries: list) -> list:
         """Add missing triphones/biphones in the tiedlist of the model.
 
         Backup the initial file if entries were added.
 
         :param entries: (list) List of missing entries into the tiedlist.
-        :returns: list of entries really added
+        :return: (list) Entries really added
 
         """
         tied_file = os.path.join(self._model, "tiedlist")
@@ -131,7 +145,7 @@ class BaseAligner(object):
 
     # ------------------------------------------------------------------------
 
-    def set_phones(self, phones):
+    def set_phones(self, phones: str) -> None:
         """Fix the pronunciations of each token.
 
         :param phones: (str) Phonetization
@@ -142,7 +156,7 @@ class BaseAligner(object):
 
     # ------------------------------------------------------------------------
 
-    def set_tokens(self, tokens):
+    def set_tokens(self, tokens: str) -> None:
         """Fix the tokens.
 
         :param tokens: (str) Tokenization
@@ -153,10 +167,11 @@ class BaseAligner(object):
 
     # -----------------------------------------------------------------------
 
-    def check_data(self):
+    def check_data(self) -> str:
         """Check the given data to be aligned (phones and tokens).
 
-        :returns: A warning message, or an empty string if check is OK.
+        :raises: IOError: No phones to align
+        :return: (str) A warning message, or an empty string if check is OK.
 
         """
         if len(self._phones) == 0:
@@ -178,7 +193,7 @@ class BaseAligner(object):
 
     # -----------------------------------------------------------------------
 
-    def run_alignment(self, input_wav, output_align):
+    def run_alignment(self, input_wav: str, output_align: str) -> str:
         """Perform forced-alignment.
 
         It is expected that the alignment is performed on a file with a size
@@ -189,7 +204,8 @@ class BaseAligner(object):
 
         :param input_wav: (str) the audio input file name
         :param output_align: (str) the output file name
-        :returns: (str) A message of the aligner
+        :raises: NotImplementedError: The method is not overridden
+        :return: (str) A message of the aligner
 
         """
         raise NotImplementedError

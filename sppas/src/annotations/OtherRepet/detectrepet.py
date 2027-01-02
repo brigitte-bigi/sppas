@@ -39,7 +39,12 @@
 
 """
 
+from __future__ import annotations
+
+from sppas.src.resources import sppasVocabulary
+
 from ..SelfRepet.datastructs import DataRepetition
+from ..SelfRepet.datastructs import DataSpeaker
 
 from .rules import OtherRules
 
@@ -53,10 +58,10 @@ class OtherRepetition(DataRepetition):
     echo and of its parts is the one of SelfRepetition.
 
     """
-    def __init__(self, stop_list=None):
-        """Create a new Repetitions instance.
+    def __init__(self, stop_list: sppasVocabulary | list | None = None) -> None:
+        """Create a new OtherRepetition instance.
 
-        :param stop_list: (sppasVocabulary) List of un-relevant tokens.
+        :param stop_list: (sppasVocabulary|list|None) List of un-relevant tokens.
 
         """
         super(OtherRepetition, self).__init__()
@@ -69,7 +74,7 @@ class OtherRepetition(DataRepetition):
     # Detect sources
     # -----------------------------------------------------------------------
 
-    def detect(self, speaker1, speaker2, limit=10):
+    def detect(self, speaker1: DataSpeaker, speaker2: DataSpeaker, limit: int = 10) -> None:
         """Search for the first other-repetition in tokens.
 
         :param speaker1: (DataSpeaker) Entries of speaker 1
@@ -93,8 +98,12 @@ class OtherRepetition(DataRepetition):
 
     # -----------------------------------------------------------------------
 
-    def get_all_echos(self):
-        """Return a list of indexes of all the repeated echos in speaker2."""
+    def get_all_echos(self) -> list:
+        """Return a list of indexes of all the repeated echos in speaker2.
+
+        :return: (list of int) Sorted indexes
+
+        """
         tmp = list()
         for x in self.__all_echos:
             tmp.extend(x)
@@ -103,13 +112,13 @@ class OtherRepetition(DataRepetition):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_longest(current1, speaker1, speaker2):
+    def get_longest(current1: int, speaker1: DataSpeaker, speaker2: DataSpeaker) -> int:
         """Return the index of the last token of the longest repeated string.
 
         :param current1: (int) Current index in entries of speaker 1
         :param speaker1: (DataSpeaker) Entries of speaker 1
-        :param speaker2: (DataSpeaker2) Entries of speaker 2 (or None)
-        :returns: (int) Index or -1
+        :param speaker2: (DataSpeaker) Entries of speaker 2
+        :return: (int) Index or -1
 
         """
         last_token = -1
@@ -130,13 +139,14 @@ class OtherRepetition(DataRepetition):
 
     # -----------------------------------------------------------------------
 
-    def select(self, start, end, speaker1, speaker2):
-        """Append (or not) an other-repetition.
+    def select(self, start: int, end: int, speaker1: DataSpeaker, speaker2: DataSpeaker) -> int:
+        """Set the source and its echos, if the repetition is selected by the rules.
 
         :param start: (int) start index of the entry of the source (speaker1)
         :param end: (int) end index of the entry of the source (speaker1)
         :param speaker1: (DataSpeaker) Entries of speaker 1
         :param speaker2: (DataSpeaker) Entries of speaker 2
+        :return: (int) Index of the entry at which the search has to continue
 
         """
         # Rule 1: keep any repetition containing at least 1 relevant token
@@ -156,15 +166,14 @@ class OtherRepetition(DataRepetition):
     # Search for echos (for a given source)
     # -----------------------------------------------------------------------
 
-    def find_echos(self, start, end, speaker1, speaker2):
-        """Find all echos of a source.
-        
+    def find_echos(self, start: int, end: int, speaker1: DataSpeaker, speaker2: DataSpeaker) -> None:
+        """Find all echos of a source, and add them to this repetition.
+
         :param start: (int) start index of the entry of the source (speaker1)
         :param end: (int) end index of the entry of the source (speaker1)
         :param speaker1: (DataSpeaker) Entries of speaker 1
         :param speaker2: (DataSpeaker) Entries of speaker 2
-        :returns: DataRepetition()
-        
+
         """
         # Find all repeated tokens of each token of the source
         self.__all_echos = list()
@@ -197,7 +206,7 @@ class OtherRepetition(DataRepetition):
 
     # -----------------------------------------------------------------------
 
-    def __get_longest_repeated(self, start, speaker2):
+    def __get_longest_repeated(self, start: int, speaker2: DataSpeaker) -> list:
         """Select the longest echo from start position in repeats.
 
         The tokens of an echo are consecutive. Only an entry which is not a
@@ -205,7 +214,7 @@ class OtherRepetition(DataRepetition):
 
         :param start: (int) Index of a token of the source in repeats
         :param speaker2: (DataSpeaker) Entries of speaker 2
-        :return: (list) Sorted indexes of the tokens of the echo
+        :return: (list of int) Sorted indexes of the tokens of the echo
 
         """
         path_repeats = []

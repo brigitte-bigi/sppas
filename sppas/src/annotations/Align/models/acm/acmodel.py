@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import collections
 import json
 import copy
@@ -65,8 +66,12 @@ class sppasAcModel(object):
 
     """
 
-    def __init__(self, name=None):
-        """Create an sppasAcModel instance."""
+    def __init__(self, name: str | None = None) -> None:
+        """Create an sppasAcModel instance.
+
+        :param name: (str|None) The identifier name, or None to assign a random one
+
+        """
         self._name = None
         self._macros = None
         self._hmms = list()
@@ -79,17 +84,21 @@ class sppasAcModel(object):
     # Name
     # -----------------------------------------------------------------------
 
-    def get_name(self):
-        """Return the identifier name of the acoustic model."""
+    def get_name(self) -> str:
+        """Return the identifier name of the acoustic model.
+
+        :return: (str)
+
+        """
         return self._name
 
     # -----------------------------------------------------------------------
 
-    def set_name(self, name=None):
+    def set_name(self, name: str | None = None) -> str:
         """Set the name of the acoustic model.
 
-        :param name: (str or None) The identifier name or None.
-        :returns: the name
+        :param name: (str|None) The identifier name, or None to assign a random one.
+        :return: (str) the name
 
         """
         if name is None:
@@ -103,26 +112,47 @@ class sppasAcModel(object):
     # Getters
     # -----------------------------------------------------------------------
 
-    def get_macros(self):
+    def get_macros(self) -> list | None:
+        """Return the macros of the model.
+
+        :return: (list|None) One dictionary for each macro
+
+        """
         return self._macros
 
-    def get_hmms(self):
+    def get_hmms(self) -> list:
+        """Return the HMMs of the model.
+
+        :return: (list of sppasHMM)
+
+        """
         return self._hmms
 
-    def get_tiedlist(self):
+    def get_tiedlist(self) -> sppasTiedList:
+        """Return the tiedlist of the model.
+
+        :return: (sppasTiedList)
+
+        """
         return self._tiedlist
 
-    def get_repllist(self):
+    def get_repllist(self) -> sppasMapping:
+        """Return the mapping table of the phone names.
+
+        :return: (sppasMapping)
+
+        """
         return self._repllist
 
     # -----------------------------------------------------------------------
     # Setters
     # -----------------------------------------------------------------------
 
-    def set_repllist(self, repllist):
-        """Set the placement list of the model.
+    def set_repllist(self, repllist: sppasMapping) -> None:
+        """Set the replacement list of the model.
 
-        :param repllist: (sppasMapping)
+        :param repllist: (sppasMapping) The mapping table of the phone names
+        :raises: ModelsDataTypeError: The given list is not a sppasMapping
 
         """
         if not isinstance(repllist, sppasMapping):
@@ -134,20 +164,21 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def set_macros(self, macros):
+    def set_macros(self, macros: list | None) -> None:
         """Set the macros of the model.
 
-        :param macros: (OrderedDict)
+        :param macros: (list|None) One dictionary for each macro
 
         """
         self._macros = macros
 
     # -----------------------------------------------------------------------
 
-    def set_hmms(self, hmms):
-        """Set the list of HMMs the model.
+    def set_hmms(self, hmms: list) -> None:
+        """Set the list of HMMs of the model.
 
         :param hmms: (list) List of HMM instances
+        :raises: ModelsDataTypeError: The given data is not a list of HMMs
 
         """
         if not (isinstance(hmms, list) and
@@ -160,11 +191,12 @@ class sppasAcModel(object):
     # HMM
     # -----------------------------------------------------------------------
 
-    def get_hmm(self, phone):
+    def get_hmm(self, phone: str) -> sppasHMM:
         """Return the hmm corresponding to the given phoneme.
 
         :param phone: (str) the phoneme name to get hmm
-        :raises: ValueError if phoneme is not in the model
+        :raises: ValueError: phoneme is not in the model
+        :return: (sppasHMM)
 
         """
         hmms = [h for h in self._hmms if h.get_name() == phone]
@@ -174,11 +206,12 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def append_hmm(self, hmm):
+    def append_hmm(self, hmm: sppasHMM) -> None:
         """Append an HMM to the model.
 
-        :param hmm: (OrderedDict)
-        :raises: TypeError, ValueError
+        :param hmm: (sppasHMM) Its definition includes states and transitions
+        :raises: TypeError: Not an HMM, or an invalid definition
+        :raises: ValueError: An HMM with the same name is already in the model
 
         """
         if isinstance(hmm, sppasHMM) is False:
@@ -204,11 +237,11 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def pop_hmm(self, phone):
+    def pop_hmm(self, phone: str) -> None:
         """Remove an HMM of the model.
 
-        :param phone: (str) the phoneme name to get hmm
-        :raises: ValueError if phoneme is not in the model
+        :param phone: (str) the phoneme name of the hmm to remove
+        :raises: ValueError: phoneme is not in the model
 
         """
         hmm = self.get_hmm(phone)
@@ -219,7 +252,7 @@ class sppasAcModel(object):
     # Manage the model
     # -----------------------------------------------------------------------
 
-    def replace_phones(self, reverse=False):
+    def replace_phones(self, reverse: bool = False) -> None:
         """Replace the phones by using a mapping table.
 
         This is mainly useful due to restrictions in some acoustic model tks:
@@ -274,11 +307,13 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def fill_hmms(self):
+    def fill_hmms(self) -> None:
         """Fill HMM states and transitions.
 
         - replace all the "ST_..." by the corresponding macro, for states.
         - replace all the "T_..." by the corresponding macro, for transitions.
+
+        :raises: ValueError: No macro for the states or the transition of an HMM
 
         """
         for hmm in self._hmms:
@@ -313,12 +348,12 @@ class sppasAcModel(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def create_model(macros, hmms):
-        """Create an empty sppasAcModel and return it.
+    def create_model(macros: list | None, hmms: list) -> sppasAcModel:
+        """Create a sppasAcModel with the given data and return it.
 
-        :param macros: OrderedDict of options, transitions, states, ...
-        :param hmms: models (one per phone/biphone/triphone) is a list
-        of HMM instances
+        :param macros: (list|None) Options, transitions, states, ...
+        :param hmms: (list of sppasHMM) One per phone/biphone/triphone
+        :return: (sppasAcModel)
 
         """
         model = sppasAcModel()
@@ -329,14 +364,14 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def extract_monophones(self):
+    def extract_monophones(self) -> sppasAcModel:
         """Return an Acoustic Model that includes only monophones.
 
             - hmms and macros are selected,
             - repllist is copied,
             - tiedlist is ignored.
 
-        :returns: sppasAcModel
+        :return: (sppasAcModel)
 
         """
         ac = sppasAcModel()
@@ -358,8 +393,12 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def get_mfcc_parameter_kind(self):
-        """Return the MFCC parameter kind, as a string, or an empty string."""
+    def get_mfcc_parameter_kind(self) -> str:
+        """Return the MFCC parameter kind, as a string, or an empty string.
+
+        :return: (str)
+
+        """
         if self._macros is None:
             return ""
 
@@ -379,11 +418,11 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def compare_mfcc(self, other):
+    def compare_mfcc(self, other: sppasAcModel) -> bool:
         """Compare MFCC parameter kind with another one.
 
-        :param other: (sppasAcModel)
-        :returns: bool
+        :param other: (sppasAcModel) The model to compare with
+        :return: (bool) True if they are identical
 
         """
         my_param = self.get_mfcc_parameter_kind().lower()
@@ -395,7 +434,7 @@ class sppasAcModel(object):
 
     # -----------------------------------------------------------------------
 
-    def merge_model(self, other, gamma=1.):
+    def merge_model(self, other: sppasAcModel, gamma: float = 1.) -> tuple:
         """Merge another model with self.
 
         All new phones/biphones/triphones are added and the shared ones are
@@ -406,8 +445,9 @@ class sppasAcModel(object):
         and 1. This means that a coefficient value of 1. indicates to keep
         the current version of each shared hmm.
 
-        :raises: TypeError, ValueError
-        :returns: a tuple indicating the number of hmms that was
+        :raises: TypeError: Not an acoustic model or not the same parameter kind
+        :raises: ValueError: The coefficient is not between 0. and 1.
+        :return: (tuple) a tuple indicating the number of hmms that was
         appended, interpolated, kept, changed.
 
         """
@@ -474,13 +514,25 @@ class sppasAcModel(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _create_default():
+    def _create_default() -> collections.OrderedDict:
+        """Return an empty ordered dictionary.
+
+        :return: (collections.OrderedDict)
+
+        """
         return collections.OrderedDict()
 
     # ----------------------------------
 
     @staticmethod
-    def create_parameter_kind(base=None, options=list()):
+    def create_parameter_kind(base: str | None = None, options: list | str = list()) -> collections.OrderedDict:
+        """Return the definition of a parameter kind.
+
+        :param base: (str|None) Name of the kind, like "mfcc"
+        :param options: (list|str) Its options, like "_0_D_N_Z"
+        :return: (collections.OrderedDict)
+
+        """
         result = sppasAcModel._create_default()
         result['base'] = base
         result['options'] = options
@@ -489,11 +541,21 @@ class sppasAcModel(object):
     # ----------------------------------
 
     @staticmethod
-    def create_options(vector_size,
-                       parameter_kind=None,
-                       stream_info=None,
-                       duration_kind="nulld",
-                       covariance_kind="diagc"):
+    def create_options(vector_size: int,
+                       parameter_kind: collections.OrderedDict | None = None,
+                       stream_info: list | None = None,
+                       duration_kind: str = "nulld",
+                       covariance_kind: str = "diagc") -> collections.OrderedDict:
+        """Return a macro with options.
+
+        :param vector_size: (int) Number of mean and variance values
+        :param parameter_kind: (collections.OrderedDict|None) See create_parameter_kind()
+        :param stream_info: (list|None) Size of each stream
+        :param duration_kind: (str) Name of the kind of duration
+        :param covariance_kind: (str) Name of the kind of covariance
+        :return: (collections.OrderedDict)
+
+        """
         macro = sppasAcModel._create_default()
         options = []
 
@@ -529,7 +591,13 @@ class sppasAcModel(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def _fill_states(self, states):
+    def _fill_states(self, states: list) -> list:
+        """Return the states in which the names are replaced by the macros.
+
+        :param states: (list) The states of an HMM
+        :return: (list)
+
+        """
         new_states = list()
         for state in states:
             if isinstance(state['state'], (collections.OrderedDict,
@@ -543,7 +611,13 @@ class sppasAcModel(object):
 
     # ----------------------------------
 
-    def _fill_state(self, state):
+    def _fill_state(self, state: str) -> collections.OrderedDict | None:
+        """Return the definition of the macro of a state.
+
+        :param state: (str) Name of the macro
+        :return: (collections.OrderedDict|None) None if there is no such macro
+
+        """
         new_state = None
         if self._macros is not None:
             for macro in self._macros:
@@ -554,7 +628,13 @@ class sppasAcModel(object):
 
     # ----------------------------------
 
-    def _fill_transition(self, transition):
+    def _fill_transition(self, transition: str) -> collections.OrderedDict | None:
+        """Return the definition of the macro of a transition.
+
+        :param transition: (str) Name of the macro
+        :return: (collections.OrderedDict|None) None if there is no such macro
+
+        """
         new_transition = None
         if self._macros is not None:
             for macro in self._macros:
@@ -567,10 +647,12 @@ class sppasAcModel(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the macros and the HMMs, serialized in JSON."""
         str_macros = json.dumps(self._macros, indent=2)
         str_hmms = "\n".join([str(h) for h in self._hmms])
         return "Model: " + self._name + "\nMACROS:\n" + str_macros + "\nHMMS:\n" + str_hmms
 
-    def __len__(self):
+    def __len__(self) -> int:
+        """Return the number of HMMs."""
         return len(self._hmms)

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 from collections import OrderedDict
 
 from sppas.core.coreutils import u
@@ -46,6 +47,8 @@ from sppas.core.coreutils import u
 from ..modelsexc import MioEncodingError
 from ..modelsexc import MioFolderError
 from ..modelsexc import MioFileFormatError
+from .acmodel import sppasAcModel
+from .acmbaseio import sppasBaseIO
 
 from .acmodelhtkio import sppasHtkIO
 
@@ -67,7 +70,7 @@ class sppasACMRW(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self, folder):
+    def __init__(self, folder: str) -> None:
         """Create an acoustic model reader-writer.
 
         :param folder: (str) Name of the folder with the acoustic model files
@@ -79,18 +82,26 @@ class sppasACMRW(object):
 
     @staticmethod
     def get_formats():
-        """Return the list of accepted formats for acoustic models."""
+        """Return the list of accepted formats for acoustic models.
+
+        :return: (dict_keys) Names of the formats
+
+        """
         return sppasACMRW.ACM_TYPES.keys()
 
     # -----------------------------------------------------------------------
 
-    def get_folder(self):
-        """Return the name of the folder of the acoustic model."""
+    def get_folder(self) -> str:
+        """Return the name of the folder of the acoustic model.
+
+        :return: (str)
+
+        """
         return self.__folder
 
     # -----------------------------------------------------------------------
 
-    def set_folder(self, folder):
+    def set_folder(self, folder: str) -> None:
         """Set a new folder to store files of the acoustic model.
 
         :param folder: (str) New name of the folder of the acoustic model.
@@ -100,10 +111,12 @@ class sppasACMRW(object):
 
     # -----------------------------------------------------------------------
 
-    def read(self):
+    def read(self) -> sppasAcModel:
         """Read an acoustic model from the folder.
 
-        :returns: sppasAcModel()
+        :raises: MioEncodingError: A file contains non UTF-8 characters
+        :raises: MioFolderError: The folder does not contain a known model
+        :return: (sppasAcModel)
 
         """
         try:
@@ -118,10 +131,11 @@ class sppasACMRW(object):
 
     # -----------------------------------------------------------------------
 
-    def get_reader(self):
+    def get_reader(self) -> sppasBaseIO:
         """Return an acoustic model according to the given folder.
 
-        :returns: sppasAcModel()
+        :raises: MioFolderError: The folder does not contain a known model
+        :return: (sppasBaseIO) An empty model, it is also the reader
 
         """
         for file_reader in sppasACMRW.ACM_TYPES.values():
@@ -135,11 +149,13 @@ class sppasACMRW(object):
 
     # -----------------------------------------------------------------------
 
-    def write(self, acmodel, format="hmmdefs"):
+    def write(self, acmodel: sppasAcModel, format: str = "hmmdefs") -> None:
         """Write an acoustic model into a folder.
 
-        :param acmodel: (str)
-        :param format: The format to save the acoustic model
+        :param acmodel: (sppasAcModel) The model to write
+        :param format: (str) The format to save the acoustic model
+        :raises: MioFileFormatError: Unknown format
+        :raises: MioEncodingError: Encoding error of a file
 
         """
         if format not in sppasACMRW.ACM_TYPES:

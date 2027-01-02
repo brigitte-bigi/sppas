@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -53,6 +53,7 @@ from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoInputError
 from ..annotationsexc import NoTierInputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..autils import sppasFiles
 
@@ -76,10 +77,10 @@ class sppasVowelFilter(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasVowelFilter instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasVowelFilter, self).__init__("vowelfilter.json", log)
@@ -92,10 +93,17 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        Available options are:
+
+            - threshold
+            - min_occ
+            - coda
+
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -121,12 +129,27 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     def get_threshold(self) -> float:
+        """Return the maximum number of standard deviations.
+
+        :return: (float)
+
+        """
         return self._options['threshold']
 
     def get_min_occ(self) -> int:
+        """Return the number of tokens a vowel class requires.
+
+        :return: (int)
+
+        """
         return self._options['min_occ']
 
     def get_coda(self) -> bool:
+        """Return True if the position in the syllable is considered.
+
+        :return: (bool)
+
+        """
         return self._options['coda']
 
     # -----------------------------------------------------------------------
@@ -171,7 +194,8 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # The vowel filtering is here
     # ----------------------------------------------------------------------
 
-    def convert(self, tier_f1, tier_f2, syll_tier=None, profiles=None, file_id=""):
+    def convert(self, tier_f1: sppasTier, tier_f2: sppasTier, syll_tier: sppasTier | None = None,
+                profiles: VowelProfiles | None = None, file_id: str = "") -> tuple:
         """Discard the erroneous formant values of a pair of tiers.
 
         A value is discarded by assigning it a zero, like the Formants
@@ -180,8 +204,8 @@ class sppasVowelFilter(sppasBaseAnnotation):
 
         :param tier_f1: (sppasTier) Tier with the F1 values of a method
         :param tier_f2: (sppasTier) Tier with the F2 values of a method
-        :param syll_tier: (sppasTier) Tier with time-aligned syllables, or None
-        :param profiles: (VowelProfiles) Estimated distributions, or None
+        :param syll_tier: (sppasTier|None) Tier with time-aligned syllables
+        :param profiles: (VowelProfiles|None) Estimated distributions
         :param file_id: (str) Identifier of the file the tiers come from
         :return: (sppasTier, sppasTier, sppasTier) Filtered F1, F2 and distances
 
@@ -223,17 +247,17 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None, **kwargs):
+    def run(self, input_files: list, output: str | None = None, **kwargs) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         Input file is a tuple with 2 files: the file with the formant values
         and the optional one with the time-aligned syllables.
 
         :param input_files: (list of str) (formants, time-aligned syllables)
-        :param output: (str) the output name
+        :param output: (str|None) The output file name
         :param kwargs: (VowelProfiles) profiles=the estimated distributions
         :raises: EmptyOutputError: No formant value to write into the output file
-        :return: (sppasTranscription)
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         _profiles = kwargs.get("profiles", None)
@@ -266,14 +290,14 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # Apply the annotation on a set of files
     # -----------------------------------------------------------------------
 
-    def batch_processing(self, file_names, progress=None, **kwargs):
+    def batch_processing(self, file_names: list, progress=None, **kwargs) -> list:
         """Filter the erroneous formant values of a bunch of files.
 
         The feature distributions are estimated on the tokens of all the
         given files, then each file is annotated with these distributions.
 
-        :param file_names: (list) List of inputs
-        :param progress: ProcessProgressTerminal() or ProcessProgressDialog()
+        :param file_names: (list) The inputs of each annotation to perform
+        :param progress: (ProcessProgressTerminal or ProcessProgressDialog or None) To show the progress
         :return: (list of str) List of created files
 
         """
@@ -289,12 +313,20 @@ class sppasVowelFilter(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-vfilter")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) One pattern per input
+
+        """
         return [
             self._options.get("inputpattern1", "-formants"),   # formant values
             self._options.get("inputpattern2", "-syll")        # syllables
@@ -303,8 +335,12 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename."""
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
+
+        :return: (list) Extensions of the formants file, extensions of the syllables file
+
+        """
         return [
             sppasFiles.get_informat_extensions("ANNOT_ANNOT"),
             sppasFiles.get_informat_extensions("ANNOT_ANNOT")
@@ -373,14 +409,14 @@ class sppasVowelFilter(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __append_filtered(self, trs_output, pairs: list, syll_tier: sppasTier,
-                          profiles: VowelProfiles, file_id: str) -> None:
+    def __append_filtered(self, trs_output: sppasTranscription, pairs: list, syll_tier: sppasTier | None,
+                          profiles: VowelProfiles | None, file_id: str) -> None:
         """Add the filtered tiers of each pair of tiers to the result.
 
         :param trs_output: (sppasTranscription) The result the tiers are added to
         :param pairs: (list) List of (F1 tier, F2 tier)
-        :param syll_tier: (sppasTier) Tier with time-aligned syllables, or None
-        :param profiles: (VowelProfiles) Estimated distributions, or None
+        :param syll_tier: (sppasTier|None) Tier with time-aligned syllables
+        :param profiles: (VowelProfiles|None) Estimated distributions
         :param file_id: (str) Identifier of the file the tiers come from
 
         """
@@ -406,11 +442,11 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __read_tiers(formants_filename: str, syll_filename: str) -> tuple:
+    def __read_tiers(formants_filename: str, syll_filename: str | None) -> tuple:
         """Return the pairs of tiers with formant values and the syllables.
 
         :param formants_filename: (str) Name of a file with formant values
-        :param syll_filename: (str) Name of a file with syllables, or None
+        :param syll_filename: (str|None) Name of a file with syllables
         :raises: NoTierInputError: A tier with formant values is missing
         :raises: NoInputError: The formant values have no phoneme
         :return: (list, sppasTier) Pairs of F1/F2 tiers and syllables tier
@@ -460,7 +496,7 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __are_tiers_empty(trs) -> bool:
+    def __are_tiers_empty(trs: sppasTranscription) -> bool:
         """Return True if none of the tiers has an annotation.
 
         :param trs: (sppasTranscription) The filtered formant values
@@ -476,7 +512,7 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __get_formant_pairs(trs) -> list:
+    def __get_formant_pairs(trs: sppasTranscription) -> list:
         """Return the pairs of F1/F2 tiers to be filtered, one of each method.
 
         The F1 and F2 tiers are storing the values of all the methods as the
@@ -510,10 +546,10 @@ class sppasVowelFilter(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __read_syll_tier(syll_filename: str) -> sppasTier:
+    def __read_syll_tier(syll_filename: str | None) -> sppasTier | None:
         """Return the tier with time-aligned syllables of a file.
 
-        :param syll_filename: (str) Name of a file with syllables, or None
+        :param syll_filename: (str|None) Name of a file with syllables
         :return: (sppasTier|None)
 
         """

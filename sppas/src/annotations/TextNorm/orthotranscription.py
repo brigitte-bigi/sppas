@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import re
 from unicodedata import category
 
@@ -74,13 +75,14 @@ class sppasOrthoTranscription(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Create an instance, without any member."""
         pass
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def is_liaison(token):
+    def is_liaison(token: str) -> bool:
         """Return True if the token is an un-regular liaison, like "=z=".
 
         :param token: (str)
@@ -92,13 +94,13 @@ class sppasOrthoTranscription(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def clean_toe(entry):
+    def clean_toe(entry: str) -> str:
         """Clean Enriched Orthographic Transcription.
 
         The convention includes information that must be removed.
 
-        :param entry: (str)
-        :returns: (str)
+        :param entry: (str) the EOT string
+        :return: (str)
 
         """
         # Proper names: $ name ,P\$ is no longer supported (SPPAS 4.12)
@@ -123,12 +125,12 @@ class sppasOrthoTranscription(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def toe_spelling(entry, std=False):
+    def toe_spelling(entry: str, std: bool = False) -> str:
         """Create a specific spelling from an Enriched Orthographic Transcription.
 
         :param entry: (str) the EOT string
         :param std: (bool) Standard spelling expected instead of the Faked one.
-        :returns: (str)
+        :return: (str)
 
         DevNote: Python’s regular expression engine supports Unicode.
         It can apply the same pattern to either 8-bit (encoded) or
@@ -246,7 +248,7 @@ class sppasOrthoTranscription(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __laughter(text):
+    def __laughter(text: str) -> str:
         """Remove the laughing sequences and separate a laughter from a word.
 
         :param text: (str)
@@ -263,11 +265,11 @@ class sppasOrthoTranscription(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __replace(obj):
+    def __replace(obj: re.Match) -> str:
         """Callback for clean_toe.
 
-        :param obj: (MatchObject)
-        :returns: (str)
+        :param obj: (re.Match) the match of a special pronunciation
+        :return: (str)
 
         """
         # Left part

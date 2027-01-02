@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,8 @@
 
 """
 
+from __future__ import annotations
+
 from ..modelsexc import ModelsDataTypeError
 from .arpaio import sppasArpaIO
 
@@ -49,16 +51,17 @@ class sppasSLM(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasSLM instance without model."""
         self.model = None
 
     # -----------------------------------------------------------------------
 
-    def set(self, model):
+    def set(self, model: list) -> None:
         """Set the language model.
 
         :param model: (list) List of lists of tuples for 1-gram, 2-grams, ...
+        :raises: ModelsDataTypeError: The model is not a list of lists
 
         """
         if not (isinstance(model, list) and
@@ -71,7 +74,7 @@ class sppasSLM(object):
 
     # -----------------------------------------------------------------------
 
-    def load_from_arpa(self, filename):
+    def load_from_arpa(self, filename: str) -> None:
         """Load the model from an ARPA-ASCII file.
 
         :param filename: (str) Filename from which to read the model.
@@ -82,7 +85,7 @@ class sppasSLM(object):
 
     # -----------------------------------------------------------------------
 
-    def save_as_arpa(self, filename):
+    def save_as_arpa(self, filename: str) -> None:
         """Save the model into an ARPA-ASCII file.
 
         :param filename: (str) Filename in which to write the model.
@@ -94,14 +97,19 @@ class sppasSLM(object):
 
     # -----------------------------------------------------------------------
 
-    def evaluate(self, filename):
-        """Evaluate a model on a file (perplexity)."""
+    def evaluate(self, filename: str) -> None:
+        """Evaluate a model on a file (perplexity).
+
+        :param filename: (str) Name of the file
+        :raises: NotImplementedError: The method is not implemented yet
+
+        """
         raise NotImplementedError("The method 'evaluate' of sppasSLM is "
                                   "not implemented yet. Any help is welcome!")
 
     # -----------------------------------------------------------------------
 
-    def interpolate(self, other):
+    def interpolate(self, other: sppasSLM) -> None:
         """Interpolate the model with another one.
 
         An N-Gram language model can be constructed from a linear interpolation
@@ -112,7 +120,8 @@ class sppasSLM(object):
         The default interpolation method is linear interpolation. In addition,
         log-linear interpolation of models is possible.
 
-        :param other: (sppasSLM)
+        :param other: (sppasSLM) The model to interpolate with
+        :raises: NotImplementedError: The method is not implemented yet
         """
         raise NotImplementedError("The method 'interpolate' of sppasSLM is "
                                   "not implemented yet. Any help is welcome!")

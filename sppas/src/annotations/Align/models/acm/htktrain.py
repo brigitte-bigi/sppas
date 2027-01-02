@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2021  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import traceback
 import logging
 import os
@@ -66,6 +67,7 @@ from sppas.src.annotations.TextNorm.sppastextnorm import sppasTextNorm
 from sppas.src.annotations.Align.sppasalign import sppasAlign
 
 from sppas.src.anndata import sppasTranscription, sppasTrsRW, sppasLabel, sppasTag
+from sppas.src.anndata import sppasTier
 from sppas.src.anndata.aio.aioutils import serialize_labels, unalign
 from sppas.src.resources import sppasDictPron
 from sppas.src.resources import sppasVocabulary
@@ -103,10 +105,11 @@ SP_ORTHO = list(symbols.ortho.keys())[list(symbols.ortho.values()).index("pause"
 # ---------------------------------------------------------------------------
 
 
-def test_command(command):
+def test_command(command: str) -> bool:
     """Test if a command is available.
 
     :param command: (str) The command to execute as a sub-process.
+    :return: (bool)
 
     """
     return sppasExecProcess().test_command(command)
@@ -134,7 +137,7 @@ class sppasDataTrainer(object):
         - features
 
     """
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a sppasDataTrainer instance.
         
         Initialize all members to None or empty lists.
@@ -164,7 +167,7 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Fix all members to their initial value."""
         # The working directory.
         self.workdir = None
@@ -190,23 +193,21 @@ class sppasDataTrainer(object):
     # -----------------------------------------------------------------------
 
     def create(self, 
-               workdir=None, 
-               scriptsdir=DEFAULT_SCRIPTS_DIR, 
-               featsdir=DEFAULT_FEATURES_DIR, 
-               logdir=DEFAULT_LOG_DIR, 
-               protodir=None, 
-               protofilename=DEFAULT_PROTO_FILENAME):
-        """Create all folders and their content (if possible) with their
-        default names.
+               workdir: str | None = None, 
+               scriptsdir: str = DEFAULT_SCRIPTS_DIR, 
+               featsdir: str = DEFAULT_FEATURES_DIR, 
+               logdir: str = DEFAULT_LOG_DIR, 
+               protodir: str | None = None, 
+               protofilename: str = DEFAULT_PROTO_FILENAME) -> None:
+        """Create all folders and their content with their default names.
 
-        :param workdir: (str) Name of the working directory
+        :param workdir: (str|None) Name of the working directory, a temporary one if None
         :param scriptsdir: (str) The folder for HTK scripts
         :param featsdir: (str) The folder for features
         :param logdir: (str) Directory to store log files
-        :param protodir: (str) Name of the prototypes directory
+        :param protodir: (str|None) Name of the prototypes directory
         :param protofilename: (str) Name of the file for the HMM prototype.
-
-        :raises: IOError
+        :raises: IOError: A folder or the file of the prototype is missing
 
         """
         self.fix_working_dir(workdir, scriptsdir, featsdir, logdir)
@@ -215,7 +216,7 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def delete(self):
+    def delete(self) -> None:
         """Delete all folders and their content, then reset members."""
         if self.workdir is not None:
             shutil.rmtree(self.workdir)
@@ -224,15 +225,15 @@ class sppasDataTrainer(object):
     # -----------------------------------------------------------------------
 
     def fix_working_dir(self, 
-                        workdir=None, 
-                        scriptsdir=DEFAULT_SCRIPTS_DIR, 
-                        featsdir=DEFAULT_FEATURES_DIR, 
-                        logdir=DEFAULT_LOG_DIR):
+                        workdir: str | None = None, 
+                        scriptsdir: str = DEFAULT_SCRIPTS_DIR, 
+                        featsdir: str = DEFAULT_FEATURES_DIR, 
+                        logdir: str = DEFAULT_LOG_DIR) -> None:
         """Set the working directory and its folders.
 
         Create all of them if necessary.
 
-        :param workdir: (str) The working main directory
+        :param workdir: (str|None) The working main directory, a temporary one if None
         :param scriptsdir: (str) The folder for HTK scripts
         :param featsdir: (str) The folder for features
         :param logdir: (str) The folder to write output logs
@@ -267,13 +268,13 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def fix_storage_dirs(self, basename):
+    def fix_storage_dirs(self, basename: str | None) -> None:
         """Fix the folders to store annotated speech and audio files.
 
         The given basename can be something like: align, phon, trans, ...
 
-        :param basename: (str) a name to identify storage folders
-        :raises: IOError
+        :param basename: (str|None) a name to identify storage folders
+        :raises: IOError: No working directory was fixed
 
         """
         if basename is None:
@@ -302,10 +303,10 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_storetrs(self):
+    def get_storetrs(self) -> str | None:
         """Get the current folder name to store transcribed data files.
 
-        :returns: folder name or None.
+        :return: (str|None) folder name or None.
 
         """
         if self.storeidx == -1: 
@@ -314,10 +315,10 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_storewav(self):
+    def get_storewav(self) -> str | None:
         """Get the current folder name to store audio data files.
 
-        :returns: folder name or None.
+        :return: (str|None) folder name or None.
 
         """
         if self.storeidx == -1: 
@@ -326,10 +327,10 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_storemfc(self):
+    def get_storemfc(self) -> str | None:
         """Get the current folder name to store MFCC data files.
 
-        :returns: folder name or None.
+        :return: (str|None) folder name or None.
 
         """
         if self.storeidx == -1: 
@@ -339,14 +340,14 @@ class sppasDataTrainer(object):
     # -----------------------------------------------------------------------
 
     def fix_proto(self, 
-                  proto_dir=DEFAULT_PROTO_DIR, 
-                  proto_filename=DEFAULT_PROTO_FILENAME):
+                  proto_dir: str | None = DEFAULT_PROTO_DIR, 
+                  proto_filename: str = DEFAULT_PROTO_FILENAME) -> None:
         """(Re-)Create the proto.
 
         If relevant, create a `protos` directory
         and add the proto file. Create the macro if any.
 
-        :param proto_dir: (str) Directory in which prototypes will be stored
+        :param proto_dir: (str|None) Directory in which prototypes will be stored
         :param proto_filename: (str) File name of the default prototype
 
         """
@@ -399,11 +400,10 @@ class sppasDataTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def check(self):
+    def check(self) -> None:
         """Check if all members are initialized with appropriate values.
 
-        :returns: None if success.
-        :raises: IOError
+        :raises: IOError: A directory or the file of the prototype is missing
 
         """
         if self.protodir is None:
@@ -462,11 +462,11 @@ class sppasTrainingCorpus(object):
         - audio files: one of audioopy.aio.extensions
 
     """
-    def __init__(self, datatrainer=None, lang="und"):
+    def __init__(self, datatrainer: sppasDataTrainer | None = None, lang: str = "und") -> None:
         """Create a sppasTrainingCorpus instance.
 
-        :param datatrainer: (sppasDataTrainer)
-        :param lang: (str) iso-8859-3 of the language
+        :param datatrainer: (sppasDataTrainer|None) The manager of the data, created if None
+        :param lang: (str) iso639-3 code of the language
 
         """
         self.datatrainer = datatrainer
@@ -489,7 +489,7 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def reset(self):
+    def reset(self) -> None:
         """Fix all members to None or to their default values."""
         if self.datatrainer is not None:
             self.datatrainer.reset()
@@ -512,7 +512,7 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def create(self):
+    def create(self) -> None:
         """Create files and directories."""
         if self.datatrainer.workdir is None:
             logging.info('Create a temporary working directory: ')
@@ -520,15 +520,16 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def fix_resources(self, vocab_file=None, dict_file=None, mapping_file=None):
+    def fix_resources(self, vocab_file: str | None = None, dict_file: str | None = None,
+                      mapping_file: str | None = None) -> None:
         """Fix resources using default values.
 
         Ideally, resources are fixed *after* the datatrainer.
 
-        :param vocab_file: (str) The lexicon, used during tokenization of the corpus.
-        :param dict_file: (str) The pronunciation dictionary, used both to
+        :param vocab_file: (str|None) The lexicon, used during tokenization of the corpus.
+        :param dict_file: (str|None) The pronunciation dictionary, used both to
         generate the list of phones and to perform phonetization of the corpus.
-        :param mapping_file: (str) file that contains the mapping table for the phone set.
+        :param mapping_file: (str|None) file that contains the mapping table for the phone set.
 
         """
         logging.info('Fix resources: ')
@@ -582,14 +583,14 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def add_corpus(self, directory):
+    def add_corpus(self, directory: str) -> int:
         """Add a new corpus to deal with.
 
         Find matching pairs of files (audio / transcription) of the
         given directory and its folders.
 
         :param directory: (str) The directory to find data files of a corpus.
-        :returns: the number of pairs appended.
+        :return: (int) the number of pairs appended.
 
         """
         # Get the list of audio files from the input directory
@@ -633,14 +634,14 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def add_file(self, trs_filename, audio_filename):
+    def add_file(self, trs_filename: str, audio_filename: str) -> bool:
         """Add a new set of files to deal with.
 
         If such files are already in the data, they will be added again.
 
         :param trs_filename: (str) The annotated file.
         :param audio_filename: (str) The audio file.
-        :returns: (bool)
+        :return: (bool) False if no tier was appended
 
         """
         if self.datatrainer.workdir is None:
@@ -682,14 +683,14 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def get_scp(self, aligned=True, phonetized=False, transcribed=False):
+    def get_scp(self, aligned: bool = True, phonetized: bool = False, transcribed: bool = False) -> str | None:
         """Fix the train.scp file content.
 
         :param aligned: (bool) Add time-aligned data in the scp file
         :param phonetized: (bool) Add phonetized data in the scp file
         :param transcribed: (bool) Add transcribed data in the scp file
 
-        :returns: filename or None if no data is available.
+        :return: (str|None) filename or None if no data is available.
 
         """
         files = False
@@ -723,11 +724,13 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def get_mlf(self):
+    def get_mlf(self) -> str | None:
         """Fix the mlf file by defining the directories to add.
 
         Example of a line of the MLF file is:
         "*/mfc-align/*" => "workdir/trs-align"
+
+        :return: (str|None) filename or None if no data is available.
 
         """
         files = False
@@ -748,10 +751,13 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _append_phonalign(self, tier, trs_filename, audio_filename):
+    def _append_phonalign(self, tier: sppasTier, trs_filename: str, audio_filename: str) -> bool:
         """Append a PhonAlign tier in the set of known data.
 
-        :returns: (bool)
+        :param tier: (sppasTier) The time-aligned phonemes
+        :param trs_filename: (str) The annotated file.
+        :param audio_filename: (str) The audio file.
+        :return: (bool)
 
         """
         tier = self.phonemap.map_tier(tier)
@@ -774,10 +780,13 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _append_phonetization(self, tier, trs_filename, audio_filename):
+    def _append_phonetization(self, tier: sppasTier, trs_filename: str, audio_filename: str) -> bool:
         """Append a Phonetization tier in the set of known data.
 
-        :returns: (bool)
+        :param tier: (sppasTier) The phonetization
+        :param trs_filename: (str) The annotated file.
+        :param audio_filename: (str) The audio file.
+        :return: (bool)
 
         """
         # Map phonemes.
@@ -807,8 +816,15 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _append_transcription(self, tier, trs_filename, audio_filename):
-        """Append a Transcription tier in the set of known data."""
+    def _append_transcription(self, tier: sppasTier, trs_filename: str, audio_filename: str) -> bool:
+        """Append a Transcription tier in the set of known data.
+
+        :param tier: (sppasTier) The transcription
+        :param trs_filename: (str) The annotated file.
+        :param audio_filename: (str) The audio file.
+        :return: (bool)
+
+        """
 
         # Fix current storage dir.
         self.datatrainer.fix_storage_dirs("trans")
@@ -824,8 +840,18 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _append_tier(self, tier, outfile, trs_filename, audio_filename, ext=".lab"):
-        """Append a Transcription (orthography) tier in the set of known data."""
+    def _append_tier(self, tier: sppasTier, outfile: str, trs_filename: str, audio_filename: str,
+                     ext: str = ".lab") -> bool:
+        """Append a tier in the set of known data.
+
+        :param tier: (sppasTier) The tier to store
+        :param outfile: (str) Base name of the files to create
+        :param trs_filename: (str) The annotated file.
+        :param audio_filename: (str) The audio file.
+        :param ext: (str) Extension of the file with the tier
+        :return: (bool)
+
+        """
 
         ret = self._add_tier(tier, outfile, ext)
         if ret is True:
@@ -852,7 +878,15 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _add_tier(self, tier, outfile, ext):
+    def _add_tier(self, tier: sppasTier, outfile: str, ext: str) -> bool:
+        """Write a tier into the current storage folder.
+
+        :param tier: (sppasTier) The tier to store
+        :param outfile: (str) Base name of the file to create
+        :param ext: (str) Extension of the file to create
+        :return: (bool) False if an error occurred
+
+        """
         try:
             trs = sppasTranscription()
             trs.append(tier)
@@ -867,7 +901,12 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _pop_tier(self, outfile):
+    def _pop_tier(self, outfile: str) -> None:
+        """Delete the lab file of a tier from the current storage folder.
+
+        :param outfile: (str) Base name of the file to delete
+
+        """
         try:
             filename = os.path.join(self.datatrainer.get_storetrs(),
                                     outfile + ".lab")
@@ -877,8 +916,15 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _add_audio(self, audio_filename, outfile):
+    def _add_audio(self, audio_filename: str, outfile: str) -> bool:
         # Get the first channel
+        """Write the audio file and its MFCC into the current storage folders.
+
+        :param audio_filename: (str) The audio file. Only its first channel is used.
+        :param outfile: (str) Base name of the files to create
+        :return: (bool) False if the audio file can't be read
+
+        """
         try:
             audio = audio_open(audio_filename)
             audio.extract_channel(0)
@@ -913,7 +959,12 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _pop_audio(self, outfile):
+    def _pop_audio(self, outfile: str) -> None:
+        """Delete an audio file from the current storage folder.
+
+        :param outfile: (str) Base name of the file to delete
+
+        """
         try:
             os.remove(os.path.join(self.datatrainer.get_storewav(), outfile + ".wav"))
         except IOError:
@@ -921,8 +972,14 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _append_mlf(self, filename, outfile):
-        """Append a transcription in a mlf file from a prepared corpus."""
+    def _append_mlf(self, filename: str, outfile: str) -> bool:
+        """Append a transcription in a mlf file from a prepared corpus.
+
+        :param filename: (str) Name of the mlf file
+        :param outfile: (str) Base name of the lab file to append
+        :return: (bool) False if the lab file is empty or can't be read
+
+        """
 
         lab_filename = os.path.join(self.datatrainer.get_storetrs(), outfile+".lab")
 
@@ -944,10 +1001,10 @@ class sppasTrainingCorpus(object):
 
     # -----------------------------------------------------------------------
 
-    def _create_phonemap(self, mapfile):
+    def _create_phonemap(self, mapfile: str) -> None:
         """Create the default mapping table, and/or get from a file.
 
-        :param mapfile:
+        :param mapfile: (str) Name of the file with the mapping table
 
         """
         self.phonemap = sppasMappingTier(mapfile)
@@ -967,10 +1024,11 @@ class sppasTrainingCorpus(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def _format_phonetization(ipu):
+    def _format_phonetization(ipu: str) -> str:
         """Remove variants of a phonetized ipu, replace dots by whitespace.
 
-        :returns: the ipu without pronunciation variants.
+        :param ipu: (str) The phonetization of an ipu
+        :return: (str) the ipu without pronunciation variants.
 
         """
         select_list = []
@@ -1020,12 +1078,12 @@ class sppasHTKModelInitializer(object):
     enough occurrences).
 
     """
-    def __init__(self, trainingcorpus, directory):
+    def __init__(self, trainingcorpus: sppasTrainingCorpus, directory: str) -> None:
         """Create an instance of sppasHTKModelInitializer.
 
         :param trainingcorpus: (sppasTrainingCorpus) The data prepared during step 1.
         :param directory: (str) The current directory to write the result of this step.
-        :raises: IOError
+        :raises: IOError: The directory does not exist
 
         """
         self.trainingcorpus = trainingcorpus
@@ -1036,10 +1094,10 @@ class sppasHTKModelInitializer(object):
 
     # -----------------------------------------------------------------------
 
-    def create_model(self):
+    def create_model(self) -> None:
         """Main method to create the initial acoustic model.
 
-        :raises: IOError
+        :raises: IOError: No list of monophones is defined
 
         """
         if self.trainingcorpus.monophones is None:
@@ -1052,7 +1110,7 @@ class sppasHTKModelInitializer(object):
 
     # -----------------------------------------------------------------------
 
-    def _create_flat_start_model(self):
+    def _create_flat_start_model(self) -> None:
         """Create a new version of proto in the directory with `HCompV`.
 
         Read the current proto and the data, then, creates two new files
@@ -1098,11 +1156,11 @@ class sppasHTKModelInitializer(object):
 
     # -----------------------------------------------------------------------
 
-    def _create_start_model(self, phone, outfile):
+    def _create_start_model(self, phone: str, outfile: str) -> None:
         """Create a proto for a specific phone, using `HInit`.
 
-        :param phone:
-        :param outfile:
+        :param phone: (str) Name of the phoneme
+        :param outfile: (str) Name of the file to create
 
         """
         if test_command("HInit") is False:
@@ -1145,7 +1203,7 @@ class sppasHTKModelInitializer(object):
 
     # -----------------------------------------------------------------------
 
-    def create_models(self):
+    def create_models(self) -> None:
         """Create an initial model for each phoneme.
 
         Create a start model for each phoneme:
@@ -1221,7 +1279,7 @@ class sppasHTKModelInitializer(object):
 
     # -----------------------------------------------------------------------
 
-    def create_hmmdefs(self):
+    def create_hmmdefs(self) -> None:
         """Create an hmmdefs file from a set of separated hmm files."""
         logging.info(" ... ... Create hmmdefs file with files: ")
         parser = sppasHtkIO()
@@ -1244,7 +1302,7 @@ class sppasHTKModelInitializer(object):
 
     # -----------------------------------------------------------------------
 
-    def create_macros(self):
+    def create_macros(self) -> None:
         """Create macros file from vfloors."""
         ac_model = sppasHtkIO()
 
@@ -1304,10 +1362,10 @@ class sppasHTKModelTrainer(object):
     specificity defined by means of a configuration file.
 
     """
-    def __init__(self, corpus=None):
+    def __init__(self, corpus: sppasTrainingCorpus | None = None) -> None:
         """Create a sppasHTKModelTrainer instance.
 
-        :param corpus: (sppasTrainingCorpus)
+        :param corpus: (sppasTrainingCorpus|None) The data to train the model
 
         """
         self.corpus = corpus
@@ -1319,7 +1377,7 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def init_epoch_dir(self):
+    def init_epoch_dir(self) -> None:
         """Create a new epoch folder and fill it with the macros."""
         # Create the new epoch folder
         next_dir = os.path.join(self.corpus.datatrainer.workdir,
@@ -1341,7 +1399,7 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def small_pause(self):
+    def small_pause(self) -> None:
         """Create and save the "sp" model for short pauses.
 
          - create a "silst" macro, using state 3 of the "sil" HMM,
@@ -1386,8 +1444,12 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def create_annotators(self):
-        """Return a sppasTextNorm, a sppasPhon and a sppasAlign."""
+    def create_annotators(self) -> tuple | None:
+        """Return a sppasTextNorm, a sppasPhon and a sppasAlign.
+
+        :return: (tuple|None) None if an error occurred
+
+        """
         # Create Tokenizer, Phonetizer, Aligner
         try:
             tokenizer = sppasTextNorm(log=None)
@@ -1424,8 +1486,13 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def align_trs(self, tokenizer, phonetizer, aligner):
+    def align_trs(self, tokenizer: sppasTextNorm, phonetizer: sppasPhon, aligner: sppasAlign) -> bool:
         """Alignment of the transcribed speech using the current model.
+
+        :param tokenizer: (sppasTextNorm) Text normalization system
+        :param phonetizer: (sppasPhon) Phonetization system
+        :param aligner: (sppasAlign) Alignment system
+        :return: (bool) False if a file failed, or if no file was aligned
 
         """
         # Nothing to do!
@@ -1525,7 +1592,7 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def make_triphones(self):
+    def make_triphones(self) -> bool:
         """Extract triphones from monophones data (mlf).
 
         A new mlf file is created with triphones instead of monophones, and
@@ -1534,6 +1601,8 @@ class sppasHTKModelTrainer(object):
 
         Command:
         HLEd -T 2 -n output/triphones -l '*' -i output/wintri.mlf scripts/mktri.led corpus.mlf
+
+        :return: (bool) False if HLEd is not installed or if it failed
 
         """
         if test_command("HLEd") is False:
@@ -1564,7 +1633,7 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def train_step(self, scpfile, rounds=3, dopruning=True):
+    def train_step(self, scpfile: str | None, rounds: int = 3, dopruning: bool = True) -> bool:
         """Perform some rounds of HERest estimation.
 
         It expects the input HMM definition to have been initialised and
@@ -1572,10 +1641,10 @@ class sppasHTKModelTrainer(object):
         the probability of being in each state at each time frame using the
         Forward-Backward algorithm.
 
-        :param scpfile: (str) Description file with the list of data files
+        :param scpfile: (str|None) Description file with the list of data files
         :param rounds: (int) Number of times HERest is called.
         :param dopruning: (bool) Do the pruning
-        :returns: bool
+        :return: (bool) False if HERest is not installed or if it failed
 
         """
         if test_command("HERest") is False:
@@ -1634,7 +1703,7 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def training_step1(self):
+    def training_step1(self) -> None:
         """Step 1 of the training procedure.
 
         Data preparation.
@@ -1655,10 +1724,13 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def training_step2(self):
+    def training_step2(self) -> bool:
         """Step 2 of the training procedure.
 
         Monophones initialization.
+
+        :raises: IOError: No working directory, or no model was created
+        :return: (bool) False if there is no audio file
 
         """
         logging.info("Step 2. Monophones initialization.")
@@ -1687,7 +1759,7 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def training_step3(self):
+    def training_step3(self) -> bool:
         """Step 3 of the training procedure.
 
         Monophones training.
@@ -1697,6 +1769,8 @@ class sppasHTKModelTrainer(object):
             3. Train from phonetized data.
             4. Align transcribed data.
             5. Train from all data.
+
+        :return: (bool) False if one of the trainings failed
 
         """
         logging.info("Step 3. Monophones training.")
@@ -1760,13 +1834,14 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def training_step4(self, header_tree):
+    def training_step4(self, header_tree: str) -> bool:
         """Step 4 of the training procedure. Not implemented yet.
 
         Triphones training.
 
         :param header_tree: (str) Name of the script file to train a
         triphone (commonly header-tree.hed).
+        :return: (bool) False if the triphones are not created
 
         """
         logging.info("Step 4. Tied-State Triphones training.")
@@ -1846,8 +1921,12 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_current_model(self):
-        """Return the model of the current epoch, or None."""
+    def get_current_model(self) -> sppasHtkIO | None:
+        """Return the model of the current epoch, or None.
+
+        :return: (sppasHtkIO|None)
+
+        """
         if os.path.exists(os.path.join(self.__current_dir,
                                        DEFAULT_HMMDEFS_FILENAME)) is False:
             return None
@@ -1861,8 +1940,12 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def get_current_macro(self):
-        """Return the macros of the current epoch, or None."""
+    def get_current_macro(self) -> sppasHtkIO | None:
+        """Return the macros of the current epoch, or None.
+
+        :return: (sppasHtkIO|None) A model with the macros only
+
+        """
         if os.path.exists(os.path.join(self.__current_dir,
                                        DEFAULT_MACROS_FILENAME)) is False:
             return None
@@ -1876,16 +1959,18 @@ class sppasHTKModelTrainer(object):
 
     # -----------------------------------------------------------------------
 
-    def training_recipe(self, outdir=None, delete=False, header_tree=None):
+    def training_recipe(self, outdir: str | None = None, delete: bool = False,
+                        header_tree: str | None = None) -> sppasAcModel:
         """Create an acoustic model and return it.
 
         A corpus (sppasTrainingCorpus) must be previously defined.
 
-        :param outdir: (str) Directory to save the final model and related files
+        :param outdir: (str|None) Directory to save the final model and related files
         :param delete: (bool) Delete the working directory.
-        :param header_tree: (str) Name of the script file to train a triphone (commonly header-tree.hed).
+        :param header_tree: (str|None) Name of the script file to train a
+            triphone (commonly header-tree.hed).
 
-        :returns: sppasAcModel
+        :return: (sppasAcModel) An empty model if the training failed
 
         """
         if self.corpus is None: 

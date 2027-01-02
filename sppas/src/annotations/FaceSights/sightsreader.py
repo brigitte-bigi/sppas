@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 
@@ -73,11 +74,12 @@ class sppasSightsVideoReader(object):
 
     """
 
-    def __init__(self, input_file, csv_separator=";"):
+    def __init__(self, input_file: str, csv_separator: str = ";") -> None:
         """Set the list of ids & sights defined in the given file.
 
-        :param input_file: (str) ids&sights from a sppasSightsVideoWriter
-        :param csv_separator: (char) Columns separator in the CSV file
+        :param input_file: (str) File with the ids&sights of a sppasKidsSightsVideoWriter
+        :param csv_separator: (str) Columns separator in the CSV file
+        :raises: Exception: The extension of the file is not supported
 
         """
         self.sights = list()
@@ -96,7 +98,13 @@ class sppasSightsVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def __load_from_csv(self, input_file, separator):
+    def __load_from_csv(self, input_file: str, separator: str) -> None:
+        """Load the identifiers and the sights from a CSV file.
+
+        :param input_file: (str) Name of the CSV file
+        :param separator: (str) Columns separator
+
+        """
         with open(input_file, "r") as csv:
             lines = csv.readlines()
 
@@ -150,7 +158,14 @@ class sppasSightsVideoReader(object):
 
     # -----------------------------------------------------------------------
 
-    def __load_from_xra(self, input_file):
+    def __load_from_xra(self, input_file: str) -> None:
+        """Load the identifiers and the sights from an XRA file.
+
+        :param input_file: (str) Name of the XRA file
+        :raises: Exception: No tier with the sights, or its media has no fps
+        :raises: sppasTypeError: A tag of the tier is not a point
+
+        """
         trs = sppasXRA("VideoSights")
         trs.read(input_file)
         if len(trs) == 1:

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import re
 
 from sppas.src.resources.dictrepl import sppasDictRepl
@@ -62,13 +63,14 @@ class sppasSimpleSplitter(object):
     (for written texts).
 
     """
-    def __init__(self, lang, dict_replace=None, speech=True, vocab=None):
+    def __init__(self, lang: str, dict_replace: sppasDictRepl | None = None, speech: bool = True,
+                 vocab: sppasVocabulary | None = None) -> None:
         """Creates a sppasSimpleSplitter.
 
-        :param lang: the language code in iso639-3.
-        :param dict_replace: Replacement dictionary
+        :param lang: (str) the language code in iso639-3.
+        :param dict_replace: (sppasDictRepl|None) Replacement dictionary
         :param speech: (bool) split transcribed speech vs written text
-        :param vocab: (sppasVocabulary) The words that are not split
+        :param vocab: (sppasVocabulary|None) The words that are not split
 
         """
         self.__lang = lang
@@ -83,14 +85,14 @@ class sppasSimpleSplitter(object):
 
     # -----------------------------------------------------------------------
 
-    def split_characters(self, utt):
+    def split_characters(self, utt: str) -> str:
         """Split an utterance by characters.
 
         The words in Latin letters are not split, and the whitespace between
         two of them is kept.
 
         :param utt: (str) the utterance (a transcription, a sentence, ...) in utf-8
-        :return: A string (split character by character, using whitespace)
+        :return: (str) the utterance (split character by character, using whitespace)
 
         """
         # the whitespace before or after a Latin letter separates two tokens
@@ -115,15 +117,13 @@ class sppasSimpleSplitter(object):
 
     # -----------------------------------------------------------------------
 
-    def split(self, utt):
+    def split(self, utt: str) -> list:
         """Split an utterance using whitespace.
 
         If the language is character-based, split each character.
 
         :param utt: (str) an utterance of a transcription, a sentence, ...
-        :param std: (bool)
-
-        :returns: A list (array of string)
+        :return: (list of str) the tokens
 
         """
         s = utt

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,19 +39,25 @@
 
 """
 
+from __future__ import annotations
+
 from .num_europ_lang import sppasNumEuropeanType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumKhmer(sppasNumEuropeanType):
-    """Return an instance of sppasNumKhmer
+    """Convert numbers into words for Khmer."""
 
-    :returns: (sppasNumKhmer)
+    def __init__(self, dictionary: sppasDictRepl) -> None:
+        """Create an instance of sppasNumKhmer.
 
-    """
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
 
-    def __init__(self, dictionary):
+        """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
                                          20, 30, 40, 50, 60, 70, 80, 90,
                                          100, 1000, 10000, 100000)
@@ -60,14 +66,14 @@ class sppasNumKhmer(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _hundreds_of_thousands(self, number):
-        """Return the "wordified" version of a hundred of a thousand number
+    def _hundreds_of_thousands(self, number: int) -> str:
+        """Return the "wordified" version of a hundred of a thousand number.
 
         Returns the word corresponding to the given hundred of a thousand number
         within the current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 100000:
@@ -94,7 +100,13 @@ class sppasNumKhmer(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _millions(self, number):
+    def _millions(self, number: int) -> str | None:
+        """Return the "wordified" version of a million number.
+
+        :param number: (int) number to convert in word
+        :return: (str|None) None if the number is greater than a billion
+
+        """
         if number < 1000000:
             return self._hundreds_of_thousands(number)
         elif number > 1000000000:
@@ -125,14 +137,14 @@ class sppasNumKhmer(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
-        """Return the "wordified" version of a billion number
+    def _billions(self, number: int) -> str:
+        """Return the "wordified" version of a billion number.
 
         Returns the word corresponding to the given billion number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000000:

@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
@@ -48,6 +49,8 @@ from sppas.core.coreutils import info
 from sppas.core.coreutils import sppasEnableFeatureError
 from sppas.core.coreutils import sppasError
 from sppas.src.imgdata import sppasImage
+from sppas.src.imgdata import sppasCoords
+from sppas.src.imgdata import sppasSights
 from sppas.src.imgdata import image_extensions
 from sppas.src.imgdata import sppasCoordsReader
 from sppas.src.videodata import video_extensions
@@ -56,6 +59,7 @@ from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
 from ..annotationsexc import NoInputError
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..autils import sppasFiles
 
 from .imgfacemark import ImageFaceLandmark
@@ -78,10 +82,11 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasFaceSights instance.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
+        :raises: sppasEnableFeatureError: The feature to detect faces or the one of the landmarks is not installed
 
         """
         if cfg.feature_installed("facedetect") is False:
@@ -103,10 +108,10 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def load_resources(self, *args, **kwargs):
-        """Fix the model and proto files.
+    def load_resources(self, *args, **kwargs) -> None:
+        """Fix the model files.
 
-        :param args: models for landmark (Kazemi/LBF/AAM)
+        :param args: (str) Filenames of the models for landmark (Kazemi/LBF/AAM, or MediaPipe)
 
         """
         for model in args:
@@ -116,10 +121,20 @@ class sppasFaceSights(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
-        :param options: (sppasOption)
+        Available options are:
+
+            - csv
+            - tag
+            - crop
+            - folder
+            - width
+            - height
+
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -153,8 +168,8 @@ class sppasFaceSights(sppasBaseAnnotation):
     # Getters and Setters
     # -----------------------------------------------------------------------
 
-    def set_out_csv(self, out_csv=False):
-        """The result includes a CSV file.
+    def set_out_csv(self, out_csv: bool = False) -> None:
+        """The result includes a CSV file instead of an XRA one.
 
         :param out_csv: (bool) Create a CSV file with the coordinates
 
@@ -170,7 +185,7 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def set_img_tag(self, value=True):
+    def set_img_tag(self, value: bool = True) -> None:
         """Draw the landmark points to the image.
 
         :param value: (bool) Tag the images
@@ -184,7 +199,7 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_out_folder(self, out_folder=False):
+    def set_out_folder(self, out_folder: bool = False) -> None:
         """The result includes a folder with image files -- if video input.
 
         :param out_folder: (bool) Create a folder with image files when detecting
@@ -195,7 +210,7 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __enable_out_folder(self):
+    def __enable_out_folder(self) -> None:
         """Create a folder only if there are images to save.
 
         They are the tagged images, if the folder is requested, and the
@@ -207,7 +222,7 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_img_crop(self, value=True):
+    def set_img_crop(self, value: bool = True) -> None:
         """Create an image for each detected person.
 
         If the input is a video, the cropped images are saved in a folder.
@@ -224,7 +239,7 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_img_width(self, value):
+    def set_img_width(self, value: int) -> None:
         """Width of the resulting images/video.
 
         :param value: (int) Number of pixels
@@ -236,7 +251,7 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_img_height(self, value):
+    def set_img_height(self, value: int) -> None:
         """Height of the resulting images/video.
 
         :param value: (int) Number of pixel
@@ -250,14 +265,15 @@ class sppasFaceSights(sppasBaseAnnotation):
     # Apply the annotation on a given file
     # -----------------------------------------------------------------------
 
-    def image_face_sights(self, image_file, annot_faces=None, output=None):
+    def image_face_sights(self, image_file: str, annot_faces: str | None = None, output: str | None = None) -> list:
         """Get the image, get or detect faces, eval sights and write results.
 
         :param image_file: (str) Image filename
-        :param annot_faces: (str) CSV/XRA filename
-        :param output: (str) The output name for the image
+        :param annot_faces: (str|None) CSV/XRA filename with the faces
+        :param output: (str|None) The output name for the image
+        :raises: sppasError: The coordinates of the faces can't be read
         :raises: EmptyOutputError: No sights to save in the output files
-        :return: (list) the sights of all detected faces or created filenames
+        :return: (list) The sights of all detected faces or created filenames
 
         """
         # Get the image from the input
@@ -274,7 +290,7 @@ class sppasFaceSights(sppasBaseAnnotation):
                     raise Exception("No coordinates found")
             except Exception as e:
                 logging.error(str(e))
-                sppasError(ERR_NO_FACE)
+                raise sppasError(ERR_NO_FACE)
 
         all_sights = list()
         all_faces = list()
@@ -318,14 +334,14 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def __write_face(self, image, face_coord, sights, output_file):
+    def __write_face(self, image: sppasImage, face_coord: sppasCoords, sights: sppasSights, output_file: str) -> list:
         """Write the sights of a face of an image, and its cropped image.
 
         :param image: (sppasImage)
         :param face_coord: (sppasCoords) Coordinates of the face in the image
         :param sights: (sppasSights) Sights of the face
         :param output_file: (str) The output name for the image
-        :return: (list) Created filenames
+        :return: (list of str) Created filenames
 
         """
         self.__img_writer.put_coords_into_trash(output_file)
@@ -339,11 +355,11 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
-        """Return the media and the csv filenames.
+    def get_inputs(self, input_files: list) -> tuple:
+        """Return the media and the annotated filenames.
 
-        :param input_files: (list)
-        :raise: NoInputError
+        :param input_files: (list of str) Names of the files
+        :raises: NoInputError: No image, no video or no file with the faces
         :return: (str, str) Names of the 2 expected files
 
         """
@@ -372,14 +388,14 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> list:
         """Run the automatic annotation process on an input.
 
-        :param input_files: (list of str) Input file is an image or a video
-        :param output: (str) the output file name
+        :param input_files: (list of str) Image or video file, XRA or CSV file with the faces
+        :param output: (str|None) The output file name
         :raises: NoInputError: No image, no video or no file with the faces
         :raises: EmptyOutputError: No sights are found, no file is created
-        :returns: (list of points or filenames) detected sights or created filenames.
+        :return: (list) Detected sights or created filenames.
         The sights of a video are a list for each image, with the identifier
         and the sights of each face.
 
@@ -420,14 +436,22 @@ class sppasFaceSights(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-sights")
 
     # -----------------------------------------------------------------------
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) Pattern of the media, pattern of the faces
+
+        """
         return [
             self._options.get("inputpattern1", ""),
             self._options.get("inputpattern2", "-ident")
@@ -436,10 +460,12 @@ class sppasFaceSights(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def get_input_extensions():
-        """Extensions that the annotation expects for its input filename.
+    def get_input_extensions() -> list:
+        """Return the extensions this annotation expects for its input filenames.
 
         Priority is given to video files, then image files.
+
+        :return: (list of list of str) Extensions of the media, extensions of the faces
 
         """
         out_ext = list(sppasFiles.get_informat_extensions("VIDEO"))

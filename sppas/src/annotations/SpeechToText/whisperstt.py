@@ -179,7 +179,11 @@ class WhisperSTT:
     # -------------------------------------------------------------------
 
     def get_supported_languages(self) -> frozenset:
-        """Return an immutable frozenset of supported languages."""
+        """Return an immutable frozenset of supported languages.
+
+        :return: (frozenset)
+
+        """
         return frozenset(self._supported_languages)
 
     # -------------------------------------------------------------------
@@ -201,7 +205,11 @@ class WhisperSTT:
     # -----------------------------------------------------------------------
 
     def get_name(self) -> str:
-        """Return STT name."""
+        """Return STT name.
+
+        :return: (str)
+
+        """
         return self.__class__.__name__.replace("STT", "")
 
     name = property(get_name, None, None)
@@ -209,7 +217,11 @@ class WhisperSTT:
     # -----------------------------------------------------------------------
 
     def get_enabled(self) -> bool:
-        """Return True if the STT system is enabled."""
+        """Return True if the STT system is enabled.
+
+        :return: (bool)
+
+        """
         return self._model is not None
 
     enabled = property(get_enabled, None, None)
@@ -217,7 +229,11 @@ class WhisperSTT:
     # -----------------------------------------------------------------------
 
     def get_language(self) -> str:
-        """Return ISO-639-1 language code, or "und" if Whisper detects it."""
+        """Return ISO-639-1 language code, or "und" if Whisper detects it.
+
+        :return: (str)
+
+        """
         if self._language is None:
             return "und"
         return self._language

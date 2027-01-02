@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 
 class Anchor(object):
     """Data structure to store a selected anchor.
@@ -53,7 +55,7 @@ class Anchor(object):
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new Anchor instance with default values."""
         self.__x = 0.
         self.__y = 0.
@@ -61,12 +63,12 @@ class Anchor(object):
 
     # ------------------------------------------------------------------
 
-    def set(self, x, y, p=0):
+    def set(self, x: float, y: float, p: int = 0) -> None:
         """Set new values to an anchor.
 
-        :param x: (float)
-        :param y: (float)
-        :param p: (int)
+        :param x: (float) The number of the frame
+        :param y: (float) The pitch value
+        :param p: (int) The weight of the anchor
 
         """
         self.set_x(x)
@@ -75,51 +77,63 @@ class Anchor(object):
 
     # ------------------------------------------------------------------
 
-    def get_x(self):
-        """Return the x value of an anchor."""
+    def get_x(self) -> float:
+        """Return the x value of an anchor.
+
+        :return: (float)
+
+        """
         return self.__x
 
     # ------------------------------------------------------------------
 
-    def set_x(self, x):
+    def set_x(self, x: float) -> None:
         """Set a new x value to an anchor.
 
         :param x: (float)
-        :raises: TypeError
+        :raises: TypeError, ValueError: The value can't be converted to float
 
         """
         self.__x = float(x)
 
     # ------------------------------------------------------------------
 
-    def get_y(self):
-        """Return the y value of an anchor."""
+    def get_y(self) -> float:
+        """Return the y value of an anchor.
+
+        :return: (float)
+
+        """
         return self.__y
 
     # ------------------------------------------------------------------
 
-    def set_y(self, y):
+    def set_y(self, y: float) -> None:
         """Set a new y value to an anchor.
 
         :param y: (float)
-        :raises: TypeError
+        :raises: TypeError, ValueError: The value can't be converted to float
 
         """
         self.__y = float(y)
 
     # ------------------------------------------------------------------
 
-    def get_p(self):
-        """Return the p value of an anchor."""
+    def get_p(self) -> int:
+        """Return the p value of an anchor.
+
+        :return: (int)
+
+        """
         return self.__p
 
     # ------------------------------------------------------------------
 
-    def set_p(self, p):
+    def set_p(self, p: int) -> None:
         """Set a new p value to an anchor.
 
         :param p: (int)
-        :raises: TypeError
+        :raises: TypeError, ValueError: The value can't be converted to int
 
         """
         self.__p = int(p)
@@ -134,5 +148,6 @@ class Anchor(object):
     # overload
     # ------------------------------------------------------------------
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return the x and y values."""
         return "(" + str(self.__x) + ", " + str(self.__y) + ")"

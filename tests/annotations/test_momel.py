@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2026  Brigitte Bigi, CNRS
+    Copyright (C) 2026-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -137,6 +137,17 @@ class TestMomel(unittest.TestCase):
         momel.cib[10].set(10., 150.)
         momel.reduc()
         self.assertEqual(2, sum(anchor.p for anchor in momel.cibred))
+
+    # -----------------------------------------------------------------------
+
+    def test_ceiling_lower_than_threshold(self):
+        momel = Momel()
+        momel.set_pitch_array([100.] * 11)
+        momel.hzinf = 600
+        momel.hzsup = 50
+        with self.assertRaises(ValueError) as context:
+            momel.cible()
+        self.assertEqual("F0 ceiling < F0 threshold", str(context.exception))
 
     # -----------------------------------------------------------------------
 

@@ -42,6 +42,7 @@ resources, exactly like the models of the other detection annotations.
 
 """
 
+from __future__ import annotations
 import logging
 import os
 
@@ -70,13 +71,13 @@ except (ModuleNotFoundError, ImportError):
 class HandTypes(object):
     """Enumerates all types of hand detection: LEFT, RIGHT or BOTH.
 
-    :Example:
+    :example:
         >>>with HandTypes() as s:
         >>>    print(s.BOTH)
 
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create the dictionary."""
         self.__dict__ = dict(
             RIGHT=0,
@@ -86,12 +87,14 @@ class HandTypes(object):
 
     # -----------------------------------------------------------------------
 
-    def __enter__(self):
+    def __enter__(self) -> HandTypes:
+        """Return the instance, to be used with the statement "with"."""
         return self
 
     # -----------------------------------------------------------------------
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(self, exc_type: type | None, exc_value: BaseException | None, traceback) -> None:
+        """Do nothing."""
         pass
 
 # ---------------------------------------------------------------------------
@@ -129,7 +132,7 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Create a new MediaPipeHandPoseDetector instance.
 
         :raises: sppasEnableFeatureError: mediapipe is not installed.
@@ -155,7 +158,7 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def invalidate(self):
+    def invalidate(self) -> None:
         """Invalidate current lists of sight values."""
         self._hands = list()
         self._coords = list()
@@ -163,7 +166,7 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def enable_mesh(self, value=True):
+    def enable_mesh(self, value: bool = True) -> None:
         """Enable the mesh mode.
 
         :param value: (bool) True to enable z-values
@@ -174,17 +177,22 @@ class MediaPipeHandPoseDetector(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def hand_sights():
+    def hand_sights() -> int:
+        """Return the number of sights of a hand.
+
+        :return: (int)
+
+        """
         return 21
 
     # -----------------------------------------------------------------------
 
-    def get_hand_sights(self, hand_idx):
+    def get_hand_sights(self, hand_idx: int) -> sppasSights:
         """Return a copy of the sights of a given hand.
 
-        :param hand_idx: Index of the hand
+        :param hand_idx: (int) Index of the hand
+        :raises: IntervalRangeException: Invalid index of the hand
         :return: (sppasSights)
-        :raises: IntervalRangeException
 
         """
         if hand_idx < 0 or hand_idx >= len(self._coords):
@@ -193,12 +201,12 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_hand_coordinates(self, hand_idx):
+    def get_hand_coordinates(self, hand_idx: int) -> sppasCoords:
         """Return a copy of the coordinates of a given hand.
 
-        :param hand_idx: Index of the hand
+        :param hand_idx: (int) Index of the hand
+        :raises: IntervalRangeException: Invalid index of the hand
         :return: (sppasCoords)
-        :raises: IntervalRangeException
 
         """
         if hand_idx < 0 or hand_idx >= len(self._coords):
@@ -207,10 +215,10 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_pose_sights(self):
-        """Return a copy of the 32 body sights.
+    def get_pose_sights(self) -> sppasSights | None:
+        """Return a copy of the 33 body sights.
 
-        :return: (sppasSights or None)
+        :return: (sppasSights|None) None if no body is detected
 
         """
         if self._pose is None:
@@ -219,7 +227,7 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def load_model(self, model, *args):
+    def load_model(self, model: str, *args) -> None:
         """Instantiate the detectors from the given model files.
 
         Both a hand landmarker and a pose landmarker ".task" model files
@@ -227,8 +235,8 @@ class MediaPipeHandPoseDetector(object):
         filename, one contains "hand" and the other contains "pose".
 
         :param model: (str) Filename of a ".task" model file.
-        :param args: Other model files.
-        :raises: IOError: A given model file does not exist.
+        :param args: (str) Other model files.
+        :raises: sppasIOError: A given model file does not exist.
         :raises: sppasError: A model is missing, or a detector failed to be instantiated.
 
         """
@@ -252,8 +260,10 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_best_hand_idx(self):
+    def get_best_hand_idx(self) -> int:
         """Return the index of the hand with the better score (or -1).
+
+        :return: (int)
 
         """
         if len(self._coords) == 0:
@@ -266,7 +276,7 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def get_best_overlapping_hand_idx(self, coords, min_ratio=0.):
+    def get_best_overlapping_hand_idx(self, coords: sppasCoords, min_ratio: float = 0.) -> int:
         """Return the index of the hand with the best intersection (or -1).
 
         Search for a detected hand that is overlapping the given coords
@@ -274,7 +284,7 @@ class MediaPipeHandPoseDetector(object):
 
         :param coords: (sppasCoords) The area to be considered
         :param min_ratio: (float) Minimum ratio between the coords and the hand areas
-        :return: hand_idx or -1
+        :return: (int) Index of the hand or -1
 
         """
         if len(self._coords) == 0:
@@ -302,7 +312,7 @@ class MediaPipeHandPoseDetector(object):
     # Detection is here
     # -----------------------------------------------------------------------
 
-    def detect(self, image):
+    def detect(self, image: sppasImage | numpy.ndarray) -> int:
         """Detect sights of a human body and of his hands on an image.
 
         sppasSights of the hands&pose are internally stored.
@@ -314,7 +324,8 @@ class MediaPipeHandPoseDetector(object):
             - 1 if a pose is detected and one hand
             - 2 if a pose is detected and two hands
 
-        :param image: (sppasImage or numpy.ndarray) The image to be processed.
+        :param image: (sppasImage|numpy.ndarray) The image to be processed.
+        :raises: sppasError: No model is loaded
         :return: (int)
 
         """
@@ -373,13 +384,15 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def detect_hands(self, image):
+    def detect_hands(self, image: sppasImage | numpy.ndarray) -> bool:
         """Detect sights of hands on an image.
 
         sppasSights of the hands are internally stored.
         Get access with an iterator or getters.
 
-        :param image: (sppasImage or numpy.ndarray) The image to be processed.
+        :param image: (sppasImage|numpy.ndarray) The image to be processed.
+        :raises: sppasError: No model is loaded
+        :return: (bool) True if at least one hand is detected
 
         """
         if self._detector is None:
@@ -405,12 +418,14 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def detect_pose(self, image):
+    def detect_pose(self, image: sppasImage | numpy.ndarray) -> bool:
         """Determine the sights of the detected pose.
 
         Important: Only one pose can be detected.
 
-        :param image: (sppasImage or numpy.ndarray)
+        :param image: (sppasImage|numpy.ndarray) The image to be processed.
+        :raises: sppasError: No model is loaded
+        :return: (bool) True if a body is detected
 
         """
         if self._pose_detector is None:
@@ -435,13 +450,13 @@ class MediaPipeHandPoseDetector(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def to_dtype(value, dtype=int):
+    def to_dtype(value: object, dtype: type = int) -> object:
         """Convert a value to dtype or raise the appropriate exception.
 
         :param value: (any type)
         :param dtype: (type) Expected type of the value
-        :return: Value of the given type
-        :raises: TypeError
+        :raises: sppasTypeError: The value can't be converted
+        :return: (object) Value of the given type
 
         """
         try:
@@ -457,7 +472,7 @@ class MediaPipeHandPoseDetector(object):
     # Private estimators
     # -----------------------------------------------------------------------
 
-    def _set_detector(self, hand_model, pose_model):
+    def _set_detector(self, hand_model: str, pose_model: str) -> None:
         """Initialize the detectors with the given model files.
 
         The rescue detector uses the same model as the default one but
@@ -495,12 +510,13 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def _detect_hands(self, image, handtype=HandTypes().BOTH, rescue=False):
+    def _detect_hands(self, image: sppasImage, handtype: int = HandTypes().BOTH, rescue: bool = False) -> bool:
         """Determine the coordinates of the detected hands.
 
         :param image: (sppasImage)
-        :param handtype: (HandType) RIGHT, LEFT or BOTH will be selected among those detected
+        :param handtype: (int) One of HandTypes(): RIGHT, LEFT or BOTH will be selected among those detected
         :param rescue: (bool) Use the rescue detector instead of the default one
+        :return: (bool) True if at least one hand is detected
 
         """
         w, h = image.size()
@@ -552,8 +568,13 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __filter_handtype(self, results,  handtype):
-        """Remove Left or Right hands."""
+    def __filter_handtype(self, results: mp_vision.HandLandmarkerResult,  handtype: int) -> None:
+        """Remove Left or Right hands.
+
+        :param results: (HandLandmarkerResult) Result of the MediaPipe hand detector
+        :param handtype: (int) One of HandTypes(): the hands to keep
+
+        """
         # Filter hands: keep only the ones of the given hand type
         # and set the confidence score
         if len(results.hand_landmarks) != len(results.handedness):
@@ -574,13 +595,14 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def _detect_pose(self, image):
-        """Determine the 32 sights of the detected human body.
+    def _detect_pose(self, image: sppasImage) -> bool:
+        """Determine the 33 sights of the detected human body.
 
         If there are more than one human in the picture, only one is
         detected.
 
-        :param image: (sppasImage or numpy.ndarray)
+        :param image: (sppasImage)
+        :return: (bool) True if a body is detected
 
         """
         # MediaPipe requires a plain contiguous uint8 numpy.ndarray,
@@ -636,8 +658,12 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __match_pose_with_hands(self, image, coords):
+    def __match_pose_with_hands(self, image: sppasImage, coords: sppasCoords) -> tuple:
         """Search for a match between the detected hands of mp and the coords.
+
+        :param image: (sppasImage) The image, used if no detected hand is matching
+        :param coords: (sppasCoords) Coordinates of a hand of the pose
+        :return: (sppasSights|None, sppasCoords|None) The matching hand, or (None, None)
 
         """
         new_hand_sights = None
@@ -690,7 +716,7 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def __dissociate_hands(self, matches, pose_coords):
+    def __dissociate_hands(self, matches: list, pose_coords: list) -> None:
         """Assign a detected hand either to the right hand or to the left one.
 
         If the same hand is matching both, it is the one with the largest
@@ -723,13 +749,19 @@ class MediaPipeHandPoseDetector(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __same_sights(sights1, sights2):
-        """Return True if both sights are at the same place."""
+    def __same_sights(sights1: sppasSights, sights2: sppasSights) -> bool:
+        """Return True if both sights are at the same place.
+
+        :param sights1: (sppasSights)
+        :param sights2: (sppasSights)
+        :return: (bool)
+
+        """
         return sights1.get_x() == sights2.get_x() and sights1.get_y() == sights2.get_y()
 
     # -----------------------------------------------------------------------
 
-    def __shift_hands(self, shift_x, shift_y):
+    def __shift_hands(self, shift_x: int, shift_y: int) -> None:
         """Shift the sights and the coordinates of all the detected hands.
 
         :param shift_x: (int) Value to be added on the x-axis
@@ -746,8 +778,13 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def _fix_hand_coords(self, sights):
-        """Return the coords surrounding the hand."""
+    def _fix_hand_coords(self, sights: sppasSights) -> sppasCoords:
+        """Return the coords surrounding the hand.
+
+        :param sights: (sppasSights) Sights of the hand
+        :return: (sppasCoords)
+
+        """
         all_x = sights.get_x()
         all_y = sights.get_y()
         min_x = min(all_x)
@@ -761,13 +798,16 @@ class MediaPipeHandPoseDetector(object):
 
     # -----------------------------------------------------------------------
 
-    def _adjust_hand_coords(self, coord, image=None, min_s=512):
+    def _adjust_hand_coords(self, coord: sppasCoords, image: sppasImage | None = None, min_s: int = 512) -> None:
         """Adjust the coords with a given min size .
 
         Min size won't be more than the image size and less than 8 times
         the coords size.
 
-        :raises: TypeError, IntervalRangeException, ImageWidthError, ImageHeightError
+        :param coord: (sppasCoords) The coordinates, modified in-place
+        :param image: (sppasImage|None) The image the coordinates are in
+        :param min_s: (int) Minimum size, in pixels
+        :raises: IntervalRangeException: The coordinates can't be scaled
 
         """
         w = coord.w
@@ -804,7 +844,7 @@ class MediaPipeHandPoseDetector(object):
     # Overloads
     # -----------------------------------------------------------------------
 
-    def __len__(self):
+    def __len__(self) -> int:
         """Return the number of detected hands."""
         return len(self._hands)
 
@@ -816,27 +856,42 @@ class MediaPipeHandPoseDetector(object):
 
     # ----------------------------------------------------------------------
 
-    def __getitem__(self, i):
+    def __getitem__(self, i: int) -> sppasSights:
+        """Return the sights of the i-th hand.
+
+        :param i: (int) Index of the hand
+        :return: (sppasSights)
+
+        """
         return self._hands[i]
 
     # -----------------------------------------------------------------------
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """Return the name of the class."""
         return self.__class__.__name__
 
     # -----------------------------------------------------------------------
 
-    def __format__(self, fmt):
+    def __format__(self, fmt: str) -> str:
+        """Return the formatted representation.
+
+        :param fmt: (str) Format of a string
+        :return: (str)
+
+        """
         return str(self).__format__(fmt)
 
     # -----------------------------------------------------------------------
 
-    def __enter__(self):
+    def __enter__(self) -> MediaPipeHandPoseDetector:
+        """Return the instance, to be used with the statement "with"."""
         return self
 
     # -----------------------------------------------------------------------
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(self, exc_type: type | None, exc_value: BaseException | None, traceback) -> None:
+        """Delete the detectors."""
         del self._detector
         del self._pose_detector
         del self._rescue_detector

@@ -39,12 +39,14 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasKeyError
 from sppas.src.imgdata import sppasCoords
 from sppas.src.videodata import sppasVideoReader
 from sppas.src.videodata import sppasVideoWriter
+from ..FaceDetection import sppasFaceDetection
 
 # ----------------------------------------------------------------------------
 
@@ -56,11 +58,11 @@ class sppasVideoAnonymizer():
 
     VIDEO_MODE = ["face", "mouth", None]
 
-    def __init__(self, videofile, facedetect):
-        """Anonymize segments of a video stream.
+    def __init__(self, videofile: str, facedetect: sppasFaceDetection | None) -> None:
+        """Create a sppasVideoAnonymizer instance.
 
-        :param videofile: (sppasVideoReaderBuffer)
-        :param facedetect: (sppasFaceDetection)
+        :param videofile: (str) Name of the video file
+        :param facedetect: (sppasFaceDetection|None) Without it, nothing is anonymized
 
         """
         self._mode = "face"
@@ -71,8 +73,11 @@ class sppasVideoAnonymizer():
 
     # -----------------------------------------------------------------------
 
-    def set_mode(self, mode="face"):
-        """
+    def set_mode(self, mode: str | None = "face") -> None:
+        """Set the part of the faces to be anonymized.
+
+        :param mode: (str|None) One of VIDEO_MODE
+        :raises: sppasKeyError: The mode is not in the list
 
         """
         if mode not in sppasVideoAnonymizer.VIDEO_MODE:
@@ -81,12 +86,14 @@ class sppasVideoAnonymizer():
 
     # -----------------------------------------------------------------------
 
-    def ianonymize(self, segments, output):
+    def ianonymize(self, segments: list, output: str) -> None:
         """Anonymize faces of the video into the given time intervals (in seconds).
 
-        The part of an interval after the end of the video is ignored.
+        The part of an interval after the end of the video is ignored. No video is
+        created without face detection.
 
-        :param segments: (list of tuples) List of (start time, end time) time values
+        :param segments: (list of tuple) List of (start time, end time) time values
+        :param output: (str) Name of the anonymized video file
 
         """
         if self._facedetect is None:

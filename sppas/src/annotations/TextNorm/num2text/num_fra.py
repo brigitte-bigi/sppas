@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,20 +40,23 @@
 
 """
 
+from __future__ import annotations
+
 from .num_europ_lang import sppasNumEuropeanType
+from sppas.src.resources import sppasDictRepl
 
 # ---------------------------------------------------------------------------
 
 
 class sppasNumFrench(sppasNumEuropeanType):
-    """Convert numbers into words for French.
+    """Convert numbers into words for French."""
 
-    """
+    def __init__(self, dictionary: sppasDictRepl) -> None:
+        """Create an instance of sppasNumFrench.
 
-    def __init__(self, dictionary):
-        """Return an instance of sppasNumFrench.
-
-        :returns: (sppasNumFrench)
+        :param dictionary: (sppasDictRepl) The numbers of the language
+        :raises: sppasTypeError: The dictionary is not a sppasDictRepl
+        :raises: sppasValueError: A number is missing from the dictionary
 
         """
         sppasNumEuropeanType.NUMBER_LIST = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
@@ -63,14 +66,14 @@ class sppasNumFrench(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _tenth(self, number):
+    def _tenth(self, number: int) -> str:
         """Return the "wordified" version of a tenth number.
 
         Returns the word corresponding to the given tenth within the current
         language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number == 71:
@@ -98,13 +101,13 @@ class sppasNumFrench(sppasNumEuropeanType):
 
     # ---------------------------------------------------------------------------
 
-    def _thousands(self, number):
+    def _thousands(self, number: int) -> str:
         """Return the "wordified" version of a thousand number.
 
         There is no "un" before "mille".
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number == 1000:

@@ -39,6 +39,8 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.config import symbols
 from sppas.core.coreutils import sppasTypeError
 from sppas.src.anndata import sppasTier
@@ -50,15 +52,20 @@ from sppas.src.resources import sppasUnigram
 
 
 class OccRank(object):
-    """A class to estimate occurrences and ranks of items of a tier.
+    """Estimate occurrences and ranks of items of a tier.
+
+    An item is the text of a tag. Neither an empty text nor a symbol of an
+    orthographic transcription is an item. The alternative tags of a label
+    are either all items or ignored.
 
     """
 
-    def __init__(self, tier, alt=True):
+    def __init__(self, tier: sppasTier, alt: bool = True) -> None:
         """Create an instance of OccRank.
 
-        :param tier: (sppasTier)
+        :param tier: (sppasTier) The tier with the items
         :param alt: (bool) Use alternative tags to estimate counts and rank
+        :raises: sppasTypeError: The given tier is not a sppasTier
 
         """
         if isinstance(tier, sppasTier) is False:
@@ -72,7 +79,8 @@ class OccRank(object):
 
     # -----------------------------------------------------------------------
 
-    def __estimate_counts(self):
+    def __estimate_counts(self) -> None:
+        """Estimate the number of occurrences of each item of the tier."""
         self.__unigram = sppasUnigram()
         for ann in self.__tier:
             for label in ann.get_labels():
@@ -81,7 +89,7 @@ class OccRank(object):
 
     # -----------------------------------------------------------------------
 
-    def __get_tags(self, label):
+    def __get_tags(self, label: sppasLabel) -> list:
         """Return the tags to be counted.
 
         Neither an empty text nor a symbol of an orthographic transcription
@@ -108,8 +116,13 @@ class OccRank(object):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def __has_tag(labels):
-        """Return True if at least one of the labels has a tag."""
+    def __has_tag(labels: list) -> bool:
+        """Return True if at least one of the labels has a tag.
+
+        :param labels: (list of sppasLabel)
+        :return: (bool)
+
+        """
         for label in labels:
             if label.is_tagged() is True:
                 return True
@@ -117,16 +130,16 @@ class OccRank(object):
 
     # -----------------------------------------------------------------------
 
-    def get_use_alt(self):
+    def get_use_alt(self) -> bool:
         """Return True if alternative tags are used."""
         return self.__alt
 
     # -----------------------------------------------------------------------
 
-    def set_use_alt(self, value):
+    def set_use_alt(self, value: bool) -> None:
         """Either alternative tags are used or not.
 
-        :param value: (bool)
+        :param value: (bool) True to use all the tags of a label, False to use only the best one
 
         """
         alt = bool(value)
@@ -136,12 +149,14 @@ class OccRank(object):
 
     # -----------------------------------------------------------------------
 
-    def occ(self):
+    def occ(self) -> sppasTier:
         """Return a tier with occurrences of all labels.
 
-        :Example:
+        :example:
             input:   the | little | little | cat
             output:    1 |    2   |    2   |  1
+
+        :return: (sppasTier) The annotations without any item are not in this tier
 
         """
         new_tier = sppasTier("LM-Occ-%s" % self.__tier.get_name())
@@ -164,12 +179,14 @@ class OccRank(object):
 
     # -----------------------------------------------------------------------
 
-    def rank(self):
+    def rank(self) -> sppasTier:
         """Return a tier with the rank of each label.
 
-        :Example:
+        :example:
             input:   the | little | little | cat
             output:    1 |    1   |    2   |  1
+
+        :return: (sppasTier) The annotations without any item are not in this tier
 
         """
         new_tier = sppasTier("LM-Rank-%s" % self.__tier.get_name())

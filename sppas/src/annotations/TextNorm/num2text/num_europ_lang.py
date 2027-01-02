@@ -18,7 +18,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,7 +40,10 @@
 
 """
 
+from __future__ import annotations
+
 from sppas.core.coreutils import sppasValueError
+from sppas.src.resources import sppasDictRepl
 
 from .num_base import sppasNumBase
 
@@ -58,7 +61,7 @@ class sppasNumEuropeanType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def __init__(self, lang=None, dictionary=None):
+    def __init__(self, lang: str | None = None, dictionary: sppasDictRepl | None = None) -> None:
         """Return an instance of sppasNumEuropeanType.
 
         :param lang: (str) name of the language
@@ -73,7 +76,7 @@ class sppasNumEuropeanType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def _check_lang(self, lang, dictionary):
+    def _check_lang(self, lang: str | None, dictionary: sppasDictRepl | None) -> None:
         """Raise an exception if the language or its dictionary can't be assigned.
 
         :param lang: (str) name of the language
@@ -93,14 +96,14 @@ class sppasNumEuropeanType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def _millions(self, number):
+    def _millions(self, number: int) -> str:
         """Return the "wordified" version of a million number.
 
         Returns the word corresponding to the given million number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000:
@@ -129,14 +132,14 @@ class sppasNumEuropeanType(sppasNumBase):
 
     # ---------------------------------------------------------------------------
 
-    def _billions(self, number):
+    def _billions(self, number: int) -> str:
         """Return the "wordified" version of a billion number.
 
         Returns the word corresponding to the given billion number within the
         current language dictionary
 
         :param number: (int) number to convert in word
-        :returns: (str)
+        :return: (str)
 
         """
         if number < 1000000000:

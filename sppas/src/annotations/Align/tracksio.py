@@ -16,7 +16,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 
 """
 
+from __future__ import annotations
 import os
 import logging
 import traceback
@@ -75,10 +76,12 @@ class TracksReaderWriter(object):
 
     # ------------------------------------------------------------------------
 
-    def __init__(self, mapping, radius=None):
+    def __init__(self, mapping: sppasMapping | None, radius: float | None = None) -> None:
         """Create a new TracksReaderWriter instance.
 
-        :param mapping: (Mapping) a mapping table to convert the phone set
+        :param mapping: (sppasMapping|None) a mapping table to convert the phone set
+        :param radius: (float|None) Radius of the time-aligned points
+        :raises: TypeError: The given mapping is not a sppasMapping
 
         """
         self.__reader = TracksReader(radius)
@@ -94,23 +97,28 @@ class TracksReaderWriter(object):
 
     # ------------------------------------------------------------------------
 
-    def set_radius(self, radius):
-        """Set the radius of the reader."""
+    def set_radius(self, radius: float) -> None:
+        """Set the radius of the reader.
+
+        :param radius: (float) Radius of the time-aligned points, in seconds
+
+        """
         self.__reader = TracksReader(radius)
 
     # ------------------------------------------------------------------------
 
-    def get_units(self, dir_name):
+    def get_units(self, dir_name: str) -> list:
         """Return the time units of all tracks.
 
         :param dir_name: (str) Input directory to get files.
+        :return: (list) Tuples (start-time, end-time)
 
         """
         return ListOfTracks.read(dir_name)
 
     # ------------------------------------------------------------------------
 
-    def update_units(self, dir_name):
+    def update_units(self, dir_name: str) -> None:
         """Replace the time units of the tracks by the ones of their alignment.
 
         To be used if the durations of the tracks were unknown before their
@@ -126,7 +134,7 @@ class TracksReaderWriter(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def get_alternatives(annotation):
+    def get_alternatives(annotation: sppasAnnotation) -> list:
         """Return the phonetizations of the alternative tags of the tokens.
 
         The phonetization of each alternative tag of a token is lost in the
@@ -157,7 +165,7 @@ class TracksReaderWriter(object):
 
     # ------------------------------------------------------------------------
 
-    def _score_alternatives(self, dir_name, tier_tok, tier_pron):
+    def _score_alternatives(self, dir_name: str, tier_tok: sppasTier, tier_pron: sppasTier) -> None:
         """Score the alternative tags of the tokens with the aligned pronunciation.
 
         The tag of a token is scored with the score of the pronunciation the
@@ -200,7 +208,7 @@ class TracksReaderWriter(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _score_token(tok_ann, pron_ann, tag_phonetizations):
+    def _score_token(tok_ann: sppasAnnotation, pron_ann: sppasAnnotation, tag_phonetizations: list) -> None:
         """Score the tags of a time-aligned token with its aligned pronunciation.
 
         :param tok_ann: (sppasAnnotation) One time-aligned token
@@ -290,11 +298,11 @@ class TracksReaderWriter(object):
     # Read files
     # ------------------------------------------------------------------------
 
-    def read_aligned_tracks(self, dir_name):
+    def read_aligned_tracks(self, dir_name: str) -> tuple:
         """Read time-aligned tracks in a directory.
 
         :param dir_name: (str) Input directory to get files.
-        :returns: (sppasTier, sppasTier, sppasTier)
+        :return: (sppasTier, sppasTier, sppasTier) Phonemes, tokens and pronunciations
 
         """
         tier_phn, tier_tok, tier_pron = self.__reader.read_aligned_tracks(dir_name)
@@ -339,16 +347,17 @@ class TracksReaderWriter(object):
     # Write files
     # ------------------------------------------------------------------------
 
-    def split_into_tracks(self, input_audio, phon_tier, tok_tier, tok_rescue_tier, dir_align):
+    def split_into_tracks(self, input_audio: str | None, phon_tier: sppasTier, tok_tier: sppasTier | None,
+                          tok_rescue_tier: sppasTier | None, dir_align: str) -> str:
         """Write tracks from the given data.
 
         :param input_audio: (str|None) Audio file name. Or None if no needed (basic alignment).
         :param phon_tier: (sppasTier) The phonetization tier.
-        :param tok_tier: (sppasTier) The tokens tier, or None.
-        :param tok_rescue_tier: (sppasTier) The tokens rescue tier, or None.
+        :param tok_tier: (sppasTier|None) The tokens tier.
+        :param tok_rescue_tier: (sppasTier|None) The tokens rescue tier.
         :param dir_align: (str) Output directory to store files.
 
-        :return: PhonAlign, TokensAlign
+        :return: (str) Messages of the errors, or an empty string
 
         """
         errmsg = ""
@@ -407,7 +416,14 @@ class TracksReaderWriter(object):
 
     # ------------------------------------------------------------------------
 
-    def __recreate_rescue_tier(self, phon_tier, tok_rescue_tier):
+    def __recreate_rescue_tier(self, phon_tier: sppasTier, tok_rescue_tier: sppasTier | None) -> sppasTier | None:
+        """Return the tokens of each interval of the phonetization.
+
+        :param phon_tier: (sppasTier) The phonetization tier.
+        :param tok_rescue_tier: (sppasTier|None) The tokens to assign to the intervals.
+        :return: (sppasTier|None) None if no tokens are given
+
+        """
         if tok_rescue_tier is None:
             return None
         rescue = sppasTier("TokensRescued")
@@ -426,12 +442,12 @@ class TracksReaderWriter(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def get_filenames(track_dir, track_number):
+    def get_filenames(track_dir: str, track_number: int) -> tuple:
         """Return file names corresponding to a given track.
 
-        :param track_dir: (str)
-        :param track_number: (int)
-        :returns: (audio, phn, tok, align) file names
+        :param track_dir: (str) Directory with the tracks
+        :param track_number: (int) Number of the track, from 1
+        :return: (tuple) File names of the audio, phonetization, tokens and alignment
 
         """
         audio = TrackNamesGenerator.audio_filename(track_dir, track_number)
@@ -449,23 +465,48 @@ class TrackNamesGenerator:
     """
 
     @staticmethod
-    def audio_filename(track_dir, track_number):
-        """Return the name of the audio file."""
+    def audio_filename(track_dir: str, track_number: int) -> str:
+        """Return the name of the audio file.
+
+        :param track_dir: (str) Directory with the tracks
+        :param track_number: (int) Number of the track
+        :return: (str)
+
+        """
         return os.path.join(track_dir, "track_{:06d}.wav".format(track_number))
 
     @staticmethod
-    def phones_filename(track_dir, track_number):
-        """Return the name of the file with Phonetization."""
+    def phones_filename(track_dir: str, track_number: int) -> str:
+        """Return the name of the file with Phonetization.
+
+        :param track_dir: (str) Directory with the tracks
+        :param track_number: (int) Number of the track
+        :return: (str)
+
+        """
         return os.path.join(track_dir, "track_{:06d}.phn".format(track_number))
 
     @staticmethod
-    def tokens_filename(track_dir, track_number):
-        """Return the name of the file with Tokenization."""
+    def tokens_filename(track_dir: str, track_number: int) -> str:
+        """Return the name of the file with Tokenization.
+
+        :param track_dir: (str) Directory with the tracks
+        :param track_number: (int) Number of the track
+        :return: (str)
+
+        """
         return os.path.join(track_dir, "track_{:06d}.tok".format(track_number))
 
     @staticmethod
-    def align_filename(track_dir, track_number, ext=None):
-        """Return the name of the time-aligned file, without extension."""
+    def align_filename(track_dir: str, track_number: int, ext: str | None = None) -> str:
+        """Return the name of the time-aligned file.
+
+        :param track_dir: (str) Directory with the tracks
+        :param track_number: (int) Number of the track
+        :param ext: (str|None) Extension to add to the name
+        :return: (str)
+
+        """
         if ext is None:
             return os.path.join(track_dir, "track_{:06d}".format(track_number))
         return os.path.join(track_dir, "track_{:06d}.{:s}".format(track_number, ext))
@@ -487,8 +528,12 @@ class TracksReader(object):
 
     # ------------------------------------------------------------------------
 
-    def __init__(self, radius=None):
-        """Create an instance."""
+    def __init__(self, radius: float | None = None) -> None:
+        """Create an instance.
+
+        :param radius: (float|None) Radius of the time-aligned points, ignored if it is not in range [0; 0.2]
+
+        """
         self.__radius = TracksReader.RADIUS
         if radius is not None:
             r = float(radius)
@@ -497,11 +542,12 @@ class TracksReader(object):
 
     # ------------------------------------------------------------------------
 
-    def read_aligned_tracks(self, dir_name):
+    def read_aligned_tracks(self, dir_name: str) -> tuple:
         """Read a set of alignment files and set as tiers.
 
         :param dir_name: (str) input directory containing a set of units
-        :returns: PhonAlign, TokensAlign
+        :raises: NoDirectoryError: The directory does not exist
+        :return: (sppasTier, sppasTier, sppasTier) PhonAlign, TokensAlign, PronTokAlign
 
         """
         # Read the time values of each track from a file
@@ -539,7 +585,7 @@ class TracksReader(object):
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def update_units(dir_name):
+    def update_units(dir_name: str) -> None:
         """Replace the time units of the tracks by the ones of their alignment.
 
         The first track starts at its current time value, and each other one
@@ -570,11 +616,17 @@ class TracksReader(object):
 
     # ------------------------------------------------------------------------
 
-    def _add_aligned_track_into_tier(self, tier, tdata, delta, unitend):
+    def _add_aligned_track_into_tier(self, tier: sppasTier, tdata: list, delta: float, unitend: float) -> bool:
         """Append a list of (start, end, text, score) into the tier.
 
         Shift start/end of a delta value and set the last end value. The
         points have no radius if the interval is too short.
+
+        :param tier: (sppasTier) The tier in which the annotations are created
+        :param tdata: (list) Tuples (start, end, text, score)
+        :param delta: (float) Start time of the track
+        :param unitend: (float) End time of the track
+        :return: (bool) False if an error occurred
 
         """
         try:
@@ -633,7 +685,7 @@ class TracksWriter:
     """
 
     @staticmethod
-    def serialize_labels_for_aligner(labels, separator=" "):
+    def serialize_labels_for_aligner(labels: list, separator: str = " ") -> str:
         """Return the serialized labels, without the score of the tags.
 
         The aligners are expecting the alternative tags with the "{|}"
@@ -654,16 +706,19 @@ class TracksWriter:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def write_tracks(input_audio, phon_tier, tok_tier, tok_rescue_tier, dir_align):
+    def write_tracks(input_audio: str | None, phon_tier: sppasTier, tok_tier: sppasTier | None,
+                     tok_rescue_tier: sppasTier | None, dir_align: str) -> str:
         """Main method to write tracks from the given data.
 
-        :param input_audio: (src) File name of the audio file.
-        :param phon_tier: (Tier) Tier with phonetization to split.
-        :param tok_tier: (Tier) Tier with tokenization to split.
-        :param tok_rescue_tier: (Tier) Tier with tokens to split.
+        :param input_audio: (str|None) File name of the audio file.
+        :param phon_tier: (sppasTier) Tier with phonetization to split.
+        :param tok_tier: (sppasTier|None) Tier with tokenization to split.
+        :param tok_rescue_tier: (sppasTier|None) Tier with tokens to split.
         :param dir_align: (str) Directory to put units.
 
-        :returns: List of tracks with (start-time end-time)
+        :raises: BadInputError: A tier is not with intervals
+        :raises: SizeInputsError: The tiers have not the same number of annotations
+        :return: (str) warning messages.
 
         """
         # Write phonetization and tokenization which is eventually rescued,
@@ -696,15 +751,16 @@ class TracksWriter:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _write_audio_tracks(input_audio, units, dir_align, silence=0.):
+    def _write_audio_tracks(input_audio: str, units: list, dir_align: str, silence: float = 0.) -> None:
         """Write the first channel of an audio file into separated track files.
 
         Re-sample to 16000 Hz, 16 bits.
 
-        :param input_audio: (src) File name of the audio file.
+        :param input_audio: (str) File name of the audio file.
         :param units: (list) List of tuples (start-time,end-time) of tracks.
         :param dir_align: (str) Directory to write audio tracks.
         :param silence: (float) Duration of a silence to surround the tracks.
+        :raises: AudioChannelError: The audio file has several channels
 
         """
         audio = audioopy.aio.open(input_audio)
@@ -726,14 +782,15 @@ class TracksWriter:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _write_text_tracks(phon_tier, tok_tier, tok_rescue_tier, dir_align):
+    def _write_text_tracks(phon_tier: sppasTier, tok_tier: sppasTier | None, tok_rescue_tier: sppasTier | None,
+                           dir_align: str) -> str:
         """Write tokenization and phonetization into separated track files.
 
         :param phon_tier: (sppasTier) time-aligned tier with phonetization
-        :param tok_tier: (sppasTier) time-aligned tier with tokenization
-        :param tok_rescue_tier: (sppasTier) time-aligned tier with tokenization
+        :param tok_tier: (sppasTier|None) time-aligned tier with tokenization
+        :param tok_rescue_tier: (sppasTier|None) time-aligned tier with tokenization
         :param dir_align: (str) the directory to write tracks.
-        :raise: SizeInputsError
+        :raises: SizeInputsError: The tiers have not the same number of annotations
         :return: (str) warning messages.
 
         """
@@ -775,11 +832,11 @@ class TracksWriter:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _create_tok_tier(phon_tier):
+    def _create_tok_tier(phon_tier: sppasTier) -> sppasTier:
         """Create a tier with tokens like 'w_1 w_2...w_n' from phonemes.
 
         :param phon_tier: (sppasTier) time-aligned tier with phonetization
-        :returns: (sppasTier)
+        :return: (sppasTier)
 
         """
         tok_tier = phon_tier.copy()
@@ -798,12 +855,12 @@ class TracksWriter:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _write_phonemes(annotation, dir_align, number):
+    def _write_phonemes(annotation: sppasAnnotation, dir_align: str, number: int) -> None:
         """Write the phonetization of a track in a file.
 
-        :param annotation: (sppasAnnotation)
-        :param dir_align: (str)
-        :param number: (int)
+        :param annotation: (sppasAnnotation) The phonetization of the track
+        :param dir_align: (str) Directory to write the file
+        :param number: (int) Number of the track
 
         """
         phonemes = TracksWriter.serialize_labels_for_aligner(annotation.get_labels())
@@ -814,12 +871,12 @@ class TracksWriter:
     # ------------------------------------------------------------------------
 
     @staticmethod
-    def _write_tokens(annotation, dir_align, number):
+    def _write_tokens(annotation: sppasAnnotation, dir_align: str, number: int) -> None:
         """Write the tokenization of a track in a file.
 
-        :param annotation: (sppasAnnotation)
-        :param dir_align: (str)
-        :param number: (int)
+        :param annotation: (sppasAnnotation) The tokenization of the track
+        :param dir_align: (str) Directory to write the file
+        :param number: (int) Number of the track
 
         """
         tokens = TracksWriter.serialize_labels_for_aligner(annotation.get_labels())
@@ -840,11 +897,12 @@ class ListOfTracks:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def read(dir_name):
+    def read(dir_name: str) -> list:
         """Return a list of (start-time end-time).
 
-        :param dir_name: Name of the directory with the file to read.
-        :returns: list of units
+        :param dir_name: (str) Name of the directory with the file to read.
+        :raises: IOError: The file does not exist
+        :return: (list) Tuples (start-time, end-time)
 
         """
         filename = os.path.join(dir_name, ListOfTracks.DEFAULT_FILENAME)
@@ -871,11 +929,12 @@ class ListOfTracks:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def write(dir_name, units):
+    def write(dir_name: str, units: list) -> None:
         """Write a list file (start-time end-time).
 
-        :param dir_name: Name of the directory with the file to read.
-        :param units: List of units to write.
+        :param dir_name: (str) Name of the directory with the file to write.
+        :param units: (list) Tuples (start-time, end-time), or the time points.
+        :raises: IOError: The list is empty
 
         """
         if len(units) == 0:

@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,6 +39,7 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.config import symbols
@@ -52,6 +53,7 @@ from sppas.src.anndata import sppasLabel
 from sppas.src.anndata.aio.aioutils import serialize_labels
 
 from ..baseannot import sppasBaseAnnotation
+from ..report import sppasAnnReport
 from ..searchtier import sppasFindTier
 from ..annotationsexc import AnnotationOptionError
 from ..annotationsexc import EmptyOutputError
@@ -72,13 +74,13 @@ class sppasTGA(sppasBaseAnnotation):
 
     """
 
-    def __init__(self, log=None):
+    def __init__(self, log: sppasAnnReport | None = None) -> None:
         """Create a new sppasTGA instance.
 
         Log is used for a better communication of the annotation process and its
         results. If None, logs are redirected to the default logging system.
 
-        :param log: (sppasLog) Human-readable logs.
+        :param log: (sppasAnnReport) Human-readable logs.
 
         """
         super(sppasTGA, self).__init__("tga.json", log)
@@ -98,7 +100,7 @@ class sppasTGA(sppasBaseAnnotation):
     # Methods to fix options
     # -----------------------------------------------------------------------
 
-    def fix_options(self, options):
+    def fix_options(self, options: list) -> None:
         """Fix all options.
 
         Available options are:
@@ -108,7 +110,8 @@ class sppasTGA(sppasBaseAnnotation):
             - annotationpro
             - tg_prefix_label
 
-        :param options: (sppasOption)
+        :param options: (list of sppasOption) Options with their value
+        :raises: AnnotationOptionError: A key is not an option of this annotation
 
         """
         for opt in options:
@@ -134,7 +137,7 @@ class sppasTGA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_tg_prefix_label(self, prefix):
+    def set_tg_prefix_label(self, prefix: str) -> None:
         """Fix the prefix to add to each TG.
 
         :param prefix: (str) Default is 'tg_'
@@ -147,14 +150,15 @@ class sppasTGA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_with_radius(self, with_radius):
+    def set_with_radius(self, with_radius: int) -> None:
         """Set the with_radius option, used to estimate the duration.
 
-        :param with_radius: (int)
+            - 0 means to use Midpoint;
+            - negative value means to use R-;
+            - positive radius means to use R+.
 
-        - 0 means to use Midpoint;
-        - negative value means to use R-;
-        - positive radius means to use R+.
+        :param with_radius: (int)
+        :raises: ValueError: The given value is not an integer
 
         """
         try:
@@ -165,24 +169,24 @@ class sppasTGA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def set_intercept_slope_original(self, value):
+    def set_intercept_slope_original(self, value: bool) -> None:
         """Estimate intercepts and slopes with the original method.
 
         Default is False.
 
-        :param value: (boolean)
+        :param value: (bool) True to create the tiers of this method
 
         """
         self._options['original'] = bool(value)
 
     # -----------------------------------------------------------------------
 
-    def set_intercept_slope_annotationpro(self, value):
+    def set_intercept_slope_annotationpro(self, value: bool) -> None:
         """Estimate intercepts and slopes with the method of annotationpro.
 
         Default is True.
 
-        :param value: (boolean)
+        :param value: (bool) True to create the tiers of this method
 
         """
         self._options['annotationpro'] = bool(value)
@@ -191,10 +195,10 @@ class sppasTGA(sppasBaseAnnotation):
     # Workers
     # -----------------------------------------------------------------------
 
-    def syllables_to_timegroups(self, syllables):
+    def syllables_to_timegroups(self, syllables: sppasTier) -> sppasTier:
         """Create the time group intervals.
 
-        :param syllables: (sppasTier)
+        :param syllables: (sppasTier) Time-aligned syllables
         :return: (sppasTier) Time groups
 
         """
@@ -210,12 +214,12 @@ class sppasTGA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def syllables_to_timesegments(self, syllables):
+    def syllables_to_timesegments(self, syllables: sppasTier) -> sppasTier:
         """Create the time segments intervals.
 
         Time segments are time groups with serialized syllables.
 
-        :param syllables:
+        :param syllables: (sppasTier) Time-aligned syllables
         :return: (sppasTier) Time segments
 
         """
@@ -235,12 +239,12 @@ class sppasTGA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def timegroups_to_durations(self, syllables, timegroups):
+    def timegroups_to_durations(self, syllables: sppasTier, timegroups: sppasTier) -> dict:
         """Return a dict with timegroups and the syllable durations.
 
         :param syllables: (sppasTier) Syllables
         :param timegroups: (sppasTier) Time groups
-        :return: (dict)
+        :return: (dict) Key is the label of the time group, value is its list of durations
 
         """
         tg_dur = dict()
@@ -268,10 +272,10 @@ class sppasTGA(sppasBaseAnnotation):
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def tga_to_tier(tga_result, timegroups, tier_name, tag_type="float"):
+    def tga_to_tier(tga_result: dict, timegroups: sppasTier, tier_name: str, tag_type: str = "float") -> sppasTier:
         """Create a tier from one of the TGA result.
 
-        :param tga_result: One of the results of TGA
+        :param tga_result: (dict) One of the results of TGA
         :param timegroups: (sppasTier) Time groups
         :param tier_name: (str) Name of the output tier
         :param tag_type: (str) Type of the sppasTag to be included
@@ -295,12 +299,12 @@ class sppasTGA(sppasBaseAnnotation):
     # ----------------------------------------------------------------------
 
     @staticmethod
-    def tga_to_tier_reglin(tga_result, timegroups, intercept=True):
-        """Create tiers of intercept,slope from one of the TGA result.
+    def tga_to_tier_reglin(tga_result: dict, timegroups: sppasTier, intercept: bool = True) -> sppasTier:
+        """Create a tier with either the intercept or the slope of a TGA result.
 
-        :param tga_result: One of the results of TGA
+        :param tga_result: (dict) Key is the label of the time group, value is (intercept, slope)
         :param timegroups: (sppasTier) Time groups
-        :param intercept: (boolean) Export the intercept. If False, export Slope.
+        :param intercept: (bool) Export the intercept. If False, export Slope.
         :return: (sppasTier)
 
         """
@@ -325,11 +329,11 @@ class sppasTGA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def convert(self, syllables):
+    def convert(self, syllables: sppasTier) -> sppasTranscription:
         """Estimate TGA on the given syllables.
 
-        :param syllables: (sppasTier)
-        :return: (sppasTranscription)
+        :param syllables: (sppasTier) Time-aligned syllables
+        :return: (sppasTranscription) The time groups, the segments and the results
 
         """
         trs_out = sppasTranscription("TimeGroupAnalyser")
@@ -418,14 +422,14 @@ class sppasTGA(sppasBaseAnnotation):
     # Apply the annotation on one given file
     # -----------------------------------------------------------------------
 
-    def get_inputs(self, input_files):
+    def get_inputs(self, input_files: list) -> sppasTier:
         """Return the tier with aligned syllables.
 
         The files which are not annotated ones are ignored.
 
-        :param input_files: (list)
-        :raises: IOExtensionError:
-        :raises: NoTierInputError:
+        :param input_files: (list of str) Names of the annotated files
+        :raises: IOExtensionError: No tier, and a file is not supported
+        :raises: NoTierInputError: No tier with time-aligned syllables
         :return: (sppasTier)
 
         """
@@ -453,13 +457,13 @@ class sppasTGA(sppasBaseAnnotation):
 
     # -----------------------------------------------------------------------
 
-    def run(self, input_files, output=None):
+    def run(self, input_files: list, output: str | None = None) -> sppasTranscription | list:
         """Run the automatic annotation process on an input.
 
         :param input_files: (list of str) Syllabification
-        :param output: (str) the output file name
-        :raises: EmptyOutputError:
-        :return: (sppasTranscription)
+        :param output: (str|None) The output file name
+        :raises: EmptyOutputError: No time group, no file is created
+        :return: (sppasTranscription or list of str) The result, or the name of the created file
 
         """
         # Get the tier with the syllables
@@ -484,10 +488,18 @@ class sppasTGA(sppasBaseAnnotation):
 
     # ----------------------------------------------------------------------
 
-    def get_output_pattern(self):
-        """Pattern this annotation uses in an output filename."""
+    def get_output_pattern(self) -> str:
+        """Return the pattern this annotation uses in an output filename.
+
+        :return: (str)
+
+        """
         return self._options.get("outputpattern", "-tga")
 
-    def get_input_patterns(self):
-        """Pattern this annotation expects for its input filename."""
+    def get_input_patterns(self) -> list:
+        """Return the patterns this annotation expects for its input filenames.
+
+        :return: (list of str) Pattern of the file with the syllables
+
+        """
         return [self._options.get("inputpattern", "-syll")]

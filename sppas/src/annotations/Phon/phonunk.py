@@ -17,7 +17,7 @@
     ##    ##  ##         ##         ##     ##  ##    ##         of speech
      ######   ##         ##         ##     ##   ######
 
-    Copyright (C) 2011-2026  Brigitte Bigi, CNRS
+    Copyright (C) 2011-2027  Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -39,10 +39,12 @@
 
 """
 
+from __future__ import annotations
 import re
 from unicodedata import category
 
 from sppas.core.coreutils import sppasUnicode
+from sppas.src.resources import sppasDictPron
 
 from .dagphon import sppasDAGPhonetizer
 
@@ -69,11 +71,10 @@ class sppasPhonUnk(object):
     >>> p = sppasPhonUnk(d)
 
     """
-    def __init__(self, pron_dict):
+    def __init__(self, pron_dict: sppasDictPron | dict) -> None:
         """Create a sppasPhonUnk instance.
 
-        :param pron_dict: (sppasPronDict) Dictionary of a set of tuples:
-        token=key, phon=value.
+        :param pron_dict: (sppasDictPron|dict) Key is a token, value is its phonetization.
 
         """
         self.prondict = pron_dict
@@ -83,7 +84,7 @@ class sppasPhonUnk(object):
     # Getters and Setters
     # ------------------------------------------------------------------
 
-    def set_variants(self, v):
+    def set_variants(self, v: int) -> None:
         """Fix the maximum number of variants.
 
         :param v: (int) If v is set to 0, all variants will be returned.
@@ -93,12 +94,12 @@ class sppasPhonUnk(object):
 
     # -----------------------------------------------------------------------
 
-    def get_phon(self, entry):
+    def get_phon(self, entry: str) -> str:
         """Return the phonetization of an unknown entry.
 
         :param entry: (str) the string to phonetize
-        :returns: a string with the proposed phonetization
-        :raises: Exception if the word can NOT be phonetized
+        :raises: Exception: The word can NOT be phonetized
+        :return: (str) The proposed phonetization, or an empty string if there is nothing to phonetize
 
         """
         _str = sppasUnicode(entry).to_strip()
@@ -153,10 +154,11 @@ class sppasPhonUnk(object):
     # Private
     # -----------------------------------------------------------------------
 
-    def __longestlr(self, entry):
-        """Select the longest phonetization of an entry, from the end.
+    def __longestlr(self, entry: str) -> int:
+        """Select the longest phonetization of an entry, from its start.
 
         :param entry: (str)
+        :return: (int) Number of characters of the longest left string, or 0
 
         """
         i = len(entry)
@@ -172,11 +174,13 @@ class sppasPhonUnk(object):
 
     # -----------------------------------------------------------------------
 
-    def __recurslr(self, entry):
+    def __recurslr(self, entry: str) -> str:
         """Recursive method to find a phonetization of a supposed unk entry.
 
-        Return a string with the proposed phonetization.
-        Whitespace separate segments.
+        The longest strings are searched from left to right.
+
+        :param entry: (str)
+        :return: (str) The proposed phonetization. Whitespace separate segments.
 
         """
         if len(entry) == 0:
@@ -220,8 +224,13 @@ class sppasPhonUnk(object):
 
     # -----------------------------------------------------------------------
 
-    def __longestrl(self, entry):
-        """Select the longest phonetization of an entry, from the start."""
+    def __longestrl(self, entry: str) -> int:
+        """Select the longest phonetization of an entry, from its end.
+
+        :param entry: (str)
+        :return: (int) Index of the first character of the longest right string, or the length of the entry
+
+        """
         i = 0
         while i < len(entry):
             # Find in the dictionary a substring from i to the entry-length
@@ -235,11 +244,13 @@ class sppasPhonUnk(object):
 
     # -----------------------------------------------------------------------
 
-    def __recursrl(self, enrty):
+    def __recursrl(self, enrty: str) -> str:
         """Recursive method to find a phonetization of a supposed unk entry.
 
-        Return a string with the proposed phonetization.
-        Whitespace separate segments.
+        The longest strings are searched from right to left.
+
+        :param enrty: (str)
+        :return: (str) The proposed phonetization. Whitespace separate segments.
 
         """
         if len(enrty) == 0:

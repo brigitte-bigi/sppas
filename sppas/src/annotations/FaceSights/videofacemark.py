@@ -39,17 +39,21 @@
 
 """
 
+from __future__ import annotations
 import logging
 
 from sppas.core.coreutils import sppasError
 from sppas.src.calculus import tansey_linear_regression
 from sppas.src.calculus import linear_fct
+from sppas.src.imgdata import sppasImage
 
 from ..annotationsexc import EmptyOutputError
+from ..FaceDetection import ImageFaceDetection
 from ..FaceIdentity import sppasKidsVideoReader
 
 from .sightsbuffer import sppasKidsSightsVideoBuffer
 from .imgfacemark import ImageFaceLandmark
+from .kidsightswriter import sppasKidsSightsVideoWriter
 
 # ---------------------------------------------------------------------------
 
@@ -63,11 +67,12 @@ class VideoFaceLandmark(object):
 
     """
 
-    def __init__(self, face_landmark, face_detection=None):
+    def __init__(self, face_landmark: ImageFaceLandmark, face_detection: ImageFaceDetection | None = None) -> None:
         """Create a new instance.
 
-        :param face_landmark: (ImageFaceLandmark) FL image system
-        :param face_detection: (ImageFaceDetection) FD image system
+        :param face_landmark: (ImageFaceLandmark) The face landmark system of an image
+        :param face_detection: (ImageFaceDetection|None) The face detection system of an image
+        :raises: sppasError: The parameter is not an ImageFaceLandmark
 
         """
         # The face detection system
@@ -83,13 +88,14 @@ class VideoFaceLandmark(object):
     # Automatic detection of the face sights in a video
     # -----------------------------------------------------------------------
 
-    def video_face_sights(self, video, faces_filename=None, video_writer=None, output=None):
+    def video_face_sights(self, video: str, faces_filename: str | None = None,
+                          video_writer: sppasKidsSightsVideoWriter | None = None, output: str | None = None) -> list:
         """Browse the video, get faces then detect sights and write results.
 
         :param video: (str) Video filename
-        :param faces_filename: (str) Filename with the coords of all faces
-        :param video_writer: (sppasKidsSightsVideoWriter)
-        :param output: (str) The output name for the folder and/or the video
+        :param faces_filename: (str|None) Filename with the coords of all faces
+        :param video_writer: (sppasKidsSightsVideoWriter|None) The writer of the results
+        :param output: (str|None) The output name for the folder and/or the video
         :raises: sppasError: No recognizer, or no faces
         :raises: EmptyOutputError: No sights to save in the output files
         :return: (list) Names of the created files or, without output, a list \
@@ -110,13 +116,16 @@ class VideoFaceLandmark(object):
 
     # -----------------------------------------------------------------------
 
-    def __detect_video(self, video, faces_filename, video_writer, output):
+    def __detect_video(self, video: str, faces_filename: str | None, video_writer: sppasKidsSightsVideoWriter | None,
+                       output: str | None) -> list:
         """Open the video, get faces then detect sights and write results.
 
         :param video: (str) Video filename
-        :param faces_filename: (str) Filename with the coords of all faces
-        :param video_writer: (sppasKidsSightsVideoWriter)
-        :param output: (str) The output name for the folder and/or the video
+        :param faces_filename: (str|None) Filename with the coords of all faces
+        :param video_writer: (sppasKidsSightsVideoWriter|None)
+        :param output: (str|None) The output name for the folder and/or the video
+        :raises: sppasError: No faces and no face detection system
+        :raises: EmptyOutputError: No sights to save in the output files
         :return: (list) See video_face_sights()
 
         """
@@ -229,8 +238,12 @@ class VideoFaceLandmark(object):
 
     # -----------------------------------------------------------------------
 
-    def __buffer_has_sights(self):
-        """Return True if the sights of at least one face are in the buffer."""
+    def __buffer_has_sights(self) -> bool:
+        """Return True if the sights of at least one face are in the buffer.
+
+        :return: (bool)
+
+        """
         for i in range(len(self._video_buffer)):
             for sights in self._video_buffer.get_sights(i):
                 if sights is not None:
@@ -239,10 +252,11 @@ class VideoFaceLandmark(object):
 
     # -----------------------------------------------------------------------
 
-    def _detect_buffer(self, coords=None, ids=None):
+    def _detect_buffer(self, coords: list | None = None, ids: list | None = None) -> None:
         """Determine the sights of all the detected faces of all images.
 
-        :raise: sppasError if no model was loaded or no faces.
+        :param coords: (list|None) List of sppasCoords for each image, or None to detect the faces
+        :param ids: (list|None) List of identifiers for each image, or None to use the face numbers
 
         """
         # No buffer is in-use.
@@ -283,7 +297,7 @@ class VideoFaceLandmark(object):
 
     # -----------------------------------------------------------------------
 
-    def __select_faces(self, image, faces, faces_ids):
+    def __select_faces(self, image: sppasImage, faces: list, faces_ids: list) -> tuple:
         """Return the faces with at least a part inside the image.
 
         :param image: (sppasImage)
@@ -305,11 +319,13 @@ class VideoFaceLandmark(object):
 
     # -----------------------------------------------------------------------
 
-    def __smooth_buffer(self, previous_buffer):
+    def __smooth_buffer(self, previous_buffer: sppasKidsSightsVideoBuffer) -> None:
         """Smooth the sights through the images.
 
         When a face is missing in an image, the next ones are smoothed without
         the sights of the images before: the face can be at another place.
+
+        :param previous_buffer: (sppasKidsSightsVideoBuffer) The previous buffer
 
         """
         # Update the list of all known face identifiers
